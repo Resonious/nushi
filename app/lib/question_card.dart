@@ -328,7 +328,10 @@ class _QuestionCardState extends State<QuestionCard> {
           many: many,
           picked: picked.contains(o.id),
           at: (many ? n == _at : picked.contains(o.id)) && !_box.hasFocus,
-          dimmed: _form.dims(q),
+          // One choice made: the rest stand back, as Claude's card has it.
+          dimmed:
+              _form.dims(q) ||
+              (!many && picked.isNotEmpty && !picked.contains(o.id)),
           onTap: () {
             _pick(n, toggle: true);
             _focus.requestFocus();

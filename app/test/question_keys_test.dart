@@ -221,9 +221,12 @@ void main() {
   group('a newer card', () {
     /// [first]'s card, then [second]'s under it once given.
     Widget both(_Card first, [_Card? second]) => themed(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [first.build(), ?second?.build()],
+      // Two cards are taller than the test's window.
+      SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [first.build(), ?second?.build()],
+        ),
       ),
     );
 
@@ -335,7 +338,7 @@ void main() {
   testWidgets('renders: the box reached and the note, at the chat’s width', (
     tester,
   ) async {
-    viewport(tester, const Size(752, 260));
+    viewport(tester, const Size(752, 340));
     var card = _Card(_item([_format(), _other()]));
     await tester.pumpWidget(themed(card.build(width: 720)));
     await tester.pump();

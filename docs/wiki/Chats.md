@@ -232,7 +232,7 @@ Nushi never answers for you.
 
 ### Answer a question
 
-Click an option to pick it. Nothing is sent until you press **Send** or **⏎**, so you can add to your pick first.
+Click an option to pick it. Nothing is sent until you press **Send** or **⏎**, so you can add to your pick first. Your pick is highlighted and the other options dim; on a question that takes several answers, each pick gets a check instead.
 
 - Type in the box under the options to add context. A bar under the box shows your pick, and **With note** once you've typed.
 - Click **×** on the bar (or press **Esc**) to unpick. Your text is then the answer itself, and the options dim.

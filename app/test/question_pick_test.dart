@@ -136,8 +136,10 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.pump();
 }
 
-Finder _option(String name) =>
-    find.textContaining('$name  ', findRichText: true);
+Finder _option(String name) => find.descendant(
+  of: find.byType(QuestionOption),
+  matching: find.text(name, findRichText: true),
+);
 
 bool _inBox(WidgetTester tester) =>
     tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus;
@@ -153,6 +155,19 @@ bool _dimmed(WidgetTester tester, String name) => tester
     .dimmed;
 
 void main() {
+  testWidgets('several choices: each pick a check, nothing stands back', (
+    tester,
+  ) async {
+    await _show(tester, [_format(many: true), _other()]);
+    await _tap(tester, _option('PDF'));
+    await _tap(tester, _option('HTML'));
+    expect(find.byIcon(Icons.check), findsNWidgets(2));
+    for (final o in ['PDF', 'CSV', 'HTML']) {
+      expect(_dimmed(tester, o), isFalse, reason: o);
+    }
+    await render(tester, find.byType(QuestionCard), 'question-many');
+  });
+
   setUpAll(loadFonts);
 
   testWidgets('a click picks and never sends; a click on the pick unpicks', (
@@ -301,9 +316,13 @@ void main() {
     await tester.enterText(find.byType(TextField), 'semicolons');
     await tester.pump();
     expect(find.text('With note'), findsOneWidget);
+    // As Claude's card has it: the pick stands, the rest stand back, and
+    // no radio button says which.
     for (final o in ['PDF', 'CSV', 'HTML']) {
-      expect(_dimmed(tester, o), isFalse, reason: 'picked: nothing dims');
+      expect(_dimmed(tester, o), o != 'CSV', reason: o);
     }
+    expect(find.byIcon(Icons.radio_button_checked), findsNothing);
+    expect(find.byIcon(Icons.radio_button_unchecked), findsNothing);
     final unpick = find.descendant(
       of: find.byType(PickBar),
       matching: find.byType(IconTap),
