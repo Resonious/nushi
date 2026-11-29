@@ -28,12 +28,14 @@ List<AskedQuestion> askedQuestions(List<Field> fields) {
 /// Claude's card has it: [picked], the row takes the accent's soft fill
 /// and its chip the accent, and the rows not picked stand back ([dimmed]),
 /// as they do while the box's text is the answer; for [many] the chip is
-/// a check box, a check on the accent once picked, and no row stands back. [at]: ↑/↓ are on it. Without [onTap] it's
-/// an answered question's, read-only: a radio button or check box, no
-/// digit, no row to press, its description beside its name, and its name
-/// muted unless [picked]; [said] is what was typed for it (an "Other"
-/// answer), after its name, and [note] the note on it, a line under it in
-/// the secondary colour.
+/// a check box, a check on the accent once picked, and no row stands
+/// back. [at]: ↑/↓ are on it. Without [onTap] it's an answered question's,
+/// read-only: the pick with the same fill and a check on its chip, an
+/// empty chip on the rest only where several could be picked, no digit,
+/// no row to press, its description beside its name, and its name muted
+/// unless [picked]; [said] is what was typed for it (an "Other" answer),
+/// after its name, and [note] the note on it, a line under it in the
+/// secondary colour.
 class QuestionOption extends StatelessWidget {
   const new(
     this.option, {
@@ -68,16 +70,6 @@ class QuestionOption extends StatelessWidget {
     final t = theme.t;
     final readOnly = onTap == null;
     final touch = TouchTargets.of(context);
-    final mark = Icon(
-      switch ((many, picked)) {
-        (false, false) => Icons.radio_button_unchecked,
-        (false, true) => Icons.radio_button_checked,
-        (true, false) => Icons.check_box_outline_blank,
-        (true, true) => Icons.check_box,
-      },
-      size: 16,
-      color: picked ? t.accentInk : t.textSecondary,
-    );
     final name = TextSpan(
       text: option.name,
       style: theme.ui(readOnly && !picked ? t.textMuted : t.text),
@@ -103,18 +95,27 @@ class QuestionOption extends StatelessWidget {
         ],
       ),
     );
-    // Read-only, nothing to press: no fill, no hand, no focus. A row may
-    // wrap: its mark stays by its first line.
+    // Read-only, nothing to press: no hand, no focus, no digit. The pick
+    // has the waiting card's fill and a check on its chip; what wasn't
+    // picked has an empty chip where several could be, else only its room.
+    // A row may wrap: its chip stays by its first line.
     if (readOnly) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: picked ? t.accentSoft : null,
+          borderRadius: BorderRadius.circular(NushiTheme.control),
+        ),
         child: Row(
-          spacing: 8,
+          spacing: 10,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: EdgeInsets.only(top: _markTop(context)),
-              child: mark,
+              child: Visibility.maintain(
+                visible: picked || many,
+                child: OptionChip(picked: picked, check: picked, side: 16),
+              ),
             ),
             words,
           ],
@@ -127,23 +128,11 @@ class QuestionOption extends StatelessWidget {
       children: [
         // A phone has no keys: no digit, and a chip only as a check box.
         if (!touch || many)
-          Container(
-            width: side,
-            height: side,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: picked ? t.accent : t.base,
-              borderRadius: BorderRadius.circular(NushiTheme.tag),
-            ),
-            child: many && picked
-                ? Icon(Icons.check, size: side * 0.7, color: t.onAccent)
-                : digit == null || touch
-                ? null
-                : keyHint(
-                    context,
-                    digit!,
-                    color: picked ? t.onAccent : t.textMuted,
-                  ),
+          OptionChip(
+            picked: picked,
+            check: many && picked,
+            side: side,
+            digit: touch ? null : digit,
           ),
         words,
         // A phone's one pick has no chip to fill: a check ends its row,
@@ -169,13 +158,49 @@ class QuestionOption extends StatelessWidget {
     );
   }
 
-  /// How far down a 16-point mark sits to centre on the first line.
+  /// How far down a 16-point chip sits to centre on the first line.
   static double _markTop(BuildContext context) {
     final style = NushiTheme.of(context).ui(NushiTheme.of(context).t.text);
     return (MediaQuery.textScalerOf(context).scale(style.fontSize!) *
                 style.height! -
             16) /
         2;
+  }
+}
+
+/// The chip that leads a question's option: its [digit], or a [check],
+/// on the accent once [picked], else on `base`.
+class OptionChip extends StatelessWidget {
+  const new({
+    required this.picked,
+    required this.check,
+    required this.side,
+    super.key,
+    this.digit,
+  });
+
+  final bool picked;
+  final bool check;
+  final double side;
+  final String? digit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = NushiTheme.of(context).t;
+    return Container(
+      width: side,
+      height: side,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: picked ? t.accent : t.base,
+        borderRadius: BorderRadius.circular(NushiTheme.tag),
+      ),
+      child: check
+          ? Icon(Icons.check, size: side * 0.7, color: t.onAccent)
+          : digit == null
+          ? null
+          : keyHint(context, digit!, color: picked ? t.onAccent : t.textMuted),
+    );
   }
 }
 

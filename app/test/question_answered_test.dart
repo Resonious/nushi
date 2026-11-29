@@ -12,6 +12,7 @@ import 'package:nushi/motion.dart';
 import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/question_answered.dart';
 import 'package:nushi/question_card.dart';
+import 'package:nushi/question_parts.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
@@ -137,6 +138,10 @@ Widget _card(
   ),
 );
 
+/// The options' chips, [picked] or not.
+Finder _chips({required bool picked}) =>
+    find.byWidgetPredicate((w) => w is OptionChip && w.picked == picked);
+
 Finder _rich(String text) => find.textContaining(text, findRichText: true);
 
 /// The chevron of the card titled [title].
@@ -189,7 +194,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_rich('SQLite'), findsOneWidget); // the answered line
     expect(find.text('Postgres', findRichText: true), findsNothing);
-    expect(find.byIcon(Icons.radio_button_checked), findsNothing);
+    expect(_chips(picked: true), findsNothing);
 
     await _toggle(tester);
     for (final o in ['Postgres', 'SQLite', 'Redis']) {
@@ -197,8 +202,9 @@ void main() {
     }
     expect(_rich('A file beside the binary'), findsOneWidget);
     expect(_rich('Which database should the service'), findsOneWidget);
-    expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
-    expect(find.byIcon(Icons.radio_button_unchecked), findsNWidgets(2));
+    // No radio button: the pick's chip has the check, the rest only room.
+    expect(_chips(picked: true), findsOneWidget);
+    expect(find.byIcon(Icons.radio_button_unchecked), findsNothing);
     // The pick in the text's ink; the rest muted, but there.
     const t = Tokens.dark;
     Color ink(String name) =>
@@ -229,8 +235,8 @@ void main() {
     await tester.pumpAndSettle();
     await _toggle(tester);
     // Lint, Tests and Other checked; Build not.
-    expect(find.byIcon(Icons.check_box), findsNWidgets(3));
-    expect(find.byIcon(Icons.check_box_outline_blank), findsOneWidget);
+    expect(_chips(picked: true), findsNWidgets(3));
+    expect(_chips(picked: false), findsOneWidget);
     final other = _rich('the golden diff');
     expect(other, findsOneWidget);
     expect(
@@ -252,8 +258,7 @@ void main() {
     expect(find.text('Submit'), findsNothing);
     expect(_rich('a Raspberry Pi on my desk'), findsOneWidget);
     // Database's SQLite, Deploy's Other; Checks' three.
-    expect(find.byIcon(Icons.radio_button_checked), findsNWidgets(2));
-    expect(find.byIcon(Icons.check_box), findsNWidgets(3));
+    expect(_chips(picked: true), findsNWidgets(5));
   });
 
   for (final (status, words) in [
@@ -278,7 +283,7 @@ void main() {
       for (final o in ['Postgres', 'SQLite', 'Redis', 'Other']) {
         expect(_rich(o), findsOneWidget, reason: '$o, offered');
       }
-      expect(find.byIcon(Icons.radio_button_checked), findsNothing);
+      expect(_chips(picked: true), findsNothing);
     });
   }
 
