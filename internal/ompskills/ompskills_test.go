@@ -83,7 +83,7 @@ func TestList(t *testing.T) {
 }
 
 // The switch edits your disabledExtensions only, comments kept; a file
-// yaml.v3 wouldn't write back unchanged is refused.
+// the yaml package wouldn't write back unchanged is refused.
 func TestSetSkillOn(t *testing.T) {
 	agent, _, deeper := setup(t)
 	cfg := filepath.Join(agent, "config.yml")

@@ -13,7 +13,7 @@ import (
 	"slices"
 	"sync"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/afrase/nushi/internal/atomicfile"
 	"github.com/afrase/nushi/internal/jsonsettings"
@@ -22,7 +22,7 @@ import (
 
 // omp's settings are YAML: your <agent dir>/config.yml, and the
 // project's nearest .omp/config.yml over it. Nushi changes only your
-// disabledExtensions list, and only in a file yaml.v3 writes back exactly
+// disabledExtensions list, and only in a file the yaml package writes back exactly
 // as it read it (comments and layout included): anything else is refused
 // with "change it in config.yml".
 
@@ -107,7 +107,7 @@ func (c config) off(name string) (bool, string) {
 	return false, ""
 }
 
-// encode writes doc as yaml.v3 does, two spaces a level.
+// encode writes doc as the yaml package does, two spaces a level.
 func encode(doc *yaml.Node) ([]byte, error) {
 	var b bytes.Buffer
 	e := yaml.NewEncoder(&b)

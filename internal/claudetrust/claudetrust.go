@@ -27,7 +27,7 @@ import (
 	"strings"
 	"syscall"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/afrase/nushi/internal/claude"
 	"github.com/afrase/nushi/internal/claudemcp"
