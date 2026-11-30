@@ -81,18 +81,38 @@ type itemHead struct {
 	// run's id and folder and the worktrees Claude gave its agents: what
 	// a chat's related worktrees take of the run (ADR 0081).
 	Sent, Started, Ended time.Time
-	Workflow             *struct {
+	// A command's input, kept only where it says worktree: what a chat's
+	// related worktrees read of its own agent's commands (ADR 0081), so
+	// the heads hold no other command's text.
+	Input    worktreeInput
+	Workflow *struct {
 		RunID, Folder string
 		Written       []model.WrittenFile
 		Worktrees     []model.WorkflowWorktree
 	}
 }
 
+// worktreeInput is a record's Input as a head keeps it: only an input
+// that has worktree in it, else none. The chats tell the word apart; this
+// only keeps the rest of the text out of the heads.
+type worktreeInput string
+
+// UnmarshalJSON keeps the input only when it has worktree in it. One that
+// isn't a string is none, so it can't make its record's head unreadable.
+func (w *worktreeInput) UnmarshalJSON(b []byte) error {
+	var s string
+	if bytes.Contains(b, []byte("worktree")) && json.Unmarshal(b, &s) == nil {
+		*w = worktreeInput(s)
+	}
+	return nil
+}
+
 // item is h as a model.Item of only what it has: its images are their
 // MimeType and Hash (and size, when the record has it), without Data.
 func (h *itemHead) item() model.Item {
 	it := model.Item{ID: h.ID, Kind: h.Kind, Status: h.Status, Parent: h.Parent, WorktreePath: h.WorktreePath,
-		ToolKind: h.ToolKind, MCPServer: h.MCPServer, MCPTool: h.MCPTool, Paths: h.Paths, Sent: h.Sent, Started: h.Started, Ended: h.Ended}
+		ToolKind: h.ToolKind, MCPServer: h.MCPServer, MCPTool: h.MCPTool, Paths: h.Paths, Sent: h.Sent, Started: h.Started, Ended: h.Ended,
+		Input: string(h.Input)}
 	if w := h.Workflow; w != nil && (len(w.Written) > 0 || len(w.Worktrees) > 0) {
 		it.Workflow = &model.Workflow{RunID: w.RunID, Folder: w.Folder, Written: w.Written, Worktrees: w.Worktrees}
 	}

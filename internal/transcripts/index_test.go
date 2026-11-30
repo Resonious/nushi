@@ -78,6 +78,23 @@ func TestHeadsOfWorkflows(t *testing.T) {
 	}
 }
 
+// A command's head keeps its input only where it has worktree in it, what
+// a chat's related worktrees read of its own agent's commands: no other
+// command's text is held.
+func TestHeadsOfWorktreeCommands(t *testing.T) {
+	s, _ := open(t)
+	command := func(id, input string) model.Item {
+		return model.Item{ID: id, Kind: model.ToolCall, ToolKind: "execute", Status: "completed", Input: input}
+	}
+	made := `{"command":"git worktree add -b report-export ../report-export"}`
+	add(t, s, "C", "", command("made", made), command("plain", `{"command":"make test"}`))
+	heads, err := s.Heads("C")
+	testcheck.NoErr(t, err)
+	if heads[0].Input != made || heads[1].Input != "" {
+		t.Errorf("inputs kept: %q, %q", heads[0].Input, heads[1].Input)
+	}
+}
+
 // A page of a long copy costs its heads once and then its own items: its
 // size isn't read again for each page, nor decoded whole.
 func TestPagesReadLittle(t *testing.T) {
