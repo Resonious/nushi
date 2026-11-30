@@ -52,12 +52,17 @@ type RelatedWorktree struct {
 	// commit.
 	LastHead string `json:",omitempty"`
 	// CallID is the tool call that has it: the Agent call that started the
-	// subagent, or the Workflow call whose run claimed it, its launch or a
-	// resume of it.
+	// subagent, the Workflow call whose run claimed it, its launch or a
+	// resume of it, or the chat's own agent's command that made it (Own).
 	CallID string
 	// RunID is the run id of the workflow whose subagents work in it, when
 	// CallID is a Workflow call; "" for a subagent's (ADR 0081).
 	RunID string `json:",omitempty"`
+	// Own says CallID is a command of the chat's own agent that made it:
+	// the record goes to a subagent or a run that claims its worktree
+	// later, though a rewind cut the command (ADR 0081). Not sent to the
+	// app, which needs only that no subagent or run has it.
+	Own   bool `json:",omitempty"`
 	State RelatedState
 	// Merged says git shows LastHead on the chat's branch or its base, and
 	// it has commits of its own. git can't see a squash merge.

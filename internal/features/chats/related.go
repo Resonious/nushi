@@ -164,8 +164,9 @@ func (c *chat) lookRelatedLocked() {
 	}()
 }
 
-// relatedStepLocked is a subagent's step ending: a look, unless one
-// started just now. Its end looks anyway.
+// relatedStepLocked is a subagent's step ending, or a command of the
+// chat's own agent that says worktree: a look, unless one started just
+// now. A subagent's end looks anyway.
 func (c *chat) relatedStepLocked() {
 	if time.Since(c.relatedAt) >= relatedEvery {
 		c.lookRelatedLocked()
@@ -189,7 +190,7 @@ func (c *chat) workflowLookLocked(fresh bool) {
 }
 
 // relatedStep is what one tool call says about the worktree its subagent
-// works in.
+// works in, or the chat's own agent's command about the one it made.
 type relatedStep struct {
 	id      string   // its item's: where it is in the chat's order
 	call    string   // the tool call that started the subagent
@@ -197,6 +198,7 @@ type relatedStep struct {
 	shell   string   // its command, for one that runs one
 	running bool     // it ran (or waited for a permission) when read: its status says so and its end isn't stamped
 	ended   int64    // when it ended (Unix nanoseconds), 0 if not stamped
+	own     bool     // a command of the chat's own agent (related_main.go): call is its own
 }
 
 // runningAt says the step hadn't ended at the look that read the chat's
@@ -207,11 +209,12 @@ func (st relatedStep) runningAt(at int64) bool {
 	return st.running || at != 0 && st.ended > at
 }
 
-// relatedCallsLocked is what the chat's subagents' tool calls name, in the
-// order they came, and what its workflows claim; of a chat whose items
-// were let go, only the subagents' calls are read from the copy, picked
-// from its heads (which opening it read), and the workflows' claims come
-// from the heads, which carry them.
+// relatedCallsLocked is what the chat's subagents' tool calls and its own
+// agent's commands that say worktree (related_main.go) name, in the order
+// they came, and what its workflows claim; of a chat whose items were let
+// go, only those calls are read from the copy, picked from its heads
+// (which opening it read, and which carry such a command's input), and
+// the workflows' claims come from the heads, which carry them.
 func (c *chat) relatedCallsLocked() ([]relatedStep, []workflowClaim) {
 	if !c.inCopy {
 		return relatedSteps(c.items), workflowClaims(c.items, c.record.Folder)
@@ -223,7 +226,7 @@ func (c *chat) relatedCallsLocked() ([]relatedStep, []workflowClaim) {
 	}
 	claims := workflowClaims(heads, c.record.Folder)
 	calls, err := c.wholeLocked(slices.DeleteFunc(heads, func(it model.Item) bool {
-		return it.Kind != model.ToolCall || it.WorktreePath == "" && it.Parent == ""
+		return it.Kind != model.ToolCall || it.WorktreePath == "" && it.Parent == "" && !ownWorktreeCommand(&it)
 	}))
 	if err != nil {
 		c.logLocked().Warn("transcript copy not read", "err", err)
@@ -231,7 +234,8 @@ func (c *chat) relatedCallsLocked() ([]relatedStep, []workflowClaim) {
 	return relatedSteps(calls), claims
 }
 
-// relatedSteps is what the subagents' tool calls among items name.
+// relatedSteps is what the subagents' tool calls among items name, and
+// the chat's own agent's commands that say worktree.
 func relatedSteps(items []model.Item) []relatedStep {
 	var steps []relatedStep
 	for i := range items {
@@ -246,9 +250,11 @@ func relatedSteps(items []model.Item) []relatedStep {
 				st.paths = append(st.paths, d.Path)
 			}
 			if it.ToolKind == "execute" {
-				st.shell = strings.ReplaceAll(it.Input, `\n`, " ") // JSON's, between a script's lines
+				st.shell = shellOf(it)
 			}
 			steps = append(steps, st)
+		case ownWorktreeCommand(it):
+			steps = append(steps, ownStep(it)) // related_main.go
 		}
 	}
 	return steps
@@ -496,6 +502,7 @@ func (c *chat) related(ctx context.Context, folder string, known []model.Related
 		owned[i] = realpath.Of(o) // once a look, not once for each worktree git lists
 	}
 	j := newClaimsJudge(folder, steps, given, read.claims, c.gate.resolver())
+	j.handOver(next)
 	held := counted(next)
 	for _, e := range list {
 		if held.full() {
@@ -517,7 +524,7 @@ func (c *chat) related(ctx context.Context, folder string, known []model.Related
 			return nil, err
 		} else if ok {
 			k := r.found(ctx, e, call)
-			k.RunID = run
+			k.RunID, k.Own = run, j.ownCall(call)
 			next = append(next, k)
 			held = counted(next)
 		}
@@ -551,24 +558,6 @@ func newClaimsJudge(folder string, steps []relatedStep, given map[string]string,
 		return filepath.Clean(p)
 	}
 	return claimsJudge{folder, steps, given, claims, newRealPaths(resolve), of}
-}
-
-// owner is the call, and its run ("" for a subagent's), that has the
-// worktree at path, of a kind under its cap (h); "" when none. A kind
-// at its cap judges nothing more: a subagent's claim comes before a
-// run's, so with the subagents full theirs are weighed only for a
-// worktree a run claims, to leave it out.
-func (j claimsJudge) owner(cut madeAgain, path string, h held) (call, run string) {
-	if h.roomForSubagents() {
-		if call = cut.whose(path, j.folder, j.steps, j.given, j.of); call != "" || !h.roomForRuns() {
-			return call, ""
-		}
-		return cut.workflowWhose(path, j.claims, j.reals)
-	}
-	if call, run = cut.workflowWhose(path, j.claims, j.reals); call != "" && cut.whose(path, j.folder, j.steps, j.given, j.of) != "" {
-		return "", ""
-	}
-	return call, run
 }
 
 // refreshAll is known brought up to date with what git lists, and the
@@ -773,23 +762,16 @@ func (m madeAgain) over(st relatedStep) bool {
 // to it (rewoundLocked), so then every step there now came after
 // the rewind, and all count.
 func (m madeAgain) whose(path, folder string, steps []relatedStep, given map[string]string, of func(string) string) string {
-	if m.after == "" {
-		return whose(path, folder, slices.DeleteFunc(slices.Clone(steps), m.over), given, m.before, of)
-	}
-	i := slices.IndexFunc(steps, func(st relatedStep) bool { return st.id == m.after })
-	var since []relatedStep
-	for j, st := range steps {
-		if (j > i || st.runningAt(m.at)) && !m.over(st) {
-			since = append(since, st)
+	mine := given
+	if m.after != "" {
+		mine = map[string]string{}
+		for call, p := range given {
+			if !slices.Contains(m.before, call) {
+				mine[call] = p
+			}
 		}
 	}
-	mine := map[string]string{}
-	for call, p := range given {
-		if !slices.Contains(m.before, call) {
-			mine[call] = p
-		}
-	}
-	return whose(path, folder, since, mine, m.before, of)
+	return whose(path, folder, m.counting(steps, false), mine, m.before, of)
 }
 
 // rewoundLocked is a rewind that keeps kept: the related worktrees' points

@@ -179,9 +179,11 @@ func TestRelatedMadeAgainByTheOldOwner(t *testing.T) {
 	}
 }
 
-// A worktree the chat's own agent makes again at the path is no
-// subagent's: no record, though the old subagent's steps name the path,
-// until a subagent names it.
+// A worktree made again at the path by no call Nushi reads (the chat's
+// own agent by a script, or by hand) is no one's: no record, though the
+// old subagent's steps name the path, until a subagent names it. One the
+// chat's own agent makes again with git worktree add is its command's
+// (TestRelatedMadeAgainByTheChatsOwnCommand).
 func TestRelatedMadeAgainByTheChatsAgent(t *testing.T) {
 	x := removedRepo(t)
 	repo, wt, svc, c := x.repo, x.wt, x.svc, x.c
@@ -198,7 +200,7 @@ func TestRelatedMadeAgainByTheChatsAgent(t *testing.T) {
 
 // madeAgainUnseen is goneRepo's worktree, found by a1, removed and made
 // again by command ({wt} its path) with no look between, by subagent call
-// ("" the chat's own agent, whose calls bring no look), its step ending
+// ("" none: a call Nushi doesn't read, which brings no look), its step ending
 // once the command ran; then a look.
 func madeAgainUnseen(t *testing.T, call, command string, redo func(repo, wt string)) (x removed, got []model.RelatedWorktree) {
 	t.Helper()
@@ -245,7 +247,7 @@ func TestRelatedMadeAgainUnseenOnAnotherBranch(t *testing.T) {
 	}
 }
 
-// Made again so by the chat's own agent, the old record goes removed all
+// Made again so by no call Nushi reads, the old record goes removed all
 // the same, and nothing since names the path: no new record.
 func TestRelatedMadeAgainUnseenByTheChatsAgent(t *testing.T) {
 	x, got := madeAgainUnseen(t, "", "", func(repo, wt string) {

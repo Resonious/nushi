@@ -200,7 +200,7 @@ func (c *chat) callChangedLocked(it *model.Item, was string, add bool) {
 	c.pushedLocked(*it)
 	c.stoppedLocked(*it)
 	c.copyLocked(false)
-	if it.Parent != "" {
+	if it.Parent != "" || ownWorktreeCommand(it) {
 		c.relatedStepLocked()
 	}
 	if it.Parent == "" && !c.started.IsZero() {
