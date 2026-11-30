@@ -180,6 +180,11 @@ class RelatedWorktrees extends ChangeNotifier {
     return was;
   }
 
+  /// The read a click asked for got no answer, its view having gone: the
+  /// ask stands for the view that comes back. It tells no one, as nothing
+  /// shown changes.
+  void unanswered() => _asked = _shown != null;
+
   /// A row of the worktree of [key] is on screen: its stats are read when
   /// due.
   void want(String key) {

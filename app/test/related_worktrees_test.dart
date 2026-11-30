@@ -362,7 +362,7 @@ void main() {
       await closeView(tester, daemon);
     });
 
-    testWidgets('coming back to the tab reads nothing until asked', (
+    testWidgets('coming back to the tab shows what was read, reading none', (
       tester,
     ) async {
       await setUpChat(tester);
@@ -374,6 +374,64 @@ void main() {
       await showChanges(tester);
       expect(_calls<GetDiffRequest>(fake), isEmpty);
       expect(find.byType(CommitBox), findsNothing);
+      expect(find.text('Show its changes'), findsNothing);
+      expect(find.text('Changed: Reload'), findsNothing);
+      expect(find.text('in_worktree.txt  +1', findRichText: true), findsOne);
+      await closeView(tester, daemon);
+    });
+
+    testWidgets('one that moved on meanwhile says so, and still reads none', (
+      tester,
+    ) async {
+      await setUpChat(tester);
+      chatState.related.take([_worktree('a')]);
+      await showChanges(tester);
+      await pickFromMenu(tester, 'a');
+      await tester.pumpWidget(const SizedBox());
+      fake.calls.clear();
+      chatState.related.take([_worktree('a', head: 'd' * 40)]);
+      await showChanges(tester);
+      expect(_calls<GetDiffRequest>(fake), isEmpty);
+      expect(find.text('Changed: Reload'), findsOne);
+      expect(find.text('in_worktree.txt  +1', findRichText: true), findsOne);
+      await closeView(tester, daemon);
+    });
+
+    testWidgets('a read the tab left before its answer is read on return', (
+      tester,
+    ) async {
+      await setUpChat(tester);
+      chatState.related.take([_worktree('a')]);
+      await showChanges(tester);
+      fake.answer = (input) => input is GetDiffRequest
+          ? Future<GetDiffResponse>.delayed(
+              const Duration(seconds: 1),
+              () => answers(input)! as GetDiffResponse,
+            )
+          : answers(input);
+      await tester.tap(find.byType(MenuField));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('a').last);
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      fake
+        ..calls.clear()
+        ..answer = answers;
+      await showChanges(tester);
+      expect(_calls<GetDiffRequest>(fake).single.base, _base);
+      expect(find.text('in_worktree.txt  +1', findRichText: true), findsOne);
+      await closeView(tester, daemon);
+    });
+
+    testWidgets('with nothing kept of it, a click reads it', (tester) async {
+      await setUpChat(tester);
+      chatState.related.take([_worktree('a')]);
+      chatState.related
+        ..pick(_worktree('a').path)
+        ..takeAsked();
+      await showChanges(tester);
+      expect(_calls<GetDiffRequest>(fake), isEmpty);
       await tester.tap(find.text('Show its changes'));
       await tester.pumpAndSettle();
       expect(_calls<GetDiffRequest>(fake).single.base, _base);

@@ -65,8 +65,10 @@ class _ChangesViewState extends State<ChangesView> {
   // The last file asked for as it is: an older answer, or one asked for
   // before another file was picked, is dropped.
   int _plainAsked = 0;
-  // The last reload's or pick's number: an older answer is dropped.
+  // The last reload's or pick's number: an older answer is dropped. The
+  // last one answered: while they differ a read is under way.
   int _asked = 0;
+  int _answered = 0;
   bool _reloading = false;
   bool _repick = false; // commits were picked during a reload
   // The related worktree the view last followed, and what it amounted to
@@ -99,6 +101,7 @@ class _ChangesViewState extends State<ChangesView> {
   @override
   void initState() {
     _take();
+    _restore();
     super.initState();
     _changes
       ..follow()
@@ -119,12 +122,56 @@ class _ChangesViewState extends State<ChangesView> {
       ..moved.removeListener(_moved);
     chat.removeListener(_open);
     chat.related.removeListener(_relatedChanged);
+    _keep();
     if (_wanted case final path?) chat.related.unwant(path);
     chat.changesFind
       ..roll = null
       ..removeListener(_findChanged);
     _slow?.cancel();
     super.dispose();
+  }
+
+  /// What each chat's view had read of the related worktree it showed when
+  /// it went, by the chat's worktrees: the tab shown again shows it as it
+  /// was, as only a click reads one (ADR 0081).
+  static final _kept = Expando<_Read>('a related worktree as read');
+
+  /// Keeps what was read of the related worktree shown, for the view that
+  /// comes back to it. A read still under way has a click behind it that
+  /// got no answer: that view reads it.
+  void _keep() {
+    final key = chat.related.shown;
+    if (key == null) return _kept[chat.related] = null;
+    if (_answered != _asked) chat.related.unanswered();
+    final gone = _goneOf == key;
+    _kept[chat.related] = gone || _span?.related == key
+        ? _Read(
+            key,
+            gone ? null : _span,
+            _commits,
+            _first,
+            _last,
+            _files,
+            _path,
+            _readStamp,
+          )
+        : null;
+  }
+
+  /// Takes what the chat's last view had read of the related worktree
+  /// shown, if it's still the one.
+  void _restore() {
+    final read = _kept[chat.related];
+    _kept[chat.related] = null;
+    if (read == null || read.key != chat.related.shown) return;
+    _span = read.span;
+    if (read.span == null) _goneOf = read.key;
+    _commits = read.commits;
+    _first = read.first;
+    _last = read.last;
+    _files = read.files;
+    _path = read.path;
+    _readStamp = read.stamp;
   }
 
   /// A load was asked for: if it takes a while, what's shown dims (fast
@@ -312,6 +359,7 @@ class _ChangesViewState extends State<ChangesView> {
     } finally {
       if (mounted && asked == _asked) {
         setState(() {
+          _answered = asked;
           _reloading = false;
           _settled();
         });
@@ -412,7 +460,12 @@ class _ChangesViewState extends State<ChangesView> {
       if (!mounted || asked != _asked) return; // a newer one is coming
       setState(() => _show(files));
     } finally {
-      if (mounted && asked == _asked) setState(_settled);
+      if (mounted && asked == _asked) {
+        setState(() {
+          _answered = asked;
+          _settled();
+        });
+      }
     }
   }
 
@@ -636,7 +689,7 @@ class _ChangesViewState extends State<ChangesView> {
 
   /// What stands in for a related worktree's files, if anything does: that
   /// its commits are gone, or (the view having come back to it with no
-  /// click) the way to read it.
+  /// click and nothing kept of it) the way to read it.
   Widget? _unread() {
     final theme = NushiTheme.of(context);
     final key = chat.related.shown;
@@ -865,4 +918,29 @@ class _ChangesViewState extends State<ChangesView> {
       onAgain: _again,
     );
   }
+}
+
+/// A related worktree as a view read it: its record's key, the span (null
+/// for commits that are gone), the commits and the ones picked, the files,
+/// the one shown, and what the worktree amounted to then.
+class _Read {
+  const new(
+    this.key,
+    this.span,
+    this.commits,
+    this.first,
+    this.last,
+    this.files,
+    this.path,
+    this.stamp,
+  );
+
+  final String key;
+  final ChangeSpan? span;
+  final List<Commit> commits;
+  final String? first;
+  final String? last;
+  final List<FileChange> files;
+  final String? path;
+  final String? stamp;
 }
