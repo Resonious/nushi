@@ -265,3 +265,27 @@ func TestTaskStopsEndStandsWhateverTheFileSays(t *testing.T) {
 		})
 	}
 }
+
+// The agent's word on how a command ended stands, whatever end line the
+// file has (the command's own print), and whenever the file is read: after
+// both of the end's updates, or between them. The steps are the test's
+// own, so the order is the one it names.
+func TestTheAgentsWordOnACommandsEndOutlivesTheFilesLine(t *testing.T) {
+	for _, between := range []bool{false, true} {
+		f := commandChat(t, false)
+		step := (&commandFollower{c: f.c, callID: waitCall, id: waitTask, file: f.file, agent: f.c.agent}).step
+		feed(f.c, []acp.SessionNotification{taskUpdate(taskRunning)})
+		testcheck.NoErr(t, os.WriteFile(f.file, []byte("waiting\n\n[exited with code 0]\n"), 0o600))
+		feed(f.c, []acp.SessionNotification{taskUpdate(taskFailed[0])})
+		if between {
+			step()
+		}
+		feed(f.c, []acp.SessionNotification{taskUpdate(taskFailed[1])})
+		if step() {
+			t.Errorf("read between %v: still followed after its end", between)
+		}
+		if sh := commandOf(f.c); sh.State != "failed" || sh.End != "exited with code 144" {
+			t.Errorf("read between %v: ended as %+v", between, sh)
+		}
+	}
+}

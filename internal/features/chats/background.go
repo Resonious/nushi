@@ -93,8 +93,8 @@ func (c *chat) commandTaskLocked(task model.TaskUpdate, call string) {
 
 // heardLocked is sh as the agent's word on its task has it: ended, if
 // the agent said so, whatever the file or a TaskStop made of it before.
-// How it ended keeps the words it has (the file's end line), else takes
-// the agent's.
+// How it ended is the agent's word when it gave one, else the words the
+// row has (the file's end line, which can be the command's own print).
 func (c *chat) heardLocked(sh model.BackgroundCommand) model.BackgroundCommand {
 	t := c.tasks[sh.ID]
 	if !t.state.Ended() {
@@ -110,7 +110,7 @@ func (c *chat) heardLocked(sh model.BackgroundCommand) model.BackgroundCommand {
 			sh.Ended = time.Now()
 		}
 	}
-	sh.End = cmp.Or(sh.End, t.end)
+	sh.End = cmp.Or(t.end, sh.End)
 	return sh
 }
 
@@ -139,7 +139,8 @@ func (c *chat) backgroundCommandLocked(it *model.Item) {
 // ends. While the agent that runs it lives and has said its task runs,
 // that word stands, whatever the file says; its end comes as an update
 // (commandTaskLocked), after which the file is read once more, for the
-// output and its end line's words. Else, the fallback: an end Claude's file
+// output, and for its end line's words where the agent said none of how
+// it ended. Else, the fallback: an end Claude's file
 // gives (its line can be followed by what the command left dying, and the
 // command can print such a line itself: docs/facts/claude.md) is taken
 // only once the file has stopped growing after it and the command's shell
@@ -273,9 +274,9 @@ func (f *commandFollower) nextLocked(sh model.BackgroundCommand, out, end, state
 	live := f.agent != nil && c.agent == f.agent
 	gone := !live || !read
 	switch {
-	case task.state.Ended(): // the agent's word: the file adds its end line's words
+	case task.state.Ended(): // the agent's word: the file's end line says how only where the agent didn't
 		sh = c.heardLocked(sh)
-		if end != "" && read {
+		if end != "" && read && task.end == "" {
 			sh.End = end
 		}
 		return sh, true
