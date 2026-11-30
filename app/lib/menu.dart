@@ -251,10 +251,28 @@ class _MenuState extends State<Menu> {
     );
   }
 
+  /// Whether it was opened at a point (a right-click), not by its opener.
+  bool _atPoint = false;
+
   void _open([Offset? at]) {
     if (_menu.isOpen && at == null) return _menu.close();
+    _atPoint = at != null;
     _menu.open(position: at ?? _overOf());
   }
+
+  /// A click on what was right-clicked closes its menu, and is still the
+  /// click it would be: Flutter counts a menu's opener as part of the menu,
+  /// for a button that closes its own, so a click there, a whole file's
+  /// text at times, isn't one outside it.
+  void _pressed(PointerDownEvent e) {
+    if (_atPoint && _menu.isOpen && e.buttons == kPrimaryButton) _menu.close();
+  }
+
+  Widget _opener(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: _pressed,
+    child: widget.builder(context, _open),
+  );
 
   /// Where an [Menu.above] menu opens over [Menu.aboveOf], from the
   /// opener's top left, as laid out now; null without one.
@@ -349,11 +367,8 @@ class _MenuState extends State<Menu> {
         widget.onClose?.call();
       }),
       child: real == null
-          ? widget.builder(context, _open)
-          : Directionality(
-              textDirection: real,
-              child: widget.builder(context, _open),
-            ),
+          ? _opener(context)
+          : Directionality(textDirection: real, child: _opener(context)),
     ),
   );
 }

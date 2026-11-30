@@ -190,6 +190,26 @@ void main() {
     await endEditor(tester, d);
   }, variant: onMac);
 
+  testWidgets('a click elsewhere in the file closes the menu, the click the '
+      "text's still", (tester) async {
+    final d = await _editing(tester);
+    await _rightClick(tester, _inEditor(tester));
+    expect(_row('Copy'), findsOneWidget);
+    // Clear of the menu, which opened down and right of the press.
+    await tester.tapAt(
+      _inEditor(tester) - const Offset(60, 80),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(_row('Copy'), findsNothing);
+    expect(
+      editOf(d).controller.selection.isCollapsed,
+      isTrue,
+      reason: 'the click put the caret there',
+    );
+    await endEditor(tester, d);
+  }, variant: onMac);
+
   testWidgets('in a read-only source: the selection stays, Copy and Quote '
       'in reply take it; Find, but no Cut or Paste', (tester) async {
     final copied = _clipboard(tester);
