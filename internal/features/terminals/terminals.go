@@ -228,6 +228,7 @@ func (s *Service) Attach(id string, stop <-chan struct{}, fn func(model.Terminal
 	kept := sh.FollowAt(stop, fn)
 	s.mu.Lock()
 	replaced := t.shell != sh
+	command := t.Command // Restart clears it
 	s.mu.Unlock()
 	// A client dropped for falling behind missed the output's tail: told
 	// the shell exited, it would take what it has for all of it (a
@@ -235,7 +236,7 @@ func (s *Service) Attach(id string, stop <-chan struct{}, fn func(model.Terminal
 	if replaced || !kept {
 		return false, 0, nil
 	}
-	exited, code = exitOf(sh, t.Command)
+	exited, code = exitOf(sh, command)
 	return exited, code, nil
 }
 

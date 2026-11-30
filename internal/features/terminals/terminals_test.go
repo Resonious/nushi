@@ -3,6 +3,7 @@ package terminals
 import (
 	"bytes"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -342,5 +343,40 @@ func TestAClearGoesToTheShellOfNow(t *testing.T) {
 	}
 	if err, werr := s.Clear("nope", 1), s.Write("nope", nil); err == nil || err.Error() != werr.Error() {
 		t.Errorf("an unknown terminal: %v, input %v", err, werr)
+	}
+}
+
+// sharedShell is a shell whose exit may be asked as it is closed.
+type sharedShell struct{ fakeShell }
+
+func (*sharedShell) Exit() (bool, int) { return false, 0 }
+func (*sharedShell) Close()            {}
+
+// An attach's end reads what the terminal ran while a restart clears it:
+// under -race this fails when either does so outside the service's lock.
+func TestAttachEndingAsATerminalRestarts(t *testing.T) {
+	s := New(func(string, string, int, int, func()) (Shell, error) {
+		return &sharedShell{}, nil
+	}, "zsh", folders{}, func(model.Event) {})
+	for range 200 {
+		m, err := s.Open("c1", "", "make test", 80, 24)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var both sync.WaitGroup
+		both.Go(func() {
+			if _, _, err := s.Attach(m.ID, nil, func(model.TerminalOutput) bool { return true }); err != nil {
+				t.Error(err)
+			}
+		})
+		both.Go(func() {
+			if err := s.Restart(m.ID, 80, 24); err != nil {
+				t.Error(err)
+			}
+		})
+		both.Wait()
+		if err := s.Close(m.ID); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
