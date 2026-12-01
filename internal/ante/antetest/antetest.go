@@ -61,6 +61,10 @@ type Store struct {
 	// Interrupt or a Steer, once it waits. The fake blocks on it: the
 	// test reads each, or gives the channel room.
 	Waiting chan string
+	// Ante04 has the hosts compact as Ante 0.4 does: no info block, a
+	// summary's CompactEnd the last word, "nothing" to compact an Info
+	// alone, and "fail" a CompactEnd without a summary, then an Error.
+	Ante04 bool
 
 	mu         sync.Mutex
 	sessions   map[string]*saved
@@ -358,6 +362,20 @@ func (h *Host) op(id string, raw json.RawMessage) (done bool) { //nolint:gocogni
 func (h *Host) compact(id string, p json.RawMessage) {
 	var req struct{ Instructions string }
 	_ = json.Unmarshal(p, &req)
+	if h.store.Ante04 {
+		switch req.Instructions {
+		case "nothing":
+			h.emit(id, map[string]any{"Info": map[string]any{"headline": "Context is already within budget; nothing to compact.", "details": []string{}}}, true)
+		case "fail":
+			h.emit(id, "CompactStart", true)
+			h.emit(id, map[string]any{"CompactEnd": map[string]any{"summary": nil}}, true)
+			h.emit(id, map[string]any{"Error": map[string]any{"headline": "Compaction failed: failed to fold dialog", "details": []string{}}}, true)
+		default:
+			h.emit(id, "CompactStart", true)
+			h.emit(id, map[string]any{"CompactEnd": map[string]any{"summary": "the summary"}}, true)
+		}
+		return
+	}
 	block := "compact-" + id
 	h.emit(id, map[string]any{"InfoBlockStart": map[string]any{"id": block, "header": "Compacting conversation history", "loading": true}}, true)
 	h.emit(id, "CompactStart", true)

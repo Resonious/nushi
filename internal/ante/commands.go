@@ -179,12 +179,34 @@ func (s *session) change(ctx context.Context, name, arg string) (string, error) 
 const compactTitle = "Compact conversation"
 
 // compactionLocked shows a compaction (/compact's, or Ante's own) as a
-// tool call that holds the summary once done. /compact's ends with its
-// info block's line (over), which says why when nothing was compacted or
-// it failed.
+// tool call that holds the summary once done, and says when /compact's is
+// over. Until 0.4 that is its info block's last line, which says why when
+// nothing was compacted or it failed. From 0.4 there is no block
+// (docs/facts/ante.md): a compaction that made its summary is over at
+// CompactEnd, one with nothing to compact is an Info alone, and a failed
+// one's why is the Error after its CompactEnd.
 func (s *session) compactionLocked(ev event) (out []acp.SessionUpdate, over bool) {
 	id := acp.ToolCallID("compact-" + ev.Parent)
 	switch ev.Name {
+	case "InfoBlockStart":
+		var p struct {
+			ID string `json:"id"`
+		}
+		_ = json.Unmarshal(ev.Payload, &p)
+		if acp.ToolCallID(p.ID) == id {
+			s.compactBlock = id // an Ante before 0.4: its block ends it
+		}
+		return nil, false
+	case "Info": // 0.4: nothing to compact
+		if s.compact.id == id || s.compactBlock == id {
+			return nil, false
+		}
+		return []acp.SessionUpdate{chunk(false, said(ev.Payload), acp.MessageID("cmd-"+ev.Parent))}, true
+	case "Error": // 0.4: why it failed
+		if s.compact.id != id || s.compact.done || s.compactBlock == id {
+			return nil, false
+		}
+		return []acp.SessionUpdate{toolcall.Update(acp.ToolCallUpdate{ToolCallID: id, Status: "failed", Content: toolcall.Text(said(ev.Payload))})}, true
 	case "CompactStart":
 		s.compact = compaction{id: id}
 		call := acp.ToolCall{ToolCallID: id, Title: compactTitle, Kind: "think", Status: "in_progress"}
@@ -199,7 +221,7 @@ func (s *session) compactionLocked(ev event) (out []acp.SessionUpdate, over bool
 			u.Status, u.Content = "completed", toolcall.Text(*p.Summary)
 			s.compact.done = true
 		}
-		return []acp.SessionUpdate{toolcall.Update(u)}, false
+		return []acp.SessionUpdate{toolcall.Update(u)}, s.compact.done && s.compactBlock != id
 	}
 	var p struct {
 		ID     string `json:"id"`

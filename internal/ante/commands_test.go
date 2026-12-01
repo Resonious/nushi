@@ -155,3 +155,40 @@ func TestNewSessionsCommandsFollowItsAnswer(t *testing.T) {
 		}
 	}
 }
+
+// Ante 0.4 has no info block around a compaction, so each of /compact's
+// ends is told another way, and each ends its turn: a summary's
+// CompactEnd, the Info that says there was nothing to compact, and the
+// Error that says why one failed, which the call shows.
+func TestCompactOnAnte04(t *testing.T) {
+	c := start(t, &antetest.Store{Home: t.TempDir(), Ante04: true})
+	s, err := c.NewSession(t.Context(), &acp.NewSessionRequest{Cwd: "/work"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sid := s.SessionID
+	for _, p := range []string{"/compact keep dates", "/compact nothing", "/compact fail"} {
+		if r := prompt(t, c, sid, p); r.StopReason != "end_turn" {
+			t.Errorf("%s: %+v", p, r)
+		}
+	}
+	// The session goes on: a turn after them runs.
+	if r := prompt(t, c, sid, "hello"); r.StopReason != "end_turn" {
+		t.Errorf("a turn after: %+v", r)
+	}
+	c.mu.Lock()
+	all := testcheck.JSON(t, c.updates)
+	c.mu.Unlock()
+	for _, want := range []string{
+		`"title":"Compact conversation"`, `"text":"the summary"`,
+		`"text":"Context is already within budget; nothing to compact."`,
+		`"status":"failed"`, `"text":"Compaction failed: failed to fold dialog"`,
+	} {
+		if !strings.Contains(all, want) {
+			t.Errorf("no %s in the updates", want)
+		}
+	}
+	if n := strings.Count(all, `"title":"Compact conversation"`); n != 2 {
+		t.Errorf("%d compactions shown, want the summary's and the failed one's", n)
+	}
+}

@@ -34,8 +34,11 @@ type session struct {
 	deltas  bool                  // the message under way streamed as deltas
 	thinks  bool                  // and the thought
 	compact compaction            // the last compaction shown
-	fill    contextUse            // the context as Ante last told it
-	ended   chan struct{}         // closed once the host is gone
+	// compactBlock is the last compaction whose info block began: an Ante
+	// before 0.4, which ends a /compact with the block's last line.
+	compactBlock acp.ToolCallID
+	fill         contextUse    // the context as Ante last told it
+	ended        chan struct{} // closed once the host is gone
 	// cancelSeq is where the latest session/cancel came among the
 	// client's messages (acp.SequenceFromContext): a prompt from before
 	// it that begins its turn after it is cancelled already.
@@ -188,12 +191,8 @@ func (s *session) handle(ev event) {
 		}
 	case "TurnEnd":
 		s.turnEndLocked(ev)
-	case "CompactStart", "CompactEnd", "InfoBlockAppend":
-		var over bool
-		out, over = s.compactionLocked(ev)
-		if t := s.turn; over && t != nil && !t.started && t.id == ev.Parent {
-			done = t
-		}
+	case "CompactStart", "CompactEnd", "InfoBlockStart", "InfoBlockAppend", "Info", "Error":
+		out, done = s.wordLocked(ev)
 	case "ExtensionRefreshed":
 		s.refreshedLocked(ev)
 		out = []acp.SessionUpdate{s.commandsLocked()}
@@ -205,11 +204,6 @@ func (s *session) handle(ev event) {
 		}
 		s.info = in
 		out = s.b.configUpdates(s.info)
-	case "Error":
-		msg := said(ev.Payload)
-		if t := s.turn; t != nil && !t.started && ev.Parent == t.id { // the input was refused
-			s.endLocked(t, nil, errors.New(msg))
-		}
 	}
 	s.mu.Unlock()
 	for _, u := range out {
@@ -470,4 +464,42 @@ func (s *session) steer(text string) (bool, error) {
 	}
 	err := s.h.send(map[string]string{"Steer": text})
 	return err == nil, err
+}
+
+// wordLocked takes what Ante says of the turn the client waits on that no
+// model runs in: a compaction's events, and an Error for an input it
+// refused. done is that turn once it is over, to end when the updates
+// are out; a refused input's is ended here, with Ante's words.
+func (s *session) wordLocked(ev event) (out []acp.SessionUpdate, done *turn) {
+	t := s.turn
+	waits := t != nil && !t.started && t.id == ev.Parent
+	switch ev.Name {
+	case "Info": // 0.4's word on a /compact with nothing to compact
+		if !waits || !t.noSteer {
+			return nil, nil
+		}
+		if out, _ = s.compactionLocked(ev); out != nil {
+			done = t
+		}
+	case "Error":
+		if !waits {
+			return nil, nil
+		}
+		// 0.4 says why a /compact failed here: its call says it, and the
+		// turn ends as one that ran. Any other is an input refused.
+		if t.noSteer {
+			out, _ = s.compactionLocked(ev)
+		}
+		if out == nil {
+			s.endLocked(t, nil, errors.New(said(ev.Payload)))
+			return nil, nil
+		}
+		done = t
+	default:
+		var over bool
+		if out, over = s.compactionLocked(ev); over && waits {
+			done = t
+		}
+	}
+	return out, done
 }

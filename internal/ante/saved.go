@@ -143,7 +143,7 @@ func (s *session) replayLocked(ev event, log []event) []acp.SessionUpdate {
 		}
 	case "AgentMessage", "Thinking":
 		return s.textLocked(ev)
-	case "CompactStart", "CompactEnd", "InfoBlockAppend":
+	case "CompactStart", "CompactEnd", "InfoBlockStart", "InfoBlockAppend":
 		out, _ := s.compactionLocked(ev)
 		return out
 	case "ExtensionRefreshed":
