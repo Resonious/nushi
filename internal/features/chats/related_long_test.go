@@ -38,9 +38,12 @@ func unlisted(repo string, n int) []string {
 	return paths
 }
 
-// longName is the i-th of manyPaths' worktrees' names.
+// longName is the i-th of manyPaths' worktrees' names: long enough that
+// 70 of them pass Input's cut whatever the length of the test's temp
+// folder, which differs by system and by run (a run on Linux came to
+// 9200 bytes, 16 short).
 func longName(i int) string {
-	return fmt.Sprintf("quarterly-report-export-for-the-northern-warehouse-team-number-%02d", i)
+	return fmt.Sprintf("quarterly-report-export-for-the-northern-warehouse-team-and-the-southern-depot-with-its-returns-ledger-number-%02d", i)
 }
 
 // longCommand names every path in one command, longer than rawCap.
