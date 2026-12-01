@@ -41,6 +41,7 @@ package antetest
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -77,6 +78,7 @@ func (st *Store) Interrupts() int {
 type saved struct {
 	cwd, mode string
 	model     string // "" is m1
+	provider  string // "" is fake
 	effort    string // "" is low
 	skills    []string
 	log       []string // the events a resume replays, as JSON
@@ -164,7 +166,7 @@ func (h *Host) info() map[string]any {
 		m["effort"] = effort
 	}
 	return map[string]any{"session_id": h.id, "cwd": h.s.cwd, "permission_mode": h.s.mode,
-		"model": m, "provider": map[string]any{"id": "fake"}, "skills": h.skills()}
+		"model": m, "provider": map[string]any{"id": cmp.Or(h.s.provider, "fake")}, "skills": h.skills()}
 }
 
 // skills lists the session's skills, as SessionStart and
@@ -296,8 +298,9 @@ func (h *Host) op(id string, raw json.RawMessage) (done bool) { //nolint:gocogni
 		h.mu.Unlock()
 	case "UpdateSession":
 		var req struct {
-			Mode  string `json:"permission_mode"`
-			Model *struct {
+			Mode     string `json:"permission_mode"`
+			Provider string `json:"provider"`
+			Model    *struct {
 				ID     string `json:"id"`
 				Effort string `json:"effort"`
 			} `json:"model"`
@@ -305,6 +308,9 @@ func (h *Host) op(id string, raw json.RawMessage) (done bool) { //nolint:gocogni
 		_ = json.Unmarshal(p, &req)
 		if req.Mode != "" {
 			h.s.mode = req.Mode
+		}
+		if req.Provider != "" {
+			h.s.provider = req.Provider
 		}
 		if m := req.Model; m != nil {
 			h.s.model, h.s.effort = m.ID, m.Effort

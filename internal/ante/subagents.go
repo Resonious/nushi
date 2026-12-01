@@ -251,6 +251,12 @@ func bridgeMeta(meta map[string]any, key string) string {
 	return s
 }
 
+// UsageModel is the model a usage_update names (usageUpdate).
+func (Harness) UsageModel(meta map[string]any) string { return bridgeMeta(meta, "model") }
+
+// Limits are none: Ante reports no account limits.
+func (Harness) Limits(map[string]any) []model.Limit { return nil }
+
 // Parent reads the Agent call a step comes from. There's no SubagentOutput:
 // an Agent call lasts as long as its subagent, its output is the report,
 // and Ante can't reach a subagent (no id, message box or Stop for one).

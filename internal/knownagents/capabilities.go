@@ -56,6 +56,7 @@ var (
 	_ chats.ToolReader   = ante.Harness{}
 	_ chats.Subagents    = ante.Harness{}
 	_ chats.ContextAsker = ante.Harness{}
+	_ chats.UsageReader  = ante.Harness{}
 
 	_ chats.OpenFinder   = ante.Local{}
 	_ chats.MessageDater = ante.Local{}

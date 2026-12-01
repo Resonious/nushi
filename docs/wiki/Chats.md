@@ -215,7 +215,7 @@ While a workflow runs, you can't move or rewind the chat, because that would sto
 The agent's own options are in the box's bottom row, after the **+**. (In a side chat and on the phone, they're under the box.)
 
 - **First, the mode.** The agent's permission mode (for example Auto or Plan) decides what it may do without asking. It's the only permission control; Nushi has none of its own.
-- **Then the model** and its effort. Click to switch models. The menu also has **Effort** and **More models**.
+- **Then the model** and its effort. Click to switch models. The menu also has **Effort** and **More models**. With Ante, when you have more than one provider set up, the models are grouped by provider, and picking one from another provider moves the chat to it.
 - **The ⋯ button** holds any other options the agent offers.
 
 A chat remembers your picks, and a new chat starts with the ones you last picked for that agent.

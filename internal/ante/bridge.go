@@ -23,12 +23,18 @@ type bridge struct {
 	home    string // Ante's home: its sessions are in home/sessions
 	version string // `ante --version`'s
 	readCat func() ([]provider, error)
-	problem error
+	// readStored lists the providers Ante has a credential stored for, by
+	// id; nil when this Ante can't say.
+	readStored func() ([]string, error)
+	problem    error
 
 	elicits atomic.Bool // the client shows forms (questions)
 
 	catOnce sync.Once
 	cat     []provider
+
+	storedMu sync.Mutex
+	storedOf map[string]bool // the providers with a stored credential, as last looked
 
 	imgOnce sync.Once
 	imgDir  string // the prompts' images, made when the first comes
@@ -45,6 +51,9 @@ type Config struct {
 	Home    string
 	Version string
 	Catalog func() ([]provider, error)
+	// Stored lists the ids of the providers Ante has a credential stored
+	// for; nil for none known.
+	Stored func() ([]string, error)
 	// Problem, if set, is why Ante can't run (not installed, too old):
 	// initialize fails with it.
 	Problem error
@@ -53,7 +62,7 @@ type Config struct {
 // Serve runs the bridge on r and w (the client's) until the client goes,
 // then stops every host.
 func Serve(r io.Reader, w io.Writer, cfg Config) {
-	b := &bridge{spawn: cfg.Spawn, home: cfg.Home, version: cfg.Version, readCat: cfg.Catalog, problem: cfg.Problem, sessions: map[string]*session{}}
+	b := &bridge{spawn: cfg.Spawn, home: cfg.Home, version: cfg.Version, readCat: cfg.Catalog, readStored: cfg.Stored, problem: cfg.Problem, sessions: map[string]*session{}}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	b.ctx = ctx
@@ -92,6 +101,36 @@ func (b *bridge) catalog() []provider {
 		}
 	})
 	return b.cat
+}
+
+// lookStored asks Ante again which providers it has a credential stored
+// for: when a session opens and when its model is picked, so a sign-in
+// made in a terminal since shows without a restart. One that fails keeps
+// what was known.
+func (b *bridge) lookStored() {
+	if b.readStored == nil {
+		return
+	}
+	ids, err := b.readStored()
+	if err != nil {
+		warnf("couldn't list Ante's stored credentials, so only this session's provider and those with a key in the environment are offered: %v", err)
+		return
+	}
+	of := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		of[id] = true
+	}
+	b.storedMu.Lock()
+	b.storedOf = of
+	b.storedMu.Unlock()
+}
+
+// stored are the providers with a stored credential, as lookStored last
+// found them.
+func (b *bridge) stored() map[string]bool {
+	b.storedMu.Lock()
+	defer b.storedMu.Unlock()
+	return b.storedOf
 }
 
 // images is the bridge's folder for the prompts' images.

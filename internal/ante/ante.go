@@ -89,6 +89,7 @@ func Main() {
 	cfg.Problem = err
 	cfg.Spawn = bridged(bin)
 	cfg.Catalog = func() ([]provider, error) { return catalog(bin) }
+	cfg.Stored = func() ([]string, error) { return stored(bin) }
 	Serve(os.Stdin, os.Stdout, cfg)
 }
 
@@ -157,6 +158,35 @@ func catalog(bin string) ([]provider, error) {
 		Providers []provider `json:"providers"`
 	}
 	return c.Providers, json.Unmarshal(out, &c)
+}
+
+// stored lists the providers Ante has a credential stored for (`ante auth
+// list --json`, 0.3 on): those a secret or a sign-in says it's used by,
+// whatever its state (only "set" was seen; a sign-in that ran out is still
+// one Ante can say so about, in its own words, when a turn uses it). The
+// list names credentials and never holds one's value.
+func stored(bin string) ([]string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, bin, "auth", "list", "--json")
+	procgroup.Bound(cmd)
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, err
+	}
+	var l struct {
+		Credentials []struct {
+			UsedBy []string `json:"used_by"`
+		} `json:"credentials"`
+	}
+	if err := json.Unmarshal(out, &l); err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, c := range l.Credentials {
+		ids = append(ids, c.UsedBy...)
+	}
+	return ids, nil
 }
 
 // ForkAt says how to fork a session at a message, if the agent is the

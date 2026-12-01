@@ -58,7 +58,8 @@ type info struct {
 		Supported []string `json:"supported_efforts"`
 	} `json:"model"`
 	Provider struct {
-		ID string `json:"id"`
+		Name string `json:"display_name"`
+		ID   string `json:"id"`
 	} `json:"provider"`
 	Skills []skill `json:"skills"`
 }
@@ -324,11 +325,16 @@ func (s *session) usageLocked(ev event) []acp.SessionUpdate {
 		return nil
 	}
 	s.fill = contextUse{p.Context.Used, p.Context.Limit}
-	return []acp.SessionUpdate{usageUpdate(p.Context.Used, p.Context.Limit)}
+	return []acp.SessionUpdate{usageUpdate(p.Context.Used, p.Context.Limit, s.info.Model.ID)}
 }
 
-func usageUpdate(used, size int64) acp.SessionUpdate {
-	return acp.SessionUpdate{SessionUpdate: "usage_update", UsageUpdate: &acp.UsageUpdate{Used: uint64(max(used, 0)), Size: uint64(max(size, 0))}}
+// usageUpdate tells how full the context is, and under the bridge's _meta
+// the model the session is on (Harness.UsageModel): the model option's
+// value names its provider too when there are several (otherProvider), and
+// the Usage page counts by the model's id alone.
+func usageUpdate(used, size int64, model string) acp.SessionUpdate {
+	return acp.SessionUpdate{SessionUpdate: "usage_update", UsageUpdate: &acp.UsageUpdate{Used: uint64(max(used, 0)), Size: uint64(max(size, 0)),
+		Meta: map[string]any{"ante": map[string]any{"model": model}}}}
 }
 
 // turnEndLocked answers the turn's prompt. ACP has no stop reason for a

@@ -41,6 +41,7 @@ Through Nushi's own bridge, `nushid ante-acp`, which runs an `ante serve --stdio
 
 - It needs Ante 0.2.14 or newer: the `ante` on `PATH`, else `~/.ante/bin/ante`. The bridge follows 0.2.14 and was run on 0.3.2 and 0.4.1 too. 0.4 changed how Ante reports its MCP servers and words its errors, which Nushi reads from 0.59 on: with an older Nushi the MCP servers' check never ends on Ante 0.4, and an error of Ante's shows empty.
 - It uses Ante's own settings, providers and sign-in (`~/.ante`, or `$ANTE_HOME`), so your default model until you pick another in the chat. A provider's key, such as `FIREWORKS_API_KEY`, comes from the environment.
+- With more than one provider set up, the chat's model menu lists each one's models under its name, and picking a model of another provider moves the chat to it from the next message. A provider is listed when it needs no key, its key is in the environment, or you've stored a key or signed in for it (`ante auth add <provider>`, `ante auth login <provider>`); it shows when you next open a chat or pick a model. A provider you add to Ante's catalog shows after Nushi restarts. Needs Ante 0.3 or newer.
 - An Ante chat resumes in a terminal with `ante --resume <session id>`.
 - Ante leaves out a prompt's images when they don't fit what's left of the chat's context, and says nothing. So the bridge scales a big image down first (usually a JPEG of 1568 px at most), smaller as the chat fills. When even that won't fit, a note in the chat says so; `/compact` or a new chat makes room.
 

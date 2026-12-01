@@ -43,6 +43,7 @@ func (b *bridge) open(ctx context.Context, cwd string, op any, replay bool) (*ac
 	if replay || !acp.AfterResponse(ctx, func() { b.commands(s) }) {
 		go b.commands(s)
 	}
+	b.lookStored()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return &acp.NewSessionResponse{SessionID: acp.SessionID(s.id), ConfigOptions: b.options(s.info)}, nil
@@ -96,7 +97,7 @@ func (b *bridge) start(ctx context.Context, h *host, op any, replay bool) (*sess
 			b.sessions[s.id] = s
 			b.mu.Unlock()
 			if replay && c.Limit > 0 {
-				b.update(s.id, usageUpdate(c.Used, c.Limit))
+				b.update(s.id, usageUpdate(c.Used, c.Limit, s.info.Model.ID))
 			}
 			go s.pump()
 			return s, nil

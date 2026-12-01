@@ -163,7 +163,7 @@ func (s *session) change(ctx context.Context, name, arg string) (string, error) 
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	ev, err := s.updateModel(ctx, model)
+	ev, err := s.updateModel(ctx, model, "")
 	if err != nil {
 		return "", err
 	}

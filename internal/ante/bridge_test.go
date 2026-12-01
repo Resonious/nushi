@@ -151,17 +151,19 @@ func startOn(t *testing.T, store *antetest.Store, wire io.Writer) (c *peer, die 
 			kill()
 		}
 	}
+	// A second provider, offered only to a test that says Ante has its
+	// secret stored (storedProviders).
 	cat := func() ([]provider, error) {
-		return []provider{{ID: "fake", Models: []struct {
-			ID          string   `json:"id"`
-			Description string   `json:"description"`
-			Effort      string   `json:"effort"`
-			Supported   []string `json:"supported_efforts"`
-		}{{ID: "m1", Description: "Model one"}, {ID: "m2", Description: "Model two"}}}}, nil
+		return []provider{
+			{ID: "fake", Name: "Fake", Credential: json.RawMessage(`null`), Models: []catalogModel{{ID: "m1", Description: "Model one"}, {ID: "m2", Description: "Model two"}}},
+			{ID: "other", Name: "Other", Credential: json.RawMessage(`["env:NUSHI_TEST_NO_SUCH_KEY","secret:other"]`), Models: []catalogModel{{ID: "o1", Description: "Other one"}}},
+		}, nil
 	}
+	stored := storedProviders
 	done := make(chan struct{})
 	go func() {
-		Serve(toBridgeR, fromBridgeW, Config{Spawn: spawn, Home: store.Home, Version: "0.2.14", Catalog: cat})
+		Serve(toBridgeR, fromBridgeW, Config{Spawn: spawn, Home: store.Home, Version: "0.2.14", Catalog: cat,
+			Stored: func() ([]string, error) { return stored, nil }})
 		_ = fromBridgeW.Close()
 		close(done)
 	}()
