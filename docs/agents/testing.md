@@ -12,6 +12,8 @@ The app's tests use `FakeDaemon` (`app/test/fake_daemon.dart`: chats, agents, re
 
 Go tests use `t.TempDir()`; an app test process makes its own data folder (`nushi-test-…` in the temp folder, even with `NUSHI_DATA` set) and deletes it when its tests end.
 
+**Nothing a test checks may lean on the temp folder's path**: its length and its words differ by system and by run (`/tmp/…` on Linux, `/var/folders/…` on the Mac), so a size, a cut or a sort order that counts the path's bytes passes on one and fails on the other. Make the test's own data carry the size.
+
 ## The app's test helpers
 
 They are `app/test/harness.dart`'s:
