@@ -1,6 +1,7 @@
 import 'package:find/find.dart';
 
 import 'package:nushi/preview_find.dart';
+import 'package:nushi/transcript_find.dart';
 
 // ⌘F in a long text (a read-only source of megabytes, a CSV's every
 // cell) without holding the UI thread: the view's find looks through its
@@ -26,12 +27,17 @@ enum Beyond {
 }
 
 /// A preview's find whose matches come a moment after its query, from a
+/// [SlicedFind] ([LaterHits]).
+class LaterFind extends PreviewFind with LaterHits;
+
+/// A find whose matches come a moment after its query, from a
 /// [SlicedFind]: the bar keeps the last count till they come, a ⏎
 /// pressed meanwhile is taken once they have, and past [findCeiling] the
 /// count says "10,000+". It keeps at most [findCeiling] matches at a time:
 /// a step past them asks its view to look on ([onBeyond]) and goes on
-/// into what that finds, so ⏎ and ⇧⏎ still reach every match.
-class LaterFind extends PreviewFind {
+/// into what that finds, so ⏎ and ⇧⏎ still reach every match. A
+/// preview's ([LaterFind]) and the file editor's (`EditorFind`).
+mixin LaterHits on Find {
   bool _looking = false;
   bool _more = false;
   int _base = 0;
@@ -126,17 +132,23 @@ class LaterFind extends PreviewFind {
 /// A hit a [SlicedFind] keeps: its segment and its characters there.
 typedef SegmentHit = ({int segment, int start, int end});
 
-/// A view's [LaterFind] fed by a [Search] of the view's [Haystack]: the
-/// query, the hits kept, the current one, and the look past them that a
-/// step beyond them asks for ([LaterFind.onBeyond]). [key] names a hit
-/// for the find's string hits.
+/// A view's [LaterHits] find fed by a [Search] of the view's
+/// [Haystack]: the query, the hits kept, the current one, and the look
+/// past them that a step beyond them asks for ([LaterHits.onBeyond]).
+/// [key] names a hit for the find's string hits; [start], given, picks
+/// the current hit among those a search found.
 class SlicedFind {
-  new(this.find, {required this.key}) {
+  new(this.find, {required this.key, this.start}) {
     find.onBeyond = _beyond;
   }
 
   /// The find it tells.
-  final LaterFind find;
+  final LaterHits find;
+
+  /// Which of the hits a search found is current once it ends; null: the
+  /// one current before if it's still a hit, else where the find reads
+  /// from.
+  final int Function(Found found)? start;
 
   /// A hit's key among the find's hits, by the haystack it was found
   /// in, its segment and its start.
@@ -177,19 +189,44 @@ class SlicedFind {
     }
     find.look();
     if (haystack == null) return _search.cancel();
-    _search.start(
+    _search.start(haystack, query, done: (found) => _took(haystack, found));
+  }
+
+  /// The haystack changed from segment [from] on (null: nowhere, though
+  /// it's another): the hits before it stand and the rest are looked for
+  /// again, as long as the hits kept are the first ones and no search is
+  /// under way; else it all is.
+  void refresh(Haystack haystack, {required int? from}) {
+    if (_query.isEmpty || from == null && !find.looking) {
+      _haystack = haystack;
+      return;
+    }
+    if (from == null || find.looking || find.base != 0) {
+      return look(haystack, _query);
+    }
+    final kept = _hits.before(from);
+    _haystack = haystack;
+    find.look();
+    _search.resume(
       haystack,
-      query,
-      done: (found) {
-        final was = current;
-        final hits = _hits = found.hits;
-        final i = was == null ? -1 : hits.indexOf(was.segment, was.start);
-        find.took(
-          _keys(haystack, hits),
-          i >= 0 ? i : find.order.start(hits.length),
-          more: found.more,
-        );
-      },
+      _query,
+      kept: kept,
+      from: from,
+      done: (found) => _took(haystack, found),
+    );
+  }
+
+  /// A search of [haystack] from the top ended with [found].
+  void _took(Haystack haystack, Found found) {
+    final was = current;
+    final hits = _hits = found.hits;
+    final i =
+        start?.call(found) ??
+        (was == null ? -1 : hits.indexOf(was.segment, was.start));
+    find.took(
+      _keys(haystack, hits),
+      i >= 0 ? i : find.order.start(hits.length),
+      more: found.more,
     );
   }
 
