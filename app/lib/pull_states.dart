@@ -272,7 +272,11 @@ class PullStates extends ChangeNotifier {
     // Asked again once a chat gets one.
     if (links.isEmpty && issues.isEmpty) return;
     try {
-      if (daemon.daemonApi >= statesFromItemsApi) {
+      // The items say their checks' commit from API 133. The phone, never
+      // blocked below the floor (ADR 0004), may still meet a daemon before
+      // it, so the API the items came at, not the floor: the Mac's daemon
+      // is always past it.
+      if (daemon.daemonApi >= 133) {
         await _items.ask([
           for (final l in links) addressOf(l),
           ...issues.map(addressOf),

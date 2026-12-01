@@ -12,11 +12,10 @@ import 'harness.dart';
 
 /// A daemon that answers a pairing with [_qr] and [_link]; it records the
 /// pairing answers and test pushes it gets.
-FakeDaemon _daemon() =>
-    FakeDaemon([])
-      ..answer = (input) => input is StartPairingRequest
-          ? StartPairingResponse(qr: _qr, link: _link)
-          : null;
+FakeDaemon _daemon() => FakeDaemon([])
+  ..answer = (input) => input is StartPairingRequest
+      ? StartPairingResponse(qr: _qr, link: _link)
+      : null;
 
 extension on FakeDaemon {
   Iterable<ConfirmPairingRequest> get answers => calls.whereType();
@@ -67,7 +66,6 @@ void main() {
     expect(find.text('This code is used up or has expired.'), findsOneWidget);
     expect(find.text('New code'), findsOneWidget);
   });
-
 
   testWidgets('Keeps the Mac awake is a line of its own, never run into '
       "the relay's error (issue 119)", (tester) async {

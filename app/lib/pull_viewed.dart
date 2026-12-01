@@ -19,19 +19,15 @@ class PullViewed extends ChangeNotifier {
   /// The pull request, as last read.
   GitHubPull pull;
 
-  /// The paths viewed; null until GitHub said, or from a daemon before
-  /// [viewedApi].
+  /// The paths viewed; null until GitHub said.
   Set<String>? viewed;
 
   /// The paths viewed before a change since: unticked, GitHub's "Changed
   /// since last view".
   Set<String> changed = const {};
 
-  bool get _can => daemon.daemonApi >= viewedApi;
-
   /// Asks GitHub.
   Future<void> load() async {
-    if (!_can) return;
     final head = pull.headOid;
     try {
       final r = await daemon.client.getGitHubViewed(
@@ -152,7 +148,7 @@ class FileHead extends StatelessWidget {
   final bool open;
   final VoidCallback onFold;
 
-  /// Null where the daemon can't mark it (before [viewedApi]).
+  /// Null until GitHub said which are viewed.
   final ValueChanged<bool>? onViewed;
 
   @override

@@ -116,21 +116,16 @@ class _ReactionsState extends State<Reactions> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (widget.reacting.daemon.daemonApi < reactionsApi) {
-      return const SizedBox.shrink();
-    }
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        _Picker(_shown, onPick: (k) => unawaited(_toggle(k))),
-        for (final r in _shown)
-          _Pill(r, onTap: () => unawaited(_toggle(r.content))),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      _Picker(_shown, onPick: (k) => unawaited(_toggle(k))),
+      for (final r in _shown)
+        _Pill(r, onTap: () => unawaited(_toggle(r.content))),
+    ],
+  );
 }
 
 /// An emoji as text, in the system's emoji font.

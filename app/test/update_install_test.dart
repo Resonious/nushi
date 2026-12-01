@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/main.dart';
 import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/update_toast.dart';
@@ -69,7 +68,6 @@ void main() {
     expect(toastButtons(tester), ['Download']);
     d2.dispose();
   }, variant: onMac);
-
 
   for (final (name, tokens) in [
     ('dark', Tokens.dark),

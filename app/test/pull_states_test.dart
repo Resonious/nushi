@@ -268,8 +268,9 @@ void main() {
     final asked = fake.calls.whereType<GetGitHubItemsRequest>().single;
     expect(asked.refs.map((r) => r.number), [7]);
     d.dispose();
-    // Before API 133 the issue rides on GetGitHubStates, kept as an issue.
-    api = statesFromItemsApi - 1;
+    // Before API 133 (a phone's daemon, below its floor: ADR 0004) the
+    // issue rides on GetGitHubStates, kept as an issue.
+    api = 132;
     d = await fake.connect(tester);
     fake.calls.clear();
     await PullStates.of(d).refresh();
@@ -280,14 +281,14 @@ void main() {
     d.dispose();
   });
 
-  // Gates above the floor keep one test of the daemon below them (ADR
-  // 0004): before the rows said their checks' commit (API 133), the
+  // The phone, never blocked below the floor (ADR 0004), keeps the states'
+  // own gate: before the rows said their checks' commit (API 133), the
   // chats' states come from GetGitHubStates.
   testWidgets("a daemon older than the rows' checks commit is asked for the "
       'states whole', (tester) async {
     final fake = FakeDaemon(_chats())
       ..answer = (input) => switch (input) {
-        PingRequest() => PingResponse(apiVersion: statesFromItemsApi - 1),
+        PingRequest() => PingResponse(apiVersion: 132),
         GetGitHubStatesRequest() => GetGitHubStatesResponse(items: _items),
         _ => null,
       };
@@ -307,14 +308,14 @@ void main() {
     d.dispose();
   });
 
-  // Below API 133 the rows come from ChatPull's own ask and the states
-  // from GetGitHubStates: a state is put over its row, never in its place.
+  // Below API 133 (a phone's daemon) the states come from GetGitHubStates:
+  // a state is put over its row, never in its place.
   testWidgets("an older daemon's state keeps what only its row says", (
     tester,
   ) async {
     final fake = FakeDaemon(_chats())
       ..answer = (input) => switch (input) {
-        PingRequest() => PingResponse(apiVersion: statesFromItemsApi - 1),
+        PingRequest() => PingResponse(apiVersion: 132),
         GetGitHubStatesRequest() => GetGitHubStatesResponse(
           items: [item(1, 'Add  Sub ', checks: 'pending', unresolved: 1)],
         ),

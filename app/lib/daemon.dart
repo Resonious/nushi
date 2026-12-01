@@ -94,21 +94,6 @@ const apiFloor = 145;
 // (a field an older daemon would drop unsaid most of all), and each goes
 // with the floor once the floor reaches it (`api_floor_test.dart`).
 
-/// The API from which the daemon reads and sets which of a pull request's
-/// files the user marked viewed (GetGitHubViewed, SetGitHubViewed). Goes
-/// with the floor.
-const viewedApi = 130;
-
-/// The API from which the daemon says a comment's, a review's and a
-/// description's reactions and adds or takes away the user's
-/// (GitHubComment.reactions, ReactGitHub). Goes with the floor.
-const reactionsApi = 131;
-
-/// The API from which GetGitHubItems' items say their checks' commit
-/// (`checks_oid`), so the chats' states are asked as the rows' items.
-/// Goes with the floor.
-const statesFromItemsApi = 133;
-
 /// The API that finds in a chat's whole history (FindInChat). Goes with
 /// the floor.
 const findInChatApi = 136;

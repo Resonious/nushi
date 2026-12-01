@@ -242,11 +242,9 @@ class ChatPull extends ChangeNotifier {
   /// The pull request is read whole while the tab shows it.
   bool get _readsWhole => _tabs > 0;
 
-  /// Whether the chats' states ask for the rows' items each minute (from
-  /// the daemon whose items say their checks' commit; ADR 0140): the
-  /// timer then leaves them be.
-  bool get _statesAsk =>
-      daemon.daemonApi >= statesFromItemsApi && PullStates.of(daemon).watching;
+  /// Whether the chats' states ask for the rows' items each minute (ADR
+  /// 0140): the timer then leaves them be.
+  bool get _statesAsk => PullStates.of(daemon).watching;
 
   /// The Pull request tab shows the pull request: it's read whole from now
   /// on, at once unless read a moment ago.
