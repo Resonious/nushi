@@ -268,6 +268,9 @@ func TestRelatedTheChatsOwnFromTheCopy(t *testing.T) {
 	if !let {
 		t.Fatal("not let go")
 	}
+	// The turn's own looks (its command said worktree, and its end) are
+	// over: one still running would read the copy too.
+	eventually(t, c, func() bool { return !c.relating })
 	copies.mu.Lock()
 	copies.picked = nil
 	copies.mu.Unlock()
