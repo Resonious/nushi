@@ -563,22 +563,28 @@ func newClaimsJudge(folder string, steps []relatedStep, given map[string]string,
 // refreshAll is known brought up to date with what git lists, and the
 // paths made again (refresh's back), each with what may own its new
 // record. Only a path's latest record is looked at: those before it went
-// for good, and only it can be present.
+// for good, and only it can be present. A hidden record git lists again
+// as the same worktree comes back only under the runs' cap (keepHidden).
 func (r relatedLook) refreshAll(ctx context.Context, known []model.RelatedWorktree) ([]model.RelatedWorktree, map[string]madeAgain, error) {
 	next := slices.Clone(known)
 	latest := map[string]int{}
 	for i := range next {
 		latest[next[i].Path] = i
 	}
+	hide := hidden(known)
+	var returning []int
 	again := map[string]madeAgain{}
 	for i := range next {
 		if latest[next[i].Path] == i {
-			back, err := r.refresh(ctx, &next[i])
+			remade, err := r.refresh(ctx, &next[i])
 			if err != nil {
 				return nil, nil, err
 			}
-			if back {
+			if remade {
 				again[next[i].Path] = madeAgain{after: next[i].RemovedAfter, at: next[i].RemovedAt, before: callsAt(next, next[i].Path), made: madeAt(next[i].Path)}
+			}
+			if hide[i] && next[i].State == model.RelatedPresent {
+				returning = append(returning, i)
 			}
 		} else {
 			next[i].State = model.RelatedRemoved // an older daemon refreshed every record of a path, so more than one could be left present
@@ -587,7 +593,31 @@ func (r relatedLook) refreshAll(ctx context.Context, known []model.RelatedWorktr
 			r.moveBase(ctx, &next[i]) // else it would find the base it found last time
 		}
 	}
+	keepHidden(next, known, returning)
 	return next, again, nil
+}
+
+// keepHidden puts back, as known had them, the hidden records of
+// returning (indexes into next, in list order) that git listed again as the same
+// worktree, past the runs' cap: each comes back only while the runs, the
+// rest of next counted, have room, so its return never takes them past
+// maxRelated. One kept hidden is judged again at the next look.
+func keepHidden(next, known []model.RelatedWorktree, returning []int) {
+	if len(returning) == 0 {
+		return
+	}
+	refreshed := make([]model.RelatedWorktree, len(returning))
+	for n, i := range returning {
+		refreshed[n], next[i] = next[i], known[i]
+	}
+	runs := counted(next).runs
+	for n, i := range returning {
+		if runs >= maxRelated {
+			return
+		}
+		next[i] = refreshed[n]
+		runs++
+	}
 }
 
 // verified says a path git listed is what it says: the top of a work tree

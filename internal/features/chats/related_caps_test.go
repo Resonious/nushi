@@ -187,3 +187,40 @@ func TestRelatedAHiddenRecordShownAgainCountsAtOnce(t *testing.T) {
 		t.Errorf("sent %+v; want the runs' cap and a1's", n)
 	}
 }
+
+// A hidden run's record that git lists again as the same worktree, on its
+// branch at its head, comes back only under the runs' cap: with the runs
+// at their 64 it stays hidden, and it comes back at the look after one of
+// them goes hidden itself, in its place among the records.
+func TestRelatedAHiddenRecordListedAgainKeepsTheCap(t *testing.T) {
+	repo, f := fakeRepo(t)
+	svc, c := relatedChat(t, testHarness{Name: "claude"}, repo, &memSessions{}, f)
+	p, head := f.addWorktree(repo, "p")
+	addRun(c, "wf0", "wf_0a", repo, []string{p}, nil)
+	related(t, svc, c)
+	f.remove(p)
+	if got := related(t, svc, c); len(got) != 0 {
+		t.Fatalf("sent: %+v; want none, the run's empty record hidden", got)
+	}
+	empty, _ := f.addWorktree(repo, "empty") // a run's with no commit: hidden once removed
+	addRun(c, "wf1", "wf_1a", repo, append(committedWorktrees(t, f, repo, "run-", maxRelated-1), empty), nil)
+	if got := related(t, svc, c); len(got) != maxRelated {
+		t.Fatalf("%d records; want the runs' cap", len(got))
+	}
+	f.with(func() { // p made again on its branch at its head: the same worktree
+		f.entries = append(f.entries, model.WorktreeEntry{Path: p, Branch: "p", Head: head})
+	})
+	isP := func(k model.RelatedWorktree) bool { return k.Path == p }
+	got := related(t, svc, c)
+	if n := counted(got); n.runs != maxRelated || slices.ContainsFunc(got, isP) {
+		t.Fatalf("sent %d runs' records, p among them: %v; want the cap, p still hidden", n.runs, slices.ContainsFunc(got, isP))
+	}
+	if kept := stored(c); !isP(kept[0]) || kept[0].State != model.RelatedRemoved {
+		t.Fatalf("kept first: %+v; want p's, removed and hidden", kept[0])
+	}
+	f.remove(empty)
+	got = related(t, svc, c)
+	if n := counted(got); n.runs != maxRelated || !isP(got[0]) || got[0].State != model.RelatedPresent || got[0].CallID != "wf0" {
+		t.Errorf("sent %d runs' records, first %+v; want the cap, p back first, present, wf0's", n.runs, got[0])
+	}
+}
