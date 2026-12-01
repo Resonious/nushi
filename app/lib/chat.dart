@@ -333,15 +333,35 @@ class ChatState extends ChangeNotifier {
   int workflows = 0;
   bool ownTurn = false;
   DateTime? started; // when the running turn started
+  // What the running turn worked before workingSince, when it began to
+  // work again (null while it waits on you), as the daemon counts it
+  // (API 160); worked is null when the daemon doesn't say.
+  Duration? worked;
+  DateTime? workingSince;
   bool stopping = false; // the app asked the turn to stop
   // How the last turn ended, as the daemon judged it; unspecified while one
   // runs, before any ended, or after a reopen, which is no turn.
   TurnEnd ended = TurnEnd.TURN_END_UNSPECIFIED;
 
-  /// How long the last turn ran, from its start to the status that ended
-  /// it: what a receipt and a check's sparks are judged by. Null while one
-  /// runs, or when the chat was busy with no turn's start (a reopen).
+  /// How long the last turn worked, as the status that ended it says (its
+  /// waits on you left out), else from its start to that status, as an
+  /// older daemon has it: what a receipt and a check's sparks are judged
+  /// by. Null while one runs, or when the chat was busy with no turn's
+  /// start (a reopen).
   Duration? lastTurn;
+
+  /// How long the running turn has worked: the daemon's count, its waits
+  /// on you left out, else the time since it started, as an older daemon
+  /// has it; null when no turn runs.
+  Duration? get turnWorked {
+    final from = started;
+    if (from == null) return null;
+    final before = worked;
+    if (before == null) return clock().difference(from);
+    final since = workingSince;
+    final now = since == null ? Duration.zero : clock().difference(since);
+    return before + (now.isNegative ? Duration.zero : now);
+  }
 
   /// Why the last snapshot didn't load, while the load tries again ('' once
   /// one loads).
@@ -940,7 +960,12 @@ class ChatState extends ChangeNotifier {
     if (busy && !s.busy) {
       related.turnEnded();
       final from = started;
-      lastTurn = from == null ? null : clock().difference(from);
+      lastTurn = from == null
+          ? null
+          : s.hasWorked()
+          // design: the daemon's figure, not a motion's length
+          ? Duration(milliseconds: s.worked.toInt())
+          : clock().difference(from);
     }
     if (s.busy) {
       ended = TurnEnd.TURN_END_UNSPECIFIED;
@@ -966,6 +991,13 @@ class ChatState extends ChangeNotifier {
     started = s.started == 0
         ? null
         : DateTime.fromMillisecondsSinceEpoch(s.started.toInt());
+    worked = s.hasWorked()
+        // design: the daemon's figure, not a motion's length
+        ? Duration(milliseconds: s.worked.toInt())
+        : null;
+    workingSince = s.workingSince == 0
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(s.workingSince.toInt());
   }
 
   /// Applies [e]; whether all it did was stream text into an item

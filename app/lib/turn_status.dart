@@ -12,8 +12,10 @@ import 'package:nushi/status.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// Under the transcript while a turn runs, as in Claude Code: a mark, what
-/// the agent is doing ([doing]), shining, and for how long; "Waiting for
-/// you" while a permission prompt or question waits. [what] overrides it.
+/// the agent is doing ([doing]), shining, and for how long it worked
+/// ([ChatState.turnWorked]: your waits left out); "Waiting for you", with
+/// no time, while a permission prompt or question waits. [what] overrides
+/// it.
 ///
 /// A turn you watched end (normally, after [Sparks.after] or more, Nushi
 /// in front) leaves a receipt for [receiptFor]: its mark draws into the
@@ -222,7 +224,7 @@ class _TurnStatusState extends State<TurnStatus>
     final t = theme.t;
     final chat = widget.chat;
     final waiting = !folding && chat.waiting && widget.what == null;
-    final started = chat.started;
+    final worked = chat.turnWorked;
     final what = folding
         ? _last
         : widget.what ??
@@ -255,11 +257,8 @@ class _TurnStatusState extends State<TurnStatus>
           ),
         ),
       ),
-      started != null && !waiting && !folding
-          ? Text(
-              elapsed(clock().difference(started)),
-              style: theme.ui(t.textMuted, size: 12),
-            )
+      worked != null && !waiting && !folding
+          ? Text(elapsed(worked), style: theme.ui(t.textMuted, size: 12))
           : null,
     );
   }

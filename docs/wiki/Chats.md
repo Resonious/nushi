@@ -173,6 +173,13 @@ Scrolled up, a small round button at the bottom middle of the chat takes you bac
 - **When something below needs you**, it turns amber and says **Needs you**, whatever the agent is doing.
 - **On the phone** it's at the bottom right, where your thumb is: a round down arrow, or the mark while the agent works.
 
+## See how long the agent has worked
+
+While the agent works, the line under the chat says what it's doing and how long it has worked, such as **1m 04s**. A turn you watch end says how long it took, such as **Done in 2m 30s**.
+
+- While a permission or a question waits on you, the line says **Waiting for you** and the time stops. Your wait isn't in the time, nor in **Done in**.
+- While an older Nushi still runs in the background, the time counts from the turn's start, your waits included, until Nushi restarts on its own.
+
 ## See how long a step took
 
 Each step the agent takes (a tool call) has a row that ends with how long it ran, such as **12s**. While the step runs, the time counts up. A folded group of calls, such as **Ran 3 commands**, ends with the time from its first call's start to its last call's end.
