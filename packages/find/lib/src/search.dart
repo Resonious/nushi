@@ -7,6 +7,19 @@ const findCeiling = 10000;
 /// a millisecond or two, in a debug build, with hits all along.
 const int sliceChars = 1 << 18;
 
+/// What a line costs a slice beyond its characters, its break included,
+/// so a slice is bounded in lines as well as characters: a text of short
+/// lines (300,000 of one character) took 20 to 28 ms a key at a charge of
+/// 1, its slices 87,000 lines long. Measured with
+/// `test/slice_bench_test.dart` (JIT, best of 15): a line costs a slice 55
+/// to 95 ns whatever its length, a character 1.4 ns with no hits to 5 ns
+/// with many. At 32, a slice of empty or one-character lines (7,900 of
+/// them, 0.4 to 0.75 ms) costs what one of plain text with no hits does
+/// (0.37 ms) and less than one with hits (1.4 to 3.3 ms): no text costs a
+/// key more than plain text does. Code's lines of 30 to 40 characters
+/// read about half as far a slice.
+const int segmentCharge = 32;
+
 /// What a search looks through: segments (a file's lines, a table's
 /// cells, files' texts), each a text of its own, so no hit crosses two.
 abstract interface class Haystack {

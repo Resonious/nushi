@@ -20,11 +20,19 @@ import 'harness.dart';
 /// 300,000 short lines, each with an s, every 40th a "sel": 7,500 of
 /// those, under the editor's 1 MiB.
 final String _text = [
-  for (var i = 0; i < 300000; i++)
+  for (var i = 0; i < _lines; i++)
     if (i % 40 == 0) 'sel${i % 10}' else 's${i % 10}',
 ].join('\n');
 
 const _path = 'lines.txt';
+
+/// How many lines [_text] has.
+const _lines = 300000;
+
+/// The most lines a key looks at in a text of one-character lines: a
+/// slice's worth, each line charged its character and [segmentCharge],
+/// and the one that goes past it.
+const int _oneCharLines = sliceChars ~/ (1 + segmentCharge) + 1;
 
 EditorFindBar _bar(WidgetTester tester) =>
     tester.widget<EditorFindBar>(find.byType(EditorFindBar));
@@ -94,13 +102,13 @@ void main() {
     EditorHaystack.tables = 0;
     EditorHaystack.halvings = 0;
     tester.testTextInput.enterText('sel');
-    expect(Search.looked, lessThanOrEqualTo(sliceChars + 5));
+    expect(Search.looked, lessThanOrEqualTo(sliceChars + 4 + segmentCharge));
     expect(f.looking, isTrue);
     expect(f.count, '', reason: 'no count before the first');
     await _counted(tester, f);
     expect(f.count, '1 of 7500');
-    // Every line once, its break charged: nothing read twice.
-    expect(Search.looked, _text.length + 1);
+    // Every line once, charged as a line: nothing read twice.
+    expect(Search.looked, _text.length - _lines + 1 + _lines * segmentCharge);
     await tester.pumpAndSettle();
     expect(EditorHaystack.tables, 1, reason: 'the text never changed');
     // In turn, a segment after another; by halves only for what's painted.
@@ -109,16 +117,18 @@ void main() {
     // before it.
     Search.looked = 0;
     tester.testTextInput.enterText('selq');
-    expect(Search.looked, lessThanOrEqualTo(sliceChars + 5));
+    expect(Search.looked, lessThanOrEqualTo(sliceChars + 4 + segmentCharge));
     expect(f.count, '1 of 7500', reason: "the last query's, till it's in");
     await _counted(tester, f);
     expect(f.count, 'None');
-    // Past the ceiling: the key's slice, which finds the 10,000 and more.
+    // Past the ceiling: the key's slice, then the 10,000 and more after
+    // it, the search stopping there.
     Search.looked = 0;
     tester.testTextInput.enterText('s');
-    expect(Search.looked, lessThanOrEqualTo(sliceChars + 5));
-    expect(f.looking, isFalse);
+    expect(Search.looked, lessThanOrEqualTo(sliceChars + 4 + segmentCharge));
+    await _counted(tester, f);
     expect(f.count, '1 of 10,000+');
+    expect(Search.looked, lessThan(10002 * (4 + segmentCharge)));
     await endEditor(tester, d);
   }, variant: onMac);
 
@@ -221,10 +231,34 @@ void main() {
     expect(f.hits, hasLength(7501));
     // The segment of 256 lines the edit is in, and those after it: the
     // last 300,000 % 256 lines, and a line more.
-    expect(Search.looked, lessThan(300 * 5));
+    expect(Search.looked, lessThan(300 * (5 + segmentCharge)));
     expect(f.hits.last, '299991:0');
     // Typing in the editor neither moves the selection nor the view.
     expect(_selected(tester), (299991, 3, 3));
+    await endEditor(tester, d);
+  }, variant: onMac);
+
+  testWidgets('in 300,000 lines of one character, a key looks at a '
+      "slice's worth of lines, not a slice's worth of characters", (
+    tester,
+  ) async {
+    final text = List.filled(_lines, 'k').join('\n');
+    final (d, _) = await openEditor(
+      tester,
+      {_path: utf8.encode(text)},
+      open: const [_path],
+    );
+    final f = await _open(tester, d);
+    Search.looked = 0;
+    tester.testTextInput.enterText('zq');
+    expect(
+      Search.looked ~/ (1 + segmentCharge),
+      lessThanOrEqualTo(_oneCharLines),
+    );
+    expect(Search.looked, greaterThan(0));
+    expect(f.looking, isTrue);
+    await _counted(tester, f);
+    expect(f.count, 'None');
     await endEditor(tester, d);
   }, variant: onMac);
 }

@@ -289,7 +289,7 @@ class SlicedFind {
 }
 
 /// A text's lines as a [Haystack], each cut at [cut] characters (as a
-/// view shows them) and charged one more for its break.
+/// view shows them) and charged [segmentCharge] beyond them.
 class LineHaystack implements Haystack {
   new(this.lines, {required this.cut});
 
@@ -309,5 +309,5 @@ class LineHaystack implements Haystack {
   }
 
   @override
-  int costOf(int segment) => 1;
+  int costOf(int segment) => segmentCharge;
 }

@@ -53,9 +53,9 @@ class EditorHaystack implements Haystack {
     return _parts[k][segment - _starts[k]].text;
   }
 
-  /// Each line's break.
+  /// Each line's reading, its break included ([segmentCharge]).
   @override
-  int costOf(int segment) => 1;
+  int costOf(int segment) => segmentCharge;
 
   /// The segment line [line] is in: the next one's, else by halves.
   int _partOf(int line) {

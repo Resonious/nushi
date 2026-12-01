@@ -58,8 +58,8 @@ void main() {
     final d = await _open(tester);
     Search.looked = 0;
     _key(tester, 'selxq');
-    // A slice, and at most a line past it, not the file.
-    expect(Search.looked, lessThanOrEqualTo(sliceChars + 5001));
+    // A slice, and at most a line past it (cut at 5,000), not the file.
+    expect(Search.looked, lessThanOrEqualTo(sliceChars + 5000 + segmentCharge));
     expect(barFind(tester).count, '', reason: 'nothing counted yet');
     await tester.pumpAndSettle();
     expect(find.text('None'), findsOne);
@@ -148,6 +148,33 @@ void main() {
     expect(f.count, isNot(contains('+')));
     await tester.pumpAndSettle();
     expect(f.count, 'None');
+    await endEditor(tester, d);
+  }, variant: onMac);
+
+  testWidgets('in 300,000 lines of one character, a key looks at a '
+      "slice's worth of lines, not a slice's worth of characters", (
+    tester,
+  ) async {
+    final (d, _) = await openEditor(
+      tester,
+      {'lines.txt': utf8.encode(List.filled(300000, 'k').join('\n'))},
+      open: const ['lines.txt'],
+      readOnly: const {'lines.txt'},
+    );
+    expect(find.byType(SourceView), findsOne);
+    await tester.tap(find.byType(SourceView));
+    await tester.pumpAndSettle();
+    await press(tester, LogicalKeyboardKey.keyF, cmd: true);
+    Search.looked = 0;
+    _key(tester, 'zq');
+    // A slice's worth, each line its character and its charge, and the
+    // one past it.
+    const most = sliceChars ~/ (1 + segmentCharge) + 1;
+    expect(Search.looked ~/ (1 + segmentCharge), lessThanOrEqualTo(most));
+    expect(Search.looked, greaterThan(0));
+    expect((barFind(tester) as LaterFind).looking, isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('None'), findsOne);
     await endEditor(tester, d);
   }, variant: onMac);
 }
