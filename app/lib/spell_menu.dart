@@ -32,7 +32,8 @@ final Set<LogicalKeyboardKey> _modifiers = {
 
 /// What a flagged word's menu does: it opens above the word, on a click, or
 /// on ⌘;, which goes to the next flagged word, and the focus stays in the box
-/// the whole time, so typing simply goes on. The box's right-click offers the
+/// the whole time, so typing simply goes on. ↑ and ↓ move through its rows,
+/// and ⏎ takes the one lit. The box's right-click offers the
 /// same on a flagged word, beside Cut, Copy and Paste.
 class SpellMenu extends ChangeNotifier {
   new(this.spell);
@@ -44,6 +45,10 @@ class SpellMenu extends ChangeNotifier {
   SpellWord? word;
   Rect anchor = Rect.zero;
   List<String> fixes = const [];
+
+  /// The row ⏎ takes, among those that do something ([_picks]): the first
+  /// suggestion until ↑ or ↓ moves it; -1 for none, with no suggestions.
+  int _at = -1;
 
   final GlobalKey _area = GlobalKey();
   final _guessed = <String, List<String>>{};
@@ -71,23 +76,44 @@ class SpellMenu extends ChangeNotifier {
     }
   }
 
-  /// The menu's rows.
+  /// The rows of [w]'s menu that do something, in order: each one's label
+  /// and what it does.
+  List<(String, VoidCallback)> _picks(SpellWord w) => [
+    for (final fix in fixes) (fix, () => take(w, fix)),
+    ('Ignore', () => allow(w, add: false)),
+    ('Add to dictionary', () => allow(w, add: true)),
+  ];
+
+  /// The menu's rows: the one lit shows ⏎, a suggestion otherwise its
+  /// number.
   List<MenuEntry> get entries {
     final w = word;
     if (w == null) return const [];
     return [
-      for (final (i, fix) in fixes.indexed)
+      for (final (i, (label, run)) in _picks(w).indexed) ...[
+        if (i == fixes.length) ...[
+          if (fixes.isEmpty) const MenuEntry('No suggestions'),
+          MenuEntry.divider,
+        ],
         MenuEntry(
-          fix,
-          shortcut: i == 0 ? enterLabel : '${i + 1}',
-          lit: i == 0,
-          onPick: () => take(w, fix),
+          label,
+          shortcut: i == _at
+              ? enterLabel
+              : i < fixes.length
+              ? '${i + 1}'
+              : '',
+          lit: i == _at,
+          onPick: run,
         ),
-      if (fixes.isEmpty) const MenuEntry('No suggestions'),
-      MenuEntry.divider,
-      MenuEntry('Ignore', onPick: () => allow(w, add: false)),
-      MenuEntry('Add to dictionary', onPick: () => allow(w, add: true)),
+      ],
     ];
+  }
+
+  /// ↑ or ↓: lights the row [by] on, round past either end.
+  void _move(SpellWord w, int by) {
+    final n = _picks(w).length;
+    _at = _at < 0 ? (by > 0 ? fixes.length : n - 1) : (_at + by) % n;
+    notifyListeners();
   }
 
   /// Selects [w] and opens its menu over it, once it's laid out with the box
@@ -99,6 +125,7 @@ class SpellMenu extends ChangeNotifier {
     _text.selection = TextSelection(baseOffset: w.start, extentOffset: w.end);
     word = w;
     fixes = found;
+    _at = found.isEmpty ? -1 : 0;
     _field?.bringIntoView(TextPosition(offset: w.end));
     WidgetsBinding.instance
       ..addPostFrameCallback((_) => _placeAt(w))
@@ -194,10 +221,11 @@ class SpellMenu extends ChangeNotifier {
     spell.focus.requestFocus();
   }
 
-  /// A key in the box while the menu is open: ⏎ takes the first suggestion
-  /// and doesn't send, 1 to 4 take that one, Esc closes, and anything else
-  /// closes it and goes on to the box. The ⏎ that was used stays used while
-  /// it's held, or its repeats would send. Whether it's used up.
+  /// A key in the box while the menu is open: ↑ and ↓ light the row before
+  /// or after, ⏎ takes the one lit (the first suggestion at first) and
+  /// doesn't send, 1 to 4 take that suggestion, Esc closes, and anything
+  /// else closes it and goes on to the box. The ⏎ that was used stays used
+  /// while it's held, or its repeats would send. Whether it's used up.
   bool onKey(KeyEvent e) {
     if (_enterHeld && _isEnter(e)) {
       return _enterHeld = e is! KeyUpEvent;
@@ -215,11 +243,21 @@ class SpellMenu extends ChangeNotifier {
     // (`isPickKey`): it neither sends nor starts one.
     if (isPickKey(e)) {
       _enterHeld = true;
-      fixes.isEmpty ? close() : take(w, fixes.first);
+      _at < 0 ? close() : _picks(w)[_at].$2();
       return true;
     }
     final n = _digits.indexOf(key);
     final plain = !cmdPressed();
+    final held = HardwareKeyboard.instance;
+    final bare = plain && !held.isShiftPressed && !held.isAltPressed;
+    if (bare && key == LogicalKeyboardKey.arrowDown) {
+      _move(w, 1);
+      return true;
+    }
+    if (bare && key == LogicalKeyboardKey.arrowUp) {
+      _move(w, -1);
+      return true;
+    }
     if (n >= 0 && n < fixes.length && plain) {
       take(w, fixes[n]);
       return true;

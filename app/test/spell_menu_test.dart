@@ -307,6 +307,83 @@ void main() {
       expect(_selected(chat), const TextSelection.collapsed(offset: 15));
     });
 
+    spellTest('↓ and ↑ light the next row and the one before, round the '
+        'ends, and ⏎ takes the one lit', (tester) async {
+      final chat = await opened(tester);
+      // The label of the one row drawn lit.
+      String lit() {
+        final row = tester
+            .widgetList<MenuItemButton>(_menuRow)
+            .where((b) => b.style?.backgroundColor != null)
+            .single;
+        return [
+          'check',
+          'Cheka',
+          'chick',
+          'cheek',
+          'Ignore',
+          'Add to dictionary',
+        ].singleWhere(
+          (label) => find
+              .descendant(
+                of: find.byWidget(row),
+                matching: find.text(label, findRichText: true),
+              )
+              .evaluate()
+              .isNotEmpty,
+        );
+      }
+
+      expect(lit(), 'check');
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(lit(), 'Cheka');
+      expect(_open(tester, chat), isTrue);
+      // The box's caret stays on the word: the key was the menu's.
+      expect(
+        _selected(chat),
+        const TextSelection(baseOffset: 7, extentOffset: 12),
+      );
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      expect(lit(), 'Add to dictionary');
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      expect(lit(), 'Ignore');
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(lit(), 'Cheka');
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(chat.draft.text.text, 'please Cheka this ');
+      expect(_open(tester, chat), isFalse);
+      expect(sentPrompts(), isEmpty);
+    });
+
+    spellTest('⏎ on Ignore lit ignores the word; a number still takes its '
+        'suggestion with another row lit', (tester) async {
+      final chat = await opened(tester);
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await _key(tester, LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      expect(chat.draft.text.text, 'please chekc this ');
+      expect(chat.draft.text.marks, isEmpty);
+      expect(sentPrompts(), isEmpty);
+      await typed(tester, 'please chekc this thrid ');
+      await _next(tester, chat);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.digit1);
+      expect(chat.draft.text.text, 'please chekc this third ');
+    });
+
+    spellTest('← closes the menu and moves the caret, as before', (
+      tester,
+    ) async {
+      final chat = await opened(tester);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(_open(tester, chat), isFalse);
+      expect(chat.draft.text.text, 'please chekc this ');
+    });
+
     spellTest("⏎ held after it's used doesn't send", (tester) async {
       final chat = await opened(tester);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
@@ -617,6 +694,21 @@ void main() {
       await expectLater(
         find.byKey(const Key('window')),
         matchesGoldenFile('goldens/spell_menu_$name.png'),
+      );
+    });
+
+    spellTest('golden: ↑ lit Ignore, $name', (tester) async {
+      final (_, chat) = await spellBox(tester, _speller(), tokens: tokens);
+      await typed(
+        tester,
+        'Can you chekc why the helper stops at the thrid try?',
+      );
+      await _clickWord(tester, chat, 'chekc');
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await expectLater(
+        find.byKey(const Key('window')),
+        matchesGoldenFile('goldens/spell_menu_ignore_$name.png'),
       );
     });
   }
