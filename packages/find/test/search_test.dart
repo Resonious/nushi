@@ -210,6 +210,88 @@ void main() {
     expect(found[2].hits.segment(4), 24);
   });
 
+  test('resumed after a change, the hits before it stand and the rest '
+      'are found again from its segment, the slice charged only for those', () {
+    final loop = _Loop();
+    final search = Search();
+    Found? found;
+    final was = _Lines(['zq a', 'zq', 'b zq', 'zq']);
+    loop
+      ..run(() => search.start(was, Query('zq'), done: (f) => found = f))
+      ..drain();
+    expect(found!.hits.length, 4);
+    final kept = found!.hits.before(2);
+    expect(kept.length, 2);
+    expect(found!.hits.before(0).isEmpty, isTrue);
+    expect(found!.hits.before(9).length, 4);
+    // Lines 2 on changed: one fewer, the last now two hits.
+    final now = _Lines(['zq a', 'zq', 'zq ZQ']);
+    Search.looked = 0;
+    loop
+      ..run(
+        () => search.resume(
+          now,
+          Query('zq'),
+          kept: kept,
+          from: 2,
+          done: (f) => found = f,
+        ),
+      )
+      ..drain();
+    final hits = found!.hits;
+    expect(
+      [for (var i = 0; i < hits.length; i++) (hits.segment(i), hits.start(i))],
+      [(0, 0), (1, 0), (2, 0), (2, 3)],
+    );
+    expect(Search.looked, 'zq ZQ'.length + 1);
+    expect(kept.length, 2, reason: 'what it was given stays as it was');
+  });
+
+  test('resumed with the ceiling kept, it says whether there are more', () {
+    final loop = _Loop();
+    final search = Search();
+    final lines = _Lines(_zq(12));
+    Found? found;
+    loop
+      ..run(
+        () => search.start(
+          lines,
+          Query('zq'),
+          ceiling: 10,
+          done: (f) => found = f,
+        ),
+      )
+      ..drain();
+    for (final (from, more) in [(10, true), (11, true)]) {
+      loop
+        ..run(
+          () => search.resume(
+            lines,
+            Query('zq'),
+            kept: found!.hits.before(from),
+            from: from,
+            ceiling: 10,
+            done: (f) => found = f,
+          ),
+        )
+        ..drain();
+      expect((found!.hits.length, found!.more), (10, more));
+    }
+    loop
+      ..run(
+        () => search.resume(
+          _Lines(_zq(10)),
+          Query('zq'),
+          kept: found!.hits.before(10),
+          from: 10,
+          ceiling: 10,
+          done: (f) => found = f,
+        ),
+      )
+      ..drain();
+    expect((found!.hits.length, found!.more), (10, false));
+  });
+
   test('on from a hit skips those at or before it in its segment', () {
     Found? found;
     _Loop().run(

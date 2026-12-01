@@ -116,16 +116,35 @@ final class Search {
     }
   }
 
+  /// Goes on with a forward search of [query] whose haystack changed
+  /// from segment [from] on: the hits before it, [kept], stand, and it
+  /// looks again from [from]'s start. [done] takes the kept hits and those
+  /// it finds after them, the first [ceiling] of all, and whether there
+  /// were more; unless another search or a [cancel] came first.
+  void resume(
+    Haystack haystack,
+    Query query, {
+    required PackedHits kept,
+    required int from,
+    required void Function(Found found) done,
+    int ceiling = findCeiling,
+  }) {
+    if (query.isEmpty) return start(haystack, query, done: done);
+    _forward(haystack, query, done, null, ceiling, kept: kept, from: from);
+  }
+
   void _forward(
     Haystack haystack,
     Query query,
     void Function(Found found) done,
     Spot? after,
-    int ceiling,
-  ) {
-    final hits = PackedHits();
+    int ceiling, {
+    PackedHits? kept,
+    int? from,
+  }) {
+    final hits = PackedHits._of(kept?._at ?? const []);
     var more = false;
-    final first = after?.segment ?? 0;
+    final first = from ?? after?.segment ?? 0;
     _slices.run(haystack.length - first, (k) {
       final i = first + k;
       final text = haystack.textOf(i);

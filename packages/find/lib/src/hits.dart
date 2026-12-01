@@ -54,6 +54,20 @@ final class PackedHits {
     return -1;
   }
 
+  /// The hits in the segments before [segment], as a list of their own.
+  PackedHits before(int segment) {
+    var (lo, hi) = (0, length);
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (this.segment(mid) < segment) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return PackedHits._of(_at.take(lo * 3));
+  }
+
   /// A key for each hit, made only when read ([LazyKeys]): [key] of its
   /// segment and start.
   List<String> keys(String Function(int segment, int start) key) =>
