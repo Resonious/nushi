@@ -26,12 +26,10 @@ Future<(FakeDaemon, Daemon)> _open(
   GetUsageResponse usage, {
   Size size = const Size(1000, 1700),
   Tokens tokens = Tokens.dark,
-  int? api,
 }) async {
   viewport(tester, size); // one pixel a point, as Settings' goldens
   final fake = settingsFake()..usage = usage;
   final d = await fake.connect(tester);
-  if (api != null) d.daemonApi = api;
   await pumpSettings(
     tester,
     d,
@@ -481,16 +479,6 @@ void main() {
     expect(d.selectedId, 'a');
     expect(d.settingsOpen, isNull);
     expect(find.text('closed'), findsOneWidget);
-    d.dispose();
-  });
-
-  testWidgets('an older daemon: the page says it needs the restart', (
-    tester,
-  ) async {
-    final (fake, d) = await _open(tester, busyUsage(), api: usageApi - 1);
-    expect(find.byKey(const ValueKey('usage-old-daemon')), findsOneWidget);
-    expect(find.byKey(const ValueKey('usage-range')), findsNothing);
-    expect(_asked(fake), isEmpty);
     d.dispose();
   });
 

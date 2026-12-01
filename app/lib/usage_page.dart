@@ -50,12 +50,10 @@ class _UsageSectionState extends State<UsageSection> {
 
   Daemon get daemon => widget.daemon;
 
-  bool get _api => daemon.daemonApi >= usageApi;
-
   @override
   void initState() {
     super.initState();
-    if (_api) unawaited(_load());
+    unawaited(_load());
   }
 
   @override
@@ -103,18 +101,6 @@ class _UsageSectionState extends State<UsageSection> {
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final muted = theme.ui(theme.t.textMuted, size: 12);
-    if (!_api) {
-      return const SettingsPage(
-        title: 'Usage',
-        children: [
-          UsageNote(
-            key: ValueKey('usage-old-daemon'),
-            'Usage shows once the daemon restarts into this version: it '
-            'started before Nushi was updated',
-          ),
-        ],
-      );
-    }
     final got = _got;
     return SettingsPage(
       title: 'Usage',

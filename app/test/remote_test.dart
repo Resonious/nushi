@@ -10,12 +10,13 @@ import 'package:nushi/theme/theme.dart';
 import 'fake_daemon.dart' show FakeDaemon, loadFonts;
 import 'harness.dart';
 
-/// A daemon that answers a pairing with [_qr]; it records the pairing
-/// answers and test pushes it gets.
+/// A daemon that answers a pairing with [_qr] and [_link]; it records the
+/// pairing answers and test pushes it gets.
 FakeDaemon _daemon() =>
     FakeDaemon([])
-      ..answer = (input) =>
-          input is StartPairingRequest ? StartPairingResponse(qr: _qr) : null;
+      ..answer = (input) => input is StartPairingRequest
+          ? StartPairingResponse(qr: _qr, link: _link)
+          : null;
 
 extension on FakeDaemon {
   Iterable<ConfirmPairingRequest> get answers => calls.whereType();
@@ -67,17 +68,6 @@ void main() {
     expect(find.text('New code'), findsOneWidget);
   });
 
-  test("the pairing link: the relay's web app, the code in the fragment", () {
-    expect(
-      pairingLink(_qr),
-      'https://relay.example.com/#pair?'
-      'r=wss%3A%2F%2Frelay.example.com&i=id&k=key&s=secret',
-    );
-    expect(
-      pairingLink('nushi://pair?r=ws%3A%2F%2F127.0.0.1%3A8099&i=a'),
-      'http://127.0.0.1:8099/#pair?r=ws%3A%2F%2F127.0.0.1%3A8099&i=a',
-    );
-  });
 
   testWidgets('Keeps the Mac awake is a line of its own, never run into '
       "the relay's error (issue 119)", (tester) async {
@@ -149,7 +139,7 @@ void main() {
     );
     await tester.tap(find.text('Copy link'));
     await tester.pumpAndSettle();
-    expect(copied.last, pairingLink(_qr));
+    expect(copied.last, _link);
     expect(find.text('Copied'), findsOneWidget);
   });
 
@@ -188,33 +178,30 @@ void main() {
     }
   });
 
-  testWidgets("Copy link copies the daemon's link, built from the QR only "
-      'for an older daemon', (tester) async {
+  testWidgets("Copy link copies the daemon's link, not one built from the "
+      'QR', (tester) async {
     final copied = clipboardCopies(tester);
     const link = 'https://relay.example.com/#pair?from=daemon';
-    for (final (answer, want) in [
-      (StartPairingResponse(qr: _qr, link: link), link),
-      (StartPairingResponse(qr: _qr), pairingLink(_qr)), // v0.53.0-beta.7
-    ]) {
-      remoteState.value = Remote(
-        on: true,
-        relay: 'wss://relay.example.com',
-        pairing: Pairing(),
-      );
-      final daemon = FakeDaemon([])
-        ..answer = (input) => input is StartPairingRequest ? answer : null;
-      await tester.pumpWidget(
-        themed(RemoteSection(NushiServiceClient(daemon)), banner: false),
-      );
-      await tester.tap(find.text('Pair a phone'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Copy link'));
-      await tester.pumpAndSettle();
-      expect(copied.last, want);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 5));
-    }
+    remoteState.value = Remote(
+      on: true,
+      relay: 'wss://relay.example.com',
+      pairing: Pairing(),
+    );
+    final daemon = FakeDaemon([])
+      ..answer = (input) => input is StartPairingRequest
+          ? StartPairingResponse(qr: _qr, link: link)
+          : null;
+    await tester.pumpWidget(
+      themed(RemoteSection(NushiServiceClient(daemon)), banner: false),
+    );
+    await tester.tap(find.text('Pair a phone'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy link'));
+    await tester.pumpAndSettle();
+    expect(copied.last, link);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
   });
 
   // The section at a narrow and a wide Settings: each device's buttons at
@@ -299,3 +286,8 @@ void main() {
 }
 
 const _qr = 'nushi://pair?r=wss%3A%2F%2Frelay.example.com&i=id&k=key&s=secret';
+
+/// [_qr]'s link to the relay's web app, as the daemon sends it.
+const _link =
+    'https://relay.example.com/#pair?'
+    'r=wss%3A%2F%2Frelay.example.com&i=id&k=key&s=secret';

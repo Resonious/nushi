@@ -94,9 +94,6 @@ const apiFloor = 145;
 // (a field an older daemon would drop unsaid most of all), and each goes
 // with the floor once the floor reaches it (`api_floor_test.dart`).
 
-/// The API that answers GetUsage (ADR 0136). Goes with the floor.
-const usageApi = 126;
-
 /// The API from which the daemon reads and sets which of a pull request's
 /// files the user marked viewed (GetGitHubViewed, SetGitHubViewed). Goes
 /// with the floor.

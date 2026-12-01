@@ -140,11 +140,10 @@ class _StatusBarState extends State<StatusBar> {
             ),
             null => null,
           };
-          final shown = widget.daemon.daemonApi >= usageApi ? spent : null;
           return Row(
             children: [
               Expanded(
-                child: switch (shown) {
+                child: switch (spent) {
                   final s? => Align(
                     alignment: Alignment.centerLeft,
                     child: FittedBox(

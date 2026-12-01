@@ -16,7 +16,7 @@ const _every = Duration(minutes: 1);
 /// Today's spend, for the status card: what the turns that ended since
 /// the Mac's midnight cost, as GetUsage sums it (ADR 0136). Null until
 /// known, and while today cost nothing (no turn, or agents that report no
-/// cost, as on a subscription) or the daemon is older than GetUsage.
+/// cost, as on a subscription).
 /// Asked as it starts, as the window shows again, as any chat's turn ends,
 /// as the daemon answers again after it was gone and each minute while
 /// the window shows; never while it's hidden. A
@@ -84,11 +84,7 @@ class TodaySpend extends ValueNotifier<Spent?> {
   }
 
   Future<void> _ask() async {
-    if (!daemon.macView.window ||
-        !daemon.connected ||
-        daemon.daemonApi < usageApi) {
-      return;
-    }
+    if (!daemon.macView.window || !daemon.connected) return;
     final ask = ++_asks;
     final now = clock();
     final midnight = DateTime(now.year, now.month, now.day);

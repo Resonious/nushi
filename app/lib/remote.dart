@@ -241,24 +241,10 @@ String keyFingerprint(List<int> key) {
   return [for (var i = 0; i < 16; i += 4) hex.substring(i, i + 4)].join(' ');
 }
 
-/// The QR code's pairing as a link to the relay's web app (ADR 0054): the
-/// same parameters, in the fragment, so they never reach a server. The
-/// daemon sends it as StartPairingResponse.link; this builds it for one
-/// that doesn't (an older daemon, until it restarts for this app's).
-String pairingLink(String qr) {
-  final q = Uri.parse(qr);
-  final relay = Uri.parse(q.queryParameters['r'] ?? '');
-  final web = Uri(
-    scheme: relay.scheme == 'ws' ? 'http' : 'https',
-    host: relay.host,
-    port: relay.hasPort ? relay.port : null,
-    path: '/',
-  );
-  return '$web#pair?${q.query}';
-}
-
 /// Shows the QR code, then, once a phone has connected, its name and the
-/// code to compare, with Allow and Deny.
+/// code to compare, with Allow and Deny. The QR code is the daemon's link
+/// to the relay's web app (StartPairingResponse.link, ADR 0054): the
+/// pairing's parameters in the fragment, so they never reach a server.
 Future<void> _pair(BuildContext context, NushiServiceClient client) async {
   final StartPairingResponse start;
   try {
@@ -268,8 +254,7 @@ Future<void> _pair(BuildContext context, NushiServiceClient client) async {
     return;
   }
   if (!context.mounted) return;
-  final link = start.link.isNotEmpty ? start.link : pairingLink(start.qr);
-  await _show(context, client, link);
+  await _show(context, client, start.link);
 }
 
 /// Whether a pairing dialog is open.

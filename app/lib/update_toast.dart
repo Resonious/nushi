@@ -79,10 +79,8 @@ void openRelease(BuildContext context, Daemon d) =>
 /// 0109; Release notes opens the release's page):
 /// the card says "Updating…" until Homebrew quits the app and opens the
 /// new one, or why it failed, with Retry and Copy (Homebrew's upgrade on
-/// the clipboard). Without a cask, Download opens the release's page;
-/// so too on a daemon from before API 145, which sends none: it is the
-/// one the app waits to restart into its own (ADR 0056), so no gate
-/// keeps the old guess for it. × dismisses it until a newer one.
+/// the clipboard). Without a cask, Download opens the release's page.
+/// × dismisses it until a newer one.
 class UpdateToast extends StatefulWidget {
   const new(this.daemon, {super.key});
 

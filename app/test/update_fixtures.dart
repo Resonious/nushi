@@ -35,17 +35,16 @@ UpdateCheck newerUpdate(
   cask: cask,
 );
 
-/// A daemon (0.1.16, of API [api]) whose check found [found]; Check for
-/// updates finds [checks] (else what it found).
+/// A daemon (0.1.16, of the app's API) whose check found [found]; Check
+/// for updates finds [checks] (else what it found).
 FakeDaemon updateDaemon(
   UpdateCheck Function() found, {
   UpdateCheck? checks,
-  int api = apiVersion,
 }) => FakeDaemon([chat('c', 'claude', 'Fix the login redirect')])
   ..settings = Settings(sleepAfterMinutes: 30, checkUpdates: true)
   ..answer = (input) => switch (input) {
     PingRequest() => PingResponse(
-      apiVersion: api,
+      apiVersion: apiVersion,
       version: '0.1.16',
       update: found(),
     ),

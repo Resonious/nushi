@@ -37,15 +37,8 @@ Future<Daemon> _card(
   FakeDaemon fake, {
   Tokens tokens = Tokens.dark,
   double width = 260,
-  int? api,
 }) async {
   viewport(tester, Size(width, 80));
-  // An older daemon says so at each ping.
-  if (api != null) {
-    fake.on(
-      (input) => input is PingRequest ? PingResponse(apiVersion: api) : null,
-    );
-  }
   final d = await fake.connect(tester);
   await tester.pumpWidget(
     themed(
@@ -136,16 +129,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('status-spend')));
     await tester.pump();
     expect(d.settingsOpen?.section, SettingsSection.usage);
-    await closeView(tester, d);
-  });
-
-  testWidgets("an older daemon, which can't answer GetUsage, is never "
-      'asked and the card shows no spend', (tester) async {
-    final fake = FakeDaemon([])..usage = _day(12.4);
-    final d = await _card(tester, fake, api: usageApi - 1);
-    await tester.pump(const Duration(minutes: 2));
-    expect(_asked(fake), isEmpty);
-    expect(find.byKey(const ValueKey('status-spend')), findsNothing);
     await closeView(tester, d);
   });
 

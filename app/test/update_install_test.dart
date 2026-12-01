@@ -70,20 +70,6 @@ void main() {
     d2.dispose();
   }, variant: onMac);
 
-  testWidgets('a daemon from before API 145 sends no cask: Download, '
-      'with no guess of its own', (tester) async {
-    viewport(tester, const Size(1700, 700));
-    final fake = updateDaemon(() => newerUpdate('0.1.17'), api: 144);
-    // The app bundles a newer daemon, which this one restarts into once
-    // idle (ADR 0056): meanwhile the app works as usual.
-    final d = (await fake.connect(tester))..bundled = '7-2000';
-    await tester.pumpWidget(NushiApp(daemon: d));
-    await tester.pumpAndSettle();
-    expect(d.daemonApi, 144);
-    expect(find.text('Nushi 0.1.17 is available.'), findsOneWidget);
-    expect(toastButtons(tester), ['Download']);
-    await closeView(tester, d);
-  }, variant: onMac);
 
   for (final (name, tokens) in [
     ('dark', Tokens.dark),
