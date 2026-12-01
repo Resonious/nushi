@@ -220,14 +220,12 @@ func readLog(path string) []event {
 
 // launchedBy says a subagent's log is of the subagent of call: its first
 // event is Ante's Info "Subagent <id> launched by Agent call <call> in
-// session <session>.".
+// session <session>." (its text, or from 0.4 its headline: said).
 func launchedBy(log []event, call string) bool {
 	if len(log) == 0 || log[0].Name != "Info" {
 		return false
 	}
-	var text string
-	_ = json.Unmarshal(log[0].Payload, &text)
-	return strings.Contains(text, " launched by Agent call "+call+" in session ")
+	return strings.Contains(said(log[0].Payload), " launched by Agent call "+call+" in session ")
 }
 
 // subagentFailed says a subagent's log ends in a failed turn: Ante then ends

@@ -133,8 +133,7 @@ func (s *session) await(ctx context.Context, op any, want ...string) (event, err
 		select {
 		case ev := <-ch:
 			if ev.Name == "Error" {
-				var msg string
-				_ = json.Unmarshal(ev.Payload, &msg)
+				msg := said(ev.Payload)
 				return ev, errors.New(msg)
 			}
 			if slices.Contains(want, ev.Name) {
@@ -206,8 +205,7 @@ func (s *session) handle(ev event) {
 		s.info = in
 		out = s.b.configUpdates(s.info)
 	case "Error":
-		var msg string
-		_ = json.Unmarshal(ev.Payload, &msg)
+		msg := said(ev.Payload)
 		if t := s.turn; t != nil && !t.started && ev.Parent == t.id { // the input was refused
 			s.endLocked(t, nil, errors.New(msg))
 		}

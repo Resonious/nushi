@@ -38,7 +38,9 @@ const (
 
 // Tested are the Ante versions the bridge was run with (0.3.2 on a fake
 // model, docs/facts/ante.md).
-var Tested = []string{Min, "0.3.2"}
+// 0.4.1 the same way on 2026-12-01: turns, a tool call, the options, a
+// session made by 0.3.2 opened, and the MCP check.
+var Tested = []string{Min, "0.3.2", "0.4.1"}
 
 // Also is where Ante's installer puts it, for when it isn't on PATH.
 func Also() []string {

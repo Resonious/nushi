@@ -38,12 +38,18 @@ func server(bin string, env []string, stderr io.Writer, own bool) Spawn {
 // how each went, by name: "" for one that connected, else Ante's words on
 // why it failed (a name it doesn't list is left out). The session starts
 // in an empty folder (Ante reads no project's MCP servers) and gets no
-// input, so Ante saves nothing. Ante 0.2.14 tells only in its warm-up
-// notice: InfoBlock "mcp-warmup-<session>" has a line "MCP server '<name>'
-// failed: <why>" per failure and ends with "MCP ready: …" (or "MCP
-// warm-up: 0/n …" when none connected); ExtensionRefreshed lists the
-// servers. A server that hangs fails after Ante's 15 s. With no servers
-// there is no notice: don't ask then.
+// input, so Ante saves nothing. A server that hangs fails after Ante's
+// 15 s. With no servers Ante says nothing of them: don't ask then.
+//
+// Until 0.4 Ante tells in its warm-up notice: InfoBlock
+// "mcp-warmup-<session>" has a line "MCP server '<name>' failed: <why>"
+// per failure and ends with "MCP ready: …" (or "MCP warm-up: 0/n …" when
+// none connected). From 0.4 there is no notice: once every server has
+// connected or failed, ExtensionRefreshed lists them all, and only when
+// one failed an Info of kind "mcp_failed" follows, a "<name> failed:
+// <why>" in its details per failure. Nothing ends that, so the check asks
+// for a ContextReport once the servers are listed: the host answers after
+// what it had to say (docs/facts/ante.md).
 func CheckMCP(ctx context.Context, spawn Spawn) (map[string]string, error) {
 	dir, err := os.MkdirTemp("", "nushi-ante-mcp-")
 	if err != nil {
@@ -75,6 +81,12 @@ func CheckMCP(ctx context.Context, spawn Spawn) (map[string]string, error) {
 			if w.take(ev) {
 				return w.out, nil
 			}
+			if w.listed && !w.old && !w.asked {
+				w.asked = true
+				if err := h.send("ContextReport"); err != nil {
+					return nil, err
+				}
+			}
 		}
 	}
 }
@@ -82,8 +94,11 @@ func CheckMCP(ctx context.Context, spawn Spawn) (map[string]string, error) {
 // warmup reads a session's MCP warm-up: the servers by name, "" or why one
 // failed.
 type warmup struct {
-	block string // the notice's id, once the session started
-	out   map[string]string
+	block  string // the notice's id, once the session started
+	old    bool   // the notice began: an Ante before 0.4, which ends it
+	listed bool   // ExtensionRefreshed listed the servers
+	asked  bool   // the ContextReport that ends a 0.4 warm-up is asked for
+	out    map[string]string
 }
 
 // take reads one event; true once the warm-up is over.
@@ -95,6 +110,28 @@ func (w *warmup) take(ev event) bool {
 		}
 		_ = json.Unmarshal(ev.Payload, &s)
 		w.block = "mcp-warmup-" + s.SessionID
+	case "InfoBlockStart":
+		var a struct {
+			ID string `json:"id"`
+		}
+		_ = json.Unmarshal(ev.Payload, &a)
+		w.old = w.old || w.block != "" && a.ID == w.block
+	case "ContextReport":
+		return w.asked
+	case "Info":
+		var n struct {
+			Kind    string   `json:"kind"`
+			Details []string `json:"details"`
+		}
+		_ = json.Unmarshal(ev.Payload, &n) // before 0.4 an Info is text: no kind
+		if n.Kind != "mcp_failed" {
+			return false
+		}
+		for _, d := range n.Details {
+			if name, why, ok := w.failure(d); ok {
+				w.out[name] = why
+			}
+		}
 	case "ExtensionRefreshed":
 		var r struct {
 			Servers []struct {
@@ -107,6 +144,7 @@ func (w *warmup) take(ev event) bool {
 				w.out[s.Name] = ""
 			}
 		}
+		w.listed = w.listed || len(r.Servers) > 0
 	case "InfoBlockAppend":
 		var a struct {
 			ID     string `json:"id"`
@@ -126,4 +164,19 @@ func (w *warmup) take(ev event) bool {
 		}
 	}
 	return false
+}
+
+// failure reads a 0.4 failure's line, "<name> failed: <why>": the name is
+// the longest listed server's that begins it (a name may hold " failed: "
+// itself), else what stands before the first " failed: ".
+func (w *warmup) failure(line string) (name, why string, ok bool) {
+	for known := range w.out {
+		if rest, found := strings.CutPrefix(line, known+" failed: "); found && len(known) > len(name) {
+			name, why, ok = known, rest, true
+		}
+	}
+	if ok {
+		return name, why, true
+	}
+	return strings.Cut(line, " failed: ")
 }

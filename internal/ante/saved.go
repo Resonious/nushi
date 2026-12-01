@@ -75,8 +75,7 @@ func (b *bridge) start(ctx context.Context, h *host, op any, replay bool) (*sess
 		case !ok:
 			return nil, errors.New("ante stopped before the session opened")
 		case ev.Name == "Error" && (s == nil || ev.Parent == fence):
-			var msg string
-			_ = json.Unmarshal(ev.Payload, &msg)
+			msg := said(ev.Payload)
 			return nil, errors.New(msg)
 		case ev.Name == "SessionStart" && s == nil:
 			var in info

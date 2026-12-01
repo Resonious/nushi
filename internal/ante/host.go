@@ -128,6 +128,22 @@ func (h *host) stopped(what string) error {
 
 func opID() string { return "op_" + ulid() }
 
+// said is the words of an Error's payload: the text itself until Ante
+// 0.4, from then its headline and, each on a line under it, its details
+// (`{headline, details}`; docs/facts/ante.md).
+func said(payload json.RawMessage) string {
+	var text string
+	if json.Unmarshal(payload, &text) == nil {
+		return text
+	}
+	var n struct {
+		Headline string   `json:"headline"`
+		Details  []string `json:"details"`
+	}
+	_ = json.Unmarshal(payload, &n)
+	return strings.Join(append([]string{n.Headline}, n.Details...), "\n")
+}
+
 // stopGrace is how long a host has to end once asked, before it is
 // killed: less than the 5 s the daemon gives the bridge (chats'
 // StopGrace), so the bridge ends it itself, gently if it can, before the

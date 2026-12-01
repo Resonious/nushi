@@ -1,7 +1,9 @@
 package antemcp
 
 import (
+	"bufio"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -221,6 +223,7 @@ func check(t *testing.T, a Ante, why string) []model.MCPServer {
 	a.Spawn = func() (ante.Spawn, error) {
 		return func(string) (agentproc.Program, error) {
 			in, out, kill := host(`{"event":{"SessionStart":{"session_id":"ses_1","cwd":"/tmp/x"}}}`,
+				`{"event":{"InfoBlockStart":{"id":"mcp-warmup-ses_1","header":"Warming up 2 MCP servers"}}}`,
 				`{"event":{"ExtensionRefreshed":{"session_id":"ses_1","mcp_servers":[{"name":"example-gateway","tools":[]},{"name":"local-tools","tools":[{"name":"read"}]}]}}}`,
 				`{"event":{"InfoBlockAppend":{"id":"mcp-warmup-ses_1","detail":"MCP server 'example-gateway' failed: `+why+`"}}}`,
 				`{"event":{"InfoBlockAppend":{"id":"mcp-warmup-ses_1","detail":"MCP ready: 1/2 servers connected, 1 tools registered."}}}`)
@@ -249,6 +252,48 @@ func TestCheckNeedsAuth(t *testing.T) {
 				t.Errorf("Check = %+v, want %+v", got, want)
 			}
 		})
+	}
+}
+
+// Ante 0.4 says a 401 in its failures' Info, the server's name before
+// the same words, and ends at the answer to the check's ContextReport.
+func TestCheckNeedsAuthAnte04(t *testing.T) {
+	home(t, gateway)
+	run, _ := fakeAnte(t, "0.3", "")
+	a := Ante{Run: run, Spawn: func() (ante.Spawn, error) {
+		return func(string) (agentproc.Program, error) {
+			inR, inW := io.Pipe()
+			outR, outW := io.Pipe()
+			go func() {
+				ops := bufio.NewReader(inR)
+				for _, events := range [][]string{{
+					`{"event":{"SessionStart":{"session_id":"ses_1","cwd":"/tmp/x"}}}`,
+					`{"event":{"ExtensionRefreshed":{"session_id":"ses_1","mcp_servers":[]}}}`,
+					`{"event":{"ExtensionRefreshed":{"session_id":"ses_1","mcp_servers":[{"name":"example-gateway","tools":[]},{"name":"local-tools","tools":[{"name":"read"}]}]}}}`,
+					`{"event":{"Info":{"kind":"mcp_failed","headline":"MCP: 1 of 2 servers connected","details":["example-gateway failed: MCP server 'example-gateway' requires sign-in (HTTP 401); run ` + "`ante auth login example-gateway`" + `"]}}}`,
+				}, {
+					`{"event":{"ContextReport":{"used_tokens":1}}}`,
+				}} {
+					if _, err := ops.ReadString('\n'); err != nil {
+						return
+					}
+					for _, e := range events {
+						_, _ = io.WriteString(outW, e+"\n")
+					}
+				}
+			}()
+			return agentproc.Program{In: inW, Out: outR, Kill: func() { _ = outW.Close(); _ = inR.Close() }}, nil
+		}, nil
+	}}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	got, err := a.Check(ctx, "/f")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []model.MCPServer{{Name: "example-gateway", State: "needs_auth"}, {Name: "local-tools", State: "connected"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Check = %+v, want %+v", got, want)
 	}
 }
 
