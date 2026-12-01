@@ -1,0 +1,36 @@
+# Conventions
+
+Read this before you write Go or Dart, comments or docs in Nushi: how code is written here, what words it uses, and where each kind of writing goes. The rules every task obeys (commits, pushing, the owner's data) are in [`AGENTS.md`](../../AGENTS.md).
+
+## Go
+
+- **Style**: plain functions and small interfaces declared by their user; errors wrapped with `%w` and context, returned as `connect.NewError` with a fitting code at the API; `log/slog` with key-value attributes (never a token, a prompt or a user's text); contexts passed down, processes started under one (`procgroup`); files written whole (`atomicfile`).
+- **Locks hold memory**: a mutex covers memory only: copy under it, run I/O (a file write, an fsync, a process, a PATH or keychain lookup, the network) outside it, and write back under it only if what was copied is still current (the same pointer or generation), else drop it. Writes whose order matters take a writer-only mutex, before the memory lock and never inside it (servers' `recordMu`); a lock held across I/O on purpose says why beside it.
+- **Ports are rewrites**: code taken from another language (claude-agent-acp's JS, the Python SDK, a vendor's CLI) is written as idiomatic Go, not translated line by line: typed structs over `map[string]any` (except truly open JSON such as `_meta`), small types with methods over closure chains, errors as values, `switch` where it reads better than tables of funcs, no getters, option bags or utils packages. Keep the behaviour, not the source's shape.
+
+## Dart and the UI
+
+- **UI**: read [`docs/design.md`](../design.md) before any UI work: the tokens, the shared components, the patterns and the owner's rules; update it in the same commit when a UI rule changes. `tools/design-check` (in `make lint-dart`) and `make gallery` hold it.
+- **Dart**: `very_good_analysis`; state in `ValueNotifier`s and the `Daemon` `ChangeNotifier`; colors only from `theme/tokens.dart`, corners only from `NushiTheme`'s radius tokens (`tag`, `control`, `card`, `panel`, `pill`, `inner`; ADR 0110, `tools/design-check` checks), text only at the type scale's sizes (`docs/design.md`'s Type), surfaces told apart by fill (`window`, `base` a pane, `raised` a card, `lifted`, `codeBlock` code's sunk surface), a hairline (`line`) only as a divider and never a colored stripe down a side (ADR 0111), controls only from `controls.dart`; one file per view or part.
+
+## Comments and words
+
+- **Comments** are plain sentences that say what a thing is and why, not what the next line does; they name the ADR or `docs/facts` page behind a choice (a commit's short sha only when a pointer to the change itself is needed; never a step number). Types, functions and settings carry a doc comment saying so (lint requires them only in `noiseconn` and `relay`, which could be published).
+- **Words**: [`docs/glossary.md`](../glossary.md) names Nushi's parts and ideas for the UI, the code and the docs (the details panel is made of widgets, a side pane isn't a side chat). A new user-facing term goes there first, and everything uses its word; an old word goes under its Synonyms, and code that still says it under Renames to do.
+
+## Lint exclusions
+
+ADR 0040: a report wrong for one line takes `//nolint:<linter> // <why>` on it (or on the function's line), a Dart one `// ignore: <rule>` under a comment saying why; a path exclusion in `.golangci.yml` or a rule off in `analysis_options.yaml` only with the reason beside it. The whole rule: [`docs/development.md`](../development.md)'s Lint exclusions.
+
+## Docs
+
+Where each kind of writing goes:
+
+- **A change people see** updates its page of the guide (`docs/wiki/`) in the same commit, in its plain style (one or two sentences of what and why, then tasks as short steps with the app's exact labels, details last); the reference pages (`docs/chats.md` and the rest) as before.
+- **A decision someone might undo** gets an ADR (`docs/adr/`, a page at most, one line in its README), never restated elsewhere.
+- **A vendor's behaviour** goes in `docs/facts/`.
+- **A security-sensitive change** goes in [`docs/security.md`](../security.md) (the rule is in `AGENTS.md`).
+- **A new dependency** goes under [`docs/development.md`](../development.md)'s Dependencies.
+- **A plan** is a [GitHub issue](https://github.com/afrase/nushi/issues) with its area and size labels, an open decision goes in [`docs/roadmap.md`](../roadmap.md), nowhere else.
+
+A gap is checked against the code before it's written down, the commit that ships a plan's work closes its issue (`Closes #N`), and a decision's entry goes in the same commit as its work.

@@ -1,11 +1,11 @@
 # Development
 
-How to build, run and test Nushi from source. The rules for working in this repository (commits, size limits, words, docs) are in [AGENTS.md](../AGENTS.md); the decisions are in [`docs/adr/`](adr/README.md), the security notes in [`security.md`](security.md), the plans in [GitHub issues](https://github.com/afrase/nushi/issues), the decisions still open in [`roadmap.md`](roadmap.md).
+How to build, run and test Nushi from source. The rules for working in this repository (commits, size limits, words, docs) are in [AGENTS.md](../AGENTS.md) and the pages it points to in [`agents/`](agents/); the decisions are in [`docs/adr/`](adr/README.md), the security notes in [`security.md`](security.md), the plans in [GitHub issues](https://github.com/afrase/nushi/issues), the decisions still open in [`roadmap.md`](roadmap.md).
 
 ## What you need
 
-- Go (current stable) and Flutter on `PATH`.
-- For `make gen`, nothing more: it activates the Dart protoc plugins at the versions it pins, and buf runs through `go run`.
+- Go (the `go` line in `go.mod`) and Flutter on `PATH`. The daemon builds with cgo on the Mac (Xcode's command-line tools), without it on Linux.
+- buf, golangci-lint, govulncheck and the Dart protoc plugins come pinned (`make gen-tools`). For `make gen`, nothing more: it activates the Dart protoc plugins at the versions it pins, and buf runs through `go run`.
 
 ## Make targets
 
@@ -16,11 +16,14 @@ make lint        # the linters and format checks, below (lint-go, lint-dart, lin
 make check       # lint, every test and the desktop build: the one check before a push
 make test-go     # Go's tests (also test-packages, test-app, test-web without Chrome a skip, test-window)
 make test-timings RUN=<id>  # app/test/timings.tsv from that CI run's app shards
-make gen         # regenerate the API code after editing proto/
+make gen         # regenerate the API code after editing proto/ (committed; CI checks it is current)
+make golden-diff # each changed golden against BASE=<ref> (agents/testing.md's Goldens)
+make gallery     # every shared control in every state, a sheet per group, in app/build/gallery
+make claude-record  # the Claude parity recordings (internal/features/chats/testdata/claude-parity/README.md)
 make lines       # hand-written line counts
 make package     # a release "Nushi.app" with nushid inside (signed: Install, below, says with what)
 make install     # package, then copy it to ~/Applications (Linux: package-linux, then its install.sh)
-make package-linux  # Linux's package, app/build/linux/nushi (tools/package-linux.sh)
+make package-linux  # Linux's package, app/build/linux/nushi (tools/package-linux.sh), as a release's tarball holds it
 make icons       # redraw the app icon and the mark (tools/icongen)
 make adapters    # an adapter's lockfile again after its version changed
 make relay       # the relay, bin/nushi-relay
@@ -36,7 +39,7 @@ tools/linux-smoke.sh dist/nushi-1.2.0-linux-amd64.tar.gz  # install and start it
 - With `make run`, start and stop the daemon yourself.
 - Debug and Profile builds of the Mac app are `com.nushihq.Nushi.dev`, so Homebrew's reopen after an upgrade (`open -b com.nushihq.Nushi`) opens the installed release, not a build in `app/build`. Their settings (`~/Library/Preferences`) are the dev id's.
 - `make package` checks the bundle's layout and signatures (`tools/check-bundle.sh`); `make package-linux` the Linux package's layout, nushid's version against the app's, and the newest glibc it needs (no newer than `NUSHI_GLIBC` when set).
-- To try a build beside a Nushi that's in use, give both another data folder: `NUSHI_DATA=~/Library/Application\ Support/Nushi\ Dev make run` (and the same for `make stop`). On Linux the usual folder is `$XDG_DATA_HOME/nushi` (else `~/.local/share/nushi`), `make app` runs `flutter run -d linux`, and `make stop` needs psmisc's `fuser`.
+- To try a build beside a Nushi that's in use, give both another data folder: `NUSHI_DATA=/tmp/nd1 make run` builds `bin/nushid`, starts it on that folder unless one runs there, then `flutter run`s the app; `NUSHI_DATA=/tmp/nd1 make stop`. Keep the path short (the socket's path has a length limit). Without `NUSHI_DATA` both use the owner's real data. Driving its API without the app: Working notes, below. On Linux the usual folder is `$XDG_DATA_HOME/nushi` (else `~/.local/share/nushi`), `make run` is the same (`make app` runs `flutter run -d linux`), and `make stop` needs psmisc's `fuser`.
 
 ## Lint
 
@@ -51,7 +54,7 @@ tools/linux-smoke.sh dist/nushi-1.2.0-linux-amd64.tar.gz  # install and start it
 - `buf lint`, `buf breaking` (WIRE, ADR 0004: a field removed or renumbered without its number reserved fails) against the commit the branch grew from (`git merge-base HEAD origin/main`; `BREAKING_BASE=<ref>` for another, CI's change's base), and `buf format`;
 - `flutter analyze` and `dart format`, each run once over the pub workspace (the app and each package; every folder's own `analysis_options.yaml` still applies).
 
-`make check` runs it, the tests and the desktop app's build (`tools/check`): the app's suite (`--concurrency 3`) and then the web's tests in one lane, the lints and the other tests in another beside it, then `flutter build macos` (`linux` on Linux). A failure stops nothing, so one run shows every failure; each step's log is in `bin/check-logs`.
+`make check`, before every push, runs it, the tests and the desktop app's build (`tools/check`): the app's suite (`--concurrency 3`, once) and then the web's tests in one lane, the lints and the other tests in another beside it, then `flutter build macos` (`linux` on Linux; build only). A failure stops nothing, so one run shows every failure; each step's log is in `bin/check-logs`. Its output is short, a line per step, then each failure's tests and reasons and its full log's path, and the verdict last, so don't pipe it.
 
 **Go.** golangci-lint and govulncheck are pinned in their own module, `tools/lint/go.mod`. `make lint` builds them into `bin/` and runs them: nothing to install, and the daemon's `go.mod` doesn't take their dependencies.
 
@@ -64,7 +67,7 @@ tools/linux-smoke.sh dist/nushi-1.2.0-linux-amd64.tar.gz  # install and start it
 
 ### Lint exclusions
 
-The whole rule (ADR 0040; AGENTS.md has it in brief). A report wrong for one line: `//nolint:<linter> // <why>` on it, or on the function's line when it covers the function (contextcheck's mark on a function that rightly starts its own context stops the report spreading to callers); nolintlint refuses one without both, or one that silences nothing. Exclude by path in `.golangci.yml`'s `exclusions.rules` only where a whole package or kind of file is what the linter reports on (tests' temp files for gosec, the proto int32s), with a comment why; `disable` a linter only when it doesn't fit the code at all, the reason on its line. No comment needed for `_ = json.Unmarshal(…)` on an agent's payload (best effort; what's missing stays zero) or `defer f.Close() //nolint:errcheck // read-only`. Dart: `// ignore: <rule>` below a comment saying why, `// ignore_for_file:` when the whole file is about it; a rule that doesn't fit goes `false` in `analysis_options.yaml` with the reason. govulncheck: a standard-library finding is fixed by the `go` line's patch version (`go.mod` and `tools/lint/go.mod`), a module's by `go get` of the fix; one with no fix goes under [Security notes](security.md) with its id.
+The whole rule (ADR 0040; [`agents/conventions.md`](agents/conventions.md) has it in brief). A report wrong for one line: `//nolint:<linter> // <why>` on it, or on the function's line when it covers the function (contextcheck's mark on a function that rightly starts its own context stops the report spreading to callers); nolintlint refuses one without both, or one that silences nothing. Exclude by path in `.golangci.yml`'s `exclusions.rules` only where a whole package or kind of file is what the linter reports on (tests' temp files for gosec, the proto int32s), with a comment why; `disable` a linter only when it doesn't fit the code at all, the reason on its line. No comment needed for `_ = json.Unmarshal(…)` on an agent's payload (best effort; what's missing stays zero) or `defer f.Close() //nolint:errcheck // read-only`. Dart: `// ignore: <rule>` below a comment saying why, `// ignore_for_file:` when the whole file is about it; a rule that doesn't fit goes `false` in `analysis_options.yaml` with the reason. govulncheck: a standard-library finding is fixed by the `go` line's patch version (`go.mod` and `tools/lint/go.mod`), a module's by `go get` of the fix; one with no fix goes under [Security notes](security.md) with its id.
 
 ## ACP
 
