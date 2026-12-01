@@ -1,6 +1,6 @@
 package acptest
 
-// Codex makes an Agent answer as codex-acp 2.2.2 does where Nushi's
+// Codex makes an Agent answer as codex-acp 2.12.1 does where Nushi's
 // features follow it: it names itself "fake-codex" and its fork copies a
 // whole session (no cut at a message); a session starts in mode "agent",
 // reported both as legacy modes and as a mode option, with a model option,

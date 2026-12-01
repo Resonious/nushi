@@ -27,7 +27,7 @@ Nushi runs your `claude` through its own ACP agent, `nushid claude-acp` ([ADR 00
 
 ### Codex
 
-Nushi runs your `codex` through `@agentclientprotocol/codex-acp` 2.2.2, set up the same way (about 2 MB).
+Nushi runs your `codex` through `@agentclientprotocol/codex-acp` 2.12.1, set up the same way (about 2.5 MB).
 
 - It uses Codex's own login or config (`$CODEX_HOME`, else `~/.codex`): sign in with `codex login`, or name a provider in `config.toml`. [Codex config](user/codex-config.md) has one for Fireworks.
 - **Sign in from Nushi.** When Codex isn't signed in, starting or reopening a chat shows **Codex isn't signed in** with **Sign in with ChatGPT**: Codex opens your browser for its own ChatGPT login, and once you've finished there the chat starts. **Cancel** stops the login. Nushi offers only the ways an agent signs itself in, never an API key, and never sees your password ([ADR 0145](adr/0145-agents-sign-in-through-their-own-login.md)). Any ACP agent that lists such a way gets the same.

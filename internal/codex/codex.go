@@ -1,5 +1,5 @@
-// Package codex knows what Codex's ACP adapter (codex-acp 2.2.2, which
-// runs Codex 0.160.1) does beyond ACP: how to start it, and its quirks, as
+// Package codex knows what Codex's ACP adapter (codex-acp 2.12.1, which
+// runs the user's Codex) does beyond ACP: how to start it, and its quirks, as
 // its Harness; the chats feature, which knows nothing of Codex, takes that
 // through its interfaces.
 package codex
@@ -79,8 +79,8 @@ var Adapter, _ = fs.Sub(adapterFiles, "adapter")
 const (
 	AdapterPackage  = "@agentclientprotocol/codex-acp"
 	AdapterBin      = "codex-acp"
-	AdapterDownload = 2_337_235
-	AdapterDisk     = 18_599_936
+	AdapterDownload = 2_549_646
+	AdapterDisk     = 18_284_544
 )
 
 //go:embed adapter
@@ -98,15 +98,16 @@ const CLI = "codex"
 var NoSignIn = []string{"api-key", "chat-gpt-device-code", "gateway"}
 
 // Tested are the Codex versions the adapter was run with: its own (until
-// milestone Z), then the user's.
-var Tested = []string{"0.160.1", "0.163.0"}
+// milestone Z), then the user's (0.172.0 through codex-acp 2.12.1).
+var Tested = []string{"0.160.1", "0.163.0", "0.172.0"}
 
 // ReadOnlyMode is Codex's read-only sandbox (docs/facts/codex.md).
 func (Harness) ReadOnlyMode() string { return "read-only" }
 
 // Gone says a session/load error means Codex has no rollout of the
-// session (deleted, or never written): codex-acp 2.2.2 answers Internal
-// error (-32603) with data.details "no rollout found for thread id <id>".
+// session (deleted, or never written): codex-acp (2.2.2, 2.12.1) answers
+// Internal error (-32603) with data.details "no rollout found for thread id
+// <id>".
 // An archived session ("session <id> is archived. Run `codex unarchive
 // <id>`…") is still Codex's, so it isn't gone.
 func (Harness) Gone(err error) bool {

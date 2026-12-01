@@ -1,6 +1,6 @@
 {
   "private": true,
   "dependencies": {
-    "@agentclientprotocol/codex-acp": "2.2.2"
+    "@agentclientprotocol/codex-acp": "2.12.1"
   }
 }

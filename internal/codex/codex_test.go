@@ -14,7 +14,7 @@ import (
 )
 
 // A command's output comes in pieces in _meta, then how it ended; a
-// failed one says so first. As codex-acp 2.2.2 sent them.
+// failed one says so first. As codex-acp 2.2.2 and 2.12.1 sent them.
 func TestCommandOutput(t *testing.T) {
 	it := model.Item{}
 	if harness.ToolCall(&it, map[string]any{"terminal_info": map[string]any{"cwd": "/r"}}, nil) {
