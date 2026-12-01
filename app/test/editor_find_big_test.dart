@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:find/find.dart' show findCeiling;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +16,8 @@ import 'harness.dart';
 // ⌘F in the editor on a file of long lines (a dump's extended inserts):
 // re_editor paints each match it's given, every frame, at a cost that
 // grows with its line's length, so it's given only those in sight (and a
-// screen's worth around them), not the tens of thousands found.
+// screen's worth around them), not the tens of thousands found. Past the
+// 10,000 the find keeps, ⏎ and ⇧⏎ still reach every one.
 
 /// A dump of a quarter of a megabyte: a few lines of tens of kilobytes.
 final String _dump = bigSql(256 << 10, rows: 3000);
@@ -23,6 +25,20 @@ final String _dump = bigSql(256 << 10, rows: 3000);
 /// The same, in more lines (of about ten kilobytes): a screen holds one
 /// or two of them, wrapped.
 final String _longer = bigSql(256 << 10, rows: 300);
+
+/// 12,000 numbered rows, "zq" once on each.
+final String _rows = [
+  for (var i = 0; i < 12000; i++) 'row ${'$i'.padLeft(5, '0')}: zq',
+].join('\n');
+
+/// Whether line [line] is laid out within the editor's view.
+bool _shows(WidgetTester tester, int line) {
+  final bar = tester.widget<EditorFindBar>(find.byType(EditorFindBar));
+  final view = bar.down.position.viewportDimension;
+  return bar.lines.value!.paragraphs.any(
+    (p) => p.index == line && p.top >= 0 && p.bottom <= view,
+  );
+}
 
 /// [q]'s matches in [_dump], case aside.
 int _count(String q) => q.allMatches(_dump.toLowerCase()).length;
@@ -40,14 +56,14 @@ Future<EditorFind> _look(WidgetTester tester, String q) async {
     ),
     q,
   );
-  await untilReal(tester, () => !f.looking);
   await tester.pumpAndSettle();
+  expect(f.looking, isFalse);
   return f;
 }
 
 void main() {
   testWidgets('re_editor paints the matches in sight, not every one found; '
-      'the count is every one', (tester) async {
+      'the count is the first 10,000 and more', (tester) async {
     final (d, _) = await openEditor(
       tester,
       {'dump.sql': utf8.encode(_dump)},
@@ -59,9 +75,9 @@ void main() {
         const CodeLineSelection.collapsed(index: 0, offset: 0);
     await press(tester, LogicalKeyboardKey.keyF, cmd: true);
     final f = await _look(tester, 's');
-    final n = _count('s');
-    expect(n, greaterThan(10000));
-    expect(f.count, '1 of $n');
+    // Past the 10,000 kept, as the read-only source says it.
+    expect(_count('s'), greaterThan(10000));
+    expect(f.count, '1 of 10,000+');
     final painted = _painted(tester);
     expect(painted, isNotEmpty);
     expect(painted.length, lessThan(3000));
@@ -149,6 +165,62 @@ void main() {
     expect(inSight.where((at) => !painted.contains(at)).length, lessThan(2));
     // A screen of them, and half a screen's more above and below.
     expect(painted.length, lessThan(inSight.length * 2.5));
+    await endEditor(tester, d);
+  }, variant: onMac);
+
+  testWidgets('⏎ goes on past the 10,000 matches kept; ⇧⏎ from the first '
+      "goes to the file's last, ⏎ from there round to the first", (
+    tester,
+  ) async {
+    final (d, _) = await openEditor(
+      tester,
+      {'rows.txt': utf8.encode(_rows)},
+      open: const ['rows.txt'],
+    );
+    final e = editOf(d, 'rows.txt');
+    await tester.tap(find.byType(CodeEditor));
+    await tester.pump();
+    e.controller.selection = const CodeLineSelection.collapsed(
+      index: 0,
+      offset: 0,
+    );
+    await press(tester, LogicalKeyboardKey.keyF, cmd: true);
+    final f = await _look(tester, 'zq');
+    expect(f.count, '1 of 10,000+');
+    (int, int) selected() =>
+        (e.controller.selection.startIndex, e.controller.selection.startOffset);
+    // From the first, 9,999 steps to the 10,000th, the last kept.
+    for (var i = 1; i < findCeiling; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    }
+    await tester.pumpAndSettle();
+    expect(f.count, '10000 of 10,000+');
+    expect(selected(), (9999, 11));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(f.count, '10001 of 12000');
+    expect(selected(), (10000, 11));
+    expect(_shows(tester, 10000), isTrue);
+    // Back to the first, and round the other way.
+    e.controller.selection = const CodeLineSelection.collapsed(
+      index: 0,
+      offset: 0,
+    );
+    await _look(tester, 'z');
+    await _look(tester, 'zq');
+    expect(f.count, '1 of 10,000+');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(f.count, '12000 of 12000');
+    expect(selected(), (11999, 11));
+    expect(_shows(tester, 11999), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(f.count, '1 of 10,000+');
+    expect(selected(), (0, 11));
+    expect(_shows(tester, 0), isTrue);
     await endEditor(tester, d);
   }, variant: onMac);
 }

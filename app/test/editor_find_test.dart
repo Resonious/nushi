@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:find/find.dart' show sliceChars;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,11 +52,16 @@ Future<void> _openFind(WidgetTester tester, Daemon d) async {
   await press(tester, LogicalKeyboardKey.keyF, cmd: true);
 }
 
-/// Types [q] in the bar and waits for re_editor's isolate to find it.
+/// Types [q] in the bar, settled: the bar says [count]. The match comes
+/// into view a frame or two after the key: those frames take no time on
+/// the test's clock, as when re_editor's isolate answered between them,
+/// so the bar's caret blinks as it did (the goldens').
 Future<void> _look(WidgetTester tester, String q, String count) async {
   await tester.enterText(_field, q);
-  await untilReal(tester, () => find.text(count).evaluate().isNotEmpty);
+  await tester.pump();
+  await tester.pump();
   await tester.pumpAndSettle();
+  expect(find.text(count), findsOne);
 }
 
 /// The editor's selection, as (line, start, end).
@@ -198,8 +204,11 @@ void main() {
   }, variant: onMac);
 
   testWidgets('typed fast, the count never says "None" for a text with '
-      'matches while re_editor looks', (tester) async {
-    final (d, _) = await openEditor(tester, {'main.go': utf8.encode(_source)});
+      'matches while the search looks', (tester) async {
+    // More than a slice: the count comes after the keys, between frames.
+    final big = '$_source${'// ${'x' * 60}\n' * 5000}';
+    expect(big.length, greaterThan(sliceChars));
+    final (d, _) = await openEditor(tester, {'main.go': utf8.encode(big)});
     await _openFind(tester, d);
     final f = _findOf(tester);
     final counts = <String>[];
@@ -210,27 +219,41 @@ void main() {
     }
     expect(f.looking, isTrue);
     expect(f.count, '');
-    await untilReal(tester, () => !f.looking && f.hits.isNotEmpty);
+    for (var i = 0; f.looking; i++) {
+      expect(i, lessThan(20), reason: 'counted in a few frames');
+      await tester.pump(const Duration(milliseconds: 1));
+    }
     await tester.pumpAndSettle();
     expect(counts, isNot(contains('None')));
     expect(counts.last, '1 of 5');
     expect(f.hits, ['0:16', '0:23', '3:1', '4:1', '5:5']);
-    // Then one with none: "None", once it's looked.
-    await _look(tester, 'nowhere', 'None');
+    // Typed on to a text with none: the last count till it's looked.
+    counts.clear();
+    f.query = 'printz';
+    expect(f.looking, isTrue);
+    expect(f.count, '1 of 5');
+    await tester.pumpAndSettle();
+    expect(counts.toSet(), {'1 of 5', 'None'});
+    expect(f.count, 'None');
     await endEditor(tester, d);
   }, variant: onMac);
 
-  testWidgets('an edit while the bar is open is found again', (tester) async {
+  testWidgets('an edit while the bar is open is found again at once, and '
+      'leaves the caret where it typed', (tester) async {
     final (d, _) = await openEditor(tester, {'main.go': utf8.encode(_source)});
     await _openFind(tester, d);
     await _look(tester, 'println', '1 of 2');
+    final f = _findOf(tester);
     final e = editOf(d)
       ..controller.selection = const CodeLineSelection.collapsed(
         index: 6,
         offset: 1,
       );
     await typeIn(tester, e, '\nprintln()');
-    await untilReal(tester, () => _findOf(tester).hits.length == 3);
+    // The text's one segment looked at again, in the edit's own slice.
+    expect(f.looking, isFalse);
+    expect(f.hits, ['3:1', '4:1', '7:0']);
+    expect(_selected(d), (7, 9, 9));
     await endEditor(tester, d);
   }, variant: onMac);
 

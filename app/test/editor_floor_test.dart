@@ -47,12 +47,13 @@ void main() {
   }, variant: onMac);
 
   // How it was met (the owner's report): with Scroll past end on, a short
-  // file can scroll, and re_editor, bringing a find's match to the middle
-  // of the view, jumps to a place above the file's start.
-  testWidgets('a find in a short file with Scroll past end on: re_editor '
-      'asks for an offset above the start, and the editor still lays out', (
-    tester,
-  ) async {
+  // file can scroll, and re_editor's own find, bringing a match to the
+  // middle of the view, jumped to a place above the file's start. Its
+  // find is never given a pattern now (ADR 0152) and Nushi's reveal keeps
+  // to the scroll's range: this fails if either ever changes.
+  testWidgets("a find in a short file with Scroll past end on: re_editor's "
+      'find is never given a pattern, nothing asks for an offset above the '
+      'start, and the editor lays out', (tester) async {
     scrollPastEnd.value = true;
     final text = [
       'FROM golang:1.25 AS build',
@@ -70,22 +71,47 @@ void main() {
     await tester.pump();
     await press(tester, LogicalKeyboardKey.keyF, cmd: true);
     final bar = tester.widget<EditorFindBar>(find.byType(EditorFindBar));
+    final marking = bar.find.marking;
+    // Every pattern re_editor's find was given, in its value or its input.
+    final given = <String>{};
+    void record() => given
+      ..add(marking.value?.option.pattern ?? '')
+      ..add(marking.findInputController.text);
+    marking.addListener(record);
+    marking.findInputController.addListener(record);
     final field = find.descendant(
       of: find.byType(FindBar),
       matching: find.byType(EditableText),
     );
     final before = flooredAsks;
-    for (final query in ['a', 'ar', 'arg']) {
-      await tester.enterText(field, query);
-      await untilReal(tester, () => !bar.find.looking);
+    Future<void> frames(String why) async {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 16));
-        expect(tester.takeException(), isNull, reason: query);
+        expect(tester.takeException(), isNull, reason: why);
       }
-      expect(bar.down.position.pixels, greaterThanOrEqualTo(0));
+      expect(bar.down.position.pixels, greaterThanOrEqualTo(0), reason: why);
     }
-    // The floor was needed: without it this test is a stack overflow.
-    expect(flooredAsks - before, greaterThan(0));
+
+    for (final query in ['a', 'ar', 'arg']) {
+      await tester.enterText(field, query);
+      await frames(query);
+    }
+    expect(bar.find.count, '1 of 1');
+    // A query with many, stepped both ways, round the ends.
+    await tester.enterText(field, 'e');
+    await frames('e');
+    for (final back in [false, true, true, false]) {
+      if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await frames(back ? '⇧⏎' : '⏎');
+    }
+    marking
+      ..removeListener(record)
+      ..findInputController.removeListener(record);
+    expect(given, {''}, reason: "re_editor's find was given a pattern");
+    expect(flooredAsks - before, 0, reason: 'asked above the start');
+    expect(editOf(d, 'Dockerfile').controller.codeLines.length, 49);
     await endEditor(tester, d);
   }, variant: onMac);
 }

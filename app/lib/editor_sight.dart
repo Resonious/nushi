@@ -2,7 +2,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:nushi/whitespace_marks.dart' show EditorLines;
-import 'package:re_editor/re_editor.dart';
 
 // Which of a find's matches the editor is given to paint. re_editor paints
 // every match it's given, each frame, each by asking its line's laid-out
@@ -24,7 +23,7 @@ typedef SightWindow = ({int first, int last, Map<int, TextRange> cut});
 /// What of an editor's text is in sight, for its find's marks
 /// ([SightWindow]): told when it leaves the window last taken.
 class EditorSight extends ChangeNotifier {
-  new({required this.lines, required this.down, required this.editor}) {
+  new({required this.lines, required this.down}) {
     lines.addListener(_laidOut);
   }
 
@@ -33,9 +32,6 @@ class EditorSight extends ChangeNotifier {
 
   /// The editor's scrolling down.
   final ScrollController down;
-
-  /// The editor's text.
-  final CodeLineEditingController editor;
 
   SightWindow? _window;
   bool _told = false;
@@ -52,13 +48,12 @@ class EditorSight extends ChangeNotifier {
   /// No matches are painted: nothing to build again for.
   void forget() => _window = null;
 
-  /// Whether a match on [line] from [start] to [end] is painted, in
-  /// [window].
-  bool shows(SightWindow window, int line, int start, int end) {
-    if (line < window.first || line > window.last) return false;
-    if (window.cut[line] case final c?) return end >= c.start && start <= c.end;
-    return line < editor.codeLines.length &&
-        editor.codeLines[line].length <= _longLine;
+  /// Where on [line], [length] characters long, matches are painted in
+  /// [window]: the whole of it, a long line's cut, or nowhere (null).
+  TextRange? paints(SightWindow window, int line, int length) {
+    if (line < window.first || line > window.last) return null;
+    if (window.cut[line] case final c?) return c;
+    return length <= _longLine ? TextRange(start: 0, end: length) : null;
   }
 
   SightWindow _measure({required bool around}) {
