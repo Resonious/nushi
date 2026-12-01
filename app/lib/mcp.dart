@@ -8,6 +8,7 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/folder_button.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/mcp_actions.dart';
+import 'package:nushi/mcp_agent.dart';
 import 'package:nushi/mcp_form.dart';
 import 'package:nushi/mcp_servers.dart';
 import 'package:nushi/menu.dart';
@@ -124,50 +125,54 @@ class _Lists extends StatelessWidget {
                 ),
               ],
             ),
-            // The groups' own space is under them.
-            const SizedBox(height: 20),
-            // Each agent's heading, even one alone: whose servers these are.
-            for (final list in lists) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  agentTitle(list.agent),
-                  style: theme.ui(t.text, size: 14, weight: FontWeight.w600),
-                ),
-              ),
-              if (list.error.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(list.error, style: theme.ui(t.crashed, size: 12)),
-                ),
-              if (list.userOnly)
-                _Group(
-                  list,
-                  'user',
-                  'User',
-                  McpView.userOnlyAbout(agentTitle(list.agent)),
-                )
-              else
-                for (final scope in scopes.keys)
-                  if (_shows(list, scope))
-                    switch (scopeOf(list.agent, scope)) {
-                      (final title, final about) => _Group(
-                        list,
-                        scope,
-                        title,
-                        switch (scope) {
-                          'plugin' => _withPluginCommand(about, list.agent),
-                          _ => about,
-                        },
+            const SizedBox(height: 12),
+            // Each agent's part, even one alone: whose servers these
+            // are. One alone doesn't fold: it's all the page holds.
+            for (final (i, list) in lists.indexed)
+              McpAgent(
+                key: ValueKey(list.agent),
+                list: list,
+                first: i == 0,
+                foldable: lists.length > 1,
+                body: [
+                  if (list.error.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 2, bottom: 12),
+                      child: Text(
+                        list.error,
+                        style: theme.ui(t.crashed, size: 12),
                       ),
-                    },
-            ],
+                    ),
+                  ..._groups(list),
+                ],
+              ),
           ],
         );
       },
     );
   }
 }
+
+/// [list]'s groups: Yours alone for an agent with no project's servers,
+/// else each scope [_shows] in its shape's order.
+List<Widget> _groups(McpServers list) => [
+  if (list.userOnly)
+    _Group(list, 'user', 'User', McpView.userOnlyAbout(agentTitle(list.agent)))
+  else
+    for (final scope in scopes.keys)
+      if (_shows(list, scope))
+        switch (scopeOf(list.agent, scope)) {
+          (final title, final about) => _Group(
+            list,
+            scope,
+            title,
+            switch (scope) {
+              'plugin' => _withPluginCommand(about, list.agent),
+              _ => about,
+            },
+          ),
+        },
+];
 
 /// Whether [list]'s page has a group for [scope]: each scope its agent's
 /// shape offers, one it lists servers in, and one only the check fills

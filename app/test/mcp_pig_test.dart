@@ -7,6 +7,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/mcp.dart';
 import 'package:nushi/mcp_widget.dart';
 import 'package:nushi/panel_widgets.dart';
+import 'package:nushi/settings_rows.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';
@@ -81,7 +82,7 @@ void main() {
     // the place, so the pills still line up.
     expect(find.byType(Toggle), findsNWidgets(2));
     final ends = {
-      for (final e in find.byType(NotePill).evaluate())
+      for (final e in _rowPills.evaluate())
         tester.getTopRight(find.byWidget(e.widget)).dx,
     };
     expect(ends, hasLength(1), reason: '$ends');
@@ -261,7 +262,7 @@ void main() {
       themed(McpView(daemon: d, folder: '/Users/me/site'), banner: false),
     );
     await tester.pumpAndSettle();
-    final pills = find.byType(NotePill);
+    final pills = _rowPills;
     expect(pills, findsAtLeastNWidgets(5));
     final ends = {
       for (final e in pills.evaluate())
@@ -342,3 +343,9 @@ void main() {
     });
   }
 }
+
+/// The servers' state pills: those in the groups, not an agent's header's.
+final Finder _rowPills = find.descendant(
+  of: find.byType(SettingsGroup),
+  matching: find.byType(NotePill),
+);

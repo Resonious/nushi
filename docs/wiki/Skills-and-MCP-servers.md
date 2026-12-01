@@ -43,6 +43,8 @@ Click **New skill…**. Nushi opens a new chat with the picked agent and puts a 
 2. Next to **In**, pick the folder.
 3. Claude's servers are grouped by where they're saved: **User** (yours, every folder), **Project** (the repository's, shared with everyone on it), **Local** (yours, this project only), **Plugins** and **claude.ai**. Ante's and PiG's servers have their own lists. PiG's are **User** (yours) and **Project** (this folder's `.pig/mcp.json`). Nushi writes PiG's files only when you change something here.
 
+Each agent's servers sit under its own header: its icon, its name and how many servers it has. Click the header to fold that agent's servers away, and again to show them. Nushi remembers which agents you folded. A folded agent still shows a problem in its header, such as **1 failed**, **2 need login** or **Couldn’t check**.
+
 Each server shows its state, such as **Connected**, **Failed to connect**, **Needs login** or **Off**. **Check again** checks them all. In a folder that brings code Claude would run and nobody trusted yet, Claude's servers show **Not checked**: checking runs Claude there, so start a chat in the folder and choose **Start anyway** first. Where Nushi asks about the folder on every start (it can't read or vouch for its settings), the servers stay unchecked. For **Needs login**, click **Log in** and finish in your browser.
 
 A PiG **Project** server says **Folder not trusted** until you trust the folder in PiG: run `pig` in that folder in a terminal and trust it when it asks, or type `/trust` there. Then click **Check again**.

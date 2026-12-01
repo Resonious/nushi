@@ -46,7 +46,8 @@ import 'package:nushi/usage_range.dart';
 /// what reply cards ask the agent, the pull request each chat's tab shows,
 /// the failed checks each chat's user acted on, the comments seen of
 /// each chat's pull requests,
-/// the range Settings › Usage shows, the newer release whose toast
+/// the range Settings › Usage shows, the agents folded on Settings › MCP
+/// servers, the newer release whose toast
 /// was dismissed, the remote access reset last said in a toast, and the
 /// keys chosen in Settings › Keyboard shortcuts.
 /// Each is a [Pref].
@@ -538,6 +539,10 @@ final usageRange = Pref<UsageRange>(
   write: (r) => r.name,
 );
 
+/// The agents whose servers are folded on Settings › MCP servers, by
+/// agent name ("claude"): open until folded.
+final Pref<Set<String>> mcpFolded = _set('mcpFolded');
+
 /// The newer release whose toast was dismissed ("0.1.17"): it shows again
 /// only for a newer one.
 final Pref<String?> dismissedUpdate = _plain('dismissedUpdate', null);
@@ -659,6 +664,7 @@ List<Pref<Object?>> get allPrefs => [
   wrapLines,
   showWhitespace,
   usageRange,
+  mcpFolded,
   dismissedUpdate,
   remoteResetToasted,
   shortcutKeys,
