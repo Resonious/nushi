@@ -186,9 +186,17 @@ func mayHold[T string | []byte](q Query, line T, next func(from int, b byte) int
 // that folds into b and isn't ASCII (wideOf), or -1.
 func nextWide[T string | []byte](line T, from int, b byte, next func(from int, b byte) int) int {
 	wide, look := wideOf(b)
+	// next slices line from where it's told: never past its end (a line
+	// shorter than the letter, or one ending in its looked-for byte).
+	if from+look >= len(line) {
+		return -1
+	}
 	for c := next(from+look, wide[look]); c >= 0; c = next(c+1, wide[look]) {
 		if hasAt(line, c-look, wide) {
 			return c - look
+		}
+		if c+1 >= len(line) {
+			break
 		}
 	}
 	return -1
