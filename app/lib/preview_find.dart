@@ -121,18 +121,21 @@ mixin FindInSlot<T extends StatefulWidget> on State<T> {
 }
 
 /// The find bar over a preview's [child], at its top right as the editor's
-/// is, while [find] is open; no bar without a find.
+/// is, while [find] is open; no bar without a find. [note], asked each
+/// time the find changes, is the bar's line under it ([FindBar.note]).
 class FindFrame extends StatelessWidget {
   const new({
     required this.find,
     required this.child,
     super.key,
     this.hint = 'Find in the file',
+    this.note,
   });
 
   final Find? find;
   final Widget child;
   final String hint;
+  final String? Function()? note;
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +157,7 @@ class FindFrame extends StatelessWidget {
               listenable: f,
               builder: (context, _) => f.query == null
                   ? const SizedBox.shrink()
-                  : FindBar(f, hint: hint),
+                  : FindBar(f, hint: hint, note: note?.call()),
             ),
           ),
         ),
@@ -219,18 +222,6 @@ Revealed revealFound({
 /// A match in a line of text a view holds whole (a source's line, a
 /// table's cell): its characters, and whether it's the current one.
 typedef LineHit = ({int start, int end, bool now});
-
-/// The matches of [query] (lowered) in [text], case aside, each its
-/// start and end. A few characters change length when lowered: there the
-/// lowered text's offsets would be another text's, so they're found anew.
-Iterable<(int, int)> hitsIn(String text, String query) {
-  if (query.isEmpty || text.isEmpty) return const [];
-  final lower = text.toLowerCase();
-  final found = lower.length == text.length
-      ? query.allMatches(lower)
-      : RegExp(RegExp.escape(query), caseSensitive: false).allMatches(text);
-  return found.map((m) => (m.start, m.end));
-}
 
 /// The boxes [p] draws [start] to [end] in, a line high; none when they
 /// aren't drawn (past an ellipsis).

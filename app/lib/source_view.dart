@@ -112,7 +112,7 @@ class _SourceViewState extends State<SourceView> with FindInSlot<SourceView> {
   @override
   LaterFind makeFind() {
     final f = LaterFind();
-    _sliced = SlicedFind(f, key: (line, start) => '$line:$start');
+    _sliced = SlicedFind(f, key: (_, line, start) => '$line:$start');
     return f;
   }
 

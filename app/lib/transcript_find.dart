@@ -244,7 +244,8 @@ const _backKey = SingleActivator(LogicalKeyboardKey.enter, shift: true);
 /// ([FindOrder.onward]) and ⇧⏎ back, and × (or Esc) to close. Given
 /// [loadAll] (a chat with more before what it has loaded), a line under
 /// them says the find looks in what's loaded, and Load all takes the rest
-/// ([loading] while it comes).
+/// ([loading] while it comes). Else, given a [note], a plain line under
+/// them says it (a CSV's hit in a row its table doesn't show).
 class FindBar extends StatefulWidget {
   const new(
     this.find, {
@@ -252,12 +253,16 @@ class FindBar extends StatefulWidget {
     this.hint = 'Find in the chat',
     this.loadAll,
     this.loading = false,
+    this.note,
   });
 
   final Find find;
   final String hint;
   final VoidCallback? loadAll;
   final bool loading;
+
+  /// A line under the bar about the current hit; none when null.
+  final String? note;
 
   /// What the bar covers of the transcript's top, the room above it
   /// included: without its line under it, and with it.
@@ -383,6 +388,15 @@ class _FindBarState extends State<FindBar> {
                       if (all != null && !widget.loading)
                         LinkText('Load all', size: 12, onTap: all),
                     ],
+                  ),
+                )
+              else if (widget.note case final note?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 6, 4),
+                  child: Text(
+                    note,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.ui(t.textMuted, size: 12),
                   ),
                 ),
             ],

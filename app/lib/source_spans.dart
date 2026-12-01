@@ -224,9 +224,9 @@ List<TextSpan>? overSelected(
 
 /// [runs] in pieces, split where each of [hits] starts and ends: each
 /// piece's text, its run's style and the hit it's in, if any. [hits] are
-/// in order and apart, as a find gives them (`hitsIn`): one walk forward
-/// over them, so a long line with a hit every few characters costs as
-/// many steps as it has pieces.
+/// in order and apart, as a find gives them (`Query.hitsIn`): one walk
+/// forward over them, so a long line with a hit every few characters
+/// costs as many steps as it has pieces.
 Iterable<(String, TextStyle?, Hit?)> _pieces(
   List<TextSpan> runs,
   List<Hit> hits,

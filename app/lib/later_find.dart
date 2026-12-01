@@ -138,8 +138,14 @@ class SlicedFind {
   /// The find it tells.
   final LaterFind find;
 
-  /// A hit's key among the find's hits, by its segment and start.
-  final String Function(int segment, int start) key;
+  /// A hit's key among the find's hits, by the haystack it was found
+  /// in, its segment and its start.
+  final String Function(Haystack haystack, int segment, int start) key;
+
+  /// Keys for [hits], found in [haystack]: each made when read, from the
+  /// haystack they came from, whatever the view holds by then.
+  List<String> _keys(Haystack haystack, PackedHits hits) =>
+      hits.keys((segment, start) => key(haystack, segment, start));
 
   final _search = Search();
   PackedHits _hits = PackedHits();
@@ -151,6 +157,10 @@ class SlicedFind {
 
   /// The hits kept.
   PackedHits get hits => _hits;
+
+  /// What the last search looked in; null before one, or while it waits
+  /// for its haystack.
+  Haystack? get haystack => _haystack;
 
   /// Looks for [query] in [haystack] anew, and tells the bar once the
   /// search ends; the current hit stays if it's still one. A haystack not
@@ -175,7 +185,7 @@ class SlicedFind {
         final hits = _hits = found.hits;
         final i = was == null ? -1 : hits.indexOf(was.segment, was.start);
         find.took(
-          hits.keys(key),
+          _keys(haystack, hits),
           i >= 0 ? i : find.order.start(hits.length),
           more: found.more,
         );
@@ -201,7 +211,7 @@ class SlicedFind {
           done: (found) {
             _hits = found.hits;
             final base = way == Beyond.after ? find.base + kept.length : 0;
-            find.took(_hits.keys(key), 0, more: found.more, base: base);
+            find.took(_keys(haystack, _hits), 0, more: found.more, base: base);
           },
         );
       case Beyond.before || Beyond.end:
@@ -215,7 +225,7 @@ class SlicedFind {
           done: (found) {
             _hits = found.hits;
             find.took(
-              _hits.keys(key),
+              _keys(haystack, _hits),
               _hits.length - 1,
               more: way == Beyond.before,
               base: found.earlier,
