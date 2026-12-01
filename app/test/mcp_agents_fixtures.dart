@@ -84,10 +84,47 @@ List<McpServer> pigServers() => [
   ),
 ];
 
+/// Claude's servers with one in each state that needs you: two need a
+/// login, one failed, a project's waits for approval and an approved
+/// one's folder isn't trusted.
+List<McpServer> claudeEveryState() => [
+  ...claudeLogins(),
+  McpServer(
+    name: 'harbor-index',
+    scope: 'user',
+    configJson: '{"type":"http","url":"https://harbor.example.test/mcp"}',
+    state: 'failed',
+    detail: 'connect: connection refused',
+  ),
+  McpServer(
+    name: 'lantern-docs',
+    scope: 'project',
+    configJson: '{"command":"lantern-docs-mcp"}',
+    state: 'pending',
+  ),
+  McpServer(
+    name: 'quill-format',
+    scope: 'project',
+    configJson: '{"command":"quill-format-mcp"}',
+    state: 'pending',
+    approved: true,
+  ),
+];
+
+/// PiG's servers in a folder PiG doesn't trust: the folder's own isn't
+/// loaded.
+List<McpServer> pigUntrusted() => [
+  pigServers().first,
+  pigServers().last.deepCopy()
+    ..state = ''
+    ..untrusted = true,
+];
+
 /// A fake daemon with Claude's, Ante's and PiG's MCP servers, each
 /// agent's list from its function, so a test can change what the next
 /// check finds; [claudeError] is what Claude's check says went wrong.
-/// [only] keeps the page to those agents.
+/// [only] keeps the page to those agents; [pigTrusted] is whether PiG
+/// trusts the folder.
 Future<(FakeDaemon, Daemon)> threeAgents(
   WidgetTester tester, {
   List<McpServer> Function() claude = claudeServers,
@@ -95,6 +132,7 @@ Future<(FakeDaemon, Daemon)> threeAgents(
   List<McpServer> Function() pig = pigServers,
   String claudeError = '',
   Set<String> only = const {'claude', 'ante', 'pig'},
+  bool pigTrusted = true,
 }) async {
   final fake = FakeDaemon([])
     ..answer = (input) => switch (input) {
@@ -103,7 +141,7 @@ Future<(FakeDaemon, Daemon)> threeAgents(
       ),
       ListMcpServersRequest(agent: 'pig') => ListMcpServersResponse(
         servers: pig(),
-        folderTrusted: true,
+        folderTrusted: pigTrusted,
       ),
       ListMcpServersRequest() => ListMcpServersResponse(
         servers: claude(),

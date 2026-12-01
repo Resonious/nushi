@@ -68,7 +68,15 @@ void main() {
         ),
       ],
     );
-    expect(find.text('Folder not trusted'), findsNWidgets(2));
+    // Each row, and once in PiG's header.
+    expect(
+      find.descendant(
+        of: find.byType(SettingsGroup),
+        matching: find.text('Folder not trusted'),
+      ),
+      findsNWidgets(2),
+    );
+    expect(find.text('Folder not trusted'), findsNWidgets(3));
     expect(find.text('Off'), findsNothing);
     expect(find.textContaining('Not in use here'), findsNothing);
     expect(

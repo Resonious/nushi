@@ -4,8 +4,8 @@ import 'package:nushi/agent_mark.dart';
 import 'package:nushi/agents.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/disclosure.dart';
-import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/mcp_servers.dart';
+import 'package:nushi/mcp_summary.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/settings_rows.dart';
 import 'package:nushi/theme/theme.dart';
@@ -95,7 +95,9 @@ class _McpAgentState extends State<McpAgent> {
                   ),
                 AgentMark(agent, size: 18),
                 const SizedBox(width: 10),
-                Expanded(
+                // The name keeps its width; the summary gives way to it.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 180),
                   child: Text(
                     agentTitle(agent),
                     maxLines: 1,
@@ -103,10 +105,13 @@ class _McpAgentState extends State<McpAgent> {
                     style: theme.ui(t.text, size: 15, weight: FontWeight.w600),
                   ),
                 ),
-                if (summary != null) ...[
-                  const SizedBox(width: 12),
-                  _SummaryRow(summary),
-                ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: summary == null ? null : McpSummaryRow(summary),
+                  ),
+                ),
               ],
             ),
           ),
@@ -133,97 +138,6 @@ class _McpAgentState extends State<McpAgent> {
           ],
         );
       },
-    );
-  }
-}
-
-/// What an agent's header says of its servers: how many it lists, how
-/// many failed to connect or need a login, and whether the list or its
-/// check failed.
-@immutable
-class McpSummary {
-  const new({
-    required this.count,
-    this.failed = 0,
-    this.needsLogin = 0,
-    this.error = false,
-  });
-
-  final int count;
-  final int failed;
-  final int needsLogin;
-  final bool error;
-
-  /// [list]'s summary; null until its servers' states are known (before
-  /// the list is read, and while a check runs on servers it hasn't said
-  /// of yet), since a count then could be wrong: the plugins' servers and
-  /// claude.ai's connectors come only with the check.
-  static McpSummary? of(McpServers list) {
-    if (!list.loaded) return null;
-    final servers = list.servers;
-    if (list.checking && servers.any((s) => s.state.isEmpty)) return null;
-    bool used(McpServer s) => !s.untrusted && !s.off;
-    return McpSummary(
-      count: servers.length,
-      failed: servers.where((s) => used(s) && s.state == 'failed').length,
-      needsLogin: servers
-          .where((s) => used(s) && s.state == 'needs_auth')
-          .length,
-      error: list.error.isNotEmpty,
-    );
-  }
-
-  /// The count in words: "None" for no servers (unless the list failed,
-  /// when there's nothing to count), else "1 server", "3 servers".
-  String? get countWords => switch (count) {
-    0 when error => null,
-    0 => 'None',
-    1 => '1 server',
-    _ => '$count servers',
-  };
-
-  /// The problems, each in words and its state's tone, most urgent first.
-  List<(String, NoteTone)> get problems => [
-    if (error) ('Couldn’t check', NoteTone.crashed),
-    if (failed > 0) ('$failed failed', NoteTone.crashed),
-    if (needsLogin > 0)
-      (
-        needsLogin == 1 ? '1 needs login' : '$needsLogin need login',
-        NoteTone.needs,
-      ),
-  ];
-
-  @override
-  bool operator ==(Object other) =>
-      other is McpSummary &&
-      other.count == count &&
-      other.failed == failed &&
-      other.needsLogin == needsLogin &&
-      other.error == error;
-
-  @override
-  int get hashCode => Object.hash(count, failed, needsLogin, error);
-}
-
-/// A summary at a header's end: its count, muted, then each problem as a
-/// pill in its state's ink.
-class _SummaryRow extends StatelessWidget {
-  const new(this.summary);
-
-  final McpSummary summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = NushiTheme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        if (summary.countWords case final words?)
-          Text(words, style: theme.ui(theme.t.textMuted, size: 12)),
-        for (final (words, tone) in summary.problems)
-          NotePill(words, tone: tone),
-      ],
     );
   }
 }

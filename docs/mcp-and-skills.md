@@ -4,7 +4,7 @@
 
 Settings › MCP servers (also a chat's ⋯ › MCP servers…, or the palette) lists the servers Claude, Ante and PiG use in a folder, by scope, each with its state.
 
-Each agent's servers are under a header of its own: its mark, its name and a summary at the end ("2 servers", "None", or nothing while the first check runs), with each problem in a pill of its state's colour ("1 failed", "2 need login", "Couldn’t check"). A click on the header folds that agent's groups away, the header staying under the pointer (at the page's end the room left stays, blank, until you scroll up); the app remembers which agents are folded (`mcpFolded` in `app.json`), and the summary stays the same folded, so a failure still shows. With only one agent on the page its header stays but doesn't fold.
+Each agent's servers are under a header of its own: its mark, its name and a summary at the end ("2 servers", "None", or nothing while the first check runs), with each problem in a pill of its state's colour, what failed first ("Couldn’t check", "1 failed", "2 need login", "1 waiting for approval", "Folder not trusted"). Where they don't all fit, the count goes first, then the last pills into one saying how many more ("2 more"), which names them on hover. A click on the header folds that agent's groups away, the header staying under the pointer (at the page's end the room left stays, blank, until you scroll up); the app remembers which agents are folded (`mcpFolded` in `app.json`), and the summary stays the same folded, so a failure still shows. With only one agent on the page its header stays but doesn't fold.
 
 **Switches.** Claude's user, project and local servers each have a switch, "in this project" (PiG's are below; Ante has none):
 

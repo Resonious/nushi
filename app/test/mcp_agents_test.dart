@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show NotePill, NoteTone;
+import 'package:nushi/controls.dart' show NotePill, NoteTone, Tap;
 import 'package:nushi/disclosure.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/mcp.dart';
 import 'package:nushi/mcp_agent.dart';
 import 'package:nushi/mcp_servers.dart';
+import 'package:nushi/mcp_summary.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/theme/theme.dart';
 
@@ -162,6 +163,113 @@ void main() {
     await closeView(tester, d);
   });
 
+  testWidgets('a folded agent says what waits for approval and a folder not '
+      'trusted in its header, in the rows’ words', (tester) async {
+    mcpFolded.value = {'claude', 'pig'};
+    final (_, d) = await threeAgents(
+      tester,
+      claude: () => [
+        ...claudeServers(),
+        ...claudeEveryState().where((s) => s.state == 'pending'),
+      ],
+      pig: pigUntrusted,
+      pigTrusted: false,
+    );
+    await mcpPage(tester, d, size: const Size(1700, 1400));
+    expect(find.text('lantern-docs'), findsNothing);
+    expect(find.text('lint'), findsNothing);
+    expect(pill(tester, '1 waiting for approval').tone, NoteTone.needs);
+    expect(find.text('Folder not trusted'), findsNWidgets(2)); // both
+    for (final p in tester.widgetList<NotePill>(
+      find.widgetWithText(NotePill, 'Folder not trusted'),
+    )) {
+      expect(p.tone, NoteTone.needs);
+    }
+    // Open, each row says the same words as its pill.
+    await tester.tap(find.text('Claude'));
+    await tester.tap(find.text('PiG'));
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting for approval'), findsOneWidget);
+    expect(find.text('Approved, folder not trusted'), findsOneWidget);
+    expect(find.text('Folder not trusted'), findsNWidgets(3)); // + lint's row
+    await closeView(tester, d);
+  });
+
+  testWidgets('every pill at once: shown in order, and on a line too narrow '
+      'the count gives way, then the last pills into one saying how many '
+      'more', (tester) async {
+    // All folded: the headers alone (a server's row has its own narrowing).
+    mcpFolded.value = {'claude', 'ante', 'pig'};
+    final (_, d) = await threeAgents(
+      tester,
+      claude: claudeEveryState,
+      claudeError: 'claude mcp list: exit status 1',
+    );
+    const all = [
+      'Couldn’t check',
+      '1 failed',
+      '2 need login',
+      '1 waiting for approval',
+      'Folder not trusted',
+    ];
+    final claude = find.ancestor(
+      of: find.text('Claude'),
+      matching: find.byType(Tap),
+    );
+    final seen = <String>{};
+    // From wide to the Settings modal's page in a 720 window, and narrower.
+    for (var width = 1700.0; width >= 400; width -= 30) {
+      await mcpPage(tester, d, size: Size(width, 900));
+      expect(tester.takeException(), isNull);
+      final row = tester.getRect(claude);
+      final name = tester.getRect(find.text('Claude'));
+      final shown = [
+        for (final e
+            in find
+                .descendant(of: claude, matching: find.byType(NotePill))
+                .hitTestable()
+                .evaluate())
+          e.widget as NotePill,
+      ];
+      final pills = {for (final p in shown) p.label: p};
+      final more = pills.keys.where((l) => l.endsWith(' more')).toList();
+      final kept = all.where(pills.containsKey).toList();
+      // The first problems in their order, the rest in one pill.
+      expect(kept, all.take(kept.length), reason: '$width');
+      final k = all.length - kept.length;
+      expect(more, k == 0 ? isEmpty : ['$k more'], reason: '$width');
+      if (k > 0) {
+        final p = pills['$k more']!;
+        expect(p.tip, all.skip(kept.length).join(', '));
+        expect(p.tone, all.length - k < 2 ? NoteTone.crashed : NoteTone.needs);
+      }
+      // The count only with every pill (the page is at most 740 wide, so
+      // with all five it never is); all on the header's one line, after
+      // the whole name.
+      final count = find
+          .descendant(of: claude, matching: find.text('7 servers'))
+          .hitTestable();
+      if (count.evaluate().isNotEmpty) expect(k, 0, reason: '$width');
+      for (final label in pills.keys) {
+        final r = tester.getRect(
+          find
+              .descendant(
+                of: claude,
+                matching: find.widgetWithText(NotePill, label),
+              )
+              .hitTestable(),
+        );
+        expect(r.left, greaterThan(name.right), reason: '$width $label');
+        expect(r.right, lessThanOrEqualTo(row.right), reason: '$width $label');
+        expect(r.center.dy, closeTo(row.center.dy, 0.5));
+      }
+      seen.add(more.isEmpty ? 'all' : more.single);
+    }
+    // Wide, everything; narrowed, fewer pills at a time.
+    expect(seen, containsAll(['all', '1 more', '2 more', '3 more']));
+    await closeView(tester, d);
+  });
+
   testWidgets('a failed check: its line in the agent’s part, and a pill in the '
       'header folded or not', (tester) async {
     final (_, d) = await threeAgents(
@@ -187,12 +295,14 @@ void main() {
       String state, {
       bool off = false,
       bool untrusted = false,
+      bool approved = false,
     }) => McpServer(
       name: 'example-$state',
       scope: 'user',
       state: state,
       off: off,
       untrusted: untrusted,
+      approved: approved,
     );
     final (_, d) = await threeAgents(tester);
     await tester.pumpAndSettle();
@@ -220,10 +330,42 @@ void main() {
       words([server('needs_auth'), server('needs_auth'), server('failed')]),
       '3 servers, 1 failed, 2 need login',
     );
-    // Off or in a folder not trusted, a server isn't a problem.
+    // Off, a server isn't a problem, unless it says its folder isn't
+    // trusted, as its row does.
     expect(
-      words([server('failed', off: true), server('', untrusted: true)]),
+      words([server('failed', off: true), server('pending', off: true)]),
       '2 servers',
+    );
+    // Waiting for approval, each; a folder not trusted once, without a
+    // count, whether PiG's or Claude's approved.
+    expect(words([server('pending')]), '1 server, 1 waiting for approval');
+    expect(
+      words([server('pending'), server('pending')]),
+      '2 servers, 2 waiting for approval',
+    );
+    expect(
+      words([server('', untrusted: true)]),
+      '1 server, Folder not trusted',
+    );
+    expect(
+      words([server('failed', untrusted: true, off: true)]),
+      '1 server, Folder not trusted',
+    );
+    expect(
+      words([server('pending', approved: true), server('', untrusted: true)]),
+      '2 servers, Folder not trusted',
+    );
+    // All together, from what failed to the folder's trust.
+    expect(
+      words([
+        server('failed'),
+        server('needs_auth'),
+        server('needs_auth'),
+        server('pending'),
+        server('pending', approved: true),
+      ], error: 'boom'),
+      '5 servers, Couldn’t check, 1 failed, 2 need login, '
+      '1 waiting for approval, Folder not trusted',
     );
     expect(words([], error: 'boom'), 'Couldn’t check');
     expect(

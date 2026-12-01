@@ -18,7 +18,7 @@ void main() {
   for (final tokens in [Tokens.dark, Tokens.light]) {
     for (final width in [1700.0, 720.0]) {
       final at = '${width.toInt()}_${tokens.brightness.name}';
-      for (final (name, folded, ante, claude, only) in _pages) {
+      for (final (name, folded, ante, claude, only, pig) in _pages) {
         renderTest('three agents, $name, $at', (tester) async {
           mcpFolded.value = folded;
           final (_, d) = await threeAgents(
@@ -27,6 +27,8 @@ void main() {
             claude: claude ?? claudeServers,
             claudeError: claude == null ? '' : 'claude mcp list: exit status 1',
             only: only,
+            pig: pig,
+            pigTrusted: pig != pigUntrusted,
           );
           await mcpPage(tester, d, size: Size(width, 1500), tokens: tokens);
           viewport(tester, Size(width, 1500));
@@ -67,8 +69,9 @@ void main() {
 const _all = {'claude', 'ante', 'pig'};
 
 /// The pages drawn: a name, the agents folded, Ante's servers, Claude's
-/// with logins wanted and a failed check (null: plain ones), and the
-/// agents on the page.
+/// with logins wanted and a failed check (null: plain ones), the agents
+/// on the page, and PiG's servers (in a folder it doesn't trust:
+/// [pigUntrusted]).
 final _pages =
     <
       (
@@ -77,13 +80,22 @@ final _pages =
         List<McpServer> Function(),
         List<McpServer> Function()?,
         Set<String>,
+        List<McpServer> Function(),
       )
     >[
-      ('open', {}, anteServers, null, _all),
-      ('folded', {'ante'}, anteServers, null, _all),
-      ('folded_failed', {'ante'}, anteFailed, null, _all),
-      ('all_folded', _all, anteFailed, null, _all),
-      ('problems_open', {}, anteFailed, claudeLogins, _all),
-      ('problems_folded', _all, anteFailed, claudeLogins, _all),
-      ('alone', {}, anteFailed, null, {'ante'}),
+      ('open', {}, anteServers, null, _all, pigServers),
+      ('folded', {'ante'}, anteServers, null, _all, pigServers),
+      ('folded_failed', {'ante'}, anteFailed, null, _all, pigServers),
+      ('all_folded', _all, anteFailed, null, _all, pigServers),
+      ('problems_open', {}, anteFailed, claudeLogins, _all, pigServers),
+      ('problems_folded', _all, anteFailed, claudeLogins, _all, pigServers),
+      ('alone', {}, anteFailed, null, {'ante'}, pigServers),
+      (
+        'every_pill',
+        {'claude', 'pig'},
+        anteFailed,
+        claudeEveryState,
+        _all,
+        pigUntrusted,
+      ),
     ];
