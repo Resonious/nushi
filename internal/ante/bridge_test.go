@@ -130,6 +130,12 @@ func startDying(t *testing.T, store *antetest.Store) (c *peer, die func()) {
 // wire too.
 func startOn(t *testing.T, store *antetest.Store, wire io.Writer) (c *peer, die func()) {
 	t.Helper()
+	return startWith(t, store, wire, newFakeCatalog(storedProviders...))
+}
+
+// startWith is startOn on cat's catalog and stored credentials.
+func startWith(t *testing.T, store *antetest.Store, wire io.Writer, cat *fakeCatalog) (c *peer, die func()) {
+	t.Helper()
 	toBridgeR, toBridgeW := io.Pipe()
 	fromBridgeR, fromBridgeW := io.Pipe()
 	var hostsMu sync.Mutex
@@ -151,19 +157,9 @@ func startOn(t *testing.T, store *antetest.Store, wire io.Writer) (c *peer, die 
 			kill()
 		}
 	}
-	// A second provider, offered only to a test that says Ante has its
-	// secret stored (storedProviders).
-	cat := func() ([]provider, error) {
-		return []provider{
-			{ID: "fake", Name: "Fake", Credential: json.RawMessage(`null`), Models: []catalogModel{{ID: "m1", Description: "Model one"}, {ID: "m2", Description: "Model two"}}},
-			{ID: "other", Name: "Other", Credential: json.RawMessage(`["env:NUSHI_TEST_NO_SUCH_KEY","secret:other"]`), Models: []catalogModel{{ID: "o1", Description: "Other one"}}},
-		}, nil
-	}
-	stored := storedProviders
 	done := make(chan struct{})
 	go func() {
-		Serve(toBridgeR, fromBridgeW, Config{Spawn: spawn, Home: store.Home, Version: "0.2.14", Catalog: cat,
-			Stored: func() ([]string, error) { return stored, nil }})
+		Serve(toBridgeR, fromBridgeW, Config{Spawn: spawn, Home: store.Home, Version: "0.2.14", Catalog: cat.read, Stored: cat.readStored})
 		_ = fromBridgeW.Close()
 		close(done)
 	}()

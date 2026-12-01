@@ -7,10 +7,12 @@
 package ante
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -76,8 +78,11 @@ func (Harness) Start(dir string, r model.AgentRun, client acp.Client, log *slog.
 // warnf writes a line to the bridge's stderr, which the daemon logs with
 // the chat's attributes, as any agent's stderr.
 func warnf(format string, args ...any) {
-	fmt.Fprintf(os.Stderr, "ante-acp: "+format+"\n", args...)
+	_, _ = fmt.Fprintf(warnTo, "ante-acp: "+format+"\n", args...)
 }
+
+// warnTo is where warnf writes: the bridge's stderr, a buffer in a test.
+var warnTo io.Writer = os.Stderr
 
 // Main runs the bridge on stdin and stdout: the Command.
 func Main() {
@@ -144,20 +149,33 @@ func check(v string) error {
 	return nil
 }
 
-// catalog reads Ante's providers and their models (`ante catalog`).
+// catalog reads Ante's providers and their models (`ante catalog`): its
+// built-in ones and the user's own, from $ANTE_HOME/catalog.json. A
+// catalog.json Ante can't parse (half written, or broken) it skips with a
+// warning, still listing its built-in ones and exiting 0 (0.4.1,
+// docs/facts/ante.md): that is errCatalogSkipped, with what it listed.
+// The warning's words aren't kept: they can quote the file.
 func catalog(bin string) ([]provider, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "catalog")
 	procgroup.Bound(cmd)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, err
+		return nil, err // an exit status: no words of Ante's in it
 	}
 	var c struct {
 		Providers []provider `json:"providers"`
 	}
-	return c.Providers, json.Unmarshal(out, &c)
+	if err := json.Unmarshal(out, &c); err != nil {
+		return nil, err
+	}
+	if bytes.Contains(stderr.Bytes(), []byte("Failed to parse catalog")) {
+		return c.Providers, errCatalogSkipped
+	}
+	return c.Providers, nil
 }
 
 // stored lists the providers Ante has a credential stored for (`ante auth

@@ -8,6 +8,7 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/afrase/acp-go/steering"
 	acp "github.com/afrase/acp-go/unstable"
@@ -30,10 +31,16 @@ type bridge struct {
 
 	elicits atomic.Bool // the client shows forms (questions)
 
-	catOnce sync.Once
-	cat     []provider
+	// lookMu is held across a look's reads (look.go), lookedAt is when the
+	// last began, catGood says the catalog kept came whole and catWarned,
+	// storedWarned that a failed read was logged already.
+	lookMu                           sync.Mutex
+	lookedAt                         time.Time
+	catGood, catWarned, storedWarned bool
+	looks                            sync.WaitGroup // looks begun in the background
 
-	storedMu sync.Mutex
+	seenMu   sync.Mutex
+	cat      []provider      // Ante's catalog, as last read well
 	storedOf map[string]bool // the providers with a stored credential, as last looked
 
 	imgOnce sync.Once
@@ -42,6 +49,7 @@ type bridge struct {
 
 	mu       sync.Mutex
 	sessions map[string]*session
+	closed   bool // the client is gone: no look begins in the background
 }
 
 // Config is what the bridge needs of Ante: how to start a host, where its
@@ -78,6 +86,7 @@ func Serve(r io.Reader, w io.Writer, cfg Config) {
 		}
 	}()
 	b.mu.Lock()
+	b.closed = true
 	open := make([]*session, 0, len(b.sessions))
 	for _, s := range b.sessions {
 		open = append(open, s)
@@ -88,49 +97,7 @@ func Serve(r io.Reader, w io.Writer, cfg Config) {
 		wg.Go(func() { s.h.stop(stopGrace) })
 	}
 	wg.Wait()
-}
-
-func (b *bridge) catalog() []provider {
-	b.catOnce.Do(func() {
-		if b.readCat == nil {
-			return
-		}
-		var err error
-		if b.cat, err = b.readCat(); err != nil {
-			warnf("no catalog, so no model list: %v", err)
-		}
-	})
-	return b.cat
-}
-
-// lookStored asks Ante again which providers it has a credential stored
-// for: when a session opens and when its model is picked, so a sign-in
-// made in a terminal since shows without a restart. One that fails keeps
-// what was known.
-func (b *bridge) lookStored() {
-	if b.readStored == nil {
-		return
-	}
-	ids, err := b.readStored()
-	if err != nil {
-		warnf("couldn't list Ante's stored credentials, so only this session's provider and those with a key in the environment are offered: %v", err)
-		return
-	}
-	of := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		of[id] = true
-	}
-	b.storedMu.Lock()
-	b.storedOf = of
-	b.storedMu.Unlock()
-}
-
-// stored are the providers with a stored credential, as lookStored last
-// found them.
-func (b *bridge) stored() map[string]bool {
-	b.storedMu.Lock()
-	defer b.storedMu.Unlock()
-	return b.storedOf
+	b.looks.Wait()
 }
 
 // images is the bridge's folder for the prompts' images.
@@ -234,6 +201,7 @@ func (b *bridge) Prompt(ctx context.Context, req *acp.PromptRequest) (*acp.Promp
 		return nil, err
 	}
 	b.tooBig(s, over)
+	b.lookSoon() // a provider added in a terminal since shows in the menu
 	return s.prompt(ctx, text)
 }
 

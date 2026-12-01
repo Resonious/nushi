@@ -38,6 +38,7 @@ type session struct {
 	// before 0.4, which ends a /compact with the block's last line.
 	compactBlock acp.ToolCallID
 	fill         contextUse    // the context as Ante last told it
+	cfgMu        sync.Mutex    // held across a send of the options: sendConfig
 	ended        chan struct{} // closed once the host is gone
 	// cancelSeq is where the latest session/cancel came among the
 	// client's messages (acp.SequenceFromContext): a prompt from before
@@ -161,7 +162,8 @@ func (s *session) handle(ev event) {
 		}
 	}
 	var out []acp.SessionUpdate
-	var done *turn // a /compact's turn, ended once its updates are out
+	var done *turn  // a /compact's turn, ended once its updates are out
+	config := false // the options changed: sendConfig after the updates
 	switch ev.Name {
 	case "TurnStart":
 		var p struct {
@@ -203,11 +205,14 @@ func (s *session) handle(ev event) {
 			in.Skills = s.info.Skills
 		}
 		s.info = in
-		out = s.b.configUpdates(s.info)
+		config = true
 	}
 	s.mu.Unlock()
 	for _, u := range out {
 		s.b.update(s.id, u)
+	}
+	if config {
+		s.sendConfig()
 	}
 	if done != nil {
 		s.mu.Lock()

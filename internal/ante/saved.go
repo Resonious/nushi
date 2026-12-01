@@ -28,6 +28,10 @@ var openTimeout = time.Minute
 // (StartSession or ResumeSession); a resumed one's saved conversation goes
 // to the client first, with replay.
 func (b *bridge) open(ctx context.Context, cwd string, op any, replay bool) (*acp.NewSessionResponse, error) {
+	// A provider added or signed in to since shows in its options. First,
+	// so a change goes to the sessions open already, not to this one before
+	// the answer that names it.
+	b.look()
 	h, err := startHost(b.spawn, cwd)
 	if err != nil {
 		return nil, fmt.Errorf("couldn't start ante: %w", err)
@@ -43,7 +47,6 @@ func (b *bridge) open(ctx context.Context, cwd string, op any, replay bool) (*ac
 	if replay || !acp.AfterResponse(ctx, func() { b.commands(s) }) {
 		go b.commands(s)
 	}
-	b.lookStored()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return &acp.NewSessionResponse{SessionID: acp.SessionID(s.id), ConfigOptions: b.options(s.info)}, nil

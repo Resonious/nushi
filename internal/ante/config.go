@@ -212,7 +212,6 @@ func (s *session) setOption(ctx context.Context, id, value string) ([]acp.Sessio
 		}
 		model["id"] = of
 		_, err = s.updateModel(ctx, model, provider)
-		s.b.lookStored() // a sign-in made in a terminal since shows in the list
 	case "effort":
 		model["effort"] = value
 		_, err = s.updateModel(ctx, model, "")
@@ -224,6 +223,7 @@ func (s *session) setOption(ctx context.Context, id, value string) ([]acp.Sessio
 	if err != nil {
 		return nil, err
 	}
+	s.b.look() // a provider added or signed in to since shows in the options
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.b.options(s.info), nil
