@@ -84,6 +84,67 @@ void main() {
     await closeView(tester, d);
   });
 
+  for (final still in [false, true]) {
+    testWidgets('scrolled to the page’s end, a header stays where it is as its '
+        'agent folds and unfolds${still ? ', with Reduce Motion' : ''}', (
+      tester,
+    ) async {
+      final (_, d) = await threeAgents(tester);
+      await mcpPage(tester, d, size: const Size(1000, 800), still: still);
+      final scroll = mcpScroll(tester);
+      // The last agent's part, then one in the middle.
+      for (final agent in ['PiG', 'Ante']) {
+        scroll.jumpTo(scroll.maxScrollExtent);
+        await tester.pump();
+        expect(scroll.pixels, greaterThan(0));
+        final name = find.text(agent);
+        final at = tester.getTopLeft(name);
+        // Through the motion and at rest: never moved.
+        Future<void> stays() async {
+          for (var i = 0; i < 4; i++) {
+            await tester.pump(const Duration(milliseconds: 60));
+            expect(tester.getTopLeft(name), at);
+          }
+          await tester.pumpAndSettle();
+          expect(tester.getTopLeft(name), at);
+        }
+
+        await tester.tap(name); // folds
+        await stays();
+        await tester.tap(name); // unfolds
+        await stays();
+      }
+      await closeView(tester, d);
+    });
+  }
+
+  testWidgets('the room a fold leaves at the page’s end goes as the page '
+      'scrolls up', (tester) async {
+    final (_, d) = await threeAgents(tester);
+    await mcpPage(tester, d, size: const Size(1000, 800));
+    final scroll = mcpScroll(tester);
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pump();
+    final held = scroll.maxScrollExtent;
+    await tester.tap(find.text('PiG'));
+    await tester.pumpAndSettle();
+    expect(scroll.maxScrollExtent, held); // the room kept
+    // Scrolled up a little, the page can't go back down into the room.
+    scroll.jumpTo(held - 50);
+    await tester.pumpAndSettle();
+    expect(scroll.maxScrollExtent, held - 50);
+    // Scrolled to the top and back to the end, no room is left under the
+    // last part: the page's own end.
+    scroll.jumpTo(0);
+    await tester.pumpAndSettle();
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final end = tester.getBottomLeft(find.byType(McpAgent).last).dy;
+    final bottom = tester.getBottomLeft(find.byType(CustomScrollView)).dy;
+    expect(bottom - end, 28); // the page's own padding at its end
+    await closeView(tester, d);
+  });
+
   testWidgets('a folded agent with a failed server says so in its header', (
     tester,
   ) async {

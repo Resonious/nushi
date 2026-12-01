@@ -119,12 +119,13 @@ Future<(FakeDaemon, Daemon)> threeAgents(
   return (fake, await fake.connect(tester));
 }
 
-/// The MCP page on [d] at [size], settled.
+/// The MCP page on [d] at [size], settled; [still] as Reduce Motion is.
 Future<void> mcpPage(
   WidgetTester tester,
   Daemon d, {
   Size size = const Size(1000, 1400),
   Tokens tokens = Tokens.dark,
+  bool? still,
 }) async {
   viewport(tester, size, ratio: 3);
   await tester.pumpWidget(
@@ -132,7 +133,20 @@ Future<void> mcpPage(
       McpView(daemon: d, folder: '/Users/me/site'),
       tokens: tokens,
       banner: false,
+      still: still,
     ),
   );
   await tester.pumpAndSettle();
 }
+
+/// The MCP page's scroll.
+ScrollPosition mcpScroll(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position;

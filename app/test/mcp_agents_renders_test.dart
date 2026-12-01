@@ -39,6 +39,27 @@ void main() {
           await closeView(tester, d);
         });
       }
+      // Scrolled to the page's end, PiG's part folds, then Ante's under it:
+      // each header stays where it was.
+      renderTest('three agents, folded at the page’s end, $at', (tester) async {
+        final (_, d) = await threeAgents(tester);
+        await mcpPage(tester, d, size: Size(width, 800), tokens: tokens);
+        viewport(tester, Size(width, 800));
+        await tester.pumpAndSettle();
+        final scroll = mcpScroll(tester);
+        scroll.jumpTo(scroll.maxScrollExtent);
+        await tester.pumpAndSettle();
+        await render(tester, find.byType(MaterialApp), 'mcp_end_open_$at');
+        await tester.tap(find.text('PiG'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await render(tester, find.byType(MaterialApp), 'mcp_end_folding_$at');
+        await tester.pumpAndSettle();
+        await render(tester, find.byType(MaterialApp), 'mcp_end_folded_$at');
+        await tester.tap(find.text('Ante'));
+        await tester.pumpAndSettle();
+        await render(tester, find.byType(MaterialApp), 'mcp_end_both_$at');
+        await closeView(tester, d);
+      });
     }
   }
 }

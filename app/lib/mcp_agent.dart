@@ -7,13 +7,15 @@ import 'package:nushi/disclosure.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/mcp_servers.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/settings_rows.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// One agent's part of Settings › MCP servers: a header a level above its
 /// groups' titles (a chevron, the agent's mark and name, and a summary of
 /// its servers at the row's end), then [body], its groups. With [foldable]
 /// a click on the header folds or unfolds the body ([Disclosure]), the
-/// header staying where it is; which agents are folded is the app's
+/// header staying where it is, at the page's end too
+/// ([SettingsPage.holdPlace]); which agents are folded is the app's
 /// [mcpFolded]. Not [first], a hairline above it divides it from the agent
 /// before. The summary is the same open or folded, so folding hides no
 /// failure.
@@ -66,7 +68,14 @@ class _McpAgentState extends State<McpAgent> {
       builder: (context, folded, _) {
         final open = !widget.foldable || !folded.contains(agent);
         final header = Tap(
-          onTap: widget.foldable ? () => mcpFolded.toggle(agent) : null,
+          onTap: widget.foldable
+              ? () {
+                  // Scrolled to its end, the page would shorten and
+                  // move this header from under the pointer.
+                  SettingsPage.holdPlace(context);
+                  mcpFolded.toggle(agent);
+                }
+              : null,
           padding: const EdgeInsets.symmetric(horizontal: McpAgent.side),
           child: SizedBox(
             height: McpAgent.height,

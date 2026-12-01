@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'package:nushi/settings_scroll.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -54,12 +55,16 @@ class SettingsPage extends StatelessWidget {
   /// [width].
   static double right(double width) => max(gutter, width - gutter - maxWidth);
 
+  /// Holds the page around [context] where it stands before something on
+  /// it folds under the pointer ([SettingsScroll.hold]).
+  static void holdPlace(BuildContext context) => SettingsScroll.hold(context);
+
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
-    return _Scrolled(
-      builder: (context, scrolled, _) => LayoutBuilder(
+    return SettingsScroll(
+      builder: (context, {required scrolled, required room}) => LayoutBuilder(
         builder: (context, box) {
           final pad = EdgeInsets.only(left: gutter, right: right(box.maxWidth));
           final name = Text(
@@ -138,6 +143,7 @@ class SettingsPage extends StatelessWidget {
                       for (final s in slivers)
                         SliverPadding(padding: pad, sliver: s),
                       const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                      room,
                     ],
                   ),
                 ),
@@ -149,44 +155,6 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
-}
-
-/// [builder] told whether the page's list has scrolled from its top.
-class _Scrolled extends StatefulWidget {
-  const new({required this.builder});
-
-  final ValueWidgetBuilder<bool> builder;
-
-  @override
-  State<_Scrolled> createState() => _ScrolledState();
-}
-
-class _ScrolledState extends State<_Scrolled> {
-  bool _scrolled = false;
-
-  void _at(ScrollMetrics m) {
-    if (m.axis != Axis.vertical) return;
-    final scrolled = m.pixels > m.minScrollExtent;
-    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
-  }
-
-  // A scroll, and the list's own size changing (a search shortening it
-  // puts it back at its top without a scroll).
-  @override
-  Widget build(BuildContext context) =>
-      NotificationListener<ScrollMetricsNotification>(
-        onNotification: (n) {
-          if (n.depth == 0) _at(n.metrics);
-          return false;
-        },
-        child: NotificationListener<ScrollNotification>(
-          onNotification: (n) {
-            if (n.depth == 0) _at(n.metrics);
-            return false;
-          },
-          child: widget.builder(context, _scrolled, null),
-        ),
-      );
 }
 
 /// A group of rows in a card, an optional [title] over it (with [actions]
