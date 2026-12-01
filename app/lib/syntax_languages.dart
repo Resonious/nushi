@@ -1,9 +1,11 @@
 import 'package:re_highlight/languages/all.dart';
+import 'package:re_highlight/languages/go.dart';
 import 'package:re_highlight/re_highlight.dart';
 
 /// Every language the app highlights: highlight.js's, and the ones it hasn't.
 Map<String, Mode> get syntaxLanguages => {
   ...builtinAllLanguages,
+  'go': _go(),
   'jsonnet': _jsonnet(),
   'hcl': _hcl(),
   'zig': _zig(),
@@ -218,3 +220,68 @@ Mode _zig() => Mode(
     Mode(className: 'title', begin: r'(?<=\bfn\s+)[A-Za-z_]\w*'),
   ],
 );
+
+/// Go, as highlight.js has it but for a function's head, which it read
+/// from before generics and methods' receivers: it took the first
+/// parentheses for the parameters, whole and in one colour (so a method's
+/// receiver, its name and real parameters left plain), and a function's
+/// type parameters for more names of it. Here the name is the word before
+/// `[` or `(`, type parameters are types, and in each parenthesised list
+/// (the receiver, the parameters, named results) only the names take the
+/// parameter's colour; their types read as types do in a body.
+Mode _go() {
+  const word = r'[A-Za-z_]\w*';
+  final keywords = {
+    for (final MapEntry(:key, :value)
+        in (langGo.keywords as Map<String, dynamic>).entries)
+      key: [
+        ...value as List<String>,
+        if (key == 'type') ...['any', 'comparable'],
+      ],
+  };
+  final comments = [C_LINE_COMMENT_MODE, C_BLOCK_COMMENT_MODE];
+  // A name in a list: after `(` or `,` or at a line's start, before its
+  // type, alone or with the names that share the type (`a, b int`). A
+  // keyword or a built-in type isn't one, so unnamed types stay types
+  // (`(int, chan int)`).
+  final not =
+      '(?!(?:${[...keywords['keyword']!, ...keywords['type']!].join('|')})\\b)';
+  final name = Mode(
+    className: 'params',
+    begin:
+        '(?<=[(,]\\s*|^[ \\t]*)$not$word'
+        '(?=(?:\\s*,\\s*$not$word)*[ \\t]+[^\\s,)])',
+  );
+  final function = Mode(
+    className: 'function',
+    beginKeywords: 'func',
+    end: r'\s*(\{|$)',
+    excludeEnd: true,
+    keywords: keywords,
+    contains: [
+      ...comments,
+      Mode(className: 'title', begin: '$word(?=\\s*[\\[(])'),
+      Mode(
+        begin: r'\[',
+        end: r'\]',
+        contains: [Mode(className: 'type', begin: word)],
+      ),
+      Mode(
+        begin: r'\(',
+        end: r'\)',
+        keywords: keywords,
+        contains: [...comments, name],
+      ),
+    ],
+  );
+  return Mode(
+    name: langGo.name,
+    aliases: langGo.aliases,
+    keywords: keywords,
+    illegal: langGo.illegal,
+    contains: [
+      for (final m in langGo.contains as List<Mode>)
+        if (m.beginKeywords == 'func') function else m,
+    ],
+  );
+}

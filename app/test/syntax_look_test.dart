@@ -134,6 +134,25 @@ void main() {
       );
     });
 
+    testWidgets('a Go function head ($name)', (tester) async {
+      viewport(tester, const Size(720, 420));
+      await tester.pumpWidget(
+        themed(
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: SingleChildScrollView(child: AgentMarkdown(_go)),
+          ),
+          tokens: tokens,
+          banner: false,
+        ),
+      );
+      await tester.pump();
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile('goldens/syntax_go_$name.png'),
+      );
+    });
+
     testWidgets('jsonnet, HCL and Zig ($name)', (tester) async {
       viewport(tester, const Size(720, 760));
       await tester.pumpWidget(
@@ -154,3 +173,22 @@ void main() {
     });
   }
 }
+
+/// A generic function, its parameters a line each, and a method: names
+/// in the parameter's colour, types as types, the function's name alone
+/// as its name.
+const _go = '''
+```go
+// Soak waters each bed of a row, and says how many it reached.
+func Soak[B, H any](
+	ctx context.Context,
+	beds Row[B, H],
+	hose H,
+	minutes int,
+) (n int, err error) {
+	return water(ctx, beds, &Plan[B, H]{Hose: hose, For: minutes})
+}
+
+func (s *Sprinkler) Reach(bed int, far bool) error { return nil }
+```
+''';

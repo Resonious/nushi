@@ -116,7 +116,9 @@ func (s *Sprinkler) Soak(bed int) error {
       [
         '// Soak waters one bed.: comment',
         'func: keyword',
-        '(s *Sprinkler): parameter',
+        's: parameter',
+        'Soak: declaration',
+        'bed: parameter',
         'int: type',
         'error: type',
         '12: number',
@@ -124,6 +126,61 @@ func (s *Sprinkler) Soak(bed int) error {
         '"b": string',
         'return: keyword',
         'nil: keyword',
+      ],
+    );
+  });
+
+  test("Go: a function's names are its parameters, not its types", () async {
+    expect(
+      await runs('go', '''
+func Soak[B, H any](
+	ctx context.Context, // whose
+	beds Row[B, H],
+	a, b int,
+	more ...string,
+) (n int, err error) {
+	return water(ctx, beds)
+}
+
+func Pick(int, chan int, func(x int) bool) (string, error) { return "", nil }
+
+var drain = func(hose Hose) {}'''),
+      [
+        'func: keyword',
+        'Soak: declaration',
+        'B: type',
+        'H: type',
+        'any: type',
+        'ctx: parameter',
+        '// whose: comment',
+        'beds: parameter',
+        'a: parameter',
+        'b: parameter',
+        'int: type',
+        'more: parameter',
+        'string: type',
+        'n: parameter',
+        'int: type',
+        'err: parameter',
+        'error: type',
+        'return: keyword',
+        'func: keyword',
+        'Pick: declaration',
+        'int: type',
+        'chan: keyword',
+        'int: type',
+        'func: keyword',
+        'x: parameter',
+        'int: type',
+        'bool: type',
+        'string: type',
+        'error: type',
+        'return: keyword',
+        '"": string',
+        'nil: keyword',
+        'var: keyword',
+        'func: keyword',
+        'hose: parameter',
       ],
     );
   });
