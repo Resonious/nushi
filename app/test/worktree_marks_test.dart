@@ -10,6 +10,7 @@ import 'package:nushi/main.dart';
 import 'package:nushi/panel_widgets.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/status.dart';
+import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -155,6 +156,23 @@ double? _drawn(WidgetTester tester, String branch) => tester
     .firstOrNull
     ?.drawn;
 
+/// The colour the check on [branch]'s row is drawn in, null for none.
+Color? _checkColor(WidgetTester tester, String branch) => tester
+    .widgetList<CustomPaint>(
+      find.descendant(of: _row(branch), matching: find.byType(CustomPaint)),
+    )
+    .map((p) => p.painter)
+    .whereType<CheckPainter>()
+    .firstOrNull
+    ?.color;
+
+/// The colour of the [icon] on [branch]'s row.
+Color? _iconColor(WidgetTester tester, String branch, IconData icon) => tester
+    .widget<Icon>(
+      find.descendant(of: _row(branch), matching: find.byIcon(icon)),
+    )
+    .color;
+
 /// The daemon says [it], the chat's item at [index] (1 is the first after
 /// the user's message).
 Future<void> _itemIs(WidgetTester tester, Item it, int index, int seq) async {
@@ -284,6 +302,37 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets("a removed worktree's row mutes its end as its name and "
+      "counts: the check and the failure in muted ink, a present one's in "
+      'its state', (tester) async {
+    final d = await _app(
+      tester,
+      [
+        _subagent('a', 'done'),
+        _workflow('wf1', 'run-7a', 'Export the reports', 'done'),
+        _workflow('wf2', 'run-9c', 'Parser rewrite', 'failed'),
+        _workflow('wf4', 'run-4f', 'Migrate the store', 'failed'),
+      ],
+      [
+        _worktree('docs-pass', 'a')..state = 'removed',
+        _worktree('export-csv', 'wf1', run: 'run-7a'),
+        _worktree('worktree-run-9c-1', 'wf2', run: 'run-9c')..state = 'removed',
+        _worktree('run-failed', 'wf4', run: 'run-4f'),
+      ],
+    );
+    await tester.tap(find.text('2 removed'));
+    await tester.pumpAndSettle();
+    final t = NushiTheme.of(tester.element(_widget)).t;
+    expect(_checkColor(tester, 'docs-pass'), t.textMuted);
+    expect(_checkColor(tester, 'export-csv'), t.done);
+    expect(
+      _iconColor(tester, 'worktree-run-9c-1', Icons.error_outline),
+      t.textMuted,
+    );
+    expect(_iconColor(tester, 'run-failed', Icons.error_outline), t.crashed);
+    await closeView(tester, d);
+  }, variant: onMac);
+
   testWidgets("the mark's place is kept: the branch's box is as wide with "
       'its item loaded or not, running, stalled or ended', (tester) async {
     double width(String branch) => tester
@@ -403,8 +452,9 @@ void main() {
   }
 
   // Every state a row's mark has, at 1700 and 1080 wide: a run running,
-  // done, failed and stalled, a subagent running and done, and a removed
-  // worktree whose run still runs; the folds opened.
+  // done, failed and stalled, a subagent running and done, and removed
+  // worktrees whose run still runs, whose subagent is done and whose run
+  // failed; the folds opened.
   for (final width in [1700.0, 1080.0]) {
     for (final brightness in renderThemes) {
       renderTest('every mark, ${width.toInt()} wide, ${brightness.name}', (
@@ -426,6 +476,8 @@ void main() {
               stalled: true,
             ),
             _workflow('wf6', 'run-6g', 'Merge the parts', 'running'),
+            _subagent('c', 'done'),
+            _workflow('wf7', 'run-7h', 'Rename the flags', 'failed'),
           ],
           [
             _worktree('docs-running', 'a'),
@@ -436,13 +488,16 @@ void main() {
             _worktree('run-stalled', 'wf5', run: 'run-5s'),
             _worktree('gone-run-running', 'wf6', run: 'run-6g')
               ..state = 'removed',
+            _worktree('gone-docs-done', 'c')..state = 'removed',
+            _worktree('gone-run-failed', 'wf7', run: 'run-7h')
+              ..state = 'removed',
           ],
           size: Size(width, 1000),
           brightness: brightness,
         );
         await tester.tap(find.text('1 more'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('1 removed'));
+        await tester.tap(find.text('3 removed'));
         await tester.pumpAndSettle();
         expect(_dot('gone-run-running'), findsNothing);
         expect(_dot('run-stalled'), findsNothing);

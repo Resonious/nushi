@@ -206,8 +206,9 @@ class _WorktreeRowState extends State<_WorktreeRow> {
 /// row has no state words, as the Workflow pane's tree), else [TaskMark]
 /// of its state. One [TaskMark] either way, so its check draws itself as
 /// the work ends. A [gone] worktree's row shows nothing live: its mark's
-/// place stays empty while the work goes on elsewhere. With no [run]
-/// loaded, its place is empty too.
+/// place stays empty while the work goes on elsewhere, and its end is
+/// muted, as its name and counts are. With no [run] loaded, its place is
+/// empty too.
 Widget worktreeMark(Item? run, {required bool gone}) {
   if (run == null) return const TaskMark('');
   final running =
@@ -218,6 +219,7 @@ Widget worktreeMark(Item? run, {required bool gone}) {
   return TaskMark(
     run.hasWorkflow() ? run.workflow.state : run.subagent.state,
     dot: running,
+    muted: gone,
   );
 }
 

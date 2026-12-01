@@ -131,14 +131,19 @@ bool sparksFor(Duration turnLasted) =>
 /// row's words end where every other row's do. With [dot], a running one
 /// is the running dot instead (a row with no state words, as the
 /// Worktrees widget's), and its check still draws itself as it finishes:
-/// one widget holds the mark across the change.
+/// one widget holds the mark across the change. [muted], its end is in
+/// muted ink, its shape alone saying how it ended (a removed worktree's
+/// row, where nothing reads as live).
 class TaskMark extends StatefulWidget {
-  const new(this.state, {super.key, this.dot = false});
+  const new(this.state, {super.key, this.dot = false, this.muted = false});
 
   final String state;
 
   /// Whether a running one shows the running dot rather than nothing.
   final bool dot;
+
+  /// Whether its end (the check, the failure) is in muted ink.
+  final bool muted;
 
   static const size = 13.0;
 
@@ -168,7 +173,7 @@ class _TaskMarkState extends State<TaskMark>
       'done' => CustomPaint(
         size: const Size.square(size),
         painter: CheckPainter(
-          t.done,
+          widget.muted ? t.textMuted : t.done,
           running
               ? part(
                   ranMs,
@@ -185,7 +190,11 @@ class _TaskMarkState extends State<TaskMark>
         size: size,
         color: t.textMuted,
       ),
-      'failed' => Icon(Icons.error_outline, size: size, color: t.crashed),
+      'failed' => Icon(
+        Icons.error_outline,
+        size: size,
+        color: widget.muted ? t.textMuted : t.crashed,
+      ),
       'planned' => CustomPaint(
         size: const Size.square(size),
         painter: StepRing(t.textMuted),
