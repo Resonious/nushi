@@ -34,6 +34,25 @@ String _ms(int micros) => (micros / 1000).toStringAsFixed(1);
 // ignore: avoid_print
 void _say(String line) => print(line);
 
+/// 300,000 short lines, every 40th a "sel", no s on the others: under
+/// the editor's 1 MiB.
+String _shortLines() => [
+  for (var i = 0; i < 300000; i++)
+    if (i % 40 == 0) 'sel${i % 10}' else 'k${i % 10}',
+].join('\n');
+
+/// Until [done], for a count found in an isolate (on the real clock) or
+/// in slices between frames (the test's): the real event loop a turn, a
+/// frame of a millisecond, again; three minutes at most.
+Future<void> _counted(WidgetTester tester, bool Function() done) async {
+  final limit = Stopwatch()..start();
+  while (!done()) {
+    if (limit.elapsed > const Duration(minutes: 3)) fail('not counted');
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(milliseconds: 1));
+  }
+}
+
 void main() {
   setUpAll(loadFonts);
 
@@ -106,17 +125,25 @@ void main() {
     );
   }
 
-  for (final (kb, rows) in [(1000, 30), (1000, 1), (256, 5000), (1000, 5000)]) {
+  // (what, text): dumps of a megabyte or a quarter, and 300,000 short
+  // lines (#130's count of 11.5 s), every 40th a "sel".
+  for (final (what, textOf) in [
+    ('1000 KB, 30 rows a line', () => bigSql(1000 << 10)),
+    ('1000 KB, 1 row a line', () => bigSql(1000 << 10, rows: 1)),
+    ('256 KB, 5000 rows a line', () => bigSql(256 << 10, rows: 5000)),
+    ('1000 KB, 5000 rows a line', () => bigSql(1000 << 10, rows: 5000)),
+    ('300,000 short lines', _shortLines),
+  ]) {
     testWidgets(
-      'the editor, $kb KB, $rows rows a line',
+      'the editor, $what',
       (tester) async {
-        final text = bigSql(kb << 10, rows: rows);
+        final text = textOf();
         final (d, _) = await openEditor(
           tester,
           {'dump.sql': utf8.encode(text)},
           open: const ['dump.sql'],
         );
-        _say('editor, $kb KB, ${'\n'.allMatches(text).length} lines');
+        _say('editor, $what, ${'\n'.allMatches(text).length} lines');
         await tester.tap(find.byType(CodeEditor));
         await tester.pump();
         await press(tester, LogicalKeyboardKey.keyF, cmd: true);
@@ -125,29 +152,22 @@ void main() {
         for (final q in _queries) {
           final key = Stopwatch()..start();
           tester.testTextInput.enterText(q);
+          final alone = key.elapsedMicroseconds;
           await tester.pump();
           final held = key.elapsedMicroseconds;
-          // re_editor looks in its isolate, on the real clock.
-          await untilReal(
-            tester,
-            () => !f.looking,
-            limit: const Duration(minutes: 1),
-          );
+          await _counted(tester, () => !f.looking);
           final frame = Stopwatch()..start();
           await tester.pump();
           _say(
-            '  "$q": the key and its frame ${_ms(held)} ms, counted after '
+            '  "$q": the key ${_ms(alone)} ms, with its frame '
+            '${_ms(held)} ms, counted after '
             '${_ms(key.elapsedMicroseconds)} ms, a frame then '
             '${_ms(frame.elapsedMicroseconds)} ms, ${f.painted.length} '
             'painted; ${f.count}',
           );
         }
         tester.testTextInput.enterText('s');
-        await untilReal(
-          tester,
-          () => !f.looking,
-          limit: const Duration(minutes: 1),
-        );
+        await _counted(tester, () => !f.looking);
         final scroll = Stopwatch()..start();
         for (var i = 0; i < 10; i++) {
           await tester.drag(find.byType(CodeEditor), const Offset(0, -400));
