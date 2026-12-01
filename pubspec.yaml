@@ -12,3 +12,4 @@ workspace:
   - packages/markdown
   - packages/noise
   - packages/daemon_transport
+  - packages/find

@@ -1,0 +1,22 @@
+# 0152. One matcher and one sliced search for every find
+
+Status: accepted, 2026-12-01. Supersedes the matcher and slicing each find kept of its own (none had an ADR: the read-only source's and the CSV table's `hitsIn` on lowered text and `LineSearch`, the chat's and the Markdown preview's `TextMarks`, the diff's, Changes', the editor's re_editor and the terminal's xterm search), one view at a time. 0082 (marks read from laid-out text), 0107, 0143 and 0144 stand.
+
+## Context
+Eight finds (chat, Changes, terminal, file editor, read-only source, Markdown preview, CSV table, web page) shared only the bar: each had its own matcher, case rule, ceiling, hit keys and drawing, and four matched on the UI thread inside a keystroke with no bound. Find in a large file in the editor froze the app. The owner (2026-11-27): "Search should be uniform", "We need to untangle the UI and search". The design walked through with him is `find-redesign_v2` (2026-12-01).
+
+## Decision
+- **One matcher**, `Query` in `packages/find` (pure Dart, no Flutter): the text as typed, case aside, by `RegExp(RegExp.escape(typed), caseSensitive: false, unicode: true)`, hits in UTF-16 offsets. That is Unicode's simple case folding, the rule the daemon (`internal/textfind`, `unicode.SimpleFold`) and the terminal (xterm's search) keep: the Greek sigma's forms are one letter, the Kelvin sign is a k and the long s an s, the dotted capital I matches only itself (typing `istanbul` no longer finds `İstanbul`). No accent folding (the owner, 2026-12-01: not needed yet). It takes an options value, empty for now, so match case, whole word and a pattern can come without touching callers. It never copies or lowers the text.
+- **Shared cases**: `internal/textfind/testdata/fold_vectors.json` holds texts, queries and their hits in runes, read by a Go test and the package's Dart test. A case only Go matches (Unicode 17's 28 new case pairs, which Dart 3.13 doesn't know yet) is marked so, with why. The Go prefilter (`MayHold`) now finds a query's k or s written as the Kelvin sign or the long s, so `Count` and `Find` agree with rune-wise folding.
+- **One sliced search**, `Search` over a `Haystack` (segments: lines, cells, files' texts; each its text and a cost): on the UI thread, the first slice on the key, each next one once what waits on the event loop has run, `sliceChars` characters a slice charged by text read plus the segment's cost; a later search or a cancel drops the one before. At most 10,000 hits kept, packed (segment, start, end); forward with "more", backward with how many come before, and on past the ceiling from a hit. Not an isolate: every view's text lives on the UI thread, and a slice measured 0.1 to 1.8 ms.
+- **One count's wording**, `countWords`: "", "None", "3 of 41", "3 of 10,000+", "10001 of 20,000+", with a tail such as ", file 2 of 5".
+- **Views move one step at a time**, each alone and nothing regressing between: first the read-only source and the CSV table (whose find now covers every record of the file, not its first 500 rows; a hit in a row the table doesn't show counts, and the bar says which row when it's current), then the editor, the diff and Changes, the chat and the Markdown preview, the terminal, and the page's count. `Find` keeps its string hits (`List<String>`) meanwhile: packed hits reach it through `LazyKeys`, a key made only when read, and the strings go when the last view has moved.
+- **A key never waits on a search**: matching is bounded to a slice per key in every view, and tests count it (`Search.looked`), never time it.
+
+## Consequences
+A large file's count comes a moment after the typing, as the read-only source's already did; until a view moves, its find matches as before. A CSV's records are read for find a slice at a time when the bar opens, so a very large table's count can come a moment later. Go's and Dart's case rules differ wherever their Unicode versions do, until Dart catches up.
+
+## Alternatives considered
+- **A plain copy of the chat's text to search before layout**: it can't match what is shown (list markers, cells, file chips, text still pacing out), and the chat lays everything out anyway.
+- **A fold table of Nushi's own**, or accent folding: a table to keep in step in Dart, Go and the page's script; the VM's Unicode regular expression is simple folding already.
+- **An isolate**: the text would be copied across for each search, and the editor's 11 s count came from re_editor walking lines from the start, not from the thread.

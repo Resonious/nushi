@@ -8,7 +8,7 @@ GOLANGCI := bin/golangci-lint
 GOVULNCHECK := bin/govulncheck
 # The pub workspace's members (the root pubspec.yaml), with one
 # pubspec.lock at the root.
-DART_DIRS := app packages/noise packages/daemon_transport packages/markdown
+DART_DIRS := app packages/noise packages/daemon_transport packages/markdown packages/find
 # The machine make runs on: Darwin, or Linux (ADR 0101, 0104).
 OS := $(shell uname -s)
 # NUSHI_DATA=<folder> runs a second daemon and app beside the usual ones;
@@ -304,6 +304,7 @@ test-packages:
 	cd packages/noise && dart test $(if $(CHROME),&& dart test -p chrome)
 	cd packages/daemon_transport && dart test $(if $(CHROME),&& dart test -p chrome test/gzip_web_test.dart)
 	cd packages/markdown && flutter test --no-pub
+	cd packages/find && dart test
 
 # The app's widget tests and goldens, the files tools/test-shards gives
 # (ADR 0129): SET=macos the files that need a Mac (goldens), SET=linux the
