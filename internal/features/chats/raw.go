@@ -21,9 +21,9 @@ const rawCap = 8 << 10
 // masked or indented only to be dropped.
 func keepRaw(it *model.Item, input, output json.RawMessage) {
 	if len(it.Diffs) > 0 { // an edit's input is the file's text again
-		it.Input = ""
-	} else if s := inputText(input); s != "" {
-		it.Input = s
+		it.Input, it.LongInput = "", ""
+	} else if s := maskedInput(input); s != "" {
+		it.Input, it.LongInput = cut(s), shellText(it, s)
 	}
 	if strings.TrimSpace(it.Text) != "" || len(it.Diffs) > 0 || len(it.Images) > 0 || it.ToolKind == "execute" {
 		it.RawOutput = ""
@@ -36,11 +36,41 @@ func keepRaw(it *model.Item, input, output json.RawMessage) {
 // masked (secrets.MaskInput) before it is cut; "" when it holds nothing ({},
 // null).
 func inputText(raw json.RawMessage) string {
+	return cut(maskedInput(raw))
+}
+
+// maskedInput is a tool call's input as indented JSON, what looks secret
+// masked (secrets.MaskInput), whole; "" when it holds nothing.
+func maskedInput(raw json.RawMessage) string {
 	raw = bytes.TrimSpace(raw)
 	if empty(raw) {
 		return ""
 	}
-	return cut(secrets.MaskInput(string(raw)))
+	return secrets.MaskInput(string(raw))
+}
+
+// shellCap is how much of a command's input an item keeps for the related
+// worktrees' rule (Item.LongInput), past Input's rawCap: an agent writes it,
+// so it is bounded, but well past what one command naming the 64
+// worktrees a kind holds takes (70 long paths are about 9 KB), and the
+// record grows by at most this much for each such command cut.
+const shellCap = 64 << 10
+
+// shellText is what the related worktrees' rule reads of a command whose
+// masked input (masked) Input cut: the input up to shellCap, cut before
+// the word the cap falls in, so a path cut short isn't taken for a
+// shorter one. Only for a command the rule reads (relatedSteps): a
+// subagent's, or one of the chat's own agent's that says worktree; ""
+// for any other call, and for an input Input holds whole.
+func shellText(it *model.Item, masked string) string {
+	if len(masked) <= rawCap || it.ToolKind != "execute" || it.Parent == "" && !saysWorktree(masked) {
+		return ""
+	}
+	if len(masked) <= shellCap {
+		return masked
+	}
+	end := strings.LastIndexAny(masked[:shellCap], " \t\n\"'")
+	return masked[:max(end, 0)]
 }
 
 // outputText is a tool call's raw result: a string as it is, a list of text

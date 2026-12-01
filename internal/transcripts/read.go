@@ -84,8 +84,9 @@ type itemHead struct {
 	// A command's input, kept only where it says worktree: what a chat's
 	// related worktrees read of its own agent's commands (ADR 0081), so
 	// the heads hold no other command's text.
-	Input    worktreeInput
-	Workflow *struct {
+	// LongInput, where Input was cut, is the same longer (model.Item.LongInput).
+	Input, LongInput worktreeInput
+	Workflow         *struct {
 		RunID, Folder string
 		Written       []model.WrittenFile
 		Worktrees     []model.WorkflowWorktree
@@ -112,7 +113,7 @@ func (w *worktreeInput) UnmarshalJSON(b []byte) error {
 func (h *itemHead) item() model.Item {
 	it := model.Item{ID: h.ID, Kind: h.Kind, Status: h.Status, Parent: h.Parent, WorktreePath: h.WorktreePath,
 		ToolKind: h.ToolKind, MCPServer: h.MCPServer, MCPTool: h.MCPTool, Paths: h.Paths, Sent: h.Sent, Started: h.Started, Ended: h.Ended,
-		Input: string(h.Input)}
+		Input: string(h.Input), LongInput: string(h.LongInput)}
 	if w := h.Workflow; w != nil && (len(w.Written) > 0 || len(w.Worktrees) > 0) {
 		it.Workflow = &model.Workflow{RunID: w.RunID, Folder: w.Folder, Written: w.Written, Worktrees: w.Worktrees}
 	}

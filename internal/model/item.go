@@ -102,6 +102,11 @@ type Item struct {
 	// as text or indented JSON, kept only while its content shows nothing.
 	// Each is cut to about 8 KB.
 	Input, RawOutput string
+	// LongInput is a command's input, masked as Input is, cut only at
+	// 64 KB: what the related worktrees' rule reads (chats' related.go, ADR
+	// 0081) when Input was cut, kept only for a subagent's command or one of
+	// the chat's own agent's that says worktree; "" otherwise. Not shown.
+	LongInput string `json:",omitempty"`
 	// Title, ToolKind and Status describe a tool call, in the agent's words
 	// (ToolKind and Status use ACP's values, such as "execute" and "completed").
 	Title    string

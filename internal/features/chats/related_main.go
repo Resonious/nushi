@@ -1,6 +1,7 @@
 package chats
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"unicode"
@@ -51,7 +52,7 @@ func wordRune(r rune) bool {
 // ownWorktreeCommand says it is a command of the chat's own agent that
 // says worktree: a step of the related worktrees' (relatedSteps).
 func ownWorktreeCommand(it *model.Item) bool {
-	return it.Kind == model.ToolCall && it.Parent == "" && it.ToolKind == "execute" && saysWorktree(it.Input)
+	return it.Kind == model.ToolCall && it.Parent == "" && it.ToolKind == "execute" && saysWorktree(commandText(it))
 }
 
 // ownStep is the step of a command of the chat's own agent: its own call,
@@ -63,7 +64,13 @@ func ownStep(it *model.Item) relatedStep {
 // shellOf is a command's input as a step's shell: JSON's \n, between a
 // script's lines, made a space.
 func shellOf(it *model.Item) string {
-	return strings.ReplaceAll(it.Input, `\n`, " ")
+	return strings.ReplaceAll(commandText(it), `\n`, " ")
+}
+
+// commandText is a command's input as the rule reads it: LongInput, where Input
+// was cut (raw.go's shellText), else Input.
+func commandText(it *model.Item) string {
+	return cmp.Or(it.LongInput, it.Input)
 }
 
 // counting is which of steps may own a record at a path, of the chat's
