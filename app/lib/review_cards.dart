@@ -46,8 +46,9 @@ class CommentCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  // Flexible in a row of its own (AGENTS.md), so the
-                  // buttons stay at the card's end.
+                  // Flexible in a row of its own
+                  // (docs/agents/testing.md's Renders), so the buttons
+                  // stay at the card's end.
                   Expanded(
                     child: Row(
                       spacing: 6,

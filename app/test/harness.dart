@@ -283,11 +283,11 @@ void rendersOnly() {
 /// Writes what [of] shows (the window: `find.byType(NushiApp)`) as
 /// `<name>.png` to [rendersDir], to look at a view at full size; nothing
 /// without it. A render is never compared or committed: only the views
-/// AGENTS.md lists keep a window golden. It draws shadows as the app does:
-/// a test paints each as a solid block (`debugDisableShadows`, which keeps
-/// goldens the same from machine to machine), and a render is looked at,
-/// so the window is painted again with real ones for the capture, then as
-/// it was.
+/// docs/development.md's Goldens and renders lists keep a window golden.
+/// It draws shadows as the app does: a test paints each as a solid block
+/// (`debugDisableShadows`, which keeps goldens the same from machine to
+/// machine), and a render is looked at, so the window is painted again
+/// with real ones for the capture, then as it was.
 Future<void> render(WidgetTester tester, Finder of, String name) async {
   final dir = rendersDir;
   if (dir == null) return;

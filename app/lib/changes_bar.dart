@@ -117,7 +117,8 @@ class ChangesBar extends StatelessWidget {
                     child: Row(
                       spacing: roomy ? NushiTheme.barGap : 10,
                       children: [
-                        // Flexible in a row of its own (AGENTS.md): it takes
+                        // Flexible in a row of its own
+                        // (docs/agents/testing.md's Renders): it takes
                         // what the rest leaves, its name cut short, so the
                         // bar's buttons stay at its edge.
                         if (menu)

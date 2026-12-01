@@ -47,9 +47,10 @@ linters:
 
 
   settings:
-    # The layering as practised (AGENTS.md's Layering): two narrow rules,
-    # tests left out (a feature's tests use a real agent's package on
-    # purpose, ADR 0077, and a package's tests may build a feature).
+    # The layering as practised (docs/agents/architecture.md's Layering):
+    # two narrow rules, tests left out (a feature's tests use a real
+    # agent's package on purpose, ADR 0077, and a package's tests may
+    # build a feature).
     # A deny entry is a plain prefix of the import path, not a path
     # element: internal/pi denies piskills too, and would deny an
     # unrelated internal/pidfile (as internal/features would an
@@ -97,7 +98,7 @@ linters:
             - "!$test"
           deny:
             - pkg: github.com/afrase/nushi/internal/features
-              desc: only api, knownagents, daemon, e2e, cmd/nushid and tools/claude-record import a feature (AGENTS.md's Layering)
+              desc: only api, knownagents, daemon, e2e, cmd/nushid and tools/claude-record import a feature (docs/agents/architecture.md's Layering)
     errcheck:
       check-type-assertions: false # forcetypeassert covers them
     errchkjson:
