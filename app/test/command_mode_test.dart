@@ -215,22 +215,6 @@ void main() {
     await _end(tester, d);
   }, variant: onMac);
 
-  testWidgets('with a daemon too old for commands the box says so and '
-      'runs nothing, nor sends it', (tester) async {
-    final (fake, shells, d, chat) = await _box(tester);
-    d.daemonApi = commandTerminalApi - 1;
-    await _type(tester, '!git status');
-    await tester.pumpAndSettle();
-    expect(find.text('Running commands needs a newer daemon'), findsOne);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _settle(tester);
-    expect(shells.opened, isEmpty);
-    expect(fake.calls.whereType<SendPromptRequest>(), isEmpty);
-    expect(chat.draft.text.text, '!git status');
-    await tester.pump(const Duration(seconds: 5)); // the toast
-    await _end(tester, d);
-  }, variant: onMac);
-
   testWidgets('on the phone "!x" is a message, as before', (tester) async {
     final (fake, shells, d, _) = await _box(tester, phone: true);
     await _type(tester, '!git status');

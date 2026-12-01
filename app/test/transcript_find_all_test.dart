@@ -4,6 +4,7 @@
 // that grows is counted as it goes.
 import 'dart:async';
 
+import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -125,10 +126,15 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('an older daemon still gets the line and Load all, kept as '
-      'the query changes', (tester) async {
-    final (d, paged, _) = await _window(tester);
-    d.daemonApi = findInChatApi - 1;
+  testWidgets('a find the daemon fails still gets the line and Load all, '
+      'kept as the query changes', (tester) async {
+    final (d, _, fake) = await _window(tester);
+    var failed = 0;
+    fake.on((input) {
+      if (input is! FindInChatRequest) return null;
+      failed++;
+      throw ConnectException(Code.internal, 'the search failed');
+    });
     final c = _chat(d);
     c.find
       ..open()
@@ -144,7 +150,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.find.count, 'None');
     expect(find.text('Load all'), findsOneWidget);
-    expect(paged.asked.whereType<FindInChatRequest>(), isEmpty);
+    expect(failed, 2, reason: 'each query asked, and failed');
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -393,32 +399,4 @@ void main() {
       }, variant: onMac);
     }
   }
-
-  // Gates above the floor keep one test of the daemon below them (ADR
-  // 0004): before GetChatItems reached back to an item (API 137), a step
-  // to a match above pages up to it without `through`, and still lands.
-  testWidgets('a daemon older than paging through to an item pages up to a '
-      'match above, and lands on it', (tester) async {
-    final (d, paged, fake) = await _window(tester);
-    fake.on(
-      (input) => input is PingRequest
-          ? PingResponse(apiVersion: pageThroughApi - 1)
-          : null,
-    );
-    // As if it had answered so from the start: a ping that changed it
-    // would take the chat again.
-    d.daemonApi = pageThroughApi - 1;
-    final c = _chat(d);
-    c.find
-      ..open()
-      ..query = 'needle';
-    await tester.pumpAndSettle();
-    c.find.step(c.find.order.onward); // ⏎: older, far above
-    await tester.pumpAndSettle();
-    expect(paged.pages, isNotEmpty);
-    expect([for (final p in paged.pages) p.through], everyElement(isEmpty));
-    expect(c.items.any((it) => it.id == 'c-a5'), isTrue);
-    expect(_shows(tester, 'Turn 5 left a needle'), isTrue);
-    await closeView(tester, d);
-  }, variant: onMac);
 }

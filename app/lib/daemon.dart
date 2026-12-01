@@ -94,18 +94,6 @@ const apiFloor = 145;
 // (a field an older daemon would drop unsaid most of all), and each goes
 // with the floor once the floor reaches it (`api_floor_test.dart`).
 
-/// The API that finds in a chat's whole history (FindInChat). Goes with
-/// the floor.
-const findInChatApi = 136;
-
-/// The API whose GetChatItems reaches back to an item (`through`). Goes
-/// with the floor.
-const pageThroughApi = 137;
-
-/// The API from which the daemon opens a terminal that runs one command
-/// and ends with it (OpenTerminalRequest.command). Goes with the floor.
-const commandTerminalApi = 143;
-
 /// The API from which the daemon wakes a sleeping chat without a message
 /// (WakeChat): an older one has no Wake. Goes with the floor.
 const wakeApi = 146;

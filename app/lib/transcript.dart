@@ -607,9 +607,7 @@ class _TranscriptState extends State<Transcript> {
     final daemon = widget.daemon;
     chat.find
       ..addListener(_findChanged)
-      ..ask = (r, signal) async => daemon.daemonApi >= findInChatApi
-          ? await daemon.client.findInChat(r, signal: signal)
-          : null;
+      ..ask = (r, signal) => daemon.client.findInChat(r, signal: signal);
   }
 
   // The key of each item's entry laid out, while a find is open.

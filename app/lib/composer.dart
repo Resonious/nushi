@@ -534,11 +534,7 @@ class _ComposerState extends State<Composer> {
               words: room.maxWidth >= SendButtons.wordsFrom,
               onSend: _send,
               run: command
-                  ? runButton(
-                      _text.text,
-                      widget.daemon,
-                      () => unawaited(_send()),
-                    )
+                  ? runButton(_text.text, () => unawaited(_send()))
                   : null,
             );
             final field = SpellArea(
@@ -670,9 +666,7 @@ class _ComposerState extends State<Composer> {
                             plus,
                             const SizedBox(width: 6),
                             Expanded(
-                              child: command
-                                  ? CommandLine(chat, widget.daemon)
-                                  : pickers,
+                              child: command ? CommandLine(chat) : pickers,
                             ),
                             send,
                           ],

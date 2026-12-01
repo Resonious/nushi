@@ -10,9 +10,8 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/transcript_find.dart';
 
-/// Asks the daemon for a find's matches in a chat's items before one; null
-/// when it can't (older than `findInChatApi`).
-typedef AskAbove = Future<FindInChatResponse?> Function(
+/// Asks the daemon for a find's matches in a chat's items before one.
+typedef AskAbove = Future<FindInChatResponse> Function(
   FindInChatRequest request,
   CancelableSignal signal,
 );

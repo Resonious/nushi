@@ -9,9 +9,7 @@ part of 'code_runs.dart';
 extension CommandRuns on CodeRuns {
   /// Runs [command] in a new terminal of the chat's, in its folder, not
   /// shown, its card over the box at once; the run, once its terminal is
-  /// open. Throws, the card gone, when the terminal can't be opened (a
-  /// daemon older than `commandTerminalApi` has no such terminal: the
-  /// caller checks first).
+  /// open. Throws, the card gone, when the terminal can't be opened.
   Future<CodeRun> command(Terminals terms, String command) async {
     final run = CodeRun('!${_nextCommand++}')
       ..script = command

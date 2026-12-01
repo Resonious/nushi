@@ -31,20 +31,11 @@ String asMessage(String text) => isCommandText(text) ? ' $text' : text;
 /// trimmed; empty for `!` alone or with spaces, which runs nothing.
 String commandIn(String text) => text.substring(1).trim();
 
-/// Whether [daemon] can run a command (`commandTerminalApi`): an older one
-/// has no command terminal, and the box runs nothing there.
-bool canRunCommands(Daemon daemon) => daemon.daemonApi >= commandTerminalApi;
-
-/// What the box says when its daemon is too old to run a command: mostly
-/// one an update left running until things are idle (ADR 0056), so it
-/// names the daemon, not an update of Nushi the user just made.
-const oldDaemonWords = 'Running commands needs a newer daemon';
-
 /// Runs the command in [chat]'s box: out of the box, into a card over it
 /// (`CommandRuns.command`), at once, whether or not the agent works. An
-/// empty command runs nothing; a daemon too old for it runs nothing and
-/// says so. The rest of the draft stays for the next message. Should the
-/// terminal not open, the command goes back in the box, if it's empty.
+/// empty command runs nothing. The rest of the draft stays for the next
+/// message. Should the terminal not open, the command goes back in the
+/// box, if it's empty.
 Future<void> runBoxCommand(
   BuildContext context,
   ChatState chat,
@@ -54,10 +45,6 @@ Future<void> runBoxCommand(
   final typed = box.text;
   final command = commandIn(typed);
   if (command.isEmpty) return;
-  if (!canRunCommands(daemon)) {
-    showError(context, oldDaemonWords);
-    return;
-  }
   box.clear();
   try {
     await chat.runs.command(daemon.terminals, command);
@@ -138,24 +125,16 @@ class CommandMark extends StatelessWidget {
 );
 
 /// What the box's row says in command mode, in the pickers' place: where
-/// the command runs and the key that runs it; with a daemon too old for
-/// commands, that it can't.
+/// the command runs and the key that runs it.
 class CommandLine extends StatelessWidget {
-  const new(this.chat, this.daemon, {super.key});
+  const new(this.chat, {super.key});
 
   final ChatState chat;
-  final Daemon daemon;
 
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
-    if (!canRunCommands(daemon)) {
-      return const Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: NotePill(oldDaemonWords, tone: NoteTone.needs),
-      );
-    }
     return Row(
       spacing: 8,
       children: [
@@ -177,11 +156,10 @@ class CommandLine extends StatelessWidget {
 }
 
 /// The box's Run, in Send's place in command mode, while a turn runs too:
-/// round on the accent, a run's ▷; off for an empty command or a daemon
-/// too old for one.
-Widget runButton(String text, Daemon daemon, VoidCallback onRun) => RoundButton(
+/// round on the accent, a run's ▷; off for an empty command.
+Widget runButton(String text, VoidCallback onRun) => RoundButton(
   kind: RoundKind.primary,
   tooltip: withKey('Run', sendKeyLabel),
-  onPressed: commandIn(text).isEmpty || !canRunCommands(daemon) ? null : onRun,
+  onPressed: commandIn(text).isEmpty ? null : onRun,
   glyph: (color) => Icon(Icons.play_arrow, size: 18, color: color),
 );

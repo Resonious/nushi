@@ -170,7 +170,7 @@ class _ChatViewState extends State<ChatView> {
                             child: FindBar(
                               chat.find,
                               // The daemon counts what isn't loaded
-                              // (ChatFind.whole); an older one doesn't.
+                              // (ChatFind.whole), unless its search failed.
                               loadAll: chat.older > 0 && !chat.find.whole
                                   ? () => unawaited(
                                       widget.daemon.loadOlder(chat, all: true),

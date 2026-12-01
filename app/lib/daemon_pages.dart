@@ -42,9 +42,7 @@ extension DaemonPages on Daemon {
     final snapshot = chat.snapshots;
     final page = <Item>[];
     var failed = false;
-    final to = reach && want.length == 1 && daemonApi >= pageThroughApi
-        ? want.single
-        : '';
+    final to = reach && want.length == 1 ? want.single : '';
     try {
       var first = before;
       var older = chat.older;

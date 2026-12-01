@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/conventions.dart';
-import 'package:nushi/daemon.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/settings.dart';
@@ -65,10 +64,6 @@ void main() {
           await tester.enterText(field, '!npm test');
           await tester.pumpAndSettle();
           await render(tester, find.byType(NushiApp), '${name}_card');
-          d.daemonApi = commandTerminalApi - 1;
-          await tester.enterText(field, '!ls');
-          await tester.pumpAndSettle();
-          await render(tester, find.byType(NushiApp), '${name}_old');
           await closeView(tester, d);
           await tester.pump(const Duration(seconds: 2)); // a session's retry
         }, variant: onMac);

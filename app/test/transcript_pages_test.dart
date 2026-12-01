@@ -4,6 +4,7 @@
 // list reach what isn't loaded; the scrollbar runs the pane's height.
 import 'dart:async';
 
+import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -318,11 +319,16 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('⌘F on a daemon that can’t find in the whole chat says it '
-      'looks in what’s loaded; Load all takes the rest, built over frames, '
-      'and finds there', (tester) async {
-    final (d, paged) = await _window(tester);
-    d.daemonApi = findInChatApi - 1;
+  testWidgets('⌘F whose find in the whole chat fails says it looks in '
+      'what’s loaded; Load all takes the rest, built over frames, and finds '
+      'there', (tester) async {
+    final (d, _) = await _window(tester);
+    var failed = 0;
+    _fakes[tester]!.on((input) {
+      if (input is! FindInChatRequest) return null;
+      failed++;
+      throw ConnectException(Code.internal, 'the search failed');
+    });
     final c = _chat(d);
     c.find
       ..open()
@@ -330,7 +336,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Searching loaded messages. '), findsOneWidget);
     expect(c.find.count, 'None');
-    expect(paged.asked.whereType<FindInChatRequest>(), isEmpty);
+    expect(failed, greaterThan(0));
     expect(
       tester.getRect(find.byType(FindBar)).bottom -
           tester.getRect(find.byType(SelectionArea)).top,
