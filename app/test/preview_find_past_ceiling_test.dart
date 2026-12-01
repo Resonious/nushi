@@ -1,9 +1,10 @@
 import 'dart:convert';
 
+import 'package:find/find.dart' show findCeiling;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
-import 'package:nushi/line_search.dart';
+import 'package:nushi/later_find.dart';
 import 'package:nushi/preview_find.dart';
 import 'package:nushi/source_view.dart';
 

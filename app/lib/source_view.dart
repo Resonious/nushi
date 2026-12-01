@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show BoxHeightStyle;
 
+import 'package:find/find.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -10,8 +11,8 @@ import 'package:nushi/blame.dart';
 import 'package:nushi/blame_gutter.dart';
 import 'package:nushi/change_marks.dart';
 import 'package:nushi/indent_guides.dart';
+import 'package:nushi/later_find.dart';
 import 'package:nushi/line_changes.dart';
-import 'package:nushi/line_search.dart';
 import 'package:nushi/menu.dart' show MenuEntry;
 import 'package:nushi/preview_find.dart';
 import 'package:nushi/preview_text.dart';
@@ -98,27 +99,29 @@ class SourceView extends StatefulWidget {
 class _SourceViewState extends State<SourceView> with FindInSlot<SourceView> {
   String _text = '';
 
-  /// The find's matches in the lines (`source_view_find.dart`), for the
-  /// lowered query [_looked], and the search that finds them; the last ask
-  /// for the current one that was brought into view; whether the text
-  /// starts below the bar, for a match at its very top; the line numbers'
-  /// width when unwrapped, which stays over the lines.
-  PackedHits _hits = PackedHits();
-  final _search = LineSearch();
-  String _looked = '';
+  /// The find's search of the lines and the matches it keeps
+  /// (`source_view_find.dart`; none without a find); the last ask for the
+  /// current one that was brought into view; whether the text starts
+  /// below the bar, for a match at its very top; the line numbers' width
+  /// when unwrapped, which stays over the lines.
+  SlicedFind? _sliced;
   int _shownAsk = -1;
   bool _roomAbove = false;
   double _numbers = 0;
 
   @override
-  LaterFind makeFind() => LaterFind()..onBeyond = _beyond;
+  LaterFind makeFind() {
+    final f = LaterFind();
+    _sliced = SlicedFind(f, key: (line, start) => '$line:$start');
+    return f;
+  }
 
   @override
   void findChanged() {
     final f = find!;
-    final q = (f.query ?? '').toLowerCase();
+    final q = f.query ?? '';
     if (f.query == null) _roomAbove = false;
-    if (q != _looked) _look(q);
+    if (q != _sliced?.query.typed) _look(q);
     setState(() {}); // the lines' marks
     _showCurrent();
   }
@@ -178,7 +181,7 @@ class _SourceViewState extends State<SourceView> with FindInSlot<SourceView> {
   @override
   void dispose() {
     // A search still going would tell the find, disposed below.
-    _search.cancel();
+    _sliced?.cancel();
     _down.dispose();
     _across.dispose();
     _wholeWrapped.dispose();
@@ -205,7 +208,7 @@ class _SourceViewState extends State<SourceView> with FindInSlot<SourceView> {
     // ends, and the look then drops it.
     if (find?.query != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _look(_looked);
+        if (mounted) _look(_sliced?.query.typed ?? '');
       });
     }
     if (sourceLanguage(widget.path, _text) case final language?) {

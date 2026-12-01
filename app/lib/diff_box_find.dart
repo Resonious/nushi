@@ -1,8 +1,8 @@
 import 'package:diff_view/diff_view.dart';
+import 'package:find/find.dart' show LazyKeys;
 import 'package:flutter/widgets.dart';
 
 import 'package:nushi/diff_find.dart';
-import 'package:nushi/line_search.dart' show LazyKeys;
 import 'package:nushi/syntax.dart';
 import 'package:nushi/transcript_find.dart';
 

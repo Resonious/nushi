@@ -1,10 +1,11 @@
 import 'dart:convert';
 
+import 'package:find/find.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
-import 'package:nushi/line_search.dart';
+import 'package:nushi/later_find.dart';
 import 'package:nushi/preview_find.dart';
 import 'package:nushi/source_view.dart';
 
@@ -55,10 +56,10 @@ void main() {
   testWidgets("a keystroke doesn't look through the whole file; the count "
       'comes once the search ends, and is right', (tester) async {
     final d = await _open(tester);
-    LineSearch.looked = 0;
+    Search.looked = 0;
     _key(tester, 'selxq');
     // A slice, and at most a line past it, not the file.
-    expect(LineSearch.looked, lessThanOrEqualTo(sliceChars + 5001));
+    expect(Search.looked, lessThanOrEqualTo(sliceChars + 5001));
     expect(barFind(tester).count, '', reason: 'nothing counted yet');
     await tester.pumpAndSettle();
     expect(find.text('None'), findsOne);
@@ -127,9 +128,9 @@ void main() {
   testWidgets('a search still going when the view closes touches nothing '
       'after', (tester) async {
     final d = await _open(tester);
-    LineSearch.looked = 0;
+    Search.looked = 0;
     _key(tester, 'sel');
-    expect(LineSearch.looked, lessThan(_dump.length), reason: 'still going');
+    expect(Search.looked, lessThan(_dump.length), reason: 'still going');
     // Gone before its next slice runs.
     await closeView(tester, d);
     await tester.pumpAndSettle();

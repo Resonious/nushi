@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:find/find.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/editor_find.dart';
-import 'package:nushi/line_search.dart';
+import 'package:nushi/later_find.dart';
 import 'package:nushi/source_view.dart';
 import 'package:re_editor/re_editor.dart';
 
@@ -63,11 +64,11 @@ void main() {
         final lines = text.split('\n');
         final f = barFind(tester) as LaterFind;
         for (final q in _queries) {
-          LineSearch.looked = 0;
+          Search.looked = 0;
           final key = Stopwatch()..start();
           tester.testTextInput.enterText(q);
           final held = key.elapsedMicroseconds;
-          final looked = LineSearch.looked;
+          final looked = Search.looked;
           while (f.looking) {
             await tester.pump(const Duration(milliseconds: 1));
           }
@@ -76,11 +77,10 @@ void main() {
           await tester.pump();
           // A slice alone: what each later turn holds the thread for.
           final slice = Stopwatch()..start();
-          LineSearch().start(
-            lines,
-            q,
-            cut: 5000,
-            done: (_, {required more}) {},
+          Search().start(
+            LineHaystack(lines, cut: 5000),
+            Query(q),
+            done: (_) {},
           );
           _say(
             '  "$q": the key ${_ms(held)} ms (${looked ~/ 1024} KB looked '

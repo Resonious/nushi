@@ -1,0 +1,266 @@
+import 'package:find/find.dart';
+
+import 'package:nushi/preview_find.dart';
+
+// ⌘F in a long text (a read-only source of megabytes, a CSV's every
+// cell) without holding the UI thread: the view's find looks through its
+// text with packages/find's Search (ADR 0152), a slice at a time, the
+// rest after the frames and keys waiting, a later query dropping an
+// earlier one's search unfinished; it keeps at most findCeiling matches,
+// packed, and the bar says when there are more. What's in sight finds its
+// own matches, all of them, with the same Query.
+
+/// Where a step past the matches a [LaterFind] keeps goes on to look.
+enum Beyond {
+  /// On from the last one kept, which has more after it.
+  after,
+
+  /// Round to the top, from the last match of all.
+  top,
+
+  /// Back from the first one kept, which has more before it.
+  before,
+
+  /// Round to the end, from the first match of all.
+  end,
+}
+
+/// A preview's find whose matches come a moment after its query, from a
+/// [SlicedFind]: the bar keeps the last count till they come, a ⏎
+/// pressed meanwhile is taken once they have, and past [findCeiling] the
+/// count says "10,000+". It keeps at most [findCeiling] matches at a time:
+/// a step past them asks its view to look on ([onBeyond]) and goes on
+/// into what that finds, so ⏎ and ⇧⏎ still reach every match.
+class LaterFind extends PreviewFind {
+  bool _looking = false;
+  bool _more = false;
+  int _base = 0;
+  int _steps = 0;
+  bool _ask = false;
+
+  /// Looks on past the matches kept, the way given, and hands what it
+  /// finds to [took]; null: a step goes round the matches kept.
+  void Function(Beyond way)? onBeyond;
+
+  /// Whether the matches for the query are still being looked for.
+  bool get looking => _looking;
+
+  /// How many matches come before the first one kept.
+  int get base => _base;
+
+  /// A search for the query has started: what the last one found past
+  /// the ceiling isn't carried over to its count meanwhile.
+  void look() {
+    _looking = true;
+    _more = _ask = false;
+    _steps = _base = 0;
+  }
+
+  /// The search found [hits], the one at [at] current, [base] matches
+  /// before them and [more] after.
+  void took(List<String> hits, int at, {required bool more, int base = 0}) {
+    _looking = false;
+    _more = more;
+    _base = base;
+    final steps = _steps;
+    final ask = _ask || steps != 0;
+    _steps = 0;
+    _ask = false;
+    final n = hits.length;
+    final to = at + steps;
+    if (n == 0 || (to >= 0 && to < n)) return foundAt(hits, to, ask: ask);
+    // The steps taken meanwhile go past these too.
+    final edge = to < 0 ? 0 : n - 1;
+    foundAt(hits, edge);
+    step(to - edge);
+  }
+
+  /// The last query's count while it looks, nothing before the first:
+  /// never "None" for a query not looked for yet. Past the ceiling, the
+  /// count from the top and how many there are at least.
+  @override
+  String get count {
+    if (_looking && hits.isEmpty) return '';
+    if ((query ?? '').isEmpty || hits.isEmpty || (!_more && _base == 0)) {
+      return super.count;
+    }
+    return countWords(
+      typed: true,
+      number: _base + order.number(at, hits.length),
+      total: _base + hits.length,
+      more: _more,
+    );
+  }
+
+  @override
+  void step(int by) {
+    if (_looking) {
+      _steps += by;
+      return;
+    }
+    final n = hits.length;
+    final to = at + by;
+    final beyond = onBeyond;
+    if (n == 0 || (to >= 0 && to < n) || (!_more && _base == 0)) {
+      return super.step(by);
+    }
+    if (beyond == null) return super.step(by);
+    _looking = _ask = true;
+    if (to >= n) {
+      _steps = to - n;
+      beyond(_more ? Beyond.after : Beyond.top);
+    } else {
+      _steps = to + 1;
+      beyond(_base > 0 ? Beyond.before : Beyond.end);
+    }
+  }
+
+  @override
+  void close() {
+    _looking = _more = _ask = false;
+    _base = _steps = 0;
+    super.close();
+  }
+}
+
+/// A hit a [SlicedFind] keeps: its segment and its characters there.
+typedef SegmentHit = ({int segment, int start, int end});
+
+/// A view's [LaterFind] fed by a [Search] of the view's [Haystack]: the
+/// query, the hits kept, the current one, and the look past them that a
+/// step beyond them asks for ([LaterFind.onBeyond]). [key] names a hit
+/// for the find's string hits.
+class SlicedFind {
+  new(this.find, {required this.key}) {
+    find.onBeyond = _beyond;
+  }
+
+  /// The find it tells.
+  final LaterFind find;
+
+  /// A hit's key among the find's hits, by its segment and start.
+  final String Function(int segment, int start) key;
+
+  final _search = Search();
+  PackedHits _hits = PackedHits();
+  Query _query = Query('');
+  Haystack? _haystack;
+
+  /// What it looks for: the last query asked.
+  Query get query => _query;
+
+  /// The hits kept.
+  PackedHits get hits => _hits;
+
+  /// Looks for [query] in [haystack] anew, and tells the bar once the
+  /// search ends; the current hit stays if it's still one. A haystack not
+  /// ready yet (null; a table still being read) keeps the bar looking
+  /// until it's asked again with one.
+  void look(Haystack? haystack, Query query) {
+    _query = query;
+    _haystack = haystack;
+    if (query.isEmpty) {
+      _search.cancel();
+      _hits = PackedHits();
+      find.took(const [], 0, more: false);
+      return;
+    }
+    find.look();
+    if (haystack == null) return _search.cancel();
+    _search.start(
+      haystack,
+      query,
+      done: (found) {
+        final was = current;
+        final hits = _hits = found.hits;
+        final i = was == null ? -1 : hits.indexOf(was.segment, was.start);
+        find.took(
+          hits.keys(key),
+          i >= 0 ? i : find.order.start(hits.length),
+          more: found.more,
+        );
+      },
+    );
+  }
+
+  /// Looks on past the hits kept, [way], for a step that went past them;
+  /// the find takes what it finds and steps into it.
+  void _beyond(Beyond way) {
+    final haystack = _haystack;
+    if (haystack == null) return;
+    final kept = _hits;
+    final last = kept.length - 1;
+    switch (way) {
+      case Beyond.after || Beyond.top:
+        _search.start(
+          haystack,
+          _query,
+          from: way == Beyond.after && last >= 0
+              ? (segment: kept.segment(last), start: kept.start(last))
+              : null,
+          done: (found) {
+            _hits = found.hits;
+            final base = way == Beyond.after ? find.base + kept.length : 0;
+            find.took(_hits.keys(key), 0, more: found.more, base: base);
+          },
+        );
+      case Beyond.before || Beyond.end:
+        _search.start(
+          haystack,
+          _query,
+          order: SearchOrder.backward,
+          from: way == Beyond.before && last >= 0
+              ? (segment: kept.segment(0), start: kept.start(0))
+              : null,
+          done: (found) {
+            _hits = found.hits;
+            find.took(
+              _hits.keys(key),
+              _hits.length - 1,
+              more: way == Beyond.before,
+              base: found.earlier,
+            );
+          },
+        );
+    }
+  }
+
+  /// The current hit, if any.
+  SegmentHit? get current {
+    if (_hits.isEmpty) return null;
+    final i = find.at.clamp(0, _hits.length - 1);
+    return (
+      segment: _hits.segment(i),
+      start: _hits.start(i),
+      end: _hits.end(i),
+    );
+  }
+
+  /// Drops the search under way: its result never reaches the find (a
+  /// view going away, whose find goes with it).
+  void cancel() => _search.cancel();
+}
+
+/// A text's lines as a [Haystack], each cut at [cut] characters (as a
+/// view shows them) and charged one more for its break.
+class LineHaystack implements Haystack {
+  new(this.lines, {required this.cut});
+
+  /// The lines, whole.
+  final List<String> lines;
+
+  /// How many characters of a line are looked in.
+  final int cut;
+
+  @override
+  int get length => lines.length;
+
+  @override
+  String textOf(int segment) {
+    final line = lines[segment];
+    return line.length > cut ? line.substring(0, cut) : line;
+  }
+
+  @override
+  int costOf(int segment) => 1;
+}

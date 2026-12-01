@@ -1,9 +1,9 @@
 import 'dart:math';
 
+import 'package:find/find.dart' show LazyKeys;
 import 'package:flutter/widgets.dart';
 
 import 'package:nushi/editor_sight.dart';
-import 'package:nushi/line_search.dart' show LazyKeys;
 import 'package:nushi/transcript_find.dart';
 import 'package:nushi/whitespace_marks.dart' show EditorLines;
 import 'package:re_editor/re_editor.dart';

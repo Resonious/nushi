@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:find/find.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -79,11 +80,11 @@ class Find extends ChangeNotifier {
   bool get canStep => _hits.isNotEmpty;
 
   /// How far it's come, for the bar.
-  String get count => (_query ?? '').isEmpty
-      ? ''
-      : _hits.isEmpty
-      ? 'None'
-      : '${order.number(_at, _hits.length)} of ${_hits.length}';
+  String get count => countWords(
+    typed: (_query ?? '').isNotEmpty,
+    number: order.number(_at, _hits.length),
+    total: _hits.length,
+  );
 
   /// Opens the bar (or takes the focus back to it).
   void open() {
@@ -165,9 +166,12 @@ class ChangesFind extends Find {
   @override
   String get count {
     final (at, of) = files;
-    return of > 1 && (query ?? '').isNotEmpty
-        ? '${super.count}, file $at of $of'
-        : super.count;
+    return countWords(
+      typed: (query ?? '').isNotEmpty,
+      number: order.number(_at, _hits.length),
+      total: _hits.length,
+      tail: of > 1 ? ', file $at of $of' : '',
+    );
   }
 
   @override
