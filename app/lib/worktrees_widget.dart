@@ -203,23 +203,25 @@ class _WorktreeRowState extends State<_WorktreeRow> {
 
 /// The mark at a worktree's row's end for [run], its subagent's call or its
 /// workflow's item: the running dot while it runs and isn't stalled (the
-/// row has no state words, as the Workflow pane's tree), else [TaskMark]
-/// of its state. One [TaskMark] either way, so its check draws itself as
-/// the work ends. A [gone] worktree's row shows nothing live: its mark's
+/// row has no state words, as the Workflow pane's tree), the warning mark
+/// while it's stalled (its card's "no activity"), else [TaskMark] of its
+/// state. One [TaskMark] either way, so its check draws itself as the
+/// work ends. A [gone] worktree's row shows nothing live: its mark's
 /// place stays empty while the work goes on elsewhere, and its end is
 /// muted, as its name and counts are. With no [run] loaded, its place is
 /// empty too.
 Widget worktreeMark(Item? run, {required bool gone}) {
   if (run == null) return const TaskMark('');
+  final stalled = !gone && run.hasWorkflow() && run.workflow.stalled;
   final running =
       !gone &&
-      (run.hasWorkflow()
-          ? workflowLive(run.workflow) && !run.workflow.stalled
-          : subagentRuns(run));
+      !stalled &&
+      (run.hasWorkflow() ? workflowLive(run.workflow) : subagentRuns(run));
   return TaskMark(
     run.hasWorkflow() ? run.workflow.state : run.subagent.state,
     dot: running,
     muted: gone,
+    stalled: stalled,
   );
 }
 

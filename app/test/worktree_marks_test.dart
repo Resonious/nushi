@@ -17,9 +17,10 @@ import 'harness.dart';
 
 // The mark at a Worktrees row's end, for a subagent's worktree and a
 // workflow's (ADR 0081): one TaskMark, the running dot while its subagent
-// or run runs and isn't stalled, its state otherwise. A workflow's row is
-// the latest loaded Workflow item of its run id's, whose name is the
-// tooltip's second line. Made-up runs and worktrees.
+// or run runs and isn't stalled, the warning mark while stalled, its state
+// otherwise. A workflow's row is the latest loaded Workflow item of its
+// run id's, whose name is the tooltip's second line. Made-up runs and
+// worktrees.
 
 const _repo = '/Users/me/acme';
 
@@ -230,7 +231,43 @@ void main() {
       [_three[2]],
     );
     expect(_dot('worktree-run-9c-1'), findsNothing);
-    expect(_mark(tester, 'worktree-run-9c-1'), 'running'); // its blank
+    expect(_mark(tester, 'worktree-run-9c-1'), 'running'); // its warning mark
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets("a stalled run's row shows the warning mark in the needs ink, "
+      "as its card's words are; a removed worktree's row doesn't", (
+    tester,
+  ) async {
+    final stalled = _workflow(
+      'wf2',
+      'run-9c',
+      'Parser rewrite',
+      'running',
+      stalled: true,
+    );
+    var d = await _app(tester, [stalled], [_three[2]]);
+    final t = NushiTheme.of(tester.element(_widget)).t;
+    expect(
+      _iconColor(tester, 'worktree-run-9c-1', Icons.warning_rounded),
+      t.needs,
+    );
+    expect(_dot('worktree-run-9c-1'), findsNothing);
+    await closeView(tester, d);
+    d = await _app(
+      tester,
+      [stalled],
+      [_worktree('worktree-run-9c-1', 'wf2', run: 'run-9c')..state = 'removed'],
+    );
+    await tester.tap(find.text('1 removed'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: _row('worktree-run-9c-1'),
+        matching: find.byIcon(Icons.warning_rounded),
+      ),
+      findsNothing,
+    );
     await closeView(tester, d);
   }, variant: onMac);
 

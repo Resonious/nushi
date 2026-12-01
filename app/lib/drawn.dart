@@ -133,9 +133,16 @@ bool sparksFor(Duration turnLasted) =>
 /// Worktrees widget's), and its check still draws itself as it finishes:
 /// one widget holds the mark across the change. [muted], its end is in
 /// muted ink, its shape alone saying how it ended (a removed worktree's
-/// row, where nothing reads as live).
+/// row, where nothing reads as live). [stalled], a running one is the
+/// warning mark in `needs`, as a stalled run's words are ("no activity").
 class TaskMark extends StatefulWidget {
-  const new(this.state, {super.key, this.dot = false, this.muted = false});
+  const new(
+    this.state, {
+    super.key,
+    this.dot = false,
+    this.muted = false,
+    this.stalled = false,
+  });
 
   final String state;
 
@@ -144,6 +151,10 @@ class TaskMark extends StatefulWidget {
 
   /// Whether its end (the check, the failure) is in muted ink.
   final bool muted;
+
+  /// Whether a running one has gone quiet: a workflow with no activity
+  /// for a while (ADR 0127). It shows the warning mark.
+  final bool stalled;
 
   static const size = 13.0;
 
@@ -168,6 +179,11 @@ class _TaskMarkState extends State<TaskMark>
     final t = NushiTheme.of(context).t;
     const size = TaskMark.size;
     return switch (widget.state) {
+      'running' when widget.stalled => Icon(
+        Icons.warning_rounded,
+        size: size,
+        color: t.needs,
+      ),
       'running' when widget.dot => const RunningDot(),
       'running' => const SizedBox.square(dimension: size),
       'done' => CustomPaint(
