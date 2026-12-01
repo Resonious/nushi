@@ -20335,6 +20335,8 @@ class ChatStatus extends $pb.GeneratedMessage {
     $core.String? failure,
     $core.int? workflows,
     $core.bool? ownTurn,
+    $fixnum.Int64? worked,
+    $fixnum.Int64? workingSince,
   }) {
     final result = ChatStatus._();
     if (busy != null) result.busy = busy;
@@ -20355,6 +20357,8 @@ class ChatStatus extends $pb.GeneratedMessage {
     if (failure != null) result.failure = failure;
     if (workflows != null) result.workflows = workflows;
     if (ownTurn != null) result.ownTurn = ownTurn;
+    if (worked != null) result.worked = worked;
+    if (workingSince != null) result.workingSince = workingSince;
     return result;
   }
 
@@ -20390,6 +20394,8 @@ class ChatStatus extends $pb.GeneratedMessage {
     ..aOS(17, _omitFieldNames ? '' : 'failure')
     ..aI(18, _omitFieldNames ? '' : 'workflows')
     ..aOB(19, _omitFieldNames ? '' : 'ownTurn')
+    ..aInt64(20, _omitFieldNames ? '' : 'worked')
+    ..aInt64(21, _omitFieldNames ? '' : 'workingSince')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -20605,6 +20611,31 @@ class ChatStatus extends $pb.GeneratedMessage {
   $core.bool hasOwnTurn() => $_has(17);
   @$pb.TagNumber(19)
   void clearOwnTurn() => $_clearField(19);
+
+  /// How long the turn worked, in milliseconds, before working_since: when
+  /// it began to work again, in Unix milliseconds (0 while it waits on the
+  /// user, a permission prompt or a question, and once it ended). Its time
+  /// is the two, so the user's wait isn't in it. Once the turn ends, worked
+  /// is all it worked, until the next one starts. Unset when not known (no
+  /// turn ran since the daemon started, or a daemon below API 160): the
+  /// app then counts from started, as before. API 160.
+  @$pb.TagNumber(20)
+  $fixnum.Int64 get worked => $_getI64(18);
+  @$pb.TagNumber(20)
+  set worked($fixnum.Int64 value) => $_setInt64(18, value);
+  @$pb.TagNumber(20)
+  $core.bool hasWorked() => $_has(18);
+  @$pb.TagNumber(20)
+  void clearWorked() => $_clearField(20);
+
+  @$pb.TagNumber(21)
+  $fixnum.Int64 get workingSince => $_getI64(19);
+  @$pb.TagNumber(21)
+  set workingSince($fixnum.Int64 value) => $_setInt64(19, value);
+  @$pb.TagNumber(21)
+  $core.bool hasWorkingSince() => $_has(19);
+  @$pb.TagNumber(21)
+  void clearWorkingSince() => $_clearField(21);
 }
 
 /// A shell the user runs beside a chat, in the daemon.

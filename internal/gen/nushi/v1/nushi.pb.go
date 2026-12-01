@@ -15882,7 +15882,16 @@ type ChatStatus struct {
 	Workflows int32 `protobuf:"varint,18,opt,name=workflows,proto3" json:"workflows,omitempty"`
 	// The agent works on its own, outside a turn of the user's (after a
 	// background task's end; API 120): the chat counts as working.
-	OwnTurn       bool `protobuf:"varint,19,opt,name=own_turn,json=ownTurn,proto3" json:"own_turn,omitempty"`
+	OwnTurn bool `protobuf:"varint,19,opt,name=own_turn,json=ownTurn,proto3" json:"own_turn,omitempty"`
+	// How long the turn worked, in milliseconds, before working_since: when
+	// it began to work again, in Unix milliseconds (0 while it waits on the
+	// user, a permission prompt or a question, and once it ended). Its time
+	// is the two, so the user's wait isn't in it. Once the turn ends, worked
+	// is all it worked, until the next one starts. Unset when not known (no
+	// turn ran since the daemon started, or a daemon below API 160): the
+	// app then counts from started, as before. API 160.
+	Worked        *int64 `protobuf:"varint,20,opt,name=worked,proto3,oneof" json:"worked,omitempty"`
+	WorkingSince  int64  `protobuf:"varint,21,opt,name=working_since,json=workingSince,proto3" json:"working_since,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -16041,6 +16050,20 @@ func (x *ChatStatus) GetOwnTurn() bool {
 		return x.OwnTurn
 	}
 	return false
+}
+
+func (x *ChatStatus) GetWorked() int64 {
+	if x != nil && x.Worked != nil {
+		return *x.Worked
+	}
+	return 0
+}
+
+func (x *ChatStatus) GetWorkingSince() int64 {
+	if x != nil {
+		return x.WorkingSince
+	}
+	return 0
 }
 
 // A shell the user runs beside a chat, in the daemon.
@@ -30152,7 +30175,7 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"\x04item\x18\x01 \x01(\v2\x0e.nushi.v1.ItemR\x04item\x12\x16\n" +
 	"\x06append\x18\x02 \x01(\bR\x06append\x12\x14\n" +
 	"\x05index\x18\x03 \x01(\x05R\x05index\x12%\n" +
-	"\x0eworkflow_ended\x18\x04 \x01(\bR\rworkflowEnded\"\xbf\x04\n" +
+	"\x0eworkflow_ended\x18\x04 \x01(\bR\rworkflowEnded\"\x8c\x05\n" +
 	"\n" +
 	"ChatStatus\x12(\n" +
 	"\x10can_write_commit\x18\x0f \x01(\bR\x0ecanWriteCommit\x12\x12\n" +
@@ -30177,7 +30200,10 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"\x05ended\x18\x10 \x01(\x0e2\x11.nushi.v1.TurnEndR\x05ended\x12\x18\n" +
 	"\afailure\x18\x11 \x01(\tR\afailure\x12\x1c\n" +
 	"\tworkflows\x18\x12 \x01(\x05R\tworkflows\x12\x19\n" +
-	"\bown_turn\x18\x13 \x01(\bR\aownTurnJ\x04\b\x02\x10\x03R\x05error\"\xde\x01\n" +
+	"\bown_turn\x18\x13 \x01(\bR\aownTurn\x12\x1b\n" +
+	"\x06worked\x18\x14 \x01(\x03H\x00R\x06worked\x88\x01\x01\x12#\n" +
+	"\rworking_since\x18\x15 \x01(\x03R\fworkingSinceB\t\n" +
+	"\a_workedJ\x04\b\x02\x10\x03R\x05error\"\xde\x01\n" +
 	"\bTerminal\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\achat_id\x18\x02 \x01(\tR\x06chatId\x12\x16\n" +
@@ -32364,6 +32390,7 @@ func file_nushi_v1_nushi_proto_init() {
 		(*EventsResponse_ServersChanged)(nil),
 		(*EventsResponse_ShowUrl)(nil),
 	}
+	file_nushi_v1_nushi_proto_msgTypes[234].OneofWrappers = []any{}
 	file_nushi_v1_nushi_proto_msgTypes[242].OneofWrappers = []any{}
 	file_nushi_v1_nushi_proto_msgTypes[261].OneofWrappers = []any{
 		(*StartServerRequest_Name)(nil),

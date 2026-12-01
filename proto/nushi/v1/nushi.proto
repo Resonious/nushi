@@ -3114,6 +3114,15 @@ message ChatStatus {
   // The agent works on its own, outside a turn of the user's (after a
   // background task's end; API 120): the chat counts as working.
   bool own_turn = 19;
+  // How long the turn worked, in milliseconds, before working_since: when
+  // it began to work again, in Unix milliseconds (0 while it waits on the
+  // user, a permission prompt or a question, and once it ended). Its time
+  // is the two, so the user's wait isn't in it. Once the turn ends, worked
+  // is all it worked, until the next one starts. Unset when not known (no
+  // turn ran since the daemon started, or a daemon below API 160): the
+  // app then counts from started, as before. API 160.
+  optional int64 worked = 20;
+  int64 working_since = 21;
 }
 
 // How a turn ended, as the daemon judged it (ChatStatus.ended).

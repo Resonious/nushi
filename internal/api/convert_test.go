@@ -79,3 +79,21 @@ func TestRelatedProtoRunID(t *testing.T) {
 		t.Errorf("run ids: %v", got)
 	}
 }
+
+// A turn's time worked goes out once the daemon counted it: worked, and
+// when it began to work again (0 while it waits); unset when not known,
+// so the app counts from the turn's start as with an older daemon.
+func TestStatusProtoWorked(t *testing.T) {
+	since := time.UnixMilli(1_700_000_000_123)
+	st := statusProto(model.Status{Busy: true, Started: since.Add(-time.Minute), Worked: 42 * time.Second, Working: since, Timed: true})
+	if st.Worked == nil || st.GetWorked() != 42_000 || st.WorkingSince != since.UnixMilli() {
+		t.Errorf("working: worked %v, since %d", st.Worked, st.WorkingSince)
+	}
+	st = statusProto(model.Status{Busy: true, Worked: 42 * time.Second, Timed: true})
+	if st.Worked == nil || st.WorkingSince != 0 {
+		t.Errorf("waiting: worked %v, since %d", st.Worked, st.WorkingSince)
+	}
+	if st = statusProto(model.Status{Busy: true, Started: since}); st.Worked != nil || st.WorkingSince != 0 {
+		t.Errorf("not known: worked %v, since %d", st.Worked, st.WorkingSince)
+	}
+}

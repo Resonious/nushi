@@ -247,7 +247,15 @@ type Status struct {
 	Busy    bool
 	Started time.Time // when the running turn started
 	Waiting bool      // a permission prompt or question waits on the user
-	CanFork bool      // the agent can fork the chat into side chats
+	// Worked is how long the turn worked before Working, when it began to
+	// work again (zero while it waits on the user, and once it ended): its
+	// time without the user's waits. Once it ends, Worked is all it worked,
+	// until the next starts. Timed says the two are known: a turn of the
+	// chat ran since the daemon started.
+	Worked  time.Duration
+	Working time.Time
+	Timed   bool
+	CanFork bool // the agent can fork the chat into side chats
 	// CanWriteCommit: the agent can write a commit message for it.
 	CanWriteCommit bool
 	Images         bool // the agent takes images in prompts

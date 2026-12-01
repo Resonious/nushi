@@ -236,6 +236,7 @@ func (c *chat) startLocked(prompt []acp.ContentBlock) {
 	sent, done := make(chan struct{}), make(chan struct{})
 	c.beginOpLocked(opTurn)
 	c.started, c.done, c.sent, c.held = time.Now(), done, sent, false
+	c.clock.start(c.started)
 	c.turnFrom, c.stopped, c.steerFailed = len(c.items), false, false
 	c.endOwnTurnLocked(model.NotEnded, "") // the prompt supersedes the agent's own turn
 	c.statusChangedLocked()
@@ -334,6 +335,7 @@ func (c *chat) run(agent Agent, req *acp.PromptRequest, n *notes, sent, done cha
 	} else {
 		log.Info("turn ended", "stop", resp.StopReason)
 	}
+	c.clock.stop(time.Now())
 	c.endOpLocked()
 	c.started = time.Time{}
 	close(done)

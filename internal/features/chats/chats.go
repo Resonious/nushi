@@ -208,6 +208,7 @@ type chat struct {
 	parent       *chat                 // a side chat's chat
 	base         []model.Item          // a side chat's: the chat's transcript as it forked, which a kept one starts with (forks.go)
 	started      time.Time             // when the running turn started
+	clock        turnClock             // the time the running turn, or the last, worked (turn_clock.go)
 	background   int                   // subagents, background commands and workflows running, as last said
 	workflows    int                   // workflows running, as last said
 	tasks        map[string]taskWord   // the agent's word on its background commands' tasks, by its id (background.go)
@@ -472,7 +473,9 @@ func (c *chat) statusLocked() model.Status {
 	if c.agent == nil && c.parent == nil {
 		images, fork, rewind = remembered(c.record.Took)
 	}
+	c.clock.wait(c.waitsLocked(), time.Now())
 	return model.Status{Busy: c.busyLocked(), Started: c.started, Waiting: c.waitsLocked(), CanFork: fork, Images: images,
+		Worked: c.clock.worked, Working: c.clock.working, Timed: c.clock.timed,
 		CanRewind: rewind, MCPChanged: c.mcpChanged, CanAskContext: !idle && c.canAskContextLocked() == nil, CanWriteCommit: !idle && c.canWriteCommitLocked() == nil,
 		Asleep: idle && !c.reopenFailed, ReopenFailed: idle && c.reopenFailed, SessionGone: idle && c.reopenFailed && c.sessionGone, CanSleep: c.parent == nil && c.canSleepLocked() == nil,
 		Background: c.runningLocked(), Workflows: c.workflowsLocked(), OwnTurn: c.ownTurn}
