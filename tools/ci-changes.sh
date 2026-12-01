@@ -17,7 +17,7 @@
 # a Markdown file anywhere else counts by its folder. Go's folders mark go
 # (a Go file the app's tests read marks app too: packages/noise reads
 # noiseconn/testdata's vectors, FakeDaemon e2e's agents.json, show_tool_test
-# filewatch's artifacts.json), the
+# filewatch's artifacts.json, packages/find textfind's fold_vectors.json), the
 # app's and the Dart packages' app (app/windows too, which only the
 # Windows app's build reads); app/macos marks both, because the window's
 # Swift tests run in Go's macOS lint job. Anything else (CI, the
@@ -42,7 +42,7 @@ kinds() {
 		esac
 		case $path in
 		cmd/*) go=true mac=true ;;
-		noiseconn/testdata/* | internal/e2e/testdata/agents.json | internal/filewatch/testdata/artifacts.json) go=true app=true ;;
+		noiseconn/testdata/* | internal/e2e/testdata/agents.json | internal/filewatch/testdata/artifacts.json | internal/textfind/testdata/*) go=true app=true ;;
 		internal/* | relay/* | noiseconn/* | go.mod | go.sum | .golangci.yml) go=true ;;
 		app/macos/*) go=true app=true mac=true ;;
 		pubspec.yaml | pubspec.lock | app/pubspec.yaml | packages/*/pubspec.yaml) app=true mac=true ;;
@@ -100,6 +100,7 @@ docs/remote.md"
 	check "true true false" "internal/e2e/testdata/agents.json
 internal/knownagents/knownagents.go"
 	check "true true false" "internal/filewatch/testdata/artifacts.json"
+	check "true true false" "internal/textfind/testdata/fold_vectors.json"
 	check "true false false" "internal/e2e/testdata/other.json"
 	check "false true false" "app/lib/chat_view.dart"
 	check "false true false" "app/test/timings.tsv"

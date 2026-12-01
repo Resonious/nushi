@@ -24,6 +24,9 @@ type Query struct {
 	pivot  int
 	// literal says text is the query as written, matched so (Literal).
 	literal bool
+	// folds says the anchor has a k or an s, which a line may write as
+	// the Kelvin sign or the long s (MayHold).
+	folds bool
 }
 
 // New is the query q.
@@ -31,6 +34,7 @@ func New(q string) Query {
 	squashed := squash(q)
 	out := Query{text: []rune(squashed)}
 	out.anchor, out.pivot = anchorOf(squashed)
+	out.folds = bytes.ContainsAny(out.anchor, "ks")
 	return out
 }
 
@@ -39,6 +43,7 @@ func New(q string) Query {
 func Literal(q string) Query {
 	out := Query{text: []rune(q), literal: true}
 	out.anchor, out.pivot = anchorOf(q)
+	out.folds = bytes.ContainsAny(out.anchor, "ks")
 	return out
 }
 
@@ -100,31 +105,56 @@ func upper(b byte) byte {
 }
 
 // MayHold says whether a raw line of JSON may hold the query once decoded:
-// false only when it can't. Two folds into ASCII aren't seen here (the
-// Kelvin sign as a k, the long s as an s): a line saying the query only so
-// is passed over.
+// false only when it can't. A query's k or s may be written as the Kelvin
+// sign or the long s, which fold into them, as Count and Find match.
 func (q Query) MayHold(line []byte) bool {
-	return mayHold(q, line, func(from int, b byte) int {
+	next := func(from int, b byte) int {
 		if i := bytes.IndexByte(line[from:], b); i >= 0 {
 			return from + i
 		}
 		return -1
-	})
+	}
+	return mayHold(q, line, next) || q.folds && mayHoldWide(q, line, next)
 }
 
 // mayHoldText is MayHold for plain text.
 func (q Query) mayHoldText(text string) bool {
-	return mayHold(q, text, func(from int, b byte) int {
+	next := func(from int, b byte) int {
 		if i := strings.IndexByte(text[from:], b); i >= 0 {
 			return from + i
 		}
 		return -1
-	})
+	}
+	return mayHold(q, text, next) || q.folds && mayHoldWide(q, text, next)
 }
 
-// mayHold says line may hold the query: it has the anchor, ASCII's case
-// aside. next(at, b) is the place of the first b in line at or after at,
-// or -1.
+// The two letters outside ASCII that fold into it (unicode.SimpleFold),
+// in UTF-8: the Kelvin sign into k, the long s into s.
+const (
+	kelvin = "\u212a"
+	longS  = "\u017f"
+)
+
+// wideOf is the UTF-8 of the letter outside ASCII that folds into b, a
+// lower-case ASCII byte ("" for one that has none), and which of its
+// bytes to look for, the rarer in text: the Kelvin sign's first byte
+// leads most typographic punctuation, the long s's last ends Cyrillic's
+// п.
+func wideOf(b byte) (wide string, look int) {
+	switch b {
+	case 'k':
+		return kelvin, 2
+	case 's':
+		return longS, 0
+	}
+	return "", 0
+}
+
+// mayHold says line may hold the query: it has the anchor as plain ASCII,
+// case aside. next(at, b) is the place of the first b in line at or after
+// at, or -1. An anchor with a k or an s is looked for again written wide
+// when this finds nothing (mayHoldWide), so this walk, all an anchor
+// without them takes, is as quick as before the wide letters were.
 func mayHold[T string | []byte](q Query, line T, next func(from int, b byte) int) bool {
 	a := q.anchor
 	if len(a) == 0 {
@@ -152,10 +182,118 @@ func mayHold[T string | []byte](q Query, line T, next func(from int, b byte) int
 	return false
 }
 
+// nextWide is the place of the first letter at or after from in line
+// that folds into b and isn't ASCII (wideOf), or -1.
+func nextWide[T string | []byte](line T, from int, b byte, next func(from int, b byte) int) int {
+	wide, look := wideOf(b)
+	for c := next(from+look, wide[look]); c >= 0; c = next(c+1, wide[look]) {
+		if hasAt(line, c-look, wide) {
+			return c - look
+		}
+	}
+	return -1
+}
+
+// mayHoldWide says line has the anchor, its k and s maybe written wide
+// (wideOf): nothing to look for in a line without such a letter, the
+// usual case; else the pivot is looked for in either case, and as its
+// wide letter when it has one, and the anchor is matched out from it
+// both ways.
+func mayHoldWide[T string | []byte](q Query, line T, next func(from int, b byte) int) bool {
+	a := q.anchor
+	if (bytes.IndexByte(a, 'k') < 0 || nextWide(line, 0, 'k', next) < 0) &&
+		(bytes.IndexByte(a, 's') < 0 || nextWide(line, 0, 's', next) < 0) {
+		return false
+	}
+	lo, up := a[q.pivot], upper(a[q.pivot])
+	wide, _ := wideOf(lo)
+	nl, nu, nw := next(0, lo), -1, -1
+	if up != lo {
+		nu = next(0, up)
+	}
+	if wide != "" {
+		nw = nextWide(line, 0, lo, next)
+	}
+	for nl >= 0 || nu >= 0 || nw >= 0 {
+		c := -1
+		for _, n := range [...]int{nl, nu, nw} {
+			if n >= 0 && (c < 0 || n < c) {
+				c = n
+			}
+		}
+		width := 1
+		switch c {
+		case nl:
+			nl = next(c+1, lo)
+		case nu:
+			nu = next(c+1, up)
+		default:
+			nw = nextWide(line, c+1, lo, next)
+			width = len(wide)
+		}
+		if foldsBack(line, c, a[:q.pivot]) && foldsOn(line, c+width, a[q.pivot+1:]) {
+			return true
+		}
+	}
+	return false
+}
+
 // asciiFold says b holds a at at, ASCII's case aside (a is lower case).
 func asciiFold[T string | []byte](b T, at int, a []byte) bool {
 	for i := range a {
 		if lower(b[at+i]) != a[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// foldsOn says b holds a from at on, ASCII's case aside and a's k and s
+// maybe wide (a is lower case).
+func foldsOn[T string | []byte](b T, at int, a []byte) bool {
+	for _, x := range a {
+		switch {
+		case at < len(b) && lower(b[at]) == x:
+			at++
+		case x == 'k' || x == 's':
+			w, _ := wideOf(x)
+			if !hasAt(b, at, w) {
+				return false
+			}
+			at += len(w)
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// foldsBack says b holds a ending at end, as foldsOn.
+func foldsBack[T string | []byte](b T, end int, a []byte) bool {
+	for _, x := range slices.Backward(a) {
+		switch {
+		case end > 0 && lower(b[end-1]) == x:
+			end--
+		case x == 'k' || x == 's':
+			w, _ := wideOf(x)
+			if !hasAt(b, end-len(w), w) {
+				return false
+			}
+			end -= len(w)
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// hasAt says b holds s at at.
+func hasAt[T string | []byte](b T, at int, s string) bool {
+	if at < 0 || at+len(s) > len(b) {
+		return false
+	}
+	for i := range len(s) {
+		if b[at+i] != s[i] {
 			return false
 		}
 	}
@@ -210,19 +348,29 @@ func (q Query) Count(text string) int {
 // walk counts the query's hits in s, prepared (squashed or not), each
 // after the one before it ends, and says where the first starts and ends.
 func (q Query) walk(s string) (n, first, end int) {
-	for i := 0; i < len(s); {
+	for i := 0; ; n++ {
+		start, stop := q.next(s, i)
+		if start < 0 {
+			return n, first, end
+		}
+		if n == 0 {
+			first, end = start, stop
+		}
+		i = stop
+	}
+}
+
+// next is where the query's first hit in s at or after byte i starts
+// and ends, in bytes; -1 and -1 with none. The query isn't empty.
+func (q Query) next(s string, i int) (start, end int) {
+	for i < len(s) {
 		if j, ok := q.prefixOf(s[i:]); ok {
-			if n == 0 {
-				first, end = i, i+j
-			}
-			n++
-			i += j
-			continue
+			return i, i + j
 		}
 		_, size := utf8.DecodeRuneInString(s[i:])
 		i += size
 	}
-	return n, first, end
+	return -1, -1
 }
 
 // prefixOf says whether s starts with the query, case aside, and how many

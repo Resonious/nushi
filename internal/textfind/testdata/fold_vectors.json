@@ -1,0 +1,108 @@
+{
+  "about": "Case-aside matching both finds share: the daemon's (textfind.Literal, unicode.SimpleFold rune by rune) and the app's (packages/find's Query, Dart's RegExp with caseSensitive false and unicode true). Each case is a text, a query and its hits, one after another, as [start, end] in runes (code points). A case with goOnly is the daemon's alone: the note says why the app differs. Read by internal/textfind's vectors_test.go and packages/find's test/vectors_test.dart.",
+  "cases": [
+    {
+      "name": "ASCII, case aside",
+      "text": "Tree, TREE and a treetop",
+      "query": "tree",
+      "hits": [[0, 4], [6, 10], [17, 21]]
+    },
+    {
+      "name": "one after another, never overlapping",
+      "text": "aaaaa",
+      "query": "aa",
+      "hits": [[0, 2], [2, 4]]
+    },
+    {
+      "name": "Greek sigma: capital, final and medial are one letter",
+      "text": "\u039f\u0394\u039f\u03a3 \u03bf\u03b4\u03bf\u03c2 \u03bf\u03b4\u03bf\u03c3",
+      "query": "\u03bf\u03b4\u03bf\u03c2",
+      "hits": [[0, 4], [5, 9], [10, 14]]
+    },
+    {
+      "name": "Greek sigma, the query in capitals",
+      "text": "\u039f\u0394\u039f\u03a3 \u03bf\u03b4\u03bf\u03c2 \u03bf\u03b4\u03bf\u03c3",
+      "query": "\u039f\u0394\u039f\u03a3",
+      "hits": [[0, 4], [5, 9], [10, 14]]
+    },
+    {
+      "name": "the Kelvin sign is a k",
+      "text": "5 \u212a and 5 k",
+      "query": "k",
+      "hits": [[2, 3], [10, 11]]
+    },
+    {
+      "name": "a k finds the Kelvin sign before the anchor's pivot",
+      "text": "run \u212aubectl apply",
+      "query": "kubectl",
+      "hits": [[4, 11]]
+    },
+    {
+      "name": "the long s is an s",
+      "text": "\u017ftatus and status",
+      "query": "status",
+      "hits": [[0, 6], [11, 17]]
+    },
+    {
+      "name": "long s on both sides of the anchor's pivot",
+      "text": "a \u017fe\u017f\u017fion",
+      "query": "session",
+      "hits": [[2, 9]]
+    },
+    {
+      "name": "an anchor of s alone finds the long s too",
+      "text": "\u017f\u017f and ss",
+      "query": "ss",
+      "hits": [[0, 2], [7, 9]]
+    },
+    {
+      "name": "the dotted capital I matches only itself",
+      "text": "\u0130stanbul and Istanbul",
+      "query": "istanbul",
+      "hits": [[13, 21]]
+    },
+    {
+      "name": "the dotted capital I, looked for",
+      "text": "\u0130i I \u0131",
+      "query": "\u0130",
+      "hits": [[0, 1]]
+    },
+    {
+      "name": "the micro sign is a mu",
+      "text": "5 \u00b5m",
+      "query": "\u039c",
+      "hits": [[2, 3]]
+    },
+    {
+      "name": "simple folding: sharp s is not ss",
+      "text": "Stra\u00dfe strasse",
+      "query": "strasse",
+      "hits": [[7, 14]]
+    },
+    {
+      "name": "a character outside the BMP before the hit: offsets in runes",
+      "text": "\ud83d\ude00 Needle",
+      "query": "needle",
+      "hits": [[2, 8]]
+    },
+    {
+      "name": "a letter outside the BMP, case aside (Deseret)",
+      "text": "x \ud801\udc28",
+      "query": "\ud801\udc00",
+      "hits": [[2, 3]]
+    },
+    {
+      "name": "an empty query has no hits",
+      "text": "anything",
+      "query": "",
+      "hits": []
+    },
+    {
+      "name": "a Unicode 17 letter pair",
+      "text": "\ua7cf",
+      "query": "\ua7ce",
+      "hits": [[0, 1]],
+      "goOnly": "Unicode 17's 28 new case pairs (U+A7CE to U+A7D5, Beria Erfe's U+16EA0 to U+16ED3): Go 1.27 folds them, Dart 3.13's RegExp does not yet."
+    }
+  ]
+}
