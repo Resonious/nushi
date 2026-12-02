@@ -46,7 +46,9 @@ enum ChatPhase {
 }
 
 /// What shows in a chat's place on the Mac: its transcript, its changes,
-/// or its pull request.
+/// or its pull request. A new tab gets its row in `same_screen_test.dart`
+/// (what a relaunch brings back), whose switch over these won't compile
+/// without it.
 enum ChatTab { chat, changes, pull }
 
 /// The two kinds of tab beside a chat: a file's (the Files pane's) and a

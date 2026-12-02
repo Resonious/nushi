@@ -25,7 +25,9 @@ enum SettingsSection {
 /// What shows in the chat's place beside the sidebar: the chat itself, or
 /// a view that takes its place. One at a time, so the views can't
 /// disagree; the trust card shows over whichever it is. Settings isn't
-/// one: it opens over the window ([SettingsAt], ADR 0087).
+/// one: it opens over the window ([SettingsAt], ADR 0087). A new place
+/// gets its row in `same_screen_test.dart` (what a relaunch brings back),
+/// whose switch over these won't compile without it.
 @immutable
 sealed class Place {
   const new();
