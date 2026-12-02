@@ -36,6 +36,7 @@ An update quits the app and opens the new one at once, then restarts the daemon 
 - `pullTabs`: each pull request's tab, the last 50 changed (ADR 0073's last consequence no longer holds for the tab).
 - In the daemon, the chat's record (`sessions/<id>.json`) keeps `Last`: the last turn's usage (context used and size, cost, tokens) and how long it worked, written in the save that ends a turn, never on a usage report alone. After a restart the chat shows them as they were until the agent reports again; the kept cost isn't counted again on the Usage page.
 - In `drafts.json` with each chat's draft (ADR 0062's amendment of the same day): the Changes view's commit message, and the side chat's box.
+- `filePlaces`: where each file stands in the Files pane, the line at the top (a line number, not a pixel offset) and the cursor's line and column, in the editor and the read-only view alike (the read-only view has no cursor and carries the kept one). Only for a chat's kept or open tabs, 200 at most, for the last 50 chats changed, 64 KB at most; none for a file at its start; a tab closing drops its place. Saved as the app goes to the back or quits. The file opens there from its first frame (the editor's cursor a frame later); one shorter since stops at its end, the cursor on its last line.
 
 Still in memory only: find bars, side chats and terminals (later steps), a file's scroll and cursor in the Files pane, and the sidebar's scroll.
 

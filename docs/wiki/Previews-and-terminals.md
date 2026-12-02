@@ -81,7 +81,7 @@ Opening a second file adds a tab at the top of the Files pane, after **Files**. 
 - Click a name to switch to that file.
 - Click a tab's **✕**, or press ⌘W, to close it. Closing the last one leaves the pane open and blank.
 - The pane's **×** (or ⇧⌘E) hides it; your open files are still there when it comes back.
-- When you quit Nushi (or it restarts for an update), each chat's Files pane stays as you left it: open or closed, with the same tabs in the same order and the same one showing. A file deleted in the meantime doesn't come back.
+- When you quit Nushi (or it restarts for an update), each chat's Files pane stays as you left it: open or closed, with the same tabs in the same order and the same one showing. Each file opens scrolled to where you left it, with the cursor where it was. A file deleted in the meantime doesn't come back.
 - **Expand** gives the pane the whole chat area, and **Collapse** (or Esc) gives the chat back.
 
 ## Edit a file

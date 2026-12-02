@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:nushi/blame.dart';
 import 'package:nushi/blame_gutter.dart';
 import 'package:nushi/change_marks.dart';
+import 'package:nushi/file_places.dart';
 import 'package:nushi/indent_guides.dart';
 import 'package:nushi/later_find.dart';
 import 'package:nushi/line_changes.dart';
@@ -143,7 +144,11 @@ class _SourceViewState extends State<SourceView> with FindInSlot<SourceView> {
   /// scrolling, made again with each switch (one list's at a time).
   final GlobalKey _wrapped = GlobalKey();
   final GlobalKey _runOn = GlobalKey();
-  ScrollController _down = ScrollController();
+  late ScrollController _down = placedScroll(
+    () => _sliver(wrapped: widget.wrap),
+    () => _top,
+    () => _topLine(wrapped: widget.wrap),
+  );
   final _across = ScrollController();
 
   /// Each list's selection, which copies the whole text after Select All.

@@ -15,6 +15,7 @@ import 'package:nushi/conventions.dart';
 import 'package:nushi/editor_find.dart';
 import 'package:nushi/editor_floor.dart';
 import 'package:nushi/file_edit.dart';
+import 'package:nushi/file_places.dart';
 import 'package:nushi/indent_guides.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/line_changes.dart';
@@ -77,7 +78,7 @@ class _SourceEditorState extends State<SourceEditor> {
 
   /// The editor's scrolling, down and (lines unwrapped) across.
   // Never above its start: re_editor's layout never ends there.
-  final _down = FlooredScroll();
+  late final FlooredScroll _down = placedFloor(() => _lines.value);
   final _across = ScrollController();
   late final _scroll = CodeScrollController(
     verticalScroller: _down,

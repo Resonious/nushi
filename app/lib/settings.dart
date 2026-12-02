@@ -10,6 +10,7 @@ import 'package:nushi/arrangement.dart';
 import 'package:nushi/chat_looks.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/file_mode.dart';
+import 'package:nushi/file_places.dart';
 import 'package:nushi/file_tabs.dart' show KeptTabs;
 import 'package:nushi/folds.dart' show foldsKept;
 import 'package:nushi/fonts.dart';
@@ -48,7 +49,7 @@ import 'package:nushi/where_you_were.dart';
 /// preview's source wraps its lines and shows its whitespace,
 /// what reply cards ask the agent, the pull request each chat's tab shows,
 /// the failed checks each chat's user acted on, the comments seen of
-/// each chat's pull requests,
+/// each chat's pull requests, where each open file stands,
 /// the range Settings › Usage shows, the agents folded on Settings › MCP
 /// servers, the newer release whose toast
 /// was dismissed, the remote access reset last said in a toast, the
@@ -104,6 +105,15 @@ final Pref<Map<String, KeptTabs>> fileTabsKept = Pref(
   write: (m) => {
     for (final MapEntry(:key, :value) in m.entries) key: value.json,
   },
+  chats: (m) => m.keys,
+  without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
+);
+
+/// Where each file stands in each chat's Files pane (`file_places.dart`).
+final Pref<Map<String, Map<String, FilePlace>>> filePlacesKept = Pref(
+  'filePlaces',
+  readFilePlaces,
+  write: writeFilePlaces,
   chats: (m) => m.keys,
   without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
 );
@@ -649,6 +659,7 @@ List<Pref<Object?>> get allPrefs => [
   filesChats,
   filesIgnored,
   fileTabsKept,
+  filePlacesKept,
   filesTree,
   previewTabs,
   indentGuides,
@@ -735,6 +746,7 @@ List<Pref<Object?>> get chatPrefs => [
   terminalChats,
   filesChats,
   fileTabsKept,
+  filePlacesKept,
   sidebarChats,
   sidebarSections,
   chatOpened,
