@@ -82,6 +82,9 @@ class SlowToast {
 
   void _check() {
     if (_ended) return;
+    // Nowhere to show it any more (the window that asked is gone): a call
+    // that never ends keeps nothing waiting on routes it can't see.
+    if (!(_toasts?.mounted ?? false)) return end(hide: false);
     if (!_top) {
       _wait?.cancel();
       _wait = null;
