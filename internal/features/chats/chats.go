@@ -182,6 +182,7 @@ type chat struct {
 	sendingNow   int                             // SendNow prompts waiting on the turn they stop: the queue waits too
 	ownTurn      bool                            // the agent works on its own, outside a turn of Nushi's
 	ownNoted     bool                            // the transcript says so, since the last user message or usage report
+	ownQuiet     ownQuiet                        // the wait for its own turn's quiet, for an agent that ends none (own_turn.go)
 	turnFrom     int                             // the running turn's first item, about (items may go)
 	stopped      bool                            // the running turn was told to stop: it ends with the agent's answer
 	outlived     bool                            // the transcript outlived its agent: reopening doesn't replay into it

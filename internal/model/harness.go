@@ -44,6 +44,12 @@ type HarnessInfo struct {
 	// to delete it once more, for an agent that writes a little of it back
 	// as it ends; 0 for once.
 	Redelete time.Duration
+	// OwnTurnQuiet is how long the agent's own turn (its work after a
+	// background task ends) may go without an update before it is taken
+	// as over, for an agent that sends nothing to end one: opencode 2.4
+	// sends no usage report after such a turn (docs/facts/opencode.md).
+	// 0: only a usage report ends it.
+	OwnTurnQuiet time.Duration
 	// InitMeta is its _meta beyond ACP in initialize's client capabilities.
 	InitMeta map[string]any
 	// SessionMeta is its _meta beyond ACP in session/new, session/load and

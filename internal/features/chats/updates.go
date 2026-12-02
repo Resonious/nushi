@@ -50,10 +50,11 @@ func (c *chat) updateLocked(n *acp.SessionNotification, from *child) { //nolint:
 			c.noticeLocked(model.NoticeOwnTurn, "On its own, after a background task")
 		}
 		if !c.ownTurn {
-			c.ownTurn = true // until the usage_update that ends the turn
+			c.ownTurn = true // until the usage_update that ends the turn, or its quiet (own_turn.go)
 			c.statusChangedLocked()
 		}
 	}
+	c.stirOwnTurnLocked()
 	switch u := n.Update; u.SessionUpdate {
 	case "user_message_chunk": // replayed by session/load
 		c.chunkLocked(model.UserMessage, u.UserMessageChunk, "")
@@ -465,6 +466,7 @@ func (c *chat) endOwnTurnLocked(end model.TurnEnd, failure string) {
 		return
 	}
 	c.ownTurn, c.ownNoted = false, false
+	c.stopOwnQuietLocked()
 	c.lookRelatedLocked()
 	switch {
 	case end == model.NotEnded:

@@ -22,6 +22,20 @@ type Timing struct {
 	// see a grace begin and end it itself, not by a clock.
 	SidesGrace time.Duration
 	SidesAfter func(time.Duration, func()) *time.Timer
+	// QuietAfter starts the wait for an own turn's quiet
+	// (model.HarnessInfo.OwnTurnQuiet; time.AfterFunc when nil); a test
+	// replaces it to end the wait itself, not by a clock.
+	QuietAfter func(time.Duration, func()) *time.Timer
+}
+
+// quietAfter starts the wait for an own turn's quiet of d, f once it has
+// passed.
+func (t Timing) quietAfter(d time.Duration, f func()) *time.Timer {
+	after := t.QuietAfter
+	if after == nil {
+		after = time.AfterFunc
+	}
+	return after(d, f)
 }
 
 // sidesAfter starts the side chats' grace, f once it has passed.
