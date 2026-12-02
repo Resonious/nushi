@@ -4,7 +4,8 @@ part of 'controls.dart';
 /// [icon], on the card's lifted fill, no outline. In the composer's row
 /// (Queue, Stop and send); [small], in a tool call's row (Preview, Open),
 /// where [on] fills it with the accent's soft tint while what it opens is
-/// the one open.
+/// the one open. Busy, the spinner takes its content's place
+/// ([busyFace], ADR 0153).
 class PillButton extends StatelessWidget {
   const new({
     required this.label,
@@ -14,10 +15,16 @@ class PillButton extends StatelessWidget {
     this.tooltip = '',
     this.small = false,
     this.on = false,
+    this.guard,
   });
 
   final String label;
-  final VoidCallback? onPressed;
+
+  /// What a press does; a Future it returns is waited on ([Pressable]).
+  final FutureOr<void> Function()? onPressed;
+
+  /// [Pressable.guard].
+  final Object? guard;
   final IconData? icon;
   final String tooltip;
   final bool small;
@@ -39,6 +46,8 @@ class PillButton extends StatelessWidget {
     return Pressable(
       onTap: onPressed,
       tooltip: tooltip,
+      guard: guard,
+      ownBusy: true,
       builder: (context, look) => _faded(
         look,
         Container(
@@ -49,29 +58,34 @@ class PillButton extends StatelessWidget {
             borderRadius: round,
           ),
           foregroundDecoration: focusRing(t, look, radius: round),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: small ? 5 : 6,
-            children: [
-              if (icon != null)
-                Icon(
-                  icon,
-                  size: small ? 13 : 15,
-                  color: on ? fg : t.textSecondary,
-                ),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.ui(
-                    fg,
-                    size: small ? 12 : 13,
-                    weight: FontWeight.w500,
+          child: busyFace(
+            look,
+            ink: fg,
+            size: small ? 12 : 14,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: small ? 5 : 6,
+              children: [
+                if (icon != null)
+                  Icon(
+                    icon,
+                    size: small ? 13 : 15,
+                    color: on ? fg : t.textSecondary,
+                  ),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.ui(
+                      fg,
+                      size: small ? 12 : 13,
+                      weight: FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -90,7 +104,8 @@ enum RoundKind {
 }
 
 /// A round icon button on a card (ADR 0111), [PillButton.height] across:
-/// [glyph] draws its mark in the color its [kind] gives.
+/// [glyph] draws its mark in the color its [kind] gives; busy, the
+/// spinner in its place.
 class RoundButton extends StatelessWidget {
   const new({
     required this.glyph,
@@ -98,11 +113,17 @@ class RoundButton extends StatelessWidget {
     required this.onPressed,
     super.key,
     this.kind = RoundKind.plain,
+    this.guard,
   });
 
   final Widget Function(Color color) glyph;
   final String tooltip;
-  final VoidCallback? onPressed;
+
+  /// What a press does; a Future it returns is waited on ([Pressable]).
+  final FutureOr<void> Function()? onPressed;
+
+  /// [Pressable.guard].
+  final Object? guard;
   final RoundKind kind;
 
   @override
@@ -116,6 +137,8 @@ class RoundButton extends StatelessWidget {
     return Pressable(
       onTap: onPressed,
       tooltip: tooltip,
+      guard: guard,
+      ownBusy: true,
       builder: (context, look) => _faded(
         look,
         Container(
@@ -131,7 +154,7 @@ class RoundButton extends StatelessWidget {
           foregroundDecoration: kind == RoundKind.primary
               ? accentFocusRing(t, look, radius: round)
               : focusRing(t, look, radius: round),
-          child: glyph(fg),
+          child: busyFace(look, ink: fg, size: 16, glyph(fg)),
         ),
       ),
     );

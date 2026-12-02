@@ -15,7 +15,8 @@ The owner pressed Clean up… in the pull request widget and saw nothing while i
 ## Consequences
 - Every async handler in the app now has a guard and an error toast; a handler that awaited a dialog shows the pressed tint behind it until it ends.
 - A handler whose Future never ends would keep its control running: the Future a press returns must end.
-- To follow: the other controls' busy looks and the gallery; menus, ⌘K, the menu bar and keys through one `runAction` (a toast past `Waits.slow`); Stop, the mode and model pills and the phone's sheet shown by their effect; the dropped errors; a lint for a Future hidden from a press (`unawaited(` in a press argument).
+- The other controls draw busy the same way: `PillButton`, `RoundButton`, `SplitButton`'s action, `LinkText` (the spinner at its text's start), `IconTap` (not `.working`, whose spinner is its own), the phone's `PhoneButton`, `PhoneIcon` and `PhoneLink`; a `Tap` row keeps its tint and draws no spinner, as what it opens shows. The gallery's busy sheet holds them all.
+- To follow: menus, ⌘K, the menu bar and keys through one `runAction` (a toast past `Waits.slow`); Stop, the mode and model pills and the phone's sheet shown by their effect; the dropped errors; a lint for a Future hidden from a press (`unawaited(` in a press argument).
 
 ## Alternatives considered
 - **A separate `run:` beside `onPressed`**: it misses a Future passed through a `VoidCallback` field, the owner's own case.

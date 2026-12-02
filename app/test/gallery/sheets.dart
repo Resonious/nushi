@@ -23,6 +23,7 @@ import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
 import '../harness.dart';
+import 'busy_sheet.dart';
 
 /// One sheet: its name (the PNG's), the window it's drawn in, what it
 /// draws, and what opens on it once drawn (a menu, a dialog), if anything.
@@ -884,6 +885,12 @@ final List<Sheet> sheets = [
   (name: 'settings', size: const Size(760, 540), build: _settings, open: null),
   (name: 'phone', size: const Size(1200, 420), build: _phone, open: null),
   (name: 'dialogs', size: const Size(1340, 340), build: _dialogs, open: null),
+  (
+    name: 'busy',
+    size: const Size(720, 1400),
+    build: () => page('Busy: a press waiting on its call', busyRows()),
+    open: null,
+  ),
   (
     name: 'confirm',
     size: const Size(760, 420),

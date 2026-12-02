@@ -320,7 +320,10 @@ class SplitButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback? onPressed;
+
+  /// What pressing [label] does; a Future it returns is waited on, its
+  /// part busy meanwhile ([Pressable]).
+  final FutureOr<void> Function()? onPressed;
   final List<MenuEntry> entries;
   final ButtonKind kind;
   final String tooltip;
@@ -362,15 +365,21 @@ class SplitButton extends StatelessWidget {
           child: Pressable(
             onTap: onPressed,
             tooltip: tooltip,
+            ownBusy: true,
             builder: (context, look) => _part(
               context,
               look,
               BorderRadius.horizontal(left: round),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.ui(fg, size: size.text, weight: FontWeight.w500),
+              busyFace(
+                look,
+                ink: fg,
+                size: size.icon,
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.ui(fg, size: size.text, weight: FontWeight.w500),
+                ),
               ),
             ),
           ),

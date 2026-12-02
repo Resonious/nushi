@@ -2,7 +2,8 @@ part of 'controls.dart';
 
 /// A link inside text or beside it, to go somewhere ("Settings ›
 /// Agents"): the link color, underlined under the pointer or when focused.
-/// [roomFor]: labels it keeps room for, as a [Button]'s.
+/// [roomFor]: labels it keeps room for, as a [Button]'s. Busy, its text's
+/// room is kept, unseen, and the spinner is at its start (ADR 0153).
 class LinkText extends StatelessWidget {
   const new(
     this.text, {
@@ -12,10 +13,16 @@ class LinkText extends StatelessWidget {
     this.mono = false,
     this.tooltip = '',
     this.roomFor = const [],
+    this.guard,
   });
 
   final String text;
-  final VoidCallback? onTap;
+
+  /// What a press does; a Future it returns is waited on ([Pressable]).
+  final FutureOr<void> Function()? onTap;
+
+  /// [Pressable.guard].
+  final Object? guard;
   final double size;
   final bool mono;
   final String tooltip;
@@ -33,6 +40,8 @@ class LinkText extends StatelessWidget {
       onTap: onTap,
       tooltip: tooltip,
       role: PressRole.link,
+      guard: guard,
+      ownBusy: true,
       builder: (context, look) {
         final color = look.enabled ? t.link : t.textMuted;
         final style = mono
@@ -53,13 +62,21 @@ class LinkText extends StatelessWidget {
           for (final l in roomFor)
             if (l != text) l,
         ];
-        if (room.isEmpty) return shown;
-        return IndexedStack(
-          alignment: AlignmentDirectional.centerStart,
-          children: [
-            shown,
-            for (final l in room) Text(l, style: style),
-          ],
+        final face = room.isEmpty
+            ? shown
+            : IndexedStack(
+                alignment: AlignmentDirectional.centerStart,
+                children: [
+                  shown,
+                  for (final l in room) Text(l, style: style),
+                ],
+              );
+        return busyFace(
+          look,
+          ink: color,
+          size: size,
+          at: AlignmentDirectional.centerStart,
+          face,
         );
       },
     );
@@ -73,7 +90,8 @@ class LinkText extends StatelessWidget {
 /// must read so at a glance (the preview's source button). [danger] fills
 /// it solid red,
 /// the icon in the window's background, where stopping must stand out (a
-/// running server's Stop).
+/// running server's Stop). Busy, the spinner takes the icon's place in its
+/// ink (ADR 0153); [IconTap.working] draws its own.
 class IconTap extends StatelessWidget {
   const new(
     IconData this.icon, {
@@ -148,7 +166,9 @@ class IconTap extends StatelessWidget {
   final bool danger;
   final bool lit;
   final String tooltip;
-  final VoidCallback? onTap;
+
+  /// What a press does; a Future it returns is waited on ([Pressable]).
+  final FutureOr<void> Function()? onTap;
   final double size;
   final Color? color;
 
@@ -178,6 +198,8 @@ class IconTap extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       tooltip: tooltip,
+      // A working one's spinner is its own already.
+      ownBusy: true,
       builder: (context, look) {
         // Off reads as off (Claude desktop's Back with nowhere to go);
         // under the pointer one that isn't comes up to the text's color.
@@ -197,6 +219,10 @@ class IconTap extends StatelessWidget {
         final inset = !danger && size + padding * 2 >= _insetBox
             ? fillInset
             : 0.0;
+        final mark =
+            (_working && look.hover ? null : glyph?.call(size, tint)) ??
+            line?.view(size: size, color: tint) ??
+            Icon(icon, size: size, color: tint);
         final Widget button = Container(
           margin: EdgeInsets.all(inset),
           padding: EdgeInsets.all(padding - inset),
@@ -213,10 +239,7 @@ class IconTap extends StatelessWidget {
             borderRadius: BorderRadius.circular(NushiTheme.control),
           ),
           foregroundDecoration: focusRing(t, look),
-          child:
-              (_working && look.hover ? null : glyph?.call(size, tint)) ??
-              line?.view(size: size, color: tint) ??
-              Icon(icon, size: size, color: tint),
+          child: _working ? mark : busyFace(look, ink: tint, size: size, mark),
         );
         return filled ? _faded(look, button) : button;
       },

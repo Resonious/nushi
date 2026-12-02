@@ -1,3 +1,5 @@
+import 'dart:async' show FutureOr;
+
 import 'package:flutter/material.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/spinner.dart';
@@ -122,7 +124,10 @@ class PhoneIcon extends StatelessWidget {
 
   final IconData icon;
   final String label;
-  final VoidCallback? onTap;
+
+  /// What a press does; a Future it returns is waited on, the spinner in
+  /// the icon's place meanwhile ([Pressable], ADR 0153).
+  final FutureOr<void> Function()? onTap;
 
   /// The round tint's size, inside the target.
   static const _tint = 36.0;
@@ -135,6 +140,7 @@ class PhoneIcon extends StatelessWidget {
       label: label,
       child: Pressable(
         onTap: onTap,
+        ownBusy: true,
         builder: (context, look) => SizedBox.square(
           dimension: touch,
           child: Center(
@@ -151,10 +157,15 @@ class PhoneIcon extends StatelessWidget {
                 borderRadius: round,
               ),
               foregroundDecoration: focusRing(t, look, radius: round),
-              child: Icon(
-                icon,
-                size: 20,
-                color: onTap == null ? t.textMuted : t.text,
+              child: busyFace(
+                look,
+                ink: t.text,
+                size: 18,
+                Icon(
+                  icon,
+                  size: 20,
+                  color: onTap == null ? t.textMuted : t.text,
+                ),
               ),
             ),
           ),
@@ -171,7 +182,9 @@ class PhoneLink extends StatelessWidget {
   const new(this.label, {required this.onTap, super.key});
 
   final String label;
-  final VoidCallback? onTap;
+
+  /// What a press does; a Future it returns is waited on ([LinkText]).
+  final FutureOr<void> Function()? onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -196,7 +209,9 @@ class PhoneButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback? onTap;
+
+  /// What a press does; a Future it returns is waited on ([Button]).
+  final FutureOr<void> Function()? onTap;
   final bool primary;
   final bool destructive;
 
