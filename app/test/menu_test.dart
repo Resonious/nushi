@@ -174,7 +174,7 @@ void main() {
         inset: inset,
         trailing: true,
       );
-      expect(menu.top, moreOrLessEquals(opener.bottom, epsilon: 2));
+      expect(menu.top, moreOrLessEquals(opener.bottom + Menu.gap, epsilon: 2));
       expect(menu.right, moreOrLessEquals(opener.right, epsilon: 1));
       expect(Offset.zero & _window, _contains(menu));
     });
@@ -190,7 +190,7 @@ void main() {
       "the window's edge", (tester) async {
     final (opener, menu) = await _opened(tester, Alignment.topRight, inset: 16);
     expect(menu.right, moreOrLessEquals(_window.width, epsilon: 1));
-    expect(menu.top, moreOrLessEquals(opener.bottom, epsilon: 2));
+    expect(menu.top, moreOrLessEquals(opener.bottom + Menu.gap, epsilon: 2));
   });
 }
 
