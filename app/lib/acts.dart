@@ -200,6 +200,9 @@ enum Act {
   ),
   fork(menu: ActMenu.chat, menuLabel: 'Fork Chat'),
   sendComments(menu: ActMenu.chat, menuLabel: 'Send Review Comments to Agent'),
+  // Not in the menu bar, whose items can't come and go: only the palette's
+  // and the chat's menu, while the chat has a side chat.
+  sendCommentsSide,
   stop(keyText: 'Esc', menu: ActMenu.chat, menuLabel: 'Stop'), // the chat's
   rename(menu: ActMenu.chat, menuLabel: 'Rename'),
   pin(

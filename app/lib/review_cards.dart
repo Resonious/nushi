@@ -5,6 +5,7 @@ import 'package:nushi/chat.dart';
 import 'package:nushi/chat_column.dart';
 import 'package:nushi/composer_parts.dart';
 import 'package:nushi/review.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -276,9 +277,9 @@ class UnsentReview extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
-    return ValueListenableBuilder(
-      valueListenable: reviews,
-      builder: (context, _, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([reviews, chat.side]),
+      builder: (context, _) {
         final n = unsentComments(chat.id).length;
         if (n == 0) return const SizedBox.shrink();
         return ChatColumn(
@@ -315,8 +316,16 @@ class UnsentReview extends StatelessWidget {
                   'Send to agent',
                   size: 12,
                   tooltip: 'Each as a reply card in the box, to send',
-                  onTap: () => reviewToBox(chat),
+                  onTap: () => sendReview(context, chat, SendTo.chat),
                 ),
+                // A choice of its own here: links have no ▾.
+                if (chat.side.value != null)
+                  LinkText(
+                    'Send to side chat',
+                    size: 12,
+                    tooltip: "Each as a reply card in the side chat's box",
+                    onTap: () => sendReview(context, chat, SendTo.side),
+                  ),
                 LinkText(
                   'Show',
                   size: 12,

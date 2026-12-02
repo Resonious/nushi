@@ -457,12 +457,21 @@ void main() {
 
   // A subagent's branch is long, and after a turn its worktree reads
   // Changed until reloaded: what Send to agent shares the bar with.
-  for (final behind in [true, false]) {
+  // With a side chat, Send to agent has a ▾ (send_where.dart).
+  for (final (behind, side) in [
+    (true, false),
+    (false, false),
+    (true, true),
+    (false, true),
+  ]) {
     for (final unsent in [1, 12]) {
       testWidgets('the bar fits from 500 wide: behind $behind, $unsent '
-          'to send, a long branch, many files', (tester) async {
+          'to send, a long branch, many files, side chat $side', (
+        tester,
+      ) async {
         viewport(tester, const Size(1100, 200));
         final chat = ChatState('c', '/x');
+        if (side) chat.side.value = ChatState('s', '/x');
         chat.related
           ..take([
             RelatedWorktree(
@@ -513,7 +522,17 @@ void main() {
             lessThanOrEqualTo(width),
             reason: '$width wide',
           );
-          expect(find.textContaining('($unsent)'), findsOne);
+          // Beside the menu with a side chat, a narrow bar's reads Send:
+          // its ▾ takes the count's room.
+          expect(
+            find.textContaining(
+              side && find.text('Send').evaluate().isNotEmpty
+                  ? 'Send'
+                  : '($unsent)',
+            ),
+            findsOne,
+          );
+          expect(find.byType(SplitButton), side ? findsOne : findsNothing);
           expect(
             find.textContaining('Changed'),
             behind ? findsOne : findsNothing,
@@ -522,7 +541,8 @@ void main() {
             await render(
               tester,
               find.byType(ColoredBox).last,
-              'related_bar_${behind ? 'behind' : 'read'}_${unsent}_$width',
+              'related_bar_${behind ? 'behind' : 'read'}_${unsent}_'
+              '${side ? 'side_' : ''}$width',
             );
           }
         }

@@ -30,6 +30,7 @@ import 'package:nushi/pull_link_dialog.dart';
 import 'package:nushi/review.dart';
 import 'package:nushi/rewind_picker.dart';
 import 'package:nushi/run_state.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/side_chat.dart';
 import 'package:nushi/sidebar_button.dart';
@@ -410,6 +411,13 @@ List<AppAction> chatActions(
       short: 'Send review comments ($comments)',
       enabled: live && comments > 0,
       run: () => reviewToBox(chat!),
+    ),
+    // Only while the chat has a side chat: hidden, it's shown.
+    AppAction(
+      .sendCommentsSide,
+      'Send review comments to side chat ($comments)',
+      enabled: live && comments > 0 && chat.side.value != null,
+      run: () => sendReview(context, chat!, SendTo.side),
     ),
     AppAction(
       .stop,

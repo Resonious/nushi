@@ -146,7 +146,7 @@ Nushi's words, defined once. The UI, the code and the docs use them; a new user-
 
 | Term | Meaning | Code | ADR |
 |---|---|---|---|
-| **Review comment** | A comment you write on a line in Changes, for the agent: Add to review, then Send review comments to agent. Once sent and its lines changed, it leaves the code for the diff's "2 sent" pill. | `ReviewComment`, `SentComments` | |
+| **Review comment** | A comment you write on a line in Changes, for the agent: Add to review, then Send review comments to agent (or, while the chat has a side chat, to the side chat: Send to agent's ▾). Once sent and its lines changed, it leaves the code for the diff's "2 sent" pill. | `ReviewComment`, `SentComments` | |
 | **Send to agent** | Put a GitHub comment, thread or failed check into the box as a reply card, to send when you're ready; Send N to agent puts what blocks the merge. Never sends by itself. | `SendToAgent`, `toAgent` | 0059 |
 | **Ask to fix** | The bar over the composer when a chat's pull request's checks newly fail ("Checks failed on #n"): puts Fix checks' cards in the box, nothing sent; its ✕ dismisses. | `ChecksFailedBar`, `ChecksWatch`, `askToFix`, `checksSeen` | 0138 |
 | **Fix checks**, **Address** | Put the failed checks, or the review threads, into the box as reply cards: the Checks tab's and the PR widget's buttons, in the send look. | `checkReplies`, `threadReplies` | 0059 |

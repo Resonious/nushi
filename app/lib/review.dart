@@ -402,10 +402,13 @@ List<ReviewComment> unsentComments(String chat) =>
 /// Puts [chat]'s unsent comments in its box as reply cards, to go with
 /// the next message, and marks them sent; one taken out of the box
 /// without being sent is removed ([_untilSent]). The chat then shows its
-/// transcript and box: the review is done by the time it's sent.
-void reviewToBox(ChatState chat) {
+/// transcript and box: the review is done by the time it's sent. [into]
+/// is the box's chat when it isn't [chat]'s own: its side chat's
+/// (`send_where.dart`), the cards and their leads the same. How many went.
+int reviewToBox(ChatState chat, {ChatState? into}) {
   final unsent = unsentComments(chat.id);
-  if (unsent.isEmpty) return;
+  if (unsent.isEmpty) return 0;
+  final box = into ?? chat;
   String lead(ReviewComment c) => switch (c.worktree) {
     final key? => worktreeComments(
       relatedPath(key),
@@ -425,13 +428,14 @@ void reviewToBox(ChatState chat) {
     ])
       c: _sentAs[c.id] = reviewReply(c, from: lead(c)),
   };
-  cards.values.forEach(chat.draft.addReply);
+  cards.values.forEach(box.draft.addReply);
   for (final c in unsent) {
     c.sent = true;
   }
   setComments(chat.id, [...commentsOf(chat.id)]);
-  _untilSent(chat, cards);
+  _untilSent(chat, box, cards);
   chat.tab.value = ChatTab.chat;
+  return unsent.length;
 }
 
 /// Whether [c]'s card waits to go to the agent ([_waiting]): its card as it
@@ -450,9 +454,14 @@ bool _cardWaits(ChatState chat, ReviewComment c) {
       x.quote.startsWith('`${c.path}`, ') &&
       x.quote.contains('\n${c.quote}\n') &&
       (c.worktree == null ? x.from == lead : x.from.startsWith(lead));
-  if (_sentAs[c.id] case final r?) return _waiting(chat, r);
-  return _led(chat.draft.replies.value).any(of) ||
-      chat.queue.any((m) => _led(splitReplies(m.text).$1).any(of));
+  // Its side chat's box may hold them instead (`send_where.dart`).
+  final boxes = [chat, ?chat.side.value];
+  if (_sentAs[c.id] case final r?) return boxes.any((b) => _waiting(b, r));
+  return boxes.any(
+    (b) =>
+        _led(b.draft.replies.value).any(of) ||
+        b.queue.any((m) => _led(splitReplies(m.text).$1).any(of)),
+  );
 }
 
 /// Each comment's card as it was put in the box, by the comment's id: the
@@ -501,37 +510,42 @@ bool _waiting(ChatState chat, Reply r) =>
     _led(chat.draft.replies.value).any((x) => _isCard(x, r)) ||
     _carried([for (final m in chat.queue) m.text], r);
 
-/// Follows each comment's card until a message in the transcript has it.
+/// Follows each comment's card until a message in [box]'s transcript (the
+/// chat's, or its side chat's) has it.
 /// One that leaves the box and the queue without that (the card removed,
 /// the box cleared, its queued message removed) is removed: the user took
 /// it out, and it never comes back on its own (the owner's call: it came
 /// back with the next Send to agent when it was only unsent). A queued
 /// message taken back to edit puts its cards in the box again, still
 /// followed.
-void _untilSent(ChatState chat, Map<ReviewComment, Reply> cards) {
+void _untilSent(
+  ChatState chat,
+  ChatState box,
+  Map<ReviewComment, Reply> cards,
+) {
   final open = {...cards};
-  final before = {for (final i in chat.items) i.id};
+  final before = {for (final i in box.items) i.id};
   final checking = <ReviewComment>{};
   late final VoidCallback check;
   void settled(ReviewComment c) {
     open.remove(c);
     if (open.isNotEmpty) return;
-    chat.draft.replies.removeListener(check);
-    chat.removeListener(check);
+    box.draft.replies.removeListener(check);
+    box.removeListener(check);
   }
 
   check = () {
     for (final c in [...open.keys]) {
       final r = open[c]!;
-      if (_carried(_said(chat, before), r)) {
+      if (_carried(_said(box, before), r)) {
         settled(c);
-      } else if (!_waiting(chat, r) && checking.add(c)) {
+      } else if (!_waiting(box, r) && checking.add(c)) {
         // Sending moves it from the box into a message a moment later.
         Timer(const Duration(seconds: 2), () {
           checking.remove(c);
-          if (!open.containsKey(c) || _waiting(chat, r)) return;
+          if (!open.containsKey(c) || _waiting(box, r)) return;
           settled(c);
-          if (_carried(_said(chat, before), r)) return;
+          if (_carried(_said(box, before), r)) return;
           _sentAs.remove(c.id);
           setComments(chat.id, [
             for (final m in commentsOf(chat.id))
@@ -541,6 +555,6 @@ void _untilSent(ChatState chat, Map<ReviewComment, Reply> cards) {
       }
     }
   };
-  chat.draft.replies.addListener(check);
-  chat.addListener(check);
+  box.draft.replies.addListener(check);
+  box.addListener(check);
 }

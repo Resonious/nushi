@@ -58,6 +58,16 @@ When a message has two or more cards, each shows a number (1, 2, 3) in the box a
 
 If you go back to the chat before you send them, a line above the message box reminds you that the comments aren't sent yet. It has **Send to agent** and **Show** links.
 
+### Send them to the side chat instead
+
+When the chat has a side chat (open or hidden), **Send to agent** gets a ▾.
+
+1. Click the ▾ beside **Send to agent**.
+2. Pick **Send to side chat**. (**Send to chat** does what the button does.)
+3. The side chat shows, if it was hidden, with your comments in its message box, and a toast says so.
+
+Clicking the button itself still sends them to the chat. Over the message box, the reminder line has a **Send to side chat** link too, and the palette has **Send review comments to side chat**.
+
 ## Commit
 
 You can commit from the Changes tab, in **Uncommitted**:

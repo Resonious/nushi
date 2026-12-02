@@ -9,6 +9,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/related_worktrees.dart';
 import 'package:nushi/review.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
@@ -20,17 +21,23 @@ const double _roomyFrom = 560;
 /// How wide the Changes bar must be beside the worktrees' menu for its long
 /// labels (the files' line and counts, Send to agent's, Changed: Reload),
 /// and for the bar's gaps and gutters with its short ones, with Send to
-/// agent ([send]) and Changed ([changed]) beside it: each part at its
-/// largest, the menu still readable (related_worktree_comments_test).
+/// agent ([send], with its ▾ when [split]) and Changed ([changed]) beside
+/// it: each part at its largest, the menu still readable
+/// (related_worktree_comments_test).
 ({double long, double plain, double roomy}) _needs({
   required bool send,
+  required bool split,
   required bool changed,
 }) => (
-  long: 640 + (send ? 170 : 0) + (changed ? 110 : 0),
+  long: 640 + (send ? 170 : 0) + (split ? 20 : 0) + (changed ? 110 : 0),
   // Without the menu: the scopes, the files' line and the buttons take
-  // about 380, Send to agent's long label 160 and Changed: Reload 110.
-  plain: 380 + (send ? 160 : 0) + (changed ? 110 : 0),
-  roomy: max(_roomyFrom, 480 + (send ? 90 : 0) + (changed ? 60 : 0)),
+  // about 380, Send to agent's long label 160 (its ▾ 20 more, its arrow
+  // gone) and Changed: Reload 110.
+  plain: 380 + (send ? 160 : 0) + (split ? 20 : 0) + (changed ? 110 : 0),
+  roomy: max(
+    _roomyFrom,
+    480 + (send ? 90 : 0) + (split ? 40 : 0) + (changed ? 60 : 0),
+  ),
 );
 
 /// The file list's least width, beside the diff.
@@ -82,12 +89,14 @@ class ChangesBar extends StatelessWidget {
     final worktree = related.shown;
     final n = files.length;
     return ListenableBuilder(
-      listenable: Listenable.merge([reviews, chat]),
+      listenable: Listenable.merge([reviews, chat, chat.side]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, box) {
           final unsent = unsentComments(chat.id).length;
           final menu = related.list.isNotEmpty;
-          final needs = _needs(send: unsent > 0, changed: behind);
+          // With a side chat, Send to agent has a ▾ (send_where.dart).
+          final split = unsent > 0 && chat.side.value != null;
+          final needs = _needs(send: unsent > 0, split: split, changed: behind);
           // Short labels while the long ones don't fit, beside the
           // worktrees' menu or in a narrow window's pane: the list under
           // it shows the files.
@@ -95,6 +104,12 @@ class ChangesBar extends StatelessWidget {
           // The bar's gaps and gutters while the row has room for them; a
           // narrow window's Send to agent needs it (ADR 0072).
           final roomy = box.maxWidth >= (short ? needs.roomy : _roomyFrom);
+          // Narrow, the gaps give the ▾ its room.
+          final gap = roomy
+              ? NushiTheme.barGap
+              : split
+              ? 8.0
+              : 10.0;
           final counts = LineCounts(
             files.fold(0, (n, f) => n + f.added),
             files.fold(0, (n, f) => n + f.removed),
@@ -111,11 +126,11 @@ class ChangesBar extends StatelessWidget {
             child: ControlScale(
               size: roomy ? ControlSize.regular : ControlSize.compact,
               child: Row(
-                spacing: roomy ? NushiTheme.barGap : 10,
+                spacing: gap,
                 children: [
                   Expanded(
                     child: Row(
-                      spacing: roomy ? NushiTheme.barGap : 10,
+                      spacing: gap,
                       children: [
                         // Flexible in a row of its own
                         // (docs/agents/testing.md's Renders): it takes
@@ -161,21 +176,15 @@ class ChangesBar extends StatelessWidget {
                     ),
                   // As the Pull request tab's Send to agent: reply cards in the
                   // chat's box, to go with the next message; a related
-                  // worktree's too, naming it (ADR 0081).
+                  // worktree's too, naming it (ADR 0081). With a side chat,
+                  // a ▾ offers its box too (send_where.dart).
                   if (unsent > 0)
-                    Button(
-                      label: short
-                          ? 'Send ($unsent)'
-                          : 'Send to agent ($unsent)',
-                      icon: short ? null : Icons.subdirectory_arrow_right,
-                      kind: ButtonKind.primary,
-                      tooltip:
-                          "${short ? 'Send to agent: each' : 'Each'} comment "
-                          "as a reply card in the chat's box, to send with "
-                          'your next message',
-                      onPressed: chat.archived || chat.sessionGone
-                          ? null
-                          : () => reviewToBox(chat),
+                    _send(
+                      context,
+                      unsent,
+                      short: short,
+                      // Beside the menu, its ▾ takes the count's room.
+                      bare: short && split && menu,
                     ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -223,6 +232,40 @@ class ChangesBar extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// Send to agent ([unsent] comments): the chat's box, and while the chat
+  /// has a side chat a ▾ of Send to chat and Send to side chat. [short]
+  /// reads Send and the count, [bare] Send alone.
+  Widget _send(
+    BuildContext context,
+    int unsent, {
+    required bool short,
+    required bool bare,
+  }) {
+    final label = bare
+        ? 'Send'
+        : short
+        ? 'Send ($unsent)'
+        : 'Send to agent ($unsent)';
+    final tip =
+        "${short ? 'Send to agent: each' : 'Each'} comment as a reply card "
+        "in the chat's box, to send with your next message";
+    void send(SendTo to) => sendReview(context, chat, to);
+    final off = chat.archived || chat.sessionGone;
+    return sendSplit(
+      side: chat.side.value != null,
+      label: label,
+      tooltip: tip,
+      onSend: off ? null : send,
+      button: Button(
+        label: label,
+        icon: short ? null : Icons.subdirectory_arrow_right,
+        kind: ButtonKind.primary,
+        tooltip: tip,
+        onPressed: off ? null : () => send(SendTo.chat),
       ),
     );
   }

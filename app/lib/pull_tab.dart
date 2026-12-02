@@ -18,6 +18,7 @@ import 'package:nushi/pull_rows.dart';
 import 'package:nushi/pull_states.dart';
 import 'package:nushi/replies.dart';
 import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/top_notices.dart';
 import 'package:nushi/widgets.dart';
@@ -219,24 +220,6 @@ class _Picker extends StatelessWidget {
       ),
     );
   }
-}
-
-/// What a toast says of [sent] cards put in the chat's box, [added] of
-/// them new there: "Added to the chat's box: CI / ruff", "Added 6 to
-/// the chat's box", "Added 4 to the chat's box; 2 were there already",
-/// "Already in the chat's box: CI / ruff".
-String sentWords(int sent, int added, String what) {
-  final there = sent - added;
-  if (sent == 1 || (added == 0 && what.isNotEmpty)) {
-    return added > 0
-        ? "Added to the chat's box: $what"
-        : "Already in the chat's box: $what";
-  }
-  if (added == 0) return "All $sent are in the chat's box already";
-  final also = there == 0
-      ? ''
-      : '; $there ${there == 1 ? 'was' : 'were'} there already';
-  return "Added $added to the chat's box$also";
 }
 
 /// "2 waiting in the chat's box", and Go to chat: under the Pull request

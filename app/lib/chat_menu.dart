@@ -78,7 +78,11 @@ List<MenuEntry> chatMenu(
 /// itself, what it's linked to and uses, keeping it, deleting it. One the
 /// menu doesn't know yet goes with the chat itself.
 int _group(Act act) => switch (act) {
-  Act.sideChat || Act.fork || Act.sendComments || Act.stop => 0,
+  Act.sideChat ||
+  Act.fork ||
+  Act.sendComments ||
+  Act.sendCommentsSide ||
+  Act.stop => 0,
   Act.linkPull || Act.cleanUp || Act.mcp || Act.skills => 2,
   Act.archive || Act.unarchive => 3,
   Act.delete => 4,
@@ -88,7 +92,7 @@ int _group(Act act) => switch (act) {
 IconData? _icon(Act act) => switch (act) {
   Act.sideChat => Icons.forum_outlined,
   Act.fork => Icons.call_split,
-  Act.sendComments => Icons.rate_review_outlined,
+  Act.sendComments || Act.sendCommentsSide => Icons.rate_review_outlined,
   Act.stop => Icons.stop_circle_outlined,
   Act.rename => Icons.edit_outlined,
   Act.pin => Icons.push_pin_outlined,
