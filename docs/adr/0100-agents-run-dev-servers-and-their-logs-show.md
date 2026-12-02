@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-08. Amends [0098](0098-the-daemon-runs-a-folders-dev-servers.md) (agents start servers) and [0068](0068-an-agent-opens-a-preview.md) (`show` takes a url).
 
 ## Context
-ADR 0098 ran a folder's dev servers on the user's ▶ only and left for later what Claude desktop also has: its agent's `preview_*` tools, `show` of a page rather than a file, and a server's output to read. A failed server showed its last lines in a tooltip; a running one showed nothing, and the agent ran its own servers through Bash, unseen by the Servers menu. The owner wants Claude desktop's behaviour (docs/facts/claude.md has what's known of it), the resolved command on the agent's permission card only ("card only", 2026-11-06), and nothing of it on the phone (no use case, 2026-11-08).
+ADR 0098 ran a folder's dev servers on the user's ▶ only and left for later what Claude desktop also has: its agent's `preview_*` tools, `show` of a page rather than a file, and a server's output to read. A failed server showed its last lines in a tooltip; a running one showed nothing, and the agent ran its own servers through Bash, unseen by the Servers menu. The aim is Claude desktop's behaviour (docs/facts/claude.md has what's known of it), the resolved command on the agent's permission card only ("card only", 2026-11-06), and nothing of it on the phone (no use case, 2026-11-08).
 
 ## Decision
 - **The daemon keeps a server's output.** While it runs, its terminal's scrollback (`internal/terminal`, 1 MB) holds it; once it ends, the last 256 KB of it as written stay with the server, as its 200-line tail for the row's tooltip does, for the five ended servers a folder keeps (`servers/log.go`). Nothing of it is logged or written to disk.
@@ -27,4 +27,4 @@ ADR 0098 ran a folder's dev servers on the user's ▶ only and left for later wh
 - Output as events on `Events`: every client, the phone too, would get every server's output.
 - `preview_start` answering at once: the agent would poll `preview_list` to learn what the start already knows.
 - `show {url}` for any site: browser tabs load any site since ADR 0094's amendment, but the agent's page beside the chat is meant for what it built here; a site is a link in its message, opened by a press.
-- The phone's list with Run and Stop (ADR 0098's later): the owner sees no use for it now.
+- The phone's list with Run and Stop (ADR 0098's later): no use seen for it now.

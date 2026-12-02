@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-18.
 
 ## Context
-The owner: "I think this plan card should stick above the prompt input. You should be able to collapse it if you want though." The plan's card (a checklist in the transcript) is made early in a turn and scrolls out of sight as the agent works; the one line over the box (the running step, only while the turn ran) said too little and went with the turn. The point is to always see where the agent is in its plan.
+The request: "I think this plan card should stick above the prompt input. You should be able to collapse it if you want though." The plan's card (a checklist in the transcript) is made early in a turn and scrolls out of sight as the agent works; the one line over the box (the running step, only while the turn ran) said too little and went with the turn. The point is to always see where the agent is in its plan.
 
 ## Decision
 - **Which plan**: the chat's latest plan while any step of it isn't done, whichever turn made it (`pinnedPlan`). The daemon keeps one plan item a turn, updated in place, and a later turn gets a new item only once the plan changed (`planLocked`), so the latest is the one the agent works to. After its turn ends it stays, so a chat opened later shows where its plan stopped. A plan done to its last step goes once its last check has drawn; a new plan takes the old one's place. Only the chat's loaded items are looked in.
@@ -17,4 +17,4 @@ The owner: "I think this plan card should stick above the prompt input. You shou
 A plan the agent abandoned stays pinned until a new plan comes; collapse it. The transcript's line turns back into the card as the pinned card's last check draws, a moment before the pinned card folds away.
 
 ## Amendment (2026-11-26): no dot between a line's parts
-The owner reads a middle dot between parts as an AI tell (issue 119): the foot reads "Plan 1 of 3 done" ("Plan" in `text`, the count muted after it), and the transcript's line "Plan 1 of 3 done, shown over the box".
+A middle dot between parts reads as an AI tell (issue 119): the foot reads "Plan 1 of 3 done" ("Plan" in `text`, the count muted after it), and the transcript's line "Plan 1 of 3 done, shown over the box".

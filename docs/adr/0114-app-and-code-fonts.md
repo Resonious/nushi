@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-13.
 
 ## Context
-The owner (2026-11-13): "App font. Right now you can only set terminal font but we should allow all of the UIs font to be changed." Only Settings › Terminal had a font menu. Everything else was set in two constants of the theme, IBM Plex Sans (`NushiTheme.uiFont`) and JetBrains Mono (`codeFont`), which a few widgets and the diff view also named for themselves.
+The request (2026-11-13): "App font. Right now you can only set terminal font but we should allow all of the UIs font to be changed." Only Settings › Terminal had a font menu. Everything else was set in two constants of the theme, IBM Plex Sans (`NushiTheme.uiFont`) and JetBrains Mono (`codeFont`), which a few widgets and the diff view also named for themselves.
 
 ## Decision
 - **Settings › Appearance has a Fonts group**: **App font** (every installed family) and **Code font** (the monospaced ones: code in chats, diffs, previews and the editor). Each is the terminal's kind of menu: the bundled font first ("bundled"), a line, then the installed families, in order whatever their case. On the Mac, App font also has **System** (`.AppleSystemUIFont`, San Francisco, which no family list has) after the bundled one. No size setting.

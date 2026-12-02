@@ -3,7 +3,7 @@
 Status: accepted, 2026-10-28. Amends 0021.
 
 ## Context
-The owner asked to edit Ante's MCP servers as Claude's are. ADR 0021 changes Claude's only through `claude mcp`, never writing its config. Ante 0.2.14 has no such CLI: its servers are `mcp_servers` in `$ANTE_HOME/settings.json`, which Ante reads at each session's start and rewrites whole (its own struct, unknown keys dropped) when its TUI or an "always allow" changes it, taking `settings.json.lock` with `flock` first (docs/facts/ante.md).
+The request: edit Ante's MCP servers as Claude's are. ADR 0021 changes Claude's only through `claude mcp`, never writing its config. Ante 0.2.14 has no such CLI: its servers are `mcp_servers` in `$ANTE_HOME/settings.json`, which Ante reads at each session's start and rewrites whole (its own struct, unknown keys dropped) when its TUI or an "always allow" changes it, taking `settings.json.lock` with `flock` first (docs/facts/ante.md).
 
 ## Decision
 - Nushi writes `mcp_servers` itself (`internal/antemcp`): it takes Ante's lock (waiting up to 5 s), reads the file, changes that key alone (every other key kept, the file's mode kept), and replaces it atomically. A file that isn't JSON is refused and left alone. Skills' `exclude_skills` goes through the same lock.

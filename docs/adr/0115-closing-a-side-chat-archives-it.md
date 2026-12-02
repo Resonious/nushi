@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-14.
 
 ## Context
-A side chat's × ended it and had the agent delete its conversation, so one with messages asked first (ADR 0027 keeps side chats in memory; ADR 0067's Keep as chat was the only way to keep one). The owner wants Claude's desktop app's way: × ends it at once, and a toast, "Archived 1 side chat" with an info icon, Undo and ×, says it was kept.
+A side chat's × ended it and had the agent delete its conversation, so one with messages asked first (ADR 0027 keeps side chats in memory; ADR 0067's Keep as chat was the only way to keep one). The aim is Claude's desktop app's way: × ends it at once, and a toast, "Archived 1 side chat" with an info icon, Undo and ×, says it was kept.
 
 ## Decision
 - **The daemon archives it** (`ArchiveSideChat`, API 117), so every client's × does the same: a side chat with messages is kept as Keep as chat keeps it (ADR 0067: a chat of its own on its session, the chat's conversation then its own, its mode and picks, its chat's color) but archived, titled "Side chat of <the chat's title>", its running turn stopped first rather than refused. Its record says where it came from (`ChatRecord.SideOf`: the chat and how many of its items were the chat's). It shows in Archived as any archived chat, and Delete removes it as any chat; unarchiving makes it a chat of its own (`SideOf` cleared). A side chat with no messages just ends, as before.

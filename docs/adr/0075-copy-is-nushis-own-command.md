@@ -1,7 +1,7 @@
 # 0075. `/copy` is Nushi's own command
 
 ## Context
-The owner: selecting text and copying "sometimes doesn't copy it correctly", so a whole message should be copyable with its formatting. Claude Code has `/copy`; through ACP there's nothing for it to run, and the other agents have none.
+Reported: selecting text and copying "sometimes doesn't copy it correctly", so a whole message should be copyable with its formatting. Claude Code has `/copy`; through ACP there's nothing for it to run, and the other agents have none.
 
 ## Decision
 - `/copy` puts the agent's latest message on the clipboard as the Markdown it wrote; `/copy 2` the one before, and so on. It counts the main agent's messages, each text between tool calls being one, and skips subagents'.

@@ -1,7 +1,7 @@
 # 0083. The composer's spell check is the Mac's own, asked from the app
 
 ## Context
-Flutter has no spell service on macOS, so a prompt with a typo went out as typed. The owner tried a mock and chose dotted underlines, a small menu over the word, and `⌘;`. Something has to judge the words, and a prompt is half prose, half paths and code.
+Flutter has no spell service on macOS, so a prompt with a typo went out as typed. A mock was tried, and the pick was dotted underlines, a small menu over the word, and `⌘;`. Something has to judge the words, and a prompt is half prose, half paths and code.
 
 ## Decision
 - **`NSSpellChecker`, in the app, over a method channel** (`nushi/spelling`, `macos/Runner/Spelling.swift`, `lib/speller.dart`). It already has the user's languages and dictionary, costs no dependency, and nothing leaves the Mac. The daemon isn't involved: spell check is about the window, and a phone's browser has its own. So its switch is an app preference, not a daemon setting.
@@ -11,7 +11,7 @@ Flutter has no spell service on macOS, so a prompt with a typo went out as typed
 
 ## Consequences
 - A failing or missing channel means no underlines and nothing else; `Speller` calls are never allowed to reach typing.
-- Which words count as wrong is macOS's call, not ours: on the owner's Mac "dosen't", "havent" and "Teh" pass.
+- Which words count as wrong is macOS's call, not ours: on the Mac it was tried on "dosen't", "havent" and "Teh" pass.
 - Add to dictionary writes the macOS user dictionary, for every app; Ignore lasts until Nushi quits, across chats (one document tag).
 - A subagent's box, a reply box and a review comment have no spell check.
 

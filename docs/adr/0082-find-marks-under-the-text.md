@@ -1,7 +1,7 @@
 # 0082. A find's marks are read from the laid-out text and painted under it
 
 ## Context
-⌘F in a chat marked whole entries, with a tint and a bar drawn over them, and went to an entry's top. The owner wanted the exact characters marked, in Markdown, code, tool rows and subagent rows. A message's text isn't ours to split: `flutter_markdown_plus` builds its paragraphs, each with a `UniqueKey`, so new spans mean parsing again and new paragraphs at every keystroke, losing what's selected. And an item's text is its Markdown source: `**` and a link's address are in it, and "foo bar" isn't in `foo **bar**`, so counting there can't agree with what shows.
+⌘F in a chat marked whole entries, with a tint and a bar drawn over them, and went to an entry's top. The exact characters should be marked, in Markdown, code, tool rows and subagent rows. A message's text isn't ours to split: `flutter_markdown_plus` builds its paragraphs, each with a `UniqueKey`, so new spans mean parsing again and new paragraphs at every keystroke, losing what's selected. And an item's text is its Markdown source: `**` and a link's address are in it, and "foo bar" isn't in `foo **bar**`, so counting there can't agree with what shows.
 
 ## Decision
 - **The laid-out text is the truth.** `TextMarks` (`packages/markdown`) walks an entry's `RenderParagraph`s for the query, case aside. What's counted is what's marked. Each entry is walked only after it's laid out again, so a streamed chunk costs one entry's walk, not the transcript's.

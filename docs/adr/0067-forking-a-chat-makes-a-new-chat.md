@@ -1,7 +1,7 @@
 # 0067. Forking a chat makes a new chat on a fork of its session
 
 ## Context
-A side chat is a fork that ends when closed; rewind ([0020](0020-rewind-through-a-vendor-fork.md)) and move ([0014](0014-moving-a-chat-forks-it.md)) fork the session but replace the chat's. The owner wants a lasting fork: a new chat in the sidebar that starts from this one's conversation (all of it, or up to one of the agent's messages) and goes on separately, and a way to keep a side chat the same way.
+A side chat is a fork that ends when closed; rewind ([0020](0020-rewind-through-a-vendor-fork.md)) and move ([0014](0014-moving-a-chat-forks-it.md)) fork the session but replace the chat's. The need is a lasting fork: a new chat in the sidebar that starts from this one's conversation (all of it, or up to one of the agent's messages) and goes on separately, and a way to keep a side chat the same way.
 
 ## Decision
 - **Fork chat** and **Fork from here** (`ForkAsChat`, API 94) make a new chat: same agent, same folder (and the same worktree record, shared: Delete already refuses to remove a worktree another chat works in, and now keeps a scratch folder another chat works in), the chat's picks, mode and Ultracode, its Jira issue and GitHub item. Its own agent process forks the session (`session/fork`, with `Dialect.ForkAt`'s meta for an agent message, as rewind does); the original's agent and session are left alone, so forking works while a turn runs.
@@ -17,7 +17,7 @@ A side chat is a fork that ends when closed; rewind ([0020](0020-rewind-through-
 
 ## Alternatives considered
 - Forking on the original chat's agent process and handing the session over: needs a close and a load anyway, and ties the fork to the original's process.
-- A new worktree for every fork: the owner asked for the same folder; Move does the rest.
+- A new worktree for every fork: the same folder was asked for; Move does the rest.
 
 **Note (ADR [0077](0077-each-harness-is-a-type.md)):** `Dialect` and `Kind`'s function fields are now the interfaces of `features/chats/harness.go`, met by each agent's `Harness` type.
 

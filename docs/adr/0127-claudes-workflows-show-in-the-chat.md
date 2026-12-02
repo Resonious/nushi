@@ -1,9 +1,9 @@
 # 0127. Claude's workflows show in the chat
 
-Status: accepted (the owner, 2026-11-16: "Yeah start on the workflow").
+Status: accepted (2026-11-16: "Yeah start on the workflow").
 
 ## Context
-Claude Code's Workflow tool launches a script that runs many subagents in phases, in the background. The call answers at once, so the turn ends and Nushi showed the chat idle while dozens of agents worked; nothing showed the run, and the owner had to ask Claude what was running. Claude sends almost nothing of it over ACP: claude-acp-go drops the run's task frames, its agents write nothing to stdout, and the end comes only as a turn of Claude's own after a `<task-notification>` (`docs/facts/claude.md`, the `workflow` and `workflow-stop` parity scenarios). Claude's own files say it all: a journal as agents start and end, each agent's transcript, and a snapshot written as the run ends. Their format is undocumented.
+Claude Code's Workflow tool launches a script that runs many subagents in phases, in the background. The call answers at once, so the turn ends and Nushi showed the chat idle while dozens of agents worked; nothing showed the run, and Claude had to be asked what was running. Claude sends almost nothing of it over ACP: claude-acp-go drops the run's task frames, its agents write nothing to stdout, and the end comes only as a turn of Claude's own after a `<task-notification>` (`docs/facts/claude.md`, the `workflow` and `workflow-stop` parity scenarios). Claude's own files say it all: a journal as agents start and end, each agent's transcript, and a snapshot written as the run ends. Their format is undocumented.
 
 ## Decision
 - **The run is followed from Claude's files**, which the daemon already reads for history: the call's `toolResponse` (or, replayed, its text) names the run and task; `claudehistory` reads `subagents/workflows/<run>/journal.jsonl` incrementally and `workflows/<run>.json` once there, inside the session's folder, capped and tolerant (unknown lines skipped). Nothing new is asked of Claude, and no credentials are read. The reader is Nushi's, not claude-acp-go's, so Nushi needs no library release for it.

@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-21 (#79). Amends 0104.
 
 ## Context
-Every key was a constant (`app_actions.dart`, `chat_keys.dart`), one per platform through `Cmd` ([0104](0104-the-app-runs-on-linux.md)). The owner wants to change them, as Chrome's ⇧⌘[ and ⇧⌘] for the tabs, and have the menu bar, the palette and the tooltips follow. Code tells bindings apart with `identical` (a focused terminal's list of keys it passes), and Dart merges equal consts: Jira's and GitHub's ⌘R are the same object as Reload Page's.
+Every key was a constant (`app_actions.dart`, `chat_keys.dart`), one per platform through `Cmd` ([0104](0104-the-app-runs-on-linux.md)). They should be changeable, as Chrome's ⇧⌘[ and ⇧⌘] for the tabs, with the menu bar, the palette and the tooltips following. Code tells bindings apart with `identical` (a focused terminal's list of keys it passes), and Dart merges equal consts: Jira's and GitHub's ⌘R are the same object as Reload Page's.
 
 ## Decision
 - **One override layer, by name.** The constants stay, as the defaults. Each binding a user can change is a `Cmd` with an `id`, its Act's name (the palette's too, `Act.palette`, since 2026-11-23), which also keeps it a distinct const. `Cmd.standard` is the platform's default; `Cmd.single` is the chosen key, the default or null (no key). Every reader goes through `single`: `accepts`, the menu's serialisation, `keyLabel`, tooltips and palette rows, so a no-key binding takes nothing and shows nothing. `Cmd.triggers` is null, so Flutter's cached index of a `Shortcuts` map can't go stale (precedence is the map's order). The plain tab, terminal and wrap keys became `Cmd(..., command: false)` for the same layer.

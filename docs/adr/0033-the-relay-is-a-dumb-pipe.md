@@ -1,7 +1,7 @@
 # 0033. The relay is a dumb pipe that keeps nothing (replaces 0006)
 
 ## Context
-A phone has to reach the daemon on a Mac that is often behind a company network, where nothing may listen and only outbound HTTPS gets out. [0006](0006-remote-through-relay.md) proposed a relay; the owner settled the details (`nushi-mobile-research.md`, "Owner decisions"): anyone may run one, the user picks it, and it learns as little as possible.
+A phone has to reach the daemon on a Mac that is often behind a company network, where nothing may listen and only outbound HTTPS gets out. [0006](0006-remote-through-relay.md) proposed a relay; the details were settled (`nushi-mobile-research.md`, "Owner decisions"): anyone may run one, the user picks it, and it learns as little as possible.
 
 ## Decision
 - `nushi-relay` is one static Go binary (`relay/`, `cmd/nushi-relay`). A listener waits at `GET /v1/listen/{id}`, a dialer comes to `GET /v1/dial/{id}`; each is a WebSocket. Once a dialer has sent its first message (the dialer always speaks first), the relay pairs it with the listener waiting on the same id and copies binary messages between them until either side goes. A listener that speaks before it has a dialer is closed; a dialer that finds none within 10 s is closed.

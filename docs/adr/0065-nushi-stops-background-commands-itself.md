@@ -1,7 +1,7 @@
 # 0065. Nushi stops Claude's background commands itself
 
 ## Context
-Stop on a background command asked Claude, in a prompt, to call its `TaskStop`: a whole turn (Claude reads its context, loads `TaskStop` through `ToolSearch`, calls it, replies), queued behind a running turn, and two cards in the transcript, one with the whole command. The owner: "Do we need the full text of the background worker, or can we send just the id? A way to use fewer tokens." Claude Code gives a client that isn't JetBrains AIR no way to stop a task itself (`_session/async_task/stop` answers `{stopped: false}`).
+Stop on a background command asked Claude, in a prompt, to call its `TaskStop`: a whole turn (Claude reads its context, loads `TaskStop` through `ToolSearch`, calls it, replies), queued behind a running turn, and two cards in the transcript, one with the whole command. The question: "Do we need the full text of the background worker, or can we send just the id? A way to use fewer tokens." Claude Code gives a client that isn't JetBrains AIR no way to stop a task itself (`_session/async_task/stop` answers `{stopped: false}`).
 
 ## Decision
 - A background command is a process under the chat's agent: Claude Code's shell, leading a process group of its own (Node's `detached`), its command line `<shell> -c [-l] "… && eval <the command, quoted> [< /dev/null] && pwd -P >| <file>"` (docs/facts/claude.md). Stop finds, below the agent's process, the group leaders whose command line unquotes to the call's command whole (`claude.RunsBackgroundCommand`, `internal/proctree`), and when there is exactly one sends SIGTERM to its group, then SIGKILL to what is left after 2 s. No prompt, no tokens, at once mid-turn.

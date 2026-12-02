@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-09. Amends [ADR 0071](0071-one-look-for-tabs.md) (the preview's Preview and Source tabs).
 
 ## Context
-The owner asked for Markdown previews as Claude's desktop app has them (2026-11-09, with screenshots): the file's path in a quiet line over the document, which copies it; a single `</>` button at its right end ("View source") in place of the Preview and Source tabs; and an outline, a rail of dashes left of the text, one per heading, whose menu lists the headings and goes to one. Nushi's tabs sat in the pane's title row, beside Live, wrap and the actions, for Markdown, HTML, SVG, CSV and Mermaid alike.
+Markdown previews were asked for as Claude's desktop app has them (2026-11-09, with screenshots): the file's path in a quiet line over the document, which copies it; a single `</>` button at its right end ("View source") in place of the Preview and Source tabs; and an outline, a rail of dashes left of the text, one per heading, whose menu lists the headings and goes to one. Nushi's tabs sat in the pane's title row, beside Live, wrap and the actions, for Markdown, HTML, SVG, CSV and Mermaid alike.
 
 ## Decision
 - **Every file preview has a path line** under its title row, the Mac's and the phone's: the path relative to the chat's folder (`docs / roadmap.md`), from `~` outside it. A click copies what it shows as a path (`docs/roadmap.md`, or the absolute path outside the folder) and says "Copied".

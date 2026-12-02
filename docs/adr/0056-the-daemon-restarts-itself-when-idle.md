@@ -9,7 +9,7 @@ Amended by [0109](0109-update-runs-homebrew.md): an update's install holds the r
 Amended 2026-11-24 by [0004](0004-connect-over-unix-socket.md)'s API floor: the app works as usual while it waits only for a daemon at or above `apiFloor`; one below it gets the blocking screen, and the pings ask every older daemon to restart once idle, so the screen clears by itself (one older than API 77 refuses, and waits for Restart daemon). The screen hides the chats, so it says what the restart waits for, and its Restart daemon asks first, as Restart now does.
 
 ## Context
-An upgrade (Homebrew's, or `make install`) leaves the running daemon and its chats alone (0055), and the app then asked the owner to click "Restart daemon" after every one: "Why is a daemon reset always required?" A restart stops agents mid-turn and ends terminals, so doing it blindly loses work; doing it when nothing runs loses nothing that a sleep wouldn't (chats reopen through `session/load` on their next message).
+An upgrade (Homebrew's, or `make install`) leaves the running daemon and its chats alone (0055), and the app then asked the user to click "Restart daemon" after every one: "Why is a daemon reset always required?" A restart stops agents mid-turn and ends terminals, so doing it blindly loses work; doing it when nothing runs loses nothing that a sleep wouldn't (chats reopen through `session/load` on their next message).
 
 ## Decision
 - **The app asks; the daemon waits.** While the app bundles a newer daemon than the one running (by API version, or the same API and a later program time, so an older copy of the app open at once never takes the daemon back), and the daemon knows how (API 77), each ping (every 2 s) also calls `RestartWhenIdle`. An ask lapses after 15 s unless repeated, so a daemon whose app quit keeps running: only the app starts the new one. Mac-only, never a device's channel.
@@ -20,13 +20,13 @@ An upgrade (Homebrew's, or `make install`) leaves the running daemon and its cha
 - The phone does nothing: its channel drops with the old daemon, and the next call dials the relay again and reaches the new one.
 
 ## Consequences
-- After an upgrade the daemon restarts within about a second of the last turn ending (the app starts the new one within about 2 s more); the owner clicks nothing.
+- After an upgrade the daemon restarts within about a second of the last turn ending (the app starts the new one within about 2 s more); no click is needed.
 - A chat that stays busy or waits on an answer for hours holds the restart that long; Restart now is the way out.
 - A held queue (after a stopped turn) holds it too, until it is sent or emptied.
 
 ## Alternatives considered
 - Holding a prompt that comes in the moment of the restart in the queue: the queue isn't stored, so it would have to be, for one rare case.
 - The daemon starting its successor itself: an app-less restart, but two launchers (the app also starts one when none answers) race for the socket.
-- Restarting with terminals running commands: kills builds and servers the owner started.
+- Restarting with terminals running commands: kills builds and servers the user started.
 
 **Amendment (2026-11-24): a wake is refused as a prompt is.** `WakeChat` (API 146) starts a sleeping chat's agent, so once `Rest` has said every chat is quiet it is refused too (`Unavailable`, reason `restarting`), and the app's `wakeChat` asks the new daemon as `sendPrompt` does. A wake taken then would start an agent the restart stops, and a chat last used long before would be asleep again on the new daemon with nothing said.

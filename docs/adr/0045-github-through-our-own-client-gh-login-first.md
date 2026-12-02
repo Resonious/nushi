@@ -13,7 +13,7 @@ GitHub is the second integration with a UI of its own (after Jira, ADR 0042): an
 
 ## Consequences
 - With gh signed in, GitHub works with no setup; `gh auth logout` or a revoked token shows in Settings › GitHub, and a pasted token covers a machine without gh.
-- The client is about 2,000 lines (a third of it the Markdown writer and its rules); the queries are checked by recorded answers and a live test against the owner's throwaway repository, not at build time.
+- The client is about 2,000 lines (a third of it the Markdown writer and its rules); the queries are checked by recorded answers and a live test against a throwaway repository, not at build time.
 - GitHub's limits are shared: Settings shows what's left; Nushi's polls stop before the user's own tools run out.
 - A fine-grained token sees one owner's repositories and no Checks API; Settings says so.
 

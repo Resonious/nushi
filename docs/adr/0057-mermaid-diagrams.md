@@ -3,7 +3,7 @@
 Status: accepted, 2026-10-28.
 
 ## Context
-Agents draw diagrams as Mermaid: ```` ```mermaid ```` blocks in their messages and Markdown files, and `.mmd` files. Only mermaid.js draws them faithfully (its layouts, its text measured by a browser), and the owner wants no CDN at runtime and few JS dependencies.
+Agents draw diagrams as Mermaid: ```` ```mermaid ```` blocks in their messages and Markdown files, and `.mmd` files. Only mermaid.js draws them faithfully (its layouts, its text measured by a browser), and the rule is no CDN at runtime and few JS dependencies.
 
 ## Decision
 - **One copy of `mermaid.min.js`, pinned** in `tools/mermaid/mermaid.lock` (its release, sha256 and size), fetched at build time from jsDelivr into a cache outside the repository and checked (`make mermaid`, before `package`, `web` and `app`); not committed. A new release is `go run ./tools/mermaid -lock X.Y.Z`, which takes the file only when jsDelivr and unpkg give the same bytes. It sits beside `mermaid.html` (Nushi's page, `show(source, opts)`) among the app's Flutter assets, so the Mac app and the phone's web build both carry it.

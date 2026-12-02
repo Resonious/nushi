@@ -1,7 +1,7 @@
 # 0088. Claude's `/plan` runs in the daemon
 
 ## Context
-The owner typed `/plan` in a Claude chat and got "/plan isn't available in this environment.": claude, run headless by both the adapter and the Go agent, refuses the commands only its terminal runs, and neither agent lists them ([docs/facts/claude.md](../facts/claude.md)). Plan mode itself is a chat option Nushi has (the mode menu's Plan). The phone sends prompts through the same call as the Mac.
+`/plan`, typed in a Claude chat, got "/plan isn't available in this environment.": claude, run headless by both the adapter and the Go agent, refuses the commands only its terminal runs, and neither agent lists them ([docs/facts/claude.md](../facts/claude.md)). Plan mode itself is a chat option Nushi has (the mode menu's Plan). The phone sends prompts through the same call as the Mac.
 
 ## Decision
 - **An agent's harness may name commands of its terminal that set a chat option** (`chats.TerminalCommands`, met by `claude.Harness`): the chat offers them with the agent's own commands, and `Prompt` runs one in the daemon instead of sending it, so the Mac and the phone get the same. Claude's is `/plan`, setting the `mode` option to `plan`.

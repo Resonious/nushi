@@ -1,9 +1,9 @@
 # 0122. A control's size comes from its place
 
-Status: accepted (the owner, 2026-11-14).
+Status: accepted (2026-11-14).
 
 ## Context
-Every button, menu field and segmented control was 26 high with a 13-point label and 10 points at its ends, wherever it sat: a dialog's Cancel and Delete were as small as a row's Log. The owner finds the buttons, above all in dialogs, too small and "kind of ugly". Fields were 26 in the app's UI or code text and 30 with none set (Material's larger default), so a form's fields didn't match each other or its buttons. For comparison, AppKit on this Mac (macOS 27.2, measured with `fittingSize`) makes a push button 24 regular, 28 large and 36 extra large, all at 13 points, and a bordered field 24; Claude's desktop app, which Nushi follows, uses about 32 at 14 points for a button, 28 for a small one and 36 for a field (from its look, not measured).
+Every button, menu field and segmented control was 26 high with a 13-point label and 10 points at its ends, wherever it sat: a dialog's Cancel and Delete were as small as a row's Log. The buttons, above all in dialogs, read as too small and "kind of ugly". Fields were 26 in the app's UI or code text and 30 with none set (Material's larger default), so a form's fields didn't match each other or its buttons. For comparison, AppKit on this Mac (macOS 27.2, measured with `fittingSize`) makes a push button 24 regular, 28 large and 36 extra large, all at 13 points, and a bordered field 24; Claude's desktop app, which Nushi follows, uses about 32 at 14 points for a button, 28 for a small one and 36 for a field (from its look, not measured).
 
 ## Decision
 - **Three sizes, picked by place, never per call** (`ControlSize` in `app/lib/theme/sizes.dart`):
@@ -27,7 +27,7 @@ Every button, menu field and segmented control was 26 high with a 13-point label
 ## Alternatives considered
 - Every control 30: the details panel, a to-do row and a table's row get crowded, and a 30-high Log beside a line of 12-point text looks heavy.
 - A size argument on each call: 134 buttons to keep in step, and a new one picks at random.
-- The Mac's own 24/28: smaller than the owner wants, and Nushi's 13-point text in a 24-high box is what looked cramped.
+- The Mac's own 24/28: smaller than wanted, and Nushi's 13-point text in a 24-high box is what looked cramped.
 
 **Amendment (2026-11-15):** a side pane's top row is now level with the chat's header (ADR 0123), so its icon buttons (the side chat's, Files', a subagent's or a command's, the preview's) are the header's 32 (`IconTap.header`) too. The side chat's, a subagent's and a command's rows end them 12 from the pane's edge as the header does (`PaneHeader.buttonsEnd`); Files' row keeps its end of 8 and the preview's its own (`previewHeaderEnd`, 4, 8 or the gutter), the boxes bringing the rest of the room; the preview folds its buttons into ⋯ that much sooner.
 

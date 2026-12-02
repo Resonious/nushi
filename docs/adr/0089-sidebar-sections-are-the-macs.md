@@ -1,7 +1,7 @@
 # 0089. The sidebar's arrangement and sections are the Mac's
 
 ## Context
-The owner wanted the sidebar arranged as Claude Code's desktop app lets you: group by date, status, folder or none, sort, pick what rows show, and sections of your own that chats are moved into (2026-11-03). Pins are the daemon's so the phone has them ([ADR 0064](0064-the-daemon-keeps-pinned-chats.md)); a project's own order is the Mac's `app.json`.
+The sidebar was to be arranged as Claude Code's desktop app lets you: group by date, status, folder or none, sort, pick what rows show, and sections of your own that chats are moved into (2026-11-03). Pins are the daemon's so the phone has them ([ADR 0064](0064-the-daemon-keeps-pinned-chats.md)); a project's own order is the Mac's `app.json`.
 
 ## Decision
 - **The arrangement and the sections live in the Mac's `app.json`** (`sidebarGroupBy`, `sidebarSort`, `sidebarAscending`, `sidebarShows`, `sidebarSections`), as the projects' order does: a view of the chats, not something about them. A section is an id, a name, its chats' ids (the last moved in first) and whether it's collapsed; a chat deleted leaves it with the other prefs kept by chat.

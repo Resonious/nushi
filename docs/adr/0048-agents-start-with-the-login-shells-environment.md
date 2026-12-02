@@ -16,7 +16,7 @@ Amended 2026-11-24: the daemon reads the shell once at start, after it takes its
 
 ## Consequences
 - An agent sees what a new terminal sees, however the daemon started; a changed shell config reaches the next agent started after Settings › Agents was opened.
-- Each start and refresh costs one shell start (fish with the owner's config: about 0.4 s); the first chat or agent list after the daemon starts waits for it.
+- Each start and refresh costs one shell start (fish with a real user's config: about 0.4 s); the first chat or agent list after the daemon starts waits for it.
 - An interactive config that waits for input gets EOF; one that never ends costs 5 s and the warning. A config that prints a secret prints it into a pipe that's dropped.
 - The daemon's own reads of agents' folders (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `ANTE_HOME` for history and trust) still use its own environment: a daemon started without `-login` and a shell that sets those disagree with the agents.
 

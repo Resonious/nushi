@@ -1,7 +1,7 @@
 # 0076. Messages as bubbles, their actions on hover, tool rows in their tint
 
 ## Context
-The owner, after ADR 0072 took the box off tool rows: "I like that they were more prominent". They also liked Claude Code's chat layout, with their own messages on the right and a row of actions under a message under the pointer, its time and "Read by Claude" among them.
+Feedback after ADR 0072 took the box off tool rows: "I like that they were more prominent". Claude Code's chat layout was liked too, with the user's own messages on the right and a row of actions under a message under the pointer, its time and "Read by Claude" among them.
 
 ## Decision
 - **On the Mac a user message is a bubble** at the column's right, 640 at most, in the band's colors. The phone keeps its band.
@@ -17,7 +17,7 @@ The owner, after ADR 0072 took the box off tool rows: "I like that they were mor
 
 ## Alternatives considered
 - Showing the row's room only on hover: the transcript would move under the pointer.
-- Tool rows with brighter text and no box: less crowded, but it isn't what the owner liked.
+- Tool rows with brighter text and no box: less crowded, but it isn't what was liked.
 
 **Note (ADR [0077](0077-each-harness-is-a-type.md)):** `Dialect` and `Kind`'s function fields are now the interfaces of `features/chats/harness.go`, met by each agent's `Harness` type.
 

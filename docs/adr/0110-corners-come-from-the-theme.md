@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-11.
 
 ## Context
-The owner finds the app's look dated, above all its harsh, square corners (2026-11-07), and liked a mock with a 14-point base radius, smaller radii nested inside it and pill-shaped chips. The theme had three radii (`control` 4, `card` 6, `panel` 10), but about seventy corners outside it were written as numbers (1, 2, 3, 4, 7, 8, 10, 12, 14, 16), so no change to the theme could make the app rounder. This is pass one of the redesign: shapes only. Colors, fonts, the layout and the sidebar's projects are later decisions (`docs/roadmap.md`).
+The app's look was found dated, above all its harsh, square corners (2026-11-07), and a mock was liked with a 14-point base radius, smaller radii nested inside it and pill-shaped chips. The theme had three radii (`control` 4, `card` 6, `panel` 10), but about seventy corners outside it were written as numbers (1, 2, 3, 4, 7, 8, 10, 12, 14, 16), so no change to the theme could make the app rounder. This is pass one of the redesign: shapes only. Colors, fonts, the layout and the sidebar's projects are later decisions (`docs/roadmap.md`).
 
 ## Decision
 - **Every rounded corner is a token of `NushiTheme`** (`app/lib/theme/theme.dart`), as every color is one of `tokens.dart`'s:
@@ -24,6 +24,6 @@ The owner finds the app's look dated, above all its harsh, square corners (2026-
 - Nothing moved or changed size, and no color changed. A chat's color bar is two points shorter at each end, to stay inside its row's corners.
 
 ## Alternatives considered
-- The mock's 14 everywhere, with pill-shaped buttons: at this app's row and control heights (26 to 28) it reads as bubbly, and the owner found parts of the mock too busy.
+- The mock's 14 everywhere, with pill-shaped buttons: at this app's row and control heights (26 to 28) it reads as bubbly, and parts of the mock read as too busy.
 - Radii on `Tokens`, so a theme file could set them: nobody has asked for a theme's own shapes, and every `const` decoration would stop being one.
 - A lint rule in the analyzer: a plugin to build and pin for one pattern a test finds in a second.

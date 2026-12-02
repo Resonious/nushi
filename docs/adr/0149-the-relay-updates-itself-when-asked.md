@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-24. Builds on [0113](0113-the-relay-has-the-web-app-built-in.md) (one binary holds the relay and the app) and [0055](0055-releases-and-the-homebrew-cask.md) (a release's files).
 
 ## Context
-Updating a relay was four steps by hand (docs/remote.md): download a release's tarball and its `.sha256`, check one against the other, install the binary, restart the service. The owner wants it simple; he runs his on a small Linux box.
+Updating a relay was four steps by hand (docs/remote.md): download a release's tarball and its `.sha256`, check one against the other, install the binary, restart the service. It should be simple; the relay in use runs on a small Linux box.
 
 ## Decision
 - **A command in the binary**: `nushi-relay -update` (`internal/relayupdate`) asks GitHub for `afrase/nushi`'s latest release, and if it is newer downloads this machine's tarball and its `.sha256`, checks them, takes out the one file, checks its ELF header (a 64-bit Linux executable for this machine), and renames it over the running binary (its mode and owner kept). It never runs what it downloaded: the command usually runs as root, and running the new file would hand its publisher root before anyone chose to run it. `-restart-unit <name>` then runs `systemctl restart <name>`, only after an install. A command, not a script: one static file stays the whole install, nothing is piped to a shell, and no container is needed.
@@ -21,4 +21,4 @@ GitHub's answer for `afrase/nushi`, over TLS. The `.sha256` comes from the same 
 ## Alternatives considered
 - An install script fetched with curl and piped to sh: a second thing to trust, and a shell running what a server sends.
 - A container image: an extra runtime on a box that needs one file.
-- The relay checking for releases while it serves: an update the owner didn't ask for, and a relay that reaches out to GitHub on its own.
+- The relay checking for releases while it serves: an update nobody asked for, and a relay that reaches out to GitHub on its own.

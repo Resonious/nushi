@@ -5,7 +5,7 @@ Status: accepted, 2026-10-29. Builds on [0055](0055-releases-and-the-homebrew-ca
 Amended by [0109](0109-update-runs-homebrew.md): where the toast had Copy it has Update, which has the daemon run Homebrew's upgrade; Copy stays for a failure (and stayed for a daemon older than API 115 until 2026-11-24, when it fell below the app's floor, [0004](0004-connect-over-unix-socket.md)). Amended by [0128](0128-toasts-come-from-the-top.md): the card sits at the transcript's bottom right, above the composer.
 
 ## Context
-The owner: "An update checker that shows a toast or something when a new version is released. Have it check every 2 hours, since we release often and only I and maybe a coworker use it. Auto-update is a later thing."
+The request: "An update checker that shows a toast or something when a new version is released. Have it check every 2 hours, since we release often and only I and maybe a coworker use it. Auto-update is a later thing."
 
 ## Decision
 - **The daemon checks**, once per Mac however many windows: `GET api.github.com/repos/afrase/nushi/releases/latest` at start and every 2 hours while Settings › General's "Check for updates" is on (on by default; turned on, it checks at once). No token: the repository is public, and nothing of the user's is sent. The last answer's ETag goes with each ask, so an unchanged release is a free 304. Drafts and pre-releases are never "latest". A failure is a DEBUG line; the next tick asks again.
@@ -26,4 +26,4 @@ The owner: "An update checker that shows a toast or something when a new version
 - The pages first, the API never: no documented contract, and no free 304 from `/releases/latest`.
 - Each app window asking GitHub: as many asks as windows, and the phone too.
 - `brew --prefix` to find Homebrew: a process each launch for a case nobody here has.
-- A bar over the app, as the daemon's update bar: the owner asked for a toast, and a bar takes a line from every view until dismissed.
+- A bar over the app, as the daemon's update bar: a toast was asked for, and a bar takes a line from every view until dismissed.

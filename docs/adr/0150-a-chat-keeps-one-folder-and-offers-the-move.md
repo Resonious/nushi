@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-25. Builds on [0014](0014-moving-a-chat-forks-it.md) (a move forks the session there) and [0016](0016-a-worktree-per-chat.md) (a worktree per chat).
 
 ## Context
-Claude's agent can enter a worktree itself (Claude Code's EnterWorktree). It said it had switched; Nushi's folder, branch, Changes and terminals stayed in the start folder, and the owner moved the chat by hand from the folder button's menu.
+Claude's agent can enter a worktree itself (Claude Code's EnterWorktree). It said it had switched; Nushi's folder, branch, Changes and terminals stayed in the start folder, and the chat had to be moved by hand from the folder button's menu.
 
 ## Decision
 - **One folder per chat.** Nothing about where the agent says it works is kept on the chat's record, and nothing follows it by itself.

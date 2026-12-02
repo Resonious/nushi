@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-14. Amended by [0125](0125-the-app-runs-on-windows.md): on Windows a character typed with Control and Alt (AltGr, which Windows reports as both) goes into the box, and the rule holds in Windows's window as in the Mac's and Linux's.
 
 ## Context
-A key typed with the transcript focused (after a click on a message, or on the empty pane) did nothing: the box had to be clicked first. Claude's desktop app and Claude Code's take it into the message box. The owner approved the same.
+A key typed with the transcript focused (after a click on a message, or on the empty pane) did nothing: the box had to be clicked first. Claude's desktop app and Claude Code's take it into the message box. The same was approved.
 
 ## Decision
 - **A character typed with nothing that takes text focused goes to the chat's box** (`typeIntoBox`, `type_to_box.dart`): at its end, the caret after it, the focus with it, as if typed there, so `/` opens the commands' list and `@` the files'. Only while the chat shows in its Chat tab (`Daemon.chatShows`) and its box is there and not locked (rewinding).

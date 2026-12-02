@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-22.
 
 ## Context
-Enter sends in every box that sends to an agent or saves a reply (the composer, a reply box, the reply dialog, a subagent's box, a review comment), and ⇧⏎, ⌥⏎ or ⌃⏎ starts a line. The owner wants an option for people who press Enter for new lines, as Slack's "When writing a message, press Enter to: start a new line (⌘Enter to send)". While a turn runs, Enter queues and ⌘⏎ stops the turn and sends.
+Enter sends in every box that sends to an agent or saves a reply (the composer, a reply box, the reply dialog, a subagent's box, a review comment), and ⇧⏎, ⌥⏎ or ⌃⏎ starts a line. Wanted: an option for people who press Enter for new lines, as Slack's "When writing a message, press Enter to: start a new line (⌘Enter to send)". While a turn runs, Enter queues and ⌘⏎ stops the turn and sends.
 
 ## Decision
 - **One app preference**, `enterStartsLine` in `app.json`, off at first, a switch in Settings › General: "Enter starts a new line". On, Enter (alone or with ⇧, ⌥ or ⌃) starts a line and the command key with Enter sends (⌘⏎; Ctrl+Enter where Control is the command key), as does the Send button.

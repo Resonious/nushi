@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-14.
 
 ## Context
-Claude's desktop app has two chevrons right of its sidebar button, Back (⌘[) and Forward (⌘]), that step through the chats visited, as a browser's do. The owner wants the same. In Nushi ⌘[ and ⌘] were the chat before and after in the sidebar's order (ADR 0049).
+Claude's desktop app has two chevrons right of its sidebar button, Back (⌘[) and Forward (⌘]), that step through the chats visited, as a browser's do. The same is wanted here. In Nushi ⌘[ and ⌘] were the chat before and after in the sidebar's order (ADR 0049).
 
 ## Decision
 - **A visit** is what shows in the chat's place (`Visit`, `visits.dart`): a chat, by id, or Jira or GitHub, which take its place as pages do in a browser, so going back from GitHub to the chat it was opened from reads as it would there. Settings isn't one (it opens over the window, ADR 0087), nor the empty view with no chat open.

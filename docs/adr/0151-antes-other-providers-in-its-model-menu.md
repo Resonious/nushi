@@ -3,7 +3,7 @@
 Status: accepted, 2026-12-01. Builds on [0030](0030-our-own-bridge-for-ante.md) (the bridge, its options).
 
 ## Context
-An Ante session runs on one provider, and the bridge listed only that provider's models. Each provider has its own, so reaching another meant opening Ante's terminal app to switch (the owner, 2026-12-01). Ante changes a running session's provider itself: `UpdateSession{provider: "<id>", model: {id}}`, seen on 0.3.2 and 0.4.1 (docs/facts/ante.md); a model sent alone stays on the session's provider, whatever its id.
+An Ante session runs on one provider, and the bridge listed only that provider's models. Each provider has its own, so reaching another meant opening Ante's terminal app to switch (reported 2026-12-01). Ante changes a running session's provider itself: `UpdateSession{provider: "<id>", model: {id}}`, seen on 0.3.2 and 0.4.1 (docs/facts/ante.md); a model sent alone stays on the session's provider, whatever its id.
 
 ## Decision
 - **The model option lists every provider that is ready**, each a group under its name, the session's first: one that needs no credential, one whose key is in the environment, or one Ante has a secret or a sign-in stored for (`ante auth list --json`, which names credentials and what uses them, never a value). The session's own is always there. Providers that aren't ready stay out: a row that can only fail is no choice.

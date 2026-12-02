@@ -1,7 +1,7 @@
 # 0038. Logs you can debug from: slog's text format, a line per thing that happened, never what the user wrote
 
 ## Context
-The daemon logged about 30 lines through Go's `log`, nearly all errors, into one `nushid.log` that grew forever; agents' stderr was mixed in with no chat or time; the app logged nothing. An agent's exit status was dropped, a panic `acp` recovered went back to the agent unlogged, and "why is this chat stuck" had no record of agents starting, sessions loading, sleep, wake or failed calls. The owner wants a crash, a hang or a misbehaving chat debuggable from the logs alone.
+The daemon logged about 30 lines through Go's `log`, nearly all errors, into one `nushid.log` that grew forever; agents' stderr was mixed in with no chat or time; the app logged nothing. An agent's exit status was dropped, a panic `acp` recovered went back to the agent unlogged, and "why is this chat stuck" had no record of agents starting, sessions loading, sleep, wake or failed calls. A crash, a hang or a misbehaving chat should be debuggable from the logs alone.
 
 ## Decision
 - **Format: `log/slog`'s text handler** (`internal/logs`), `key=value` on one line per record: readable by eye, filtered with `grep 'chat=<id>'`. Not JSON: the log is read in a terminal or Console more often than by a program, quoted text stays short, and `grep` on `key=value` needs no tool. The home folder is written `~` in every value.

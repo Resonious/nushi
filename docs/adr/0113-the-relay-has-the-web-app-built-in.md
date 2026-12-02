@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-13. Amends [0054](0054-the-phone-is-a-web-app-with-web-push.md) (the relay serves the app from a folder) and [0055](0055-releases-and-the-homebrew-cask.md) (a release's files).
 
 ## Context
-A release had two files for whoever runs a relay: `nushi-relay` and `nushi-web-X.Y.Z.tar.gz`, unpacked into a folder the relay's `-web` named. Two things to fetch, check and keep at the same version, and a folder whose owner and permissions decide who can change the app's code. The owner expected one binary: "It makes deployment simple. You can put one binary into a docker container".
+A release had two files for whoever runs a relay: `nushi-relay` and `nushi-web-X.Y.Z.tar.gz`, unpacked into a folder the relay's `-web` named. Two things to fetch, check and keep at the same version, and a folder whose owner and permissions decide who can change the app's code. One binary was expected: "It makes deployment simple. You can put one binary into a docker container".
 
 ## Decision
 - **A release's relay embeds the app** (`cmd/nushi-relay/web.go`, `//go:embed all:web`). `tools/release.sh` builds the web app, copies it into `cmd/nushi-relay/web`, builds the relays and empties the folder again. The repository keeps that folder with a placeholder only, so every other build (`make relay`, `go build`, the tests, CI) needs no Flutter and has no app: no build tag, one program either way.

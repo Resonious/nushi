@@ -3,7 +3,7 @@
 Status: accepted, 2026-11-07. Amends [0019](0019-changes-read-only-toward-git.md) and [0090](0090-a-files-pane-beside-the-chat.md), which had the preview read-only.
 
 ## Context
-The owner, looking at a file in the preview: "If I clicked the file in the view I would expect to be able to just start typing." No Edit button, no mode; "light but robust; we can add later if I use it enough". The agent may write the same file at any moment, and its harness checks staleness its own way (Claude's Edit fails when its `old_string` is gone).
+Asked while looking at a file in the preview: "If I clicked the file in the view I would expect to be able to just start typing." No Edit button, no mode; "light but robust; we can add later if I use it enough". The agent may write the same file at any moment, and its harness checks staleness its own way (Claude's Edit fails when its `old_string` is gone).
 
 ## Decision
 - **Where**: on the Mac, a file the preview shows as source (code and text; Markdown, HTML and CSV in their Source view) is an editor (re_editor), in the preview's code font and highlighting. A click and typing edit it. A file indented with tabs (Go, Makefiles, or mostly tab-led lines) gets tabs from Tab and Return; re_editor's own indenting knows only spaces. The phone never edits.
@@ -24,7 +24,7 @@ The owner, looking at a file in the preview: "If I clicked the file in the view 
 - A save renames a new file over the old: extended attributes and the inode go, and watchers see a rename. Between the daemon's check and the rename an agent's write can still be lost, as in VS Code.
 
 ## Alternatives considered
-- An Edit button or mode: what the owner said no to.
+- An Edit button or mode: declined.
 - Saving on a timer: agents treat every save as a deliberate change; the focus rules and quit cover losing work.
 - Conflict on any outside change: the agent editing other lines is the common case, and both exits of a two-way choice lose someone's work.
 - The app writing the file itself: the daemon already decides what the preview may read, and the phone mustn't write.
@@ -34,6 +34,6 @@ The owner, looking at a file in the preview: "If I clicked the file in the view 
 
 **Amendment (2026-11-16): Tab size is a setting** (Claude desktop's Files ⋯ has Tab size › 2, 4, 8). "A fixed four, not a setting" above is undone: the Mac's source and editor draw a tab to the next stop of `tabSize` columns (2, 4 at first, or 8; one for the app), set from the Files pane's ⋯, View › Tab Size and the palette, and live: the editor's lines are drawn again to the new stops in the same editor (`forceRepaint`), its edits kept and nothing saved on the way. ⇧Tab takes off a tab's columns of spaces at most. In a file indenting with spaces, Tab and ⇧Tab step what the file indents by (`indents`, the indent guides' level: 2, 3, 4 or 8, as VS Code's detectIndentation), Tab size where nothing tells; re_editor's own 2 had stepped every such file by two, and Tab size alone would put 4 or 8 spaces into a 2-space file. The phone keeps four.
 
-**Amendment (2026-11-26): no dot in the merged note** (issue 119). The note above was quoted as `Merged a change from disk · Compare`; the bar draws its words, then Compare as its action, apart by a gap and never by a middle dot, which the owner reads as an AI tell (`docs/design.md`'s Words).
+**Amendment (2026-11-26): no dot in the merged note** (issue 119). The note above was quoted as `Merged a change from disk · Compare`; the bar draws its words, then Compare as its action, apart by a gap and never by a middle dot, which reads as an AI tell (`docs/design.md`'s Words).
 
 **Amendment (2026-12-01): find is Nushi's, not re_editor's** ([0152](0152-one-matcher-and-one-sliced-search-for-every-find.md)'s amendment of the same day). "re_editor's own find matches (case aside, off the UI thread) and tints them" above is undone: the editor finds as the read-only source does, a slice at a time between frames on the UI thread, counting 10,000 at a time ("1 of 10,000+", past them "10001 of 20,000+", ⏎ and ⇧⏎ still reaching every match), with every match on screen marked; a 300,000 line file's count comes in a moment, not in 11 s. The current match is still the selection, now from the caret on: the first match that ends after it (re_editor took the one before it). An edit while the bar is open is found again from where it changed. The bar, its keys and words, Esc and × are as they were.

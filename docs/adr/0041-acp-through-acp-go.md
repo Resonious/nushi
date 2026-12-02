@@ -1,7 +1,7 @@
 # 0041. Agents speak ACP through acp-go, a library of its own
 
 ## Context
-[0003](0003-acp-v1-own-client.md) gave Nushi its own small ACP client in `acp/`, because the Go SDKs of the time closed the connection when a 1,024-message queue filled and capped a message at 10 MiB. It was written for Nushi: the types Nushi used, fork and usage by hand with only Nushi's fields, a raw dispatch for the bridges, Nushi's logging inside. The owner wanted it production grade, something strangers could depend on.
+[0003](0003-acp-v1-own-client.md) gave Nushi its own small ACP client in `acp/`, because the Go SDKs of the time closed the connection when a 1,024-message queue filled and capped a message at 10 MiB. It was written for Nushi: the types Nushi used, fork and usage by hand with only Nushi's fields, a raw dispatch for the bridges, Nushi's logging inside. The aim was production grade, something strangers could depend on.
 
 ## Decision
 - `acp/` became `github.com/afrase/acp-go` (MIT, its own repository and CI), and Nushi uses it as anyone would: no Nushi-only shortcuts. All of ACP v1, generated from the pinned schema; the parts the schema marks unstable in its `unstable` package, with the same API.
