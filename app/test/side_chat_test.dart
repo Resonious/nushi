@@ -10,6 +10,7 @@ import 'package:nushi/composer_plus.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
+import 'package:nushi/motion.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/side_chat.dart';
 import 'package:nushi/status.dart';
@@ -273,6 +274,9 @@ void main() {
     await tester.pumpAndSettle();
     final set = fake.calls.whereType<SetConfigOptionRequest>().single;
     expect((set.chatId, set.configId, set.value), ('s', 'mode', 'default'));
+    // The pick shows until the daemon says, Waits.handover at most; this
+    // side chat is the test's own, which no daemon ends.
+    await tester.pump(Waits.handover);
     await closeView(tester, d);
   }, variant: onMac);
 
