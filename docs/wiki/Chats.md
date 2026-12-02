@@ -215,7 +215,7 @@ Claude can run a workflow: a script that has many subagents work in phases, in t
 
 If a workflow writes nothing for an hour, it says "no activity for 1h" and no longer counts as working. It still ends only when Claude says so.
 
-While a workflow runs, you can't move or rewind the chat, because that would stop the workflow. Stop it first, or wait for it to end.
+While a workflow runs, you can't move or rewind the chat, because that would stop the workflow. Stop it first, or wait for it to end. The same goes for a subagent or a background command (Claude's Monitor too) still running in the background.
 
 ## Pick the mode, model and effort
 

@@ -1,6 +1,7 @@
 package chats
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -105,4 +106,33 @@ func callCommand(c *chat, call string) model.BackgroundCommand {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return *c.itemLocked(call).BackgroundCommand
+}
+
+// Move and rewind stop the agent, and with it its background commands and
+// Monitors: they refuse while one runs, saying so, as they do for a
+// subagent, and go ahead (here: reach their own checks) once it stopped.
+func TestMoveAndRewindWaitForABackgroundCommand(t *testing.T) {
+	for _, monitor := range []bool{false, true} {
+		svc, c, _ := answerChat(t)
+		if monitor {
+			feed(c, []acp.SessionNotification{taskUpdate(taskStopped[0])})
+			feed(c, monitorCall(t))
+			feed(c, []acp.SessionNotification{ownUsage(t)})
+		}
+		move := svc.Move(t.Context(), c.id, t.TempDir(), false)
+		_, rewind := svc.Rewind(t.Context(), c.id, "no-such-message")
+		for verb, err := range map[string]error{"move the chat": move, "rewind": rewind} {
+			if err == nil || !strings.Contains(err.Error(), "a background command is still running; stop it, or "+verb) {
+				t.Errorf("monitor %v: %s while a command runs: %v", monitor, verb, err)
+			}
+		}
+		if monitor {
+			feed(c, []acp.SessionNotification{monitorTask(t, "killed")})
+		} else {
+			feed(c, []acp.SessionNotification{taskUpdate(taskStopped[0])})
+		}
+		if _, err := svc.Rewind(t.Context(), c.id, "no-such-message"); err == nil || err.Error() != "no such message" {
+			t.Errorf("monitor %v: a rewind once it stopped: %v", monitor, err)
+		}
+	}
 }

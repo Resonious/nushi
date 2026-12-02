@@ -101,3 +101,14 @@ func (c *chat) inBackgroundLocked() string {
 		return fmt.Sprintf("in background: %s and %d more", names[0], len(names)-1)
 	}
 }
+
+// commandRunsLocked says a background command of the chat's runs (or a
+// Monitor's watch): background work that isn't a subagent or a workflow.
+func (c *chat) commandRunsLocked() bool {
+	for _, w := range c.backgroundWorkLocked() {
+		if w.at < 0 || c.items[w.at].BackgroundCommand != nil {
+			return true
+		}
+	}
+	return false
+}

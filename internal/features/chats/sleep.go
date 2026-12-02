@@ -138,9 +138,11 @@ func (c *chat) quietLocked() bool {
 // workingLocked says why verb (a Move, a rewind, keeping a side chat,
 // renaming its branch) would cut into the agent's work, or nil: a turn or
 // another of the chat's steps runs, the agent waits on the user (a prompt
-// it asked on its own, which a Move would drop) or works on its own, a
-// subagent runs in the background, or a workflow hasn't ended. One message
-// per cause, each saying when verb can go ahead.
+// it asked on its own, which a Move would drop) or works on its own (or is
+// about to answer a task that ended: answering.go), a subagent or a
+// background command (a Monitor's watch too) runs in the background, or a
+// workflow hasn't ended: each stops with the agent. One message per cause,
+// each saying when verb can go ahead.
 func (c *chat) workingLocked(verb string) error {
 	switch {
 	case c.op == opTurn:
@@ -153,6 +155,8 @@ func (c *chat) workingLocked(verb string) error {
 		return fmt.Errorf("the agent is working on its own (a background task ended); stop it, or %s once it's done", verb)
 	case c.backgroundLocked(0):
 		return fmt.Errorf("a subagent is still running in the background; %s once it's done", verb)
+	case c.commandRunsLocked():
+		return fmt.Errorf("a background command is still running; stop it, or %s once it's done", verb)
 	case c.workflowLiveLocked():
 		return fmt.Errorf("a workflow is still running; stop it, or %s once it's done", verb)
 	}
