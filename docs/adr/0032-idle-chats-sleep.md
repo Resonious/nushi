@@ -15,4 +15,7 @@ Every chat that has been opened keeps its agent running until it is archived or 
 ## Consequences
 - The first message after a sleep waits for the agent to start and replay the session (about a second or two).
 - A chat not opened since the daemon started counts as asleep.
-- Background commands Claude started outlive it, as after Archive; a chat with one still running doesn't sleep on its own.
+- Background commands Claude started outlive it, as after Archive; a chat with one still running doesn't sleep on its own. (No longer true from Claude Code 2.1.334: see the amendment of 2026-12-02.)
+
+## Amendment (2026-12-02): background work stops with the agent
+Claude Code 2.1.334 kills its background commands, Monitors and subagents as its agent stops (`docs/facts/claude.md`), so a sleep ends them; they no longer outlive it. A chat doesn't sleep on its own while one runs (a Monitor's watch included, followed as a background command since this date), nor in the short wait for the agent's answer to a task that just ended by itself (ADR 0056's amendment of the same date). Sleep, Reload and Archive still stop them when the user confirms; the chat's record keeps what was cut short, and its next reopen names them in one notice, sending the agent nothing.

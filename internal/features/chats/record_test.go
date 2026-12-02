@@ -49,9 +49,9 @@ type groupAgent struct{ Agent }
 func (a groupAgent) StopEnds(p model.Process) bool { return p.Pgid == a.Pid() }
 
 // What a clean stop of a live agent would end is recorded, its own group,
-// and not a background command leading a group of its own below it,
-// which outlives the stop (ADR 0032, 0130); it is dropped as the agent
-// ends.
+// and not a background command leading a group of its own below it, which
+// the group's kill doesn't reach (Ante's outlives the stop; Claude ends
+// its own: record.go); it is dropped as the agent ends.
 func TestTheRecordHoldsWhatAStopWouldEnd(t *testing.T) {
 	agent := &fakeAgent{pid: agentPid}
 	member := model.Process{Pid: agentPid + 1, Pgid: agentPid}      // an MCP server, in its group

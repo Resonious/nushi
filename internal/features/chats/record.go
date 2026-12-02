@@ -13,10 +13,13 @@ import (
 // (docs/facts/opencode.md), a hung agent's group. As each agent starts,
 // and each minute after, the chats record what a clean stop of it would
 // end, for the next daemon to stop (proctree.Record), and drop it once
-// the agent ends. What outlives a clean stop isn't recorded, so a crash
+// the agent ends. What a clean stop doesn't end isn't recorded, so a crash
 // ends no more than a stop does: Claude's and Ante's background commands
-// each lead a group of their own, and outlive their agent (ADR 0032,
-// 0130).
+// each lead a group of their own, out of the group kill's reach. Ante's
+// outlive their agent (docs/facts/ante.md); Claude Code 2.1.334 kills its
+// own as it stops, the daemon's crash included, since claude's agent sees
+// its input end then too (docs/facts/claude.md; ADR 0130's amendment of
+// 2026-12-02).
 
 // Record keeps the processes the daemon owns, by owner, for the next
 // daemon to stop after a crash (proctree.Record).

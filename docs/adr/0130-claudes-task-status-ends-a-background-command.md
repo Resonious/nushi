@@ -14,7 +14,7 @@ Nushi guessed when a Claude background command (`run_in_background`) ended: from
 
 ## Consequences
 - What shows a command running (the details panel, the daemon update's "in background" wait, auto-sleep) follows Claude's status where there is one.
-- A claude that exits mid-command leaves its commands to the fallback: their file's end line, else "started" (the end unknown), as when the daemon goes (background commands outlive Claude).
+- A claude that exits mid-command leaves its commands to the fallback: their file's end line, else "started" (the end unknown), as when the daemon goes (background commands outlive Claude; not from Claude Code 2.1.334: the amendment of 2026-12-02).
 
 ## Alternatives considered
 - Keeping the file as the source and the task as a hint: the guesses above stay.
@@ -25,3 +25,9 @@ A command can run for hours (a dev server), so following it must cost little whi
 - **The file is read only once it changed**: each poll (a second) looks at its size and time (an `lstat` by the same path rules, in `internal/claude`), and reads it again only when either differs from its last read; meanwhile that read's output and end stand, and each poll still judges them, so the fallback's "stopped growing after the end line" and an end Claude told of still end the row.
 - **Its output is sent at most every two seconds**: a change to a running command's output alone goes to the apps (and the phone) at most every two seconds (`commandTail`), still live to a person watching the tail, at half the events of a command that writes all the time; a change of its state (running, its end, a stop) goes at once, with the output as the file has it then.
 - **The copy (ADR 0047) takes the row at its call's end and at the command's end**, not at each model call after: a change to the output alone is written only when a turn ends or the agent stops (a daemon that closes stops it), at most a row each, so the copy keeps the last output sent even once the file is gone (a reboot empties Claude's task folder); its end (or "started", its end unknown) is written to the copy at once, with the output as the file then has it. A daemon that crashes mid-command leaves the copy with the output as at the last turn's end or state change.
+
+## Amendment (2026-12-02): Monitors, "started" rows, and what a stop ends
+- **Background commands no longer outlive Claude**: Claude Code 2.1.334 kills its background tasks as it stops (at the agent's SIGTERM, 2 s after the close), and on resume tells the model they "didn't finish" with the user's next message (`docs/facts/claude.md`). A row left running in the copy as its agent stopped reads back "started" on reopen, as the copy read alone already did.
+- **A Monitor is a background command**: its task is a `local_bash` task as Bash's, so its call (`Monitor`, task id from its result's `taskId`, no output file) gets a row that follows Claude's task status alone, titled `Monitor: <description>`.
+- **"started" counts while the live agent says it runs**: a row whose end is unknown holds the restart, auto-sleep, Move and rewind while the chat's running agent has said its task runs, and so does a command's task that agent says runs with no row yet. With no such word it holds nothing, so a chat never stays busy on a row nothing can end.
+- **An end by itself waits for the answer**: a command's `completed` or `failed`, seen live, holds the chat until Claude's turn on it (ADR 0056's amendment of the same date); a stop doesn't.

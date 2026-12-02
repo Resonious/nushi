@@ -709,7 +709,9 @@ class RestartHold extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearChatId() => $_clearField(1);
 
-  /// "working", "needs you", "a message queued" or "in background"; for a
+  /// "working", "needs you", "a message queued" or "in background" (since
+  /// 2026-12-02 naming the first of the work after a colon: "in
+  /// background: Watch the build"); for a
   /// chat held by one of its side chats "a side chat is working", "a side
   /// chat needs you", "a side chat has a message queued" or "a side chat
   /// is in background"; or for a terminal "running <its program>". Words
