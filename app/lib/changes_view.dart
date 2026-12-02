@@ -6,6 +6,7 @@ import 'package:nushi/changes_bar.dart';
 import 'package:nushi/changes_span.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_changes.dart';
+import 'package:nushi/chat_looks.dart' show keptChangesFile;
 import 'package:nushi/commit_box.dart';
 import 'package:nushi/commits.dart';
 import 'package:nushi/daemon.dart';
@@ -102,6 +103,9 @@ class _ChangesViewState extends State<ChangesView> {
   void initState() {
     _take();
     _restore();
+    // The file picked last, in this run or the last: shown if it's still
+    // among the changes ([_show]).
+    _path ??= keptChangesFile[chat];
     super.initState();
     _changes
       ..follow()
@@ -488,6 +492,8 @@ class _ChangesViewState extends State<ChangesView> {
 
   @override
   Widget build(BuildContext context) {
+    // What's picked, as it shows: kept across launches (chat_looks.dart).
+    keptChangesFile[chat] = _path;
     final theme = NushiTheme.of(context);
     final t = theme.t;
     if (_error != null) {

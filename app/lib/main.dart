@@ -16,6 +16,7 @@ import 'package:nushi/app_log.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_area.dart';
 import 'package:nushi/chat_keys.dart';
+import 'package:nushi/chat_looks.dart';
 import 'package:nushi/checks_watch.dart';
 import 'package:nushi/comment_drafts_mac.dart';
 import 'package:nushi/daemon.dart';
@@ -150,6 +151,7 @@ class _NushiAppState extends State<NushiApp> {
     // The window going to the back saves the files being edited too
     // (ADR 0096).
     void saveDrafts() {
+      keepLooks(widget.daemon);
       comments?.flush();
       unawaited(drafts?.flush());
       unawaited(saveEdits(widget.daemon));
@@ -161,6 +163,7 @@ class _NushiAppState extends State<NushiApp> {
       onHide: saveDrafts,
       onExitRequested: () async {
         if (!await _editsSaved()) return AppExitResponse.cancel;
+        keepLooks(widget.daemon);
         comments?.flush();
         try {
           await drafts?.flush().timeout(const Duration(seconds: 1));

@@ -1,0 +1,174 @@
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/chat.dart';
+import 'package:nushi/chat_looks.dart';
+import 'package:nushi/daemon.dart';
+import 'package:nushi/folder_tree.dart';
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show GitHubRef;
+import 'package:nushi/github_pull.dart';
+import 'package:nushi/pull_lights.dart' show PullSection;
+import 'package:nushi/settings.dart';
+
+import 'harness.dart';
+import 'panes_app.dart';
+
+// Each chat comes back as it was left after a relaunch (ADR 0027's
+// amendment of 2026-12-02): its tab, its panes, its terminal tab, the
+// Files tree's open folders and each pull request's tab.
+
+/// The app going to the back, as before an update quits it: what's kept
+/// is saved then.
+Future<void> _toTheBack(WidgetTester tester) async {
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  await tester.pump();
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await tester.pumpAndSettle();
+}
+
+/// Quits [d] and launches the panes' app again, the prefs read from
+/// `app.json` as a new launch reads them.
+Future<Daemon> _relaunch(
+  WidgetTester tester,
+  Daemon d, {
+  bool withSubagent = true,
+}) async {
+  await closeView(tester, d);
+  final saved = readSaved();
+  chatLooks.readFrom(saved);
+  pullTabs.readFrom(saved);
+  final (again, _) = await panesApp(
+    tester,
+    width: 1700,
+    terminal: true,
+    items: [
+      for (final it in panesItems)
+        if (withSubagent || it.id != 'a') it,
+    ],
+  );
+  return again;
+}
+
+void main() {
+  testWidgets('a chat comes back on its tab, with its browser tabs, '
+      'terminal tab and open folders', (tester) async {
+    var (d, _) = await panesApp(tester, width: 1700, terminal: true);
+    final c = d.chats['c']!
+      ..openBrowserTab('http://localhost:3000/garden')
+      ..openBrowserTab('http://localhost:3001/bakery');
+    c
+      ..browser.showTab(c.browser.tabs.value.first)
+      ..sideHidden.value = true
+      ..tab.value = ChatTab.changes;
+    folderTreeOf(c).setOpen('auth', open: true);
+    // As the Changes view notes the file picked.
+    keptChangesFile[c] = 'auth/redirect.go';
+    await tester.pumpAndSettle();
+    await _toTheBack(tester);
+
+    d = await _relaunch(tester, d);
+    final again = d.chats['c']!;
+    expect(again.tab.value, ChatTab.changes);
+    expect(again.sideHidden.value, isTrue);
+    expect(
+      [for (final t in again.browser.tabs.value) t.address.value],
+      ['http://localhost:3000/garden', 'http://localhost:3001/bakery'],
+    );
+    expect(
+      again.browser.shown.value?.address.value,
+      'http://localhost:3000/garden',
+    );
+    expect(d.terminals.active['c'], 't');
+    expect(folderTreeOf(again).open, {'auth'});
+    expect(keptChangesFile[again], 'auth/redirect.go');
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('a subagent’s pane comes back while its call is there', (
+    tester,
+  ) async {
+    var (d, _) = await panesApp(tester, width: 1700);
+    d.chats['c']!.pane.value = 'a';
+    await tester.pumpAndSettle();
+    await _toTheBack(tester);
+
+    d = await _relaunch(tester, d);
+    expect(d.chats['c']!.pane.value, 'a');
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('a subagent’s pane whose call is gone stays shut', (
+    tester,
+  ) async {
+    var (d, _) = await panesApp(tester, width: 1700);
+    d.chats['c']!.pane.value = 'a';
+    await tester.pumpAndSettle();
+    await _toTheBack(tester);
+
+    d = await _relaunch(tester, d, withSubagent: false);
+    expect(d.chats['c']!.pane.value, isNull);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('a chat as it opens at first keeps nothing', (tester) async {
+    final (d, _) = await panesApp(tester, width: 1700);
+    await _toTheBack(tester);
+    expect(chatLooks.value, isEmpty);
+    expect(readSaved()['chatLooks'] ?? const {}, isEmpty);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  test('a pull request’s tab is kept, the last 50', () {
+    for (var n = 1; n <= 60; n++) {
+      openPullAt(
+        GitHubRef(host: 'github.com', repo: 'garden/beds', number: n),
+        PullSection.checks,
+      );
+    }
+    expect(pullTabs.value, hasLength(pullTabsKept));
+    expect(pullTabs.value['github.com garden/beds 60'], 'checks');
+    expect(pullTabs.value.containsKey('github.com garden/beds 10'), isFalse);
+  });
+
+  test('500 chats’ worth stays under its bound, the last changed kept', () {
+    final long = 'x' * ChatLook.longest;
+    final full = ChatLook(
+      tab: ChatTab.pull,
+      pane: long,
+      browser: List.filled(ChatLook.tabs, 'http://localhost/$long'),
+      browserAt: 0,
+      terminal: long,
+      changesFile: long,
+      folders: List.filled(ChatLook.mostFolders, long),
+    );
+    final read = ChatLook.read(full.json)!;
+    // An address over the longest isn't kept.
+    expect(read.browser, isEmpty);
+    expect(read.folders, hasLength(ChatLook.mostFolders));
+    final many = {for (var i = 0; i < 500; i++) 'chat$i': read};
+    final kept = lastOf(
+      many,
+      most: ChatLook.chats,
+      bytes: ChatLook.bytes,
+      json: (l) => l.json,
+    );
+    expect(kept.keys.last, 'chat499');
+    expect(kept.length, lessThanOrEqualTo(ChatLook.chats));
+    final size = utf8.encode(
+      jsonEncode({for (final e in kept.entries) e.key: e.value.json}),
+    );
+    expect(size.length, lessThanOrEqualTo(ChatLook.bytes));
+    // Small looks: the count bounds them.
+    const small = ChatLook(tab: ChatTab.changes);
+    expect(
+      lastOf(
+        {for (var i = 0; i < 500; i++) 'chat$i': small},
+        most: ChatLook.chats,
+        bytes: ChatLook.bytes,
+        json: (l) => l.json,
+      ),
+      hasLength(ChatLook.chats),
+    );
+  });
+}

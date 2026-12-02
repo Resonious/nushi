@@ -33,8 +33,8 @@ import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
 /// Each pull request's tab (Overview, Commits, Checks, Files changed) as
-/// left, while the app runs: a look at a chat comes back to it, and to
-/// what was being written there.
+/// left: a look at a chat comes back to it, and to what was being written
+/// there. Kept across launches too ([pullTabs]).
 final Map<String, PullSection> _tabLeft = runMap();
 
 /// No pull request's tab left (tests: each starts afresh).
@@ -44,7 +44,25 @@ void forgetPullTabs() => _tabLeft.clear();
 /// Opens [ref]'s pull request at [section] the next time it shows (a
 /// row's View changes, its badge's Show checks).
 void openPullAt(GitHubRef ref, PullSection section) =>
-    _tabLeft['${ref.host} ${ref.repo} ${ref.number}'] = section;
+    _leaveTab('${ref.host} ${ref.repo} ${ref.number}', section);
+
+/// Notes [section] as the tab of the pull request [key], in this run and
+/// across launches ([pullTabs], the last [pullTabsKept]).
+void _leaveTab(String key, PullSection section) {
+  _tabLeft[key] = section;
+  if (pullTabs.value[key] == section.name) return;
+  final next = {...pullTabs.value}
+    ..remove(key)
+    ..[key] = section.name;
+  pullTabs.value = {
+    for (final (i, e) in next.entries.indexed)
+      if (i >= next.length - pullTabsKept) e.key: e.value,
+  };
+}
+
+/// The tab the pull request [key] was left on, in this run or the last.
+PullSection? _tabOf(String key) =>
+    _tabLeft[key] ?? PullSection.values.asNameMap()[pullTabs.value[key]];
 
 /// A pull request's page, after GitHub's own (ADR 0137): the head
 /// ([PullHeader]: the title, Merge status and Submit review at its
@@ -98,7 +116,7 @@ class _GitHubPullPaneState extends State<GitHubPullPane> {
   /// failed: what shows is then that answer, "as of" its time (ADR 0046).
   DateTime? _okAt;
   bool _failed = false;
-  late PullSection _tab = _tabLeft[_refKey] ?? PullSection.overview;
+  late PullSection _tab = _tabOf(_refKey) ?? PullSection.overview;
   String get _refKey =>
       '${widget.ref.host} ${widget.ref.repo} ${widget.ref.number}';
   final _scroll = ScrollController();
@@ -179,7 +197,7 @@ class _GitHubPullPaneState extends State<GitHubPullPane> {
 
   @override
   void dispose() {
-    _tabLeft[_refKey] = _tab;
+    _leaveTab(_refKey, _tab);
     widget.source
       ?..removeListener(_sourceChanged)
       ..hideTab();
@@ -270,12 +288,14 @@ class _GitHubPullPaneState extends State<GitHubPullPane> {
   /// Shows tab [s], scrolled up to the tabs.
   void _jump(PullSection s) {
     setState(() => _tab = s);
+    _leaveTab(_refKey, s);
     _toView(_tabs);
   }
 
   /// The bar's Merge status: the card, its first segment not met open.
   void _mergeStatus() {
     setState(() => _tab = PullSection.overview);
+    _leaveTab(_refKey, _tab);
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _mergeKey.currentState?.reveal(),
     );

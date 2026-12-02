@@ -353,6 +353,10 @@ class FolderTree extends ChangeNotifier {
 
 final _trees = Expando<FolderTree>();
 
+/// [chat]'s tree if it was made: what's kept of it across launches
+/// (`chat_looks.dart`) makes none.
+FolderTree? folderTreeMade(ChatState chat) => _trees[chat];
+
 /// [chat]'s tree, made the first time it's asked for.
 FolderTree folderTreeOf(ChatState chat) => _trees[chat] ??= FolderTree(chat);
 

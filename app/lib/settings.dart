@@ -7,6 +7,7 @@ import 'package:flutter/material.dart' show ThemeMode;
 
 import 'package:nushi/app_log.dart';
 import 'package:nushi/arrangement.dart';
+import 'package:nushi/chat_looks.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/file_mode.dart';
 import 'package:nushi/file_tabs.dart' show KeptTabs;
@@ -49,8 +50,11 @@ import 'package:nushi/where_you_were.dart';
 /// each chat's pull requests,
 /// the range Settings › Usage shows, the agents folded on Settings › MCP
 /// servers, the newer release whose toast
-/// was dismissed, the remote access reset last said in a toast, and the
-/// keys chosen in Settings › Keyboard shortcuts.
+/// was dismissed, the remote access reset last said in a toast, the
+/// keys chosen in Settings › Keyboard shortcuts, where the window was (the
+/// chat, view and Settings page, Back and Forward's places), each chat as
+/// it was left (its tab, panes, terminal tab, Changes' file and open
+/// folders) and each pull request's tab.
 /// Each is a [Pref].
 /// Not whether new chats get a worktree, nor whether a subagent's pane
 /// shows wide, nor a beta's `projectRail`: an older `worktrees`,
@@ -593,6 +597,28 @@ final whereYouWere = Pref<Where?>(
   without: (w, gone) => w?.without(gone),
 );
 
+/// Each chat as it was left (`chat_looks.dart`), by chat id, for the last
+/// [ChatLook.chats] changed: its tab, panes, terminal tab, the file picked
+/// in Changes and the Files tree's open folders.
+final chatLooks = Pref<Map<String, ChatLook>>(
+  'chatLooks',
+  (v) => _entries(v, ChatLook.read),
+  write: (m) => {
+    for (final MapEntry(:key, :value) in m.entries) key: value.json,
+  },
+  chats: (m) => m.keys,
+  without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
+);
+
+/// Each pull request's tab as left (Overview, Commits, Checks, Files
+/// changed; a `PullSection`'s name), by `host owner/name number`, for the
+/// last [pullTabsKept] changed.
+final Pref<Map<String, String>> pullTabs = Pref(
+  'pullTabs',
+  (v) => _entries(v, (s) => s is String ? s : null),
+);
+const pullTabsKept = 50;
+
 /// Every pref, in the order they're declared: the one list of them, which
 /// tests go through (a new pref goes here too; a test counts the
 /// declarations). Only tests read it: it makes every pref, and a pref made
@@ -681,6 +707,8 @@ List<Pref<Object?>> get allPrefs => [
   remoteResetToasted,
   shortcutKeys,
   whereYouWere,
+  chatLooks,
+  pullTabs,
 ];
 
 /// The prefs kept by chat, which [chatsKept] and [forgetChats] go
@@ -702,6 +730,7 @@ List<Pref<Object?>> get chatPrefs => [
   checksSeen,
   pickedPulls,
   whereYouWere,
+  chatLooks,
 ];
 
 /// The chats some pref keeps something for.

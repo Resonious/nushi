@@ -1,0 +1,249 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show immutable, listEquals;
+
+import 'package:nushi/chat.dart';
+import 'package:nushi/daemon.dart';
+import 'package:nushi/folder_tree.dart' show folderTreeMade, folderTreeOf;
+import 'package:nushi/preview_entry.dart' show BrowserTab;
+import 'package:nushi/settings.dart';
+
+// Each chat as it was left, kept across launches (ADR 0027's amendment of
+// 2026-12-02): an update quits the app and opens the new one at once, and
+// a chat comes back on its tab, with its panes, its terminal tab, the
+// file picked in Changes and the Files tree's open folders.
+
+/// What [chatLooks] keeps of a chat that isn't as a chat opens at first.
+/// Every list is bounded, so `app.json` stays small.
+@immutable
+final class ChatLook {
+  const new({
+    this.tab = ChatTab.chat,
+    this.pane,
+    this.sideHidden = false,
+    this.browser = const [],
+    this.browserAt = -1,
+    this.terminal,
+    this.changesFile,
+    this.folders = const [],
+  });
+
+  /// Its tab: Chat, Changes or Pull request.
+  final ChatTab tab;
+
+  /// The subagent's, command's or workflow's pane open, by its call's id.
+  final String? pane;
+
+  /// Whether its side chat's pane was hidden.
+  final bool sideHidden;
+
+  /// Its browser tabs' addresses in order, and the one the pane showed
+  /// (-1: the pane was closed, its tabs kept).
+  final List<String> browser;
+  final int browserAt;
+
+  /// The terminal its panel showed, by id.
+  final String? terminal;
+
+  /// The file picked in its Changes view.
+  final String? changesFile;
+
+  /// The Files tree's open folders.
+  final List<String> folders;
+
+  /// How many chats' looks are kept, the last changed, and at most how
+  /// much of `app.json` they take.
+  static const chats = 50;
+  static const int bytes = 64 << 10;
+
+  /// How many browser tabs and open folders a chat keeps, and the longest
+  /// address or path kept.
+  static const tabs = 10;
+  static const mostFolders = 50;
+  static const longest = 1024;
+
+  /// Whether it's as a chat opens at first: nothing to keep.
+  bool get isEmpty => this == const ChatLook();
+
+  /// [saved] as `app.json` holds it; null for anything but a map.
+  static ChatLook? read(Object? saved) {
+    if (saved is! Map) return null;
+    final browser = _strings(saved['browser'], tabs);
+    final at = saved['browserAt'];
+    return ChatLook(
+      tab: ChatTab.values.asNameMap()[saved['tab']] ?? ChatTab.chat,
+      pane: _string(saved['pane']),
+      sideHidden: saved['sideHidden'] == true,
+      browser: browser,
+      browserAt: at is int && at >= 0 && at < browser.length ? at : -1,
+      terminal: _string(saved['terminal']),
+      changesFile: _string(saved['changesFile']),
+      folders: _strings(saved['folders'], mostFolders),
+    );
+  }
+
+  Map<String, Object?> get json => {
+    if (tab != ChatTab.chat) 'tab': tab.name,
+    'pane': ?pane,
+    if (sideHidden) 'sideHidden': true,
+    if (browser.isNotEmpty) 'browser': browser,
+    if (browserAt >= 0) 'browserAt': browserAt,
+    'terminal': ?terminal,
+    'changesFile': ?changesFile,
+    if (folders.isNotEmpty) 'folders': folders,
+  };
+
+  static String? _string(Object? v) =>
+      v is String && v.isNotEmpty && v.length <= longest ? v : null;
+
+  static List<String> _strings(Object? v, int most) => [
+    if (v is List)
+      for (final s in v.take(most))
+        if (s is String && s.length <= longest) s,
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChatLook &&
+      other.tab == tab &&
+      other.pane == pane &&
+      other.sideHidden == sideHidden &&
+      listEquals(other.browser, browser) &&
+      other.browserAt == browserAt &&
+      other.terminal == terminal &&
+      other.changesFile == changesFile &&
+      listEquals(other.folders, folders);
+
+  @override
+  int get hashCode => Object.hash(
+    tab,
+    pane,
+    sideHidden,
+    Object.hashAll(browser),
+    browserAt,
+    terminal,
+    changesFile,
+    Object.hashAll(folders),
+  );
+}
+
+/// The file picked in each chat's Changes view, as it last showed: the
+/// view sets it, and its next one, after a relaunch too, opens on it while
+/// it's still among the changes.
+final keptChangesFile = Expando<String>('changes file');
+
+/// The chats whose look was put back ([putBackLook]): only those are kept
+/// from then on, so one not listed yet keeps what was kept for it.
+final _back = Expando<bool>('look put back');
+
+/// A task's pane waiting for its chat to load, to open if its call is
+/// there.
+final _pendingPane = Expando<String>('pane to put back');
+
+/// Puts back what was kept of [chat] from the last launch, once, as the
+/// daemon first lists it; the Mac's only. Its task's pane opens once the
+/// chat has loaded, if the call is still there; a terminal gone leaves
+/// the panel on its last, as the panel does.
+void putBackLook(Daemon d, ChatState chat) {
+  if (d.remote || (_back[chat] ?? false)) return;
+  _back[chat] = true;
+  final look = chatLooks.value[chat.id];
+  if (look == null) return;
+  chat
+    ..tab.value = look.tab
+    ..sideHidden.value = look.sideHidden;
+  if (look.browser.isNotEmpty && chat.browser.tabs.value.isEmpty) {
+    final tabs = [for (final a in look.browser) BrowserTab(a)];
+    chat.browser.tabs.value = tabs;
+    if (look.browserAt >= 0) chat.browser.showTab(tabs[look.browserAt]);
+  }
+  if (look.terminal case final id?) d.terminals.active[chat.id] ??= id;
+  if (look.changesFile case final path?) keptChangesFile[chat] ??= path;
+  if (look.folders.isNotEmpty) folderTreeOf(chat).open.addAll(look.folders);
+  if (look.pane case final id?) {
+    _pendingPane[chat] = id;
+    void loaded() {
+      if (!chat.loaded) return;
+      chat.removeListener(loaded);
+      if (_pendingPane[chat] != id) return;
+      _pendingPane[chat] = null;
+      if (chat.pane.value == null && chat.items.any((it) => it.id == id)) {
+        chat.pane.value = id;
+      }
+    }
+
+    chat.addListener(loaded);
+    loaded();
+  }
+}
+
+/// [chat]'s look as it stands.
+ChatLook lookOf(Daemon d, ChatState chat) {
+  final tabs = chat.browser.tabs.value;
+  final shown = chat.browser.shown.value;
+  final kept = [
+    for (final t in tabs.take(ChatLook.tabs))
+      if (t.address.value.length <= ChatLook.longest) t,
+  ];
+  return ChatLook(
+    tab: chat.tab.value,
+    pane: chat.pane.value ?? _pendingPane[chat],
+    sideHidden: chat.sideHidden.value,
+    browser: [for (final t in kept) t.address.value],
+    browserAt: shown == null ? -1 : kept.indexOf(shown),
+    terminal: d.terminals.active[chat.id],
+    changesFile: keptChangesFile[chat],
+    folders: [
+      ...?folderTreeMade(chat)?.open
+          .where((f) => f.isNotEmpty && f.length <= ChatLook.longest),
+    ].take(ChatLook.mostFolders).toList(),
+  );
+}
+
+/// Keeps every listed chat's look in [chatLooks] (the app going to the
+/// back or quitting): one save, and none when nothing changed. A chat
+/// whose look changed goes last; past [ChatLook.chats] the first go.
+void keepLooks(Daemon d) {
+  if (d.remote) return;
+  final was = chatLooks.value;
+  final changed = <String, ChatLook?>{};
+  for (final chat in d.chats.values) {
+    if (!(_back[chat] ?? false)) continue;
+    final look = lookOf(d, chat);
+    final now = look.isEmpty ? null : look;
+    if (was[chat.id] != now) changed[chat.id] = now;
+  }
+  if (changed.isEmpty) return;
+  final next = {
+    for (final MapEntry(:key, :value) in was.entries)
+      if (!changed.containsKey(key)) key: value,
+    for (final MapEntry(:key, :value) in changed.entries) key: ?value,
+  };
+  chatLooks.value = lastOf(
+    next,
+    most: ChatLook.chats,
+    bytes: ChatLook.bytes,
+    json: (l) => l.json,
+  );
+}
+
+/// The last entries of [m] (the last changed), at most [most] of them and
+/// at most [bytes] of JSON: what a per-chat pref keeps, so `app.json`
+/// stays small whatever is in it.
+Map<String, V> lastOf<V extends Object>(
+  Map<String, V> m, {
+  required int most,
+  required int bytes,
+  Object? Function(V)? json,
+}) {
+  final kept = <MapEntry<String, V>>[];
+  var size = 0;
+  for (final e in m.entries.toList().reversed.take(most)) {
+    size += utf8
+        .encode(jsonEncode({e.key: json?.call(e.value) ?? e.value}))
+        .length;
+    if (size > bytes) break;
+    kept.add(e);
+  }
+  return Map.fromEntries(kept.reversed);
+}

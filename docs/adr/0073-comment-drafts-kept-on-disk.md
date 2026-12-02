@@ -13,7 +13,7 @@ ADR 0062 keeps a chat's draft across a crash or restart and left comment boxes o
 - A draft for a pull request or issue you never go back to stays in the file; it's small, and it shows if you do go back.
 - What you write sits on disk in clear until posted, as a chat's draft does.
 - A crash loses at most the last 500 ms of typing.
-- Which file or lines Files had open, and a pull request's tab, are still kept only while the app runs.
+- Which file or lines Files had open are still kept only while the app runs; a pull request's tab is kept in `app.json` since 2026-12-02 ([ADR 0027](0027-what-lives-only-in-memory.md)'s amendment of that day).
 
 ## Alternatives considered
 - `drafts.json`: it's keyed by chat and goes with the chat, and these belong to a pull request or issue.
