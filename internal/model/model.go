@@ -130,6 +130,11 @@ type ChatRecord struct {
 	// them. At most MaxUnfinished; UnfinishedMore counts the rest.
 	Unfinished     []UnfinishedTask `json:",omitempty"`
 	UnfinishedMore int              `json:",omitempty"`
+	// Last is the chat's usage and its last turn's time as they stood when
+	// a turn last ended, so after a daemon restart the chat shows them
+	// until its agent reports again; nil: none kept (no turn has ended
+	// under a daemon that keeps them).
+	Last *LastTurn `json:",omitempty"`
 	// Scratch says Folder is a scratch folder of the chat's own (the chat
 	// has no folder yet); worked out from the folder, not stored.
 	Scratch bool `json:"-"`
@@ -141,6 +146,14 @@ type AgentTook struct {
 	Images bool `json:",omitempty"` // images in prompts
 	Fork   bool `json:",omitempty"` // forking the session (side chats, Fork chat)
 	Rewind bool `json:",omitempty"` // forking at a message (rewind, Fork from here)
+}
+
+// LastTurn is what a chat's last turn left to show (ChatRecord.Last): the
+// usage as the agent last reported it (the context used and its size, the
+// session's cost, the turn's tokens) and the time the turn worked.
+type LastTurn struct {
+	Usage  Usage         `json:",omitzero"`
+	Worked time.Duration `json:",omitempty"`
 }
 
 // ProjectFolder is the folder the chat stands for: in a worktree, the same

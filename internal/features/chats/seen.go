@@ -61,6 +61,7 @@ func (c *chat) turnEndedLocked(end model.TurnEnd, failure string) {
 		mark := end != model.TurnStopped && c.svc.viewers != nil && !c.svc.viewers.Shown(c.id)
 		c.saveLocked(func(s *model.ChatRecord) {
 			s.Updated = time.Now()
+			s.Last = c.lastTurnLocked()
 			if mark {
 				s.Done = true
 			}

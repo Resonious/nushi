@@ -58,6 +58,7 @@ func (s *Service) find(id string) (*chat, error) {
 	c.id, c.sid, c.record, c.issue = id, sess.SessionID, sess, sess.Issue
 	c.ultracode.Store(sess.Ultracode)
 	c.inCopy = c.copies != nil
+	c.lastTurnBack()
 	if c.asleep = s.dormant(sess, k, copied); c.asleep {
 		c.logLocked().Info("chat asleep", "why", "unused before the daemon started")
 	}

@@ -413,6 +413,7 @@ func (s *Service) Status(sess model.ChatRecord) model.Status {
 	if c == nil {
 		st := model.Status{Asleep: !sess.Archived}
 		st.Images, st.CanFork, st.CanRewind = remembered(sess.Took)
+		lastStatus(&st, sess)
 		return st
 	}
 	c.mu.Lock()
