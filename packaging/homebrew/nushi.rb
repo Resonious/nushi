@@ -16,8 +16,9 @@ cask "@CASK@" do
 
   app "Nushi.app"
 
-  # Releases are signed ad hoc, not notarized, so Gatekeeper would refuse the first launch. Installing from this tap
-  # stands in for it: clearing the quarantine flag is what Homebrew's removed --no-quarantine did (ADR 0055).
+  # Releases are signed with Nushi's own certificate, not Apple's, and not notarized, so Gatekeeper would refuse the
+  # first launch. Installing from this tap stands in for it: clearing the quarantine flag is what Homebrew's removed
+  # --no-quarantine did (ADR 0055).
   postflight_steps do
     run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Nushi.app"]
   end

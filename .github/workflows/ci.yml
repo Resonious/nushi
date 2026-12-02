@@ -449,8 +449,9 @@ jobs:
         run: flutter build windows
 
   # The Mac app packaged as a release packages it (tools/release.sh's app part, make package: every Runner Swift file,
-  # the plugins, the bundle, signed ad hoc and checked by tools/check-bundle.sh), build only: otherwise first built
-  # once a release is public. Only when the change touches what that build reads beyond the Dart and Go the other
+  # the plugins, the bundle, signed ad hoc and checked by tools/check-bundle.sh), then signed again as a release signs
+  # it, with a certificate made for the run (its sign part), build only: otherwise first built once a release is
+  # public. Only when the change touches what that build reads beyond the Dart and Go the other
   # jobs compile (app/macos, the app's plugins, cmd/, the Makefile, tools/, packaging/; tools/ci-changes.sh), and not
   # in the release's call, whose own app job builds it the same way. As long as the release's app job (20): about 5
   # minutes warm.
@@ -479,6 +480,23 @@ jobs:
           path: ~/Library/Caches/nushi/mermaid
           key: mermaid-${{ runner.os }}-${{ hashFiles('tools/mermaid/mermaid.lock') }}
       - run: tools/release.sh 0.0.0-ci app
+      # A release's signing (ADR 0055's 2026-12-02 amendment) with a certificate made for this run in place of the
+      # NUSHI_SIGN_P12 secret, which CI doesn't have: the same import, signing and checks, so the first release with
+      # the secret isn't their first run. The key and its password live only in this step and the keychain.
+      - name: Sign as a release does, with a certificate of the run
+        run: |
+          umask 077
+          pw=$(openssl rand -hex 24)
+          printf '%s\n' "$pw" | tools/make-signing-cert.sh "$RUNNER_TEMP/ci.p12" "$RUNNER_TEMP/ci.sha256"
+          NUSHI_SIGN_P12=$(base64 -i "$RUNNER_TEMP/ci.p12") NUSHI_SIGN_P12_PASSWORD=$pw \
+            tools/sign-keychain.sh import "$RUNNER_TEMP/ci.keychain-db" > "$RUNNER_TEMP/ci.env"
+          rm -f "$RUNNER_TEMP/ci.p12"
+          set -a
+          . "$RUNNER_TEMP/ci.env"
+          set +a
+          NUSHI_SIGN_FINGERPRINT=$RUNNER_TEMP/ci.sha256 tools/release.sh 0.0.0-ci sign
+      - if: always()
+        run: tools/sign-keychain.sh delete "$RUNNER_TEMP/ci.keychain-db"
 
   linux-app:
     name: App tests (Linux, ${{ matrix.shard }}/${{ strategy.job-total }})

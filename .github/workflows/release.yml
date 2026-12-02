@@ -6,7 +6,8 @@ name: Release
 # until it is published. Run it by hand to rebuild an existing release's files. The app (macOS), the Linux app (on each
 # architecture: Flutter doesn't cross-build), the relays (Linux, with the web app) build in parallel jobs, beside the
 # check; publish attaches them once all are built and the commit is checked, then casks writes the casks, undraft
-# makes the release public and tap pushes them (security.md's Releases says what runs with which token). A published
+# makes the release public and tap pushes them (security.md's Releases says what runs with which token; its Release
+# signing, how the app job signs the app with the NUSHI_SIGN_P12 secret once it is built). A published
 # release is a draft while it builds (draft makes it one at once, undraft public again once its files and casks are
 # there), so neither the update check nor the casks offer it without its files; one whose run fails stays a draft
 # (withdraw makes sure). CI builds, installs and starts the Linux app, and builds the relays with the web app, with
@@ -156,6 +157,10 @@ jobs:
     env:
       SHA: ${{ needs.tag.outputs.sha }}
       VERSION: ${{ needs.tag.outputs.version }}
+      # Whether the NUSHI_SIGN_P12 secret is set (only this boolean, not the secret): then the app is signed with
+      # Nushi's own certificate (ADR 0055's 2026-12-02 amendment) and the job fails unless it is; else ad hoc, as
+      # before the certificate existed, unless packaging/signing-cert.sha256 is there.
+      SIGNING: ${{ secrets.NUSHI_SIGN_P12 != '' }}
     steps:
       # Full history: the build number is the commit count.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -163,6 +168,16 @@ jobs:
           ref: ${{ env.SHA }}
           fetch-depth: 0
           persist-credentials: false
+      # Once packaging/signing-cert.sha256 names the release's certificate, a release without its secret fails rather
+      # than ship ad hoc, which would have every Mac ask for its permissions again.
+      - name: Check for the signing secret
+        if: env.SIGNING != 'true'
+        run: |
+          if [ -f packaging/signing-cert.sha256 ]; then
+            echo "::error::packaging/signing-cert.sha256 names the release's certificate, but the NUSHI_SIGN_P12 secret isn't set."
+            exit 1
+          fi
+          echo "No NUSHI_SIGN_P12 secret and no packaging/signing-cert.sha256: the app is signed ad hoc."
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -177,7 +192,27 @@ jobs:
         with:
           path: ~/Library/Caches/nushi/mermaid
           key: mermaid-${{ runner.os }}-${{ hashFiles('tools/mermaid/mermaid.lock') }}
+      # Built and signed ad hoc, with no key on the runner: what the build runs (Flutter, the plugins' builds, Go)
+      # never runs beside it.
       - run: tools/release.sh "$VERSION" app
+      # The key goes into a keychain file of its own, not exportable and usable by codesign only; the secrets reach
+      # the step only through env, and nothing of them is printed. The step writes the identity's public hashes to
+      # GITHUB_ENV for the next.
+      - name: Import the signing certificate
+        if: env.SIGNING == 'true'
+        env:
+          NUSHI_SIGN_P12: ${{ secrets.NUSHI_SIGN_P12 }}
+          NUSHI_SIGN_P12_PASSWORD: ${{ secrets.NUSHI_SIGN_P12_PASSWORD }}
+        run: tools/sign-keychain.sh import "$RUNNER_TEMP/nushi-signing.keychain-db" >> "$GITHUB_ENV"
+      # Signs the app again with the certificate, inside out, and writes the zip again; fails unless every part of
+      # the app, and of the zip unpacked, is signed with it, and unless it is the one packaging/signing-cert.sha256
+      # names, when that file is there.
+      - name: Sign with Nushi's certificate
+        if: env.SIGNING == 'true'
+        run: tools/release.sh "$VERSION" sign
+      - name: Delete the signing keychain
+        if: always() && env.SIGNING == 'true'
+        run: tools/sign-keychain.sh delete "$RUNNER_TEMP/nushi-signing.keychain-db"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-app

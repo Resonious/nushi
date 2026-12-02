@@ -13,7 +13,9 @@ brew uninstall --cask nushi            # the app; chats' data stays
 brew uninstall --zap --cask nushi      # the app and Nushi's data
 ```
 
-Releases are signed ad hoc and aren't notarized by Apple. The cask clears macOS's quarantine flag, so Gatekeeper doesn't block the first launch. Installing from the tap takes the place of that check.
+Releases are signed with Nushi's own certificate, not one from Apple, and aren't notarized by Apple. The cask clears macOS's quarantine flag, so Gatekeeper doesn't block the first launch. Installing from the tap takes the place of that check.
+
+The certificate is how macOS knows an update is the same Nushi, so the permissions you gave it stay through updates: access to your Downloads, Documents or Desktop folder, App Management, and the keychain's "Nushi Jira" and "Nushi GitHub" items. The first version signed this way asks for them once more, since the versions before it were each a new program to macOS ([ADR 0055](adr/0055-releases-and-the-homebrew-cask.md)). It asks again only if the certificate is ever replaced.
 
 ## Without Homebrew
 
@@ -86,7 +88,7 @@ Until then, a bar under the header says "Nushi will update its daemon when the c
 
 A daemon more than about a week of releases behind the app (below its API floor, [ADR 0004](adr/0004-connect-over-unix-socket.md)) gets no bar: the window shows only "The daemon is older than this app", what the restart waits for (the chats by name) and **Restart daemon**, which asks first when it would stop something, until it has restarted, which it still does by itself once nothing runs. Meanwhile the menus, keys and command palette leave the hidden chats alone; only the screen's **Restart daemon** and Quit work.
 
-To macOS, each release is a new program. So after an upgrade, a Jira token (and a GitHub token you pasted) needs your OK once more. Click **Allow…**, then **Always Allow** in macOS's prompt ([Jira](jira.md)). gh's own login isn't affected.
+After the upgrade to the first version signed with Nushi's certificate (above), a Jira token (and a GitHub token you pasted) needs your OK once more. Click **Allow…**, then **Always Allow** in macOS's prompt ([Jira](jira.md)). Later upgrades keep that OK. gh's own login isn't affected.
 
 ## Uninstalling
 
