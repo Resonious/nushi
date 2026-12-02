@@ -8,6 +8,11 @@
 // file whole, in each folder from the repository's root down to the chat's
 // (the folder alone outside a repository); instructions (AGENTS.md,
 // skills, rules, .md commands) it leaves out, as Claude's card does.
+//
+// omp 19 runs only .omp's modules (docs/facts/omp.md), but the card keeps
+// the other agents' folders: it doesn't know the installed omp's version,
+// and showing a file omp 19 skips is safe where leaving out one omp 18
+// runs isn't.
 package omptrust
 
 import (

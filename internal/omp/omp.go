@@ -45,7 +45,7 @@ func (Harness) Start(dir string, r model.AgentRun, client acp.Client, log *slog.
 const CLI = "omp"
 
 // Tested are the omp versions Nushi was run with.
-var Tested = []string{"18.12.6"}
+var Tested = []string{"18.12.6", "19.4.1"}
 
 // ToolCall drops the "$ " omp puts before a command's title: the app marks
 // commands itself.
