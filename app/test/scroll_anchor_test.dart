@@ -148,6 +148,43 @@ void main() {
     }
   }, variant: onMac);
 
+  // An update's relaunch onto a chat read halfway up with a subagent's
+  // pane open: before, nothing picked; after, the chat as it was left.
+  renderTest('the relaunch, before and after', (tester) async {
+    sidebarHidden.value = false;
+    final (d, _) = await _launch(tester, _chat());
+    viewport(tester, const Size(1700, 1000), brightness: Brightness.dark);
+    showDetails.value = true;
+    d.chats['c']!.pane.value = 'c-sa30';
+    await tester.pumpAndSettle();
+    final p = _list(tester);
+    p.jumpTo(p.maxScrollExtent * 0.55);
+    await tester.pumpAndSettle();
+    await _quit(tester, d);
+    final saved = readSaved();
+
+    // As a launch read nothing kept, before.
+    chatLooks.value = {};
+    whereYouWere.value = null;
+    viewport(tester, const Size(1700, 1000), brightness: Brightness.dark);
+    final fake = FakeDaemon([_chat().chat])..on(_chat().answer);
+    final before = await fake.connect(tester);
+    await tester.pumpWidget(NushiApp(daemon: before));
+    await tester.pumpAndSettle();
+    expect(before.selectedId, isNull);
+    await render(tester, find.byType(NushiApp), 'before-relaunch');
+    await closeView(tester, before);
+
+    chatLooks.readFrom(saved);
+    whereYouWere.readFrom(saved);
+    final (after, _) = await _launch(tester, _chat());
+    viewport(tester, const Size(1700, 1000), brightness: Brightness.dark);
+    await tester.pumpAndSettle();
+    expect(after.chats['c']!.pane.value, 'c-sa30');
+    await render(tester, find.byType(NushiApp), 'after-relaunch');
+    await closeView(tester, after);
+  }, variant: onMac);
+
   test('an anchor reads only what it wrote', () {
     const a = ScrollAnchor('item-9', 31.25, 240);
     expect(ScrollAnchor.read(a.json), const ScrollAnchor('item-9', 31.3, 240));
