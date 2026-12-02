@@ -11,6 +11,7 @@ import 'package:nushi/command_mode.dart';
 import 'package:nushi/completions.dart';
 import 'package:nushi/composer_parts.dart';
 import 'package:nushi/composer_plus.dart';
+import 'package:nushi/config_picks.dart';
 import 'package:nushi/copy_command.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/draft.dart';
@@ -499,6 +500,7 @@ class _ComposerState extends State<Composer> {
             final roomy = !touch && room.maxWidth >= Composer.pickersFrom;
             final pickers = Pickers(
               options: chat.config,
+              picks: ConfigPicks.of(chat),
               onPick: (id, value) => widget.daemon.client.setConfigOption(
                 SetConfigOptionRequest(
                   chatId: chat.id,

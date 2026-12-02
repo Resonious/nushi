@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:nushi/config_picks.dart';
+
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/settings.dart';
@@ -16,20 +18,31 @@ import 'package:nushi/widgets.dart';
 /// short before anything leaves it.
 ///
 /// [onClose] runs when a menu closes (the composer takes the focus back).
+/// A pick shows in its pill at once ([picks], ADR 0153), its call's error
+/// as the menu's pick shows one.
 class Pickers extends StatelessWidget {
   const new({
     required this.options,
     required this.onPick,
+    required this.picks,
     super.key,
     this.onClose,
   });
 
+  /// The options as the daemon says them; [picks] puts what's being
+  /// picked in their place.
   final List<ConfigOption> options;
   final Future<void> Function(String configId, String value) onPick;
+  final ConfigPicks picks;
   final VoidCallback? onClose;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: picks,
+    builder: (context, _) => _pills(context, picks.shown(options)),
+  );
+
+  Widget _pills(BuildContext context, List<ConfigOption> options) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     ConfigOption? of(String category) =>
@@ -60,7 +73,7 @@ class Pickers extends StatelessWidget {
             detail: tips ? '' : v.description,
             tooltip: tips ? v.description : '',
             checked: v.value == o.current,
-            onPick: () => tryOrShow(context, () async {
+            onPick: () => picks.pick(o.id, v.value, () async {
               await onPick(o.id, v.value);
               if (o == model) {
                 recentModels.value = [
@@ -69,6 +82,8 @@ class Pickers extends StatelessWidget {
                 ].take(20).toList();
               }
             }),
+            // The pill shows it at once: no toast.
+            running: '',
           ),
         ],
       ];
