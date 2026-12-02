@@ -68,14 +68,15 @@ func skills(m map[string]any) map[string]any {
 	return s
 }
 
-// on is a skills.<key> switch, the project's over yours.
-func (c config) on(key string, def bool) bool {
+// on is a skills.<key> switch, the project's over yours; every one omp
+// 19 has is on unless set.
+func (c config) on(key string) bool {
 	for _, m := range []map[string]any{c.project, c.user} {
 		if v, ok := skills(m)[key].(bool); ok {
 			return v
 		}
 	}
-	return def
+	return true
 }
 
 // off says omp leaves the skill named name out, and the file that does

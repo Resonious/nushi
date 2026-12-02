@@ -1,20 +1,23 @@
 // Package ompskills reads the skills oh-my-pi uses in a folder and turns
-// them on and off as omp does (omp 18.12.6; docs/facts/omp.md):
+// them on and off as omp does (omp 19.4.1; docs/facts/omp.md):
 //   - in the folder and each folder above it, up to the repository's root
 //     (outside git, up to your home folder, never it): .omp/skills,
 //     .claude/skills, .agent/skills ("project") and .agents/skills
-//     ("shared"); the nearest .codex/skills; the folder's own
-//     .github/skills;
+//     ("shared"); the folder's own .codex/skills;
 //   - yours: <agent dir>/skills ("user"; PI_CODING_AGENT_DIR, else
-//     ~/.omp/agent), ~/.agents/skills ("shared", everywhere),
-//     ~/.agent/skills, and ~/.claude/skills only with
-//     skills.enableClaudeUser;
+//     ~/.omp/agent), ~/.agents/skills ("shared", everywhere) and
+//     ~/.agent/skills;
+//   - each group behind its skills.enable* setting (enablePiProject and
+//     enablePiUser are .omp's);
 //   - no trust; a name in two places is kept twice (omp renames one);
-//     .omp's and .github's need a description;
+//     .omp's need a description;
 //   - off by name: "skill:<name>" in disabledExtensions, or a
 //     skills.ignoredSkills glob, in your config.yml (everywhere) or the
 //     project's nearest .omp/config.yml (config.go).
 //
+// It follows omp 19, which no longer reads ~/.claude/skills,
+// ~/.codex/skills (omp 18 did, each behind a setting) or the folder's
+// .github/skills: the installed omp's version isn't known here.
 // omp follows linked roots; Nushi leaves a project's out (ADR 0052's
 // rule). Plugins' and skillshare's skills aren't listed. Nothing here runs
 // omp.
@@ -68,31 +71,26 @@ func roots(folder string, cfg config) []root {
 			}
 		}
 	}
-	project(".omp/skills", "project", true, dirs)
-	out = append(out, root{path: filepath.Join(omp.AgentDir(), "skills"), source: "user", described: true})
-	if cfg.on("enableClaudeProject", true) {
+	if cfg.on("enablePiProject") {
+		project(".omp/skills", "project", true, dirs)
+	}
+	if cfg.on("enablePiUser") {
+		out = append(out, root{path: filepath.Join(omp.AgentDir(), "skills"), source: "user", described: true})
+	}
+	if cfg.on("enableClaudeProject") {
 		project(".claude/skills", "project", false, dirs)
 	}
-	if cfg.on("enableClaudeUser", false) {
-		out = append(out, root{path: filepath.Join(home, ".claude", "skills"), source: "user"})
-	}
-	if cfg.on("enableAgentsProject", true) {
+	if cfg.on("enableAgentsProject") {
 		for _, d := range dirs {
 			project(".agents/skills", "shared", false, []string{d})
 			project(".agent/skills", "project", false, []string{d})
 		}
 	}
-	if cfg.on("enableAgentsUser", true) {
+	if cfg.on("enableAgentsUser") {
 		out = append(out, root{path: filepath.Join(home, ".agents", "skills"), source: "shared", everywhere: true},
 			root{path: filepath.Join(home, ".agent", "skills"), source: "user"})
 	}
-	for _, d := range dirs {
-		if fi, err := os.Stat(filepath.Join(d, ".codex")); err == nil && fi.IsDir() {
-			project(".codex/skills", "project", false, []string{d})
-			break
-		}
-	}
-	project(".github/skills", "project", true, dirs[:min(1, len(dirs))])
+	project(".codex/skills", "project", false, dirs[:min(1, len(dirs))]) // never one above
 	return out
 }
 

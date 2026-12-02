@@ -41,7 +41,7 @@ func setup(t *testing.T) (agent, top, deeper string) {
 	}
 	skill(t, filepath.Join(agent, "skills"), "mine")
 	skill(t, filepath.Join(home, ".agents", "skills"), "everyday")
-	skill(t, filepath.Join(home, ".claude", "skills"), "claudeuser") // only with enableClaudeUser
+	skill(t, filepath.Join(home, ".claude", "skills"), "claudeuser") // not read since omp 19
 	skill(t, filepath.Join(top, ".omp", "skills"), "ompproj")
 	skill(t, filepath.Join(top, ".claude", "skills"), "claudeproj")
 	skill(t, filepath.Join(top, "sub", ".agents", "skills"), "release")
@@ -79,6 +79,54 @@ func TestList(t *testing.T) {
 	}
 	if err := (OMP{}).SetSkillOn(ctx, deeper, "project", "claudeproj", true); err == nil || !strings.Contains(err.Error(), "change it there") {
 		t.Errorf("a pattern decides: %v", err)
+	}
+}
+
+// Each root omp 19 reads, from the repository's root and from a folder
+// in it, with each skills.enable* setting; ~/.claude, ~/.codex and
+// .github skills it no longer reads (omp 18 did), and .codex/skills only
+// in the folder itself (both versions, docs/facts/omp.md).
+func TestRoots(t *testing.T) {
+	agent, _ := filepath.EvalSymlinks(t.TempDir())
+	home, _ := filepath.EvalSymlinks(t.TempDir())
+	t.Setenv("PI_CODING_AGENT_DIR", agent)
+	t.Setenv("HOME", home)
+	top := filepath.Join(home, "work", "lantern")
+	testcheck.Write(t, filepath.Join(top, ".git", "HEAD"), "ref: refs/heads/main\n")
+	testcheck.Write(t, filepath.Join(top, "bare", "notes.txt"), "a folder with no skills\n")
+	for _, d := range []string{"omp", "claude", "agents", "agent", "codex", "github"} {
+		skill(t, filepath.Join(top, "."+d, "skills"), "r-"+d)
+		skill(t, filepath.Join(top, "deck", "."+d, "skills"), "s-"+d)
+		skill(t, filepath.Join(home, "."+d, "skills"), "u-"+d)
+	}
+	skill(t, filepath.Join(agent, "skills"), "u-omp")
+	const fromTop = "r-omp u-omp r-claude r-agents r-agent u-agents u-agent r-codex"
+	for _, c := range []struct{ name, from, config, want string }{
+		{"top", "", "", fromTop},
+		{"a folder with its own", "deck", "", "s-omp r-omp u-omp s-claude r-claude s-agents s-agent r-agents r-agent u-agents u-agent s-codex"},
+		{"a folder without", "bare", "", "r-omp u-omp r-claude r-agents r-agent u-agents u-agent"},
+		{"enableClaudeUser", "", "enableClaudeUser: true", fromTop},
+		{"enableCodexUser", "", "enableCodexUser: true", fromTop},
+		{"enableClaudeProject", "", "enableClaudeProject: false", "r-omp u-omp r-agents r-agent u-agents u-agent r-codex"},
+		{"enableAgentsProject", "", "enableAgentsProject: false", "r-omp u-omp r-claude u-agents u-agent r-codex"},
+		{"enableAgentsUser", "", "enableAgentsUser: false", "r-omp u-omp r-claude r-agents r-agent r-codex"},
+		{"enablePiProject", "", "enablePiProject: false", "u-omp r-claude r-agents r-agent u-agents u-agent r-codex"},
+		{"enablePiUser", "", "enablePiUser: false", "r-omp r-claude r-agents r-agent u-agents u-agent r-codex"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			testcheck.Write(t, filepath.Join(agent, "config.yml"), "skills:\n  "+c.config+"\n")
+			l, err := OMP{}.List(context.Background(), filepath.Join(top, c.from))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, s := range l.Skills {
+				got = append(got, s.Name)
+			}
+			if g := strings.Join(got, " "); g != c.want {
+				t.Errorf("got  %s\nwant %s", g, c.want)
+			}
+		})
 	}
 }
 
