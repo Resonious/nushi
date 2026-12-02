@@ -1,3 +1,5 @@
+import 'dart:async' show FutureOr;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,18 +12,27 @@ import 'package:nushi/keys.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/rewind.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
 /// Stops the chat's running turn. If the agent hasn't answered the last
 /// message yet, the daemon takes it back too, for the composer, which is
-/// locked until it's there.
+/// locked until it's there. The chat is [ChatState.stopping] from the
+/// press until its turn has ended, or the cancel failed (its error shown);
+/// a press while the cancel is asked does nothing, and one after it, the
+/// turn still winding down, asks again.
 Future<void> stopTurn(
   BuildContext context,
   ChatState chat,
   Daemon daemon,
 ) async {
-  if (chat.started == null || chat.stopping || chat.rewinding.value) return;
+  if (chat.started == null ||
+      (_cancelling[chat] ?? false) ||
+      chat.rewinding.value) {
+    return;
+  }
+  _cancelling[chat] = true;
   chat.stopping = true;
   Future<void> stop() async {
     final r = await daemon.client.cancelTurn(
@@ -30,12 +41,21 @@ Future<void> stopTurn(
     if (r.hasMessage()) chat.takeBack.value = r.message;
   }
 
-  await tryOrShow(
-    context,
-    () => unanswered(chat) ? whileRewinding(chat, stop) : stop(),
-  );
-  chat.stopping = false;
+  var failed = false;
+  await tryOrShow(context, () async {
+    try {
+      await (unanswered(chat) ? whileRewinding(chat, stop) : stop());
+    } on Object {
+      failed = true;
+      rethrow;
+    }
+  });
+  _cancelling[chat] = null;
+  if (failed || chat.started == null) chat.stopping = false;
 }
+
+/// The chats whose turn's cancel is being asked now.
+final _cancelling = Expando<bool>('cancelling');
 
 /// What the locked box says ([ChatState.rewinding]), for a rewind or a Stop
 /// taking the message back.
@@ -45,7 +65,11 @@ String rewindHint(ChatState chat) =>
 /// Stop's button in the prompt box: [child] in a small round area that
 /// tints under the pointer, as it was before the redesign (the owner,
 /// 2026-11-11: "the old one was fine").
-Widget boxButton(String tooltip, VoidCallback onPressed, Widget child) => Tap(
+Widget boxButton(
+  String tooltip,
+  FutureOr<void> Function() onPressed,
+  Widget child,
+) => Tap(
   tooltip: tooltip,
   onTap: onPressed,
   radius: NushiTheme.pill,
@@ -292,9 +316,18 @@ class SendButtons extends StatelessWidget {
             key: const ValueKey('stop'),
             play: pop,
             child: boxButton(
-              withKey('Stop', 'Esc'),
+              chat.stopping ? 'Stopping…' : withKey('Stop', 'Esc'),
               () => stopTurn(context, chat, daemon),
-              stopIcon(NushiTheme.of(context).t.textSecondary),
+              // Stopping, from the press until the turn has ended: a
+              // spinner in the mark's place, the button's size kept.
+              chat.stopping
+                  ? SizedBox.square(
+                      dimension: 16,
+                      child: Spinner(
+                        color: NushiTheme.of(context).t.textSecondary,
+                      ),
+                    )
+                  : stopIcon(NushiTheme.of(context).t.textSecondary),
             ),
           )
         else if (written && !chat.busy && run == null)

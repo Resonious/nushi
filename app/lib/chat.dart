@@ -338,7 +338,18 @@ class ChatState extends ChangeNotifier {
   // (API 160); worked is null when the daemon doesn't say.
   Duration? worked;
   DateTime? workingSince;
-  bool stopping = false; // the app asked the turn to stop
+  /// Whether the app asked the running turn to stop: from Stop's press
+  /// until the turn has ended or the cancel failed (ADR 0153), told to
+  /// listeners, so every Stop shows it at once and none flips back to Stop
+  /// while the turn winds down.
+  bool get stopping => _stopping;
+  bool _stopping = false;
+  set stopping(bool on) {
+    if (on == _stopping) return;
+    _stopping = on;
+    notifyListeners();
+  }
+
   // How the last turn ended, as the daemon judged it; unspecified while one
   // runs, before any ended, or after a reopen, which is no turn.
   TurnEnd ended = TurnEnd.TURN_END_UNSPECIFIED;
@@ -991,6 +1002,7 @@ class ChatState extends ChangeNotifier {
     started = s.started == 0
         ? null
         : DateTime.fromMillisecondsSinceEpoch(s.started.toInt());
+    if (started == null) _stopping = false; // the turn it stopped ended
     worked = s.hasWorked()
         // design: the daemon's figure, not a motion's length
         ? Duration(milliseconds: s.worked.toInt())

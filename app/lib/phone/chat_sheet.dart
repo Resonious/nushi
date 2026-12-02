@@ -187,11 +187,11 @@ class _ChatSheetState extends State<ChatSheet> {
                   running.length == 1
                       ? _stopOne(running.single)
                       : 'Stop ${running.length} background tasks',
-                  () => _then(() async {
-                    for (final id in running) {
-                      await stopTask(context, d, chat, id);
-                    }
-                  }),
+                  () => _then(
+                    () => Future.wait([
+                      for (final id in running) stopTask(d, chat, id),
+                    ]),
+                  ),
                   true,
                 ),
               (

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -13,6 +12,7 @@ import 'package:nushi/live_text.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/pickers.dart' show ConfigNames;
 import 'package:nushi/status.dart';
+import 'package:nushi/task_stop.dart';
 import 'package:nushi/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/tool_calls.dart';
@@ -20,6 +20,7 @@ import 'package:nushi/transcript_find.dart';
 import 'package:nushi/widgets.dart';
 
 export 'package:nushi/live_text.dart';
+export 'package:nushi/task_stop.dart';
 
 /// A tool call that started a subagent, and what the subagent did.
 typedef SubagentRun = ({Item call, List<Item> items});
@@ -47,35 +48,6 @@ bool subagentRunning(SubagentRun s) => subagentRuns(s.call);
 bool subagentStoppable(SubagentRun s) =>
     subagentRunning(s) &&
     (s.call.subagent.session.isNotEmpty || s.call.agentId.isNotEmpty);
-
-/// Stops the subagent or background command [callId] started, alone; it
-/// shows as stopped once the agent says so.
-Future<void> stopTask(
-  BuildContext context,
-  Daemon daemon,
-  ChatState chat,
-  String callId,
-) => tryOrShow(
-  context,
-  () =>
-      daemon.client.stopTask(StopTaskRequest(chatId: chat.id, callId: callId)),
-);
-
-/// The stop button of a running subagent or background command.
-Widget stopButton(
-  BuildContext context,
-  Daemon daemon,
-  ChatState chat,
-  String callId, {
-  double size = 14,
-  double padding = 5,
-}) => IconTap(
-  Icons.stop_rounded,
-  tooltip: 'Stop',
-  size: size,
-  padding: padding,
-  onTap: () => stopTask(context, daemon, chat, callId),
-);
 
 /// The subagent's own steps, without its report (that shows as its result).
 List<Item> subagentSteps(SubagentRun s) => [

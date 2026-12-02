@@ -304,7 +304,10 @@ void main() {
         CancelTurnResponse(message: QueuedMessage(text: 'Now the tests')),
       );
       expect(b.chat.rewinding.value, isFalse);
-      expect(b.chat.stopping, isFalse);
+      // Stopping until the turn has ended, which no status here says
+      // (ADR 0153; stop_shows_test.dart has it end).
+      expect(b.chat.stopping, isTrue);
+      expect(find.text('Taking your message back…'), findsNothing);
       expect(b.text, 'Now the tests');
       await _done(tester, b);
     }, variant: onMac);

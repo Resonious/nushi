@@ -7,7 +7,9 @@ import 'package:nushi/details_panel.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/subagent_pane.dart';
+import 'package:nushi/spinner.dart';
 import 'package:nushi/subagents.dart';
+import 'package:nushi/widgets.dart' show IconTap;
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -184,13 +186,21 @@ void main() {
       findsWidgets,
     );
 
-    // The card's rows: the subagent's and the command's.
+    // The card's rows: the subagent's and the command's. The subagent's
+    // is the row's press still (ADR 0153): it winds down, so its Stop is
+    // busy and a press of it asks nothing more.
+    expect(
+      find.descendant(
+        of: find.ancestor(of: cardStops.at(0), matching: find.byType(IconTap)),
+        matching: find.byType(Spinner),
+      ),
+      findsOne,
+    );
     for (final i in [0, 1]) {
       await tester.tap(cardStops.at(i));
       await _pump(tester);
     }
     expect(fake.calls.whereType<StopTaskRequest>().map((r) => r.callId), [
-      'b',
       'b',
       's',
     ]);
@@ -205,6 +215,8 @@ void main() {
     );
     await _pump(tester);
     expect(find.descendant(of: card, matching: find.text('stopped')), findsOne);
+    // The agent never says they ended: their Stops let go in the end.
+    await tester.pump(const Duration(seconds: 10));
     d.dispose();
   }, variant: onMac);
 

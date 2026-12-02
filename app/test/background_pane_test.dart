@@ -5,6 +5,9 @@ import 'package:nushi/background_commands.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/motion.dart';
+import 'package:nushi/spinner.dart';
+import 'package:nushi/widgets.dart' show IconTap;
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -55,7 +58,7 @@ void main() {
 
   testWidgets('running: its output so far, its time, Stop stops it; × '
       'closes', (tester) async {
-    final (fake, d, _, closed) = await _pane(tester, [
+    final (fake, d, chat, closed) = await _pane(tester, [
       _command('running', output: 'ready on :5173'),
     ]);
     expect(find.text('npm run dev'), findsOne);
@@ -67,6 +70,23 @@ void main() {
     await tester.pump();
     final stop = fake.calls.whereType<StopTaskRequest>().single;
     expect((stop.chatId, stop.callId), ('c', 'call-1'));
+    // Busy until the agent says it ended (ADR 0153), then gone.
+    await tester.pump(Waits.loading);
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.byTooltip('Stop'),
+          matching: find.byType(IconTap),
+        ),
+        matching: find.byType(Spinner),
+      ),
+      findsOne,
+    );
+    chat
+      ..items.first = _command('done')
+      ..notifyListeners();
+    await tester.pump();
+    expect(find.byTooltip('Stop'), findsNothing);
     await tester.tap(find.byTooltip('Close'));
     expect(closed, [1]);
     await closeView(tester, d);
