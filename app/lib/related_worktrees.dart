@@ -149,17 +149,12 @@ class RelatedWorktrees extends ChangeNotifier {
   }
 
   /// Shows the worktree of [key] in the Changes view, or the chat's own
-  /// folder (null). A click asks for this: it's read at once.
+  /// folder (null). A click asks for this, or a relaunch putting back
+  /// one a click had read (`changes_place.dart`): it's read when the
+  /// Changes view shows, at once if it does.
   void pick(String? key) {
     _shown = key;
     _asked = key != null;
-    notifyListeners();
-  }
-
-  /// Shows the worktree of [key] without reading it: the view's button
-  /// asks for the read (`changes_place.dart`, after a relaunch).
-  void showUnread(String key) {
-    _shown = key;
     notifyListeners();
   }
 

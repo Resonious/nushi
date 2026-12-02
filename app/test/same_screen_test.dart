@@ -42,8 +42,24 @@ final GitHubLink _link = GitHubLink(
   pull: true,
 );
 
+/// Chat c's related worktrees, none but in their tests.
+List<RelatedWorktree> _related = const [];
+
+/// A related worktree of chat c's, [name] its branch.
+RelatedWorktree _worktree(String name) => RelatedWorktree(
+  path: '/Users/me/nushi/.claude/worktrees/$name',
+  branch: name,
+  baseCommit: 'b' * 40,
+  lastHead: 'c' * 40,
+  state: 'present',
+);
+
+/// The fake the app last launched on.
+late FakeDaemon _faked;
+
 /// The daemon: chat c in a git folder with two commits, GitHub's pull
-/// request 1 (the chat's too) and issue 2, Jira's issues.
+/// request 1 (the chat's too) and issue 2, Jira's issues, and
+/// [_related].
 FakeDaemon _fake() =>
     FakeDaemon([
         chat('c', 'claude', 'Prune the roses')
@@ -61,6 +77,28 @@ FakeDaemon _fake() =>
         ),
       ]
       ..answer = (input) => switch (input) {
+        GetRelatedWorktreesRequest() => GetRelatedWorktreesResponse(
+          worktrees: _related,
+        ),
+        GetRelatedWorktreeStatsRequest(:final paths) =>
+          GetRelatedWorktreeStatsResponse(
+            stats: [
+              for (final p in paths)
+                RelatedWorktreeStats(path: p, files: 1, added: 1, removed: 1),
+            ],
+          ),
+        GetDiffRequest(:final folder) when folder.contains('/worktrees/') =>
+          GetDiffResponse(
+            files: [
+              FileChange(
+                path: 'hedge.txt',
+                oldText: _long.replaceAll('0', 'o'),
+                newText: _long,
+                added: 1,
+                removed: 1,
+              ),
+            ],
+          ),
         GetFolderStatusRequest() => GetFolderStatusResponse(
           git: true,
           branch: 'feature',
@@ -130,7 +168,8 @@ FakeDaemon _fake() =>
 /// The app on a new [_fake], nothing picked by the test.
 Future<Daemon> _launch(WidgetTester tester) async {
   viewport(tester, const Size(1700, 900));
-  final d = await _fake().connect(tester);
+  _faked = _fake();
+  final d = await _faked.connect(tester);
   await tester.pumpWidget(NushiApp(daemon: d));
   await tester.pumpAndSettle();
   return d;
@@ -211,6 +250,12 @@ Future<void> _placedUnseen(WidgetTester tester, double at) async {
   }
   fail('the diff never showed');
 }
+
+/// The diffs the last launch read in the related worktree [name].
+int _readsOf(String name) => _faked.calls
+    .whereType<GetDiffRequest>()
+    .where((r) => r.folder == _worktree(name).path)
+    .length;
 
 /// One row for each place in the chat's place: what to put the window on,
 /// and what must show after the relaunch.
@@ -341,6 +386,83 @@ void main() {
       await _tab(tab)(tester);
     }, variant: onMac);
   }
+
+  // A related worktree's diff a click read comes back read, the same call
+  // a click makes, once; one never read stays unread (ADR 0081's
+  // amendment of 2026-12-02).
+  group('a related worktree', () {
+    setUp(() {
+      _related = [_worktree('hedge'), _worktree('lawn')];
+      addTearDown(() => _related = const []);
+    });
+
+    testWidgets('read before comes back read, at its line', (tester) async {
+      var d = await _launch(tester);
+      final c = d.chats['c']!;
+      d.select('c');
+      c.tab.value = ChatTab.changes;
+      await tester.pumpAndSettle();
+      c.related.pick(_worktree('hedge').path); // as its row's click does
+      await tester.pumpAndSettle();
+      expect(_readsOf('hedge'), 1);
+      expect(_diffOf(tester), 'hedge.txt');
+      final at = await _scrollDiff(tester, 900);
+      d = await _relaunch(tester, d);
+      expect(d.chats['c']!.tab.value, ChatTab.changes);
+      await _placedUnseen(tester, at);
+      await tester.pumpAndSettle();
+      expect(d.chats['c']!.related.shown, _worktree('hedge').path);
+      expect(_diffOf(tester), 'hedge.txt');
+      expect(find.text('Show its changes'), findsNothing);
+      expect(_diffScroll(tester).pixels, closeTo(at, 1));
+      expect(_readsOf('hedge'), 1);
+      expect(_readsOf('lawn'), 0);
+      // Shown again, it stays as read.
+      d.chats['c']!.tab.value = ChatTab.chat;
+      await tester.pumpAndSettle();
+      d.chats['c']!.tab.value = ChatTab.changes;
+      await tester.pumpAndSettle();
+      expect(_readsOf('hedge'), 1);
+      await closeView(tester, d);
+    }, variant: onMac);
+
+    testWidgets('never read stays unread', (tester) async {
+      var d = await _launch(tester);
+      final c = d.chats['c']!;
+      d.select('c');
+      await tester.pumpAndSettle();
+      // Picked while Changes isn't shown: its read waits for the tab.
+      c.related.pick(_worktree('hedge').path);
+      await tester.pumpAndSettle();
+      expect(_readsOf('hedge'), 0);
+      d = await _relaunch(tester, d);
+      d.chats['c']!.tab.value = ChatTab.changes;
+      await tester.pumpAndSettle();
+      expect(d.chats['c']!.related.shown, isNull);
+      expect(_readsOf('hedge'), 0);
+      expect(_readsOf('lawn'), 0);
+      await closeView(tester, d);
+    }, variant: onMac);
+
+    testWidgets('removed since comes back as the chat’s folder', (
+      tester,
+    ) async {
+      var d = await _launch(tester);
+      final c = d.chats['c']!;
+      d.select('c');
+      c.tab.value = ChatTab.changes;
+      await tester.pumpAndSettle();
+      c.related.pick(_worktree('hedge').path);
+      await tester.pumpAndSettle();
+      expect(_readsOf('hedge'), 1);
+      _related = [_worktree('hedge')..state = 'removed', _worktree('lawn')];
+      d = await _relaunch(tester, d);
+      await tester.pumpAndSettle();
+      expect(d.chats['c']!.related.shown, isNull);
+      expect(_readsOf('hedge'), 0);
+      await closeView(tester, d);
+    }, variant: onMac);
+  });
 
   testWidgets('the same screen in Settings › MCP servers, on its folder', (
     tester,

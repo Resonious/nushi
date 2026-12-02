@@ -495,7 +495,7 @@ class _ChangesViewState extends State<ChangesView> {
 
   @override
   Widget build(BuildContext context) {
-    noteChanges(chat, _path, _commits, _first, _last); // changes_place.dart
+    noteChanges(chat, _path, _commits, _first, _last, read: _span?.related);
     final theme = NushiTheme.of(context);
     final t = theme.t;
     if (_error != null) {

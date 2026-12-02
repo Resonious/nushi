@@ -32,8 +32,9 @@ final class ChangesPlace {
   final String? first;
   final String? last;
 
-  /// The related worktree shown, by its record's key, and the scope it
-  /// was shown in.
+  /// The related worktree shown, by its record's key, once its diff was
+  /// read (a click asked for it), and the scope it was shown in. One shown
+  /// unread isn't kept: only a click reads one first (ADR 0081).
   final String? worktree;
   final String? worktreeScope;
 
@@ -88,20 +89,23 @@ final class ChangesPlace {
 }
 
 /// What each chat's Changes view showed last, in this run or the last:
-/// its next view opens on it while it's still there.
-final _shown = Expando<(String?, String?, String?)>('changes shown');
+/// its next view opens on it while it's still there. The last part is the
+/// related worktree whose read it showed.
+final _shown = Expando<(String?, String?, String?, String?)>('changes shown');
 
 /// [chat]'s Changes view shows [file], with [first] and [last] picked of
-/// [commits]: its next view, after a relaunch too, opens on them.
+/// [commits], and what it read of the related worktree of key [read]: its
+/// next view, after a relaunch too, opens on them.
 void noteChanges(
   ChatState chat,
   String? file,
   List<Commit> commits,
   String? first,
-  String? last,
-) {
+  String? last, {
+  String? read,
+}) {
   final newest = last == null && first == commits.firstOrNull?.hash;
-  _shown[chat] = (file, newest ? null : first, newest ? null : last);
+  _shown[chat] = (file, newest ? null : first, newest ? null : last, read);
 }
 
 /// What [chat]'s Changes view opens on: [now], what it has already (a
@@ -113,7 +117,8 @@ void noteChanges(
   (String?, String?, String?) now,
 ) {
   final (file, first, last) = now;
-  final (keptFile, keptFirst, keptLast) = _shown[chat] ?? (null, null, null);
+  final (keptFile, keptFirst, keptLast, _) =
+      _shown[chat] ?? (null, null, null, null);
   return (
     file ?? keptFile,
     first ?? keptFirst,
@@ -123,15 +128,16 @@ void noteChanges(
 
 /// [chat]'s Changes view as it stands, for its look.
 ChangesPlace? changesOf(ChatState chat) {
-  final (file, first, last) = _shown[chat] ?? (null, null, null);
+  final (file, first, last, read) = _shown[chat] ?? (null, null, null, null);
   final at = diffAtOf(chat);
   final related = chat.related;
+  final worktree = read != null && read == related.shown ? read : null;
   final place = ChangesPlace(
     file: _short(file),
     first: _short(first),
     last: _short(last),
-    worktree: _short(related.shown),
-    worktreeScope: related.shown == null ? null : _short(related.scope),
+    worktree: _short(worktree),
+    worktreeScope: worktree == null ? null : _short(related.scope),
     diff: at != null && at.path == file ? at.place : null,
   );
   return place.isEmpty ? null : place;
@@ -143,11 +149,12 @@ String? _short(String? s) =>
 /// Puts back [kept], [chat]'s Changes view from the last launch, as the
 /// daemon first lists the chat: the file and commits for its view to open
 /// on, the diff's place, and the related worktree shown once the chat's
-/// worktrees are listed, if it's among them and nothing was picked
-/// meanwhile. The worktree is shown unread, its button asking for a read
-/// as only a click may run one (ADR 0081).
+/// worktrees are listed, if it's still there and nothing was picked
+/// meanwhile. Its diff is read again, as the click that first read it
+/// still stands (ADR 0081's amendment of 2026-12-02): asked for as a click
+/// asks, it's read once, by the chat's Changes view when it shows.
 void putBackChanges(ChatState chat, ChangesPlace kept) {
-  _shown[chat] ??= (kept.file, kept.first, kept.last);
+  _shown[chat] ??= (kept.file, kept.first, kept.last, kept.worktree);
   if ((kept.file, kept.diff) case (final path?, final place?)) {
     putBackDiff(chat, (path: path, place: place));
   }
@@ -157,9 +164,12 @@ void putBackChanges(ChatState chat, ChangesPlace kept) {
   void listed() {
     if (related.list.isEmpty) return; // not listed yet
     related.removeListener(listed);
-    if (related.shown != null || related.recordOf(key) == null) return;
+    // One gone or removed since isn't read: the chat's folder shows.
+    if (related.shown != null || related.recordOf(key)?.state != 'present') {
+      return;
+    }
     related.scope ??= kept.worktreeScope;
-    related.showUnread(key);
+    related.pick(key);
   }
 
   related.addListener(listed);
