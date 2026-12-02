@@ -22,11 +22,14 @@ import 'package:nushi/task_pane.dart';
 /// dragged then stays) or a workflow's, and the browser, in that one's
 /// place.
 abstract final class ChatPanes {
+  /// The side chat has no most (it stopped at 640 until the owner asked for
+  /// wider, 2026-12-02): its edge is dragged as far as the transcript's
+  /// least beside it leaves.
   static const side = PaneSpec(
     'side',
     initial: 380,
     min: 300,
-    cap: 640,
+    cap: double.infinity,
     squeezed: 240,
   );
 

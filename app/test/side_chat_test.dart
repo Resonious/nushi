@@ -8,6 +8,7 @@ import 'package:nushi/composer_plus.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
+import 'package:nushi/settings.dart';
 import 'package:nushi/side_chat.dart';
 import 'package:nushi/status.dart';
 
@@ -388,6 +389,19 @@ void main() {
       }
     }
   }
+
+  // The side chat has no most width (the owner, 2026-12-02): dragged, or
+  // saved, wider than the 640 it stopped at, it keeps that width while the
+  // transcript keeps its least beside it.
+  testWidgets('a side chat wider than 640 keeps its width', (tester) async {
+    paneWidths.value = {'side': 800};
+    addTearDown(() => paneWidths.value = {});
+    final (d, _, _) = await _app(tester, size: const Size(1700, 900));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(SideChat)).width, 800);
+    await render(tester, find.byType(NushiApp), 'side_chat_wide_800');
+    await closeView(tester, d);
+  }, variant: onMac);
 
   for (final (name, brightness) in [
     if (rendering) ('light', Brightness.light),

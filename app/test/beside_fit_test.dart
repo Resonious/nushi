@@ -343,7 +343,14 @@ void main() {
   test("saved widths past a pane's least or most are clamped, and one "
       'wider than the room is narrowed, not put over', () {
     const side = ChatPanes.side;
-    expect(fit(2000, [side], saved: {'side': 900}).widths['side'], 640);
+    // The side chat has no most: a width saved keeps, up to what the view's
+    // least beside it leaves.
+    expect(fit(2000, [side], saved: {'side': 900}).widths['side'], 900);
+    expect(
+      fit(2000, [side], saved: {'side': 5000}).widths['side'],
+      fit(2000, [side], saved: {'side': 5000}).most['side'],
+    );
+    expect(fit(2000, [side], saved: {'side': 5000}).over, false);
     expect(fit(2000, [side], saved: {'side': 10}).widths['side'], 300);
     // A relaunch in a smaller window than the width saved.
     final small = fit(700, [ChatPanes.browser], saved: {'browser': 1200});
