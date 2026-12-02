@@ -23,6 +23,7 @@ import 'package:nushi/pull_merge_card.dart';
 import 'package:nushi/pull_merge_state.dart';
 import 'package:nushi/pull_overview.dart';
 import 'package:nushi/pull_skeleton.dart';
+import 'package:nushi/pull_tabs_kept.dart';
 import 'package:nushi/pull_thread_card.dart';
 import 'package:nushi/pull_todo_items.dart';
 import 'package:nushi/review_findings.dart';
@@ -47,22 +48,14 @@ void openPullAt(GitHubRef ref, PullSection section) =>
     _leaveTab('${ref.host} ${ref.repo} ${ref.number}', section);
 
 /// Notes [section] as the tab of the pull request [key], in this run and
-/// across launches ([pullTabs], the last [pullTabsKept]).
+/// across launches (`pull_tabs_kept.dart`).
 void _leaveTab(String key, PullSection section) {
   _tabLeft[key] = section;
-  if (pullTabs.value[key] == section.name) return;
-  final next = {...pullTabs.value}
-    ..remove(key)
-    ..[key] = section.name;
-  pullTabs.value = {
-    for (final (i, e) in next.entries.indexed)
-      if (i >= next.length - pullTabsKept) e.key: e.value,
-  };
+  keepPullTab(key, section);
 }
 
 /// The tab the pull request [key] was left on, in this run or the last.
-PullSection? _tabOf(String key) =>
-    _tabLeft[key] ?? PullSection.values.asNameMap()[pullTabs.value[key]];
+PullSection? _tabOf(String key) => _tabLeft[key] ?? keptPullTab(key);
 
 /// A pull request's page, after GitHub's own (ADR 0137): the head
 /// ([PullHeader]: the title, Merge status and Submit review at its

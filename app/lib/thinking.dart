@@ -115,10 +115,7 @@ class _FoldedState extends State<Folded> {
   /// The chat whose transcript it's in: opened by hand there, it's kept
   /// open across launches (`folds.dart`).
   late final String? _chat = FoldScope.of(context);
-  late bool _open = switch (widget.id) {
-    final id? => keptOpen(_chat, [id]),
-    null => false,
-  };
+  late bool _open = keptOpen(_chat, [?widget.id]);
 
   void _toggle() {
     setState(() => _open = !_open);
