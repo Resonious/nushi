@@ -1,8 +1,11 @@
 #!/bin/sh
 # A keychain file of its own for the release's signing certificate (ADR
-# 0055's 2026-12-02 amendment), so the key never goes into a login keychain
-# or the keychain list: codesign finds it by its path. The release's sign
-# job imports the NUSHI_SIGN_P12 secret into one on a runner that built
+# 0055's 2026-12-02 amendment), so the key never goes into a login keychain.
+# It is on the user's keychain list from import to delete: codesign's
+# --keychain only narrows its search to a keychain on that list (Apple's
+# DTS, forum thread 728073; GitHub's macOS 26 runner found no identity
+# without it), and delete takes it off again. The release's sign job
+# imports the NUSHI_SIGN_P12 secret into one on a runner that built
 # nothing, signs, and deletes it; CI does the same with a certificate made
 # for the run (tools/make-signing-cert.sh).
 #   tools/sign-keychain.sh import <keychain>
@@ -19,7 +22,8 @@
 #       with it, so a keychain locked or out of reach between the steps
 #       shows there.
 #   tools/sign-keychain.sh delete <keychain>
-#       that keychain locked and deleted, if it is there.
+#       that keychain locked, off the keychain list and deleted, if it is
+#       there.
 # security import takes a .p12's password only as an argument, where the
 # process list shows it. So the .p12 is opened by openssl, which reads the
 # password from its environment, and wrapped again under a password made
@@ -33,6 +37,23 @@ set -eu
 fail() { echo "sign-keychain: $*" >&2; exit 1; }
 [ $# -ge 2 ] || fail "usage: tools/sign-keychain.sh import|check|delete <keychain> [<sha1>]"
 kc=$2
+
+# listed prints the user's keychain list, a path a line.
+listed() { security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//'; }
+
+# relist sets the user's keychain list to the keychain $kc (when $1 is
+# "add") and every keychain on it now but $kc, in their order.
+relist() {
+  mode=${1:-}
+  set --
+  [ "$mode" != add ] || set -- "$kc"
+  while IFS= read -r k; do
+    [ -z "$k" ] || [ "$k" = "$kc" ] || [ "$k" = "$real" ] || set -- "$@" "$k"
+  done <<EOF
+$(listed)
+EOF
+  security list-keychains -d user -s "$@"
+}
 
 # check is the check subcommand, for import's end too.
 check() {
@@ -74,6 +95,8 @@ import)
   security create-keychain -p "$pw" "$kc"
   security set-keychain-settings -lut 900 "$kc"
   security unlock-keychain -p "$pw" "$kc"
+  real=$(cd "$(dirname "$kc")" && pwd -P)/$(basename "$kc")
+  relist add
   # -x: the key can't be exported again; -T and the partition list let
   # codesign, and Apple's tools alone, use it without asking.
   security import "$tmp/sign.p12" -k "$kc" -f pkcs12 -x -T /usr/bin/codesign -P "$NUSHI_SIGN_ONCE" >/dev/null ||
@@ -100,10 +123,15 @@ check)
   check "$3"
   ;;
 delete)
+  real=$kc
+  [ ! -e "$kc" ] || real=$(cd "$(dirname "$kc")" && pwd -P)/$(basename "$kc")
   if [ -e "$kc" ]; then
     security lock-keychain "$kc" 2>/dev/null || true
     security delete-keychain "$kc"
   fi
+  # delete-keychain takes it off the list; one left behind (a deleted
+  # file's) goes too.
+  if listed | grep -Fqx -e "$kc" -e "$real"; then relist; fi
   ;;
 *)
   fail "usage: tools/sign-keychain.sh import|check|delete <keychain> [<sha1>]"
