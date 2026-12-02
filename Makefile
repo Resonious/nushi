@@ -32,6 +32,9 @@ HELPER := $(RELEASE)/Contents/Helpers/Nushi Daemon.app
 # Certificates), else ad hoc ("-"). A real identity keeps the app the same app
 # to macOS across builds, so the keychain asks once, not after every install.
 SIGN := $(or $(NUSHI_SIGN),$(shell security find-identity -v -p codesigning 2>/dev/null | grep -m1 -o '"Apple Development: [^"]*"' | tr -d '"'),-)
+# NUSHI_SIGN_KEYCHAIN names the keychain file to find that identity in, when
+# it isn't in the keychain list: a release's (tools/sign-keychain.sh).
+SIGN_KEYCHAIN := $(if $(NUSHI_SIGN_KEYCHAIN),--keychain "$(NUSHI_SIGN_KEYCHAIN)")
 # The version package stamps into the app, its helper and the daemon:
 # NUSHI_VERSION (a release's, from its tag: tools/release.sh), else the
 # newest vX.Y.Z tag's, else 0.1.0; the build number is the commit count.
@@ -49,7 +52,7 @@ MACOS_CGO := -O2 -g -mmacosx-version-min=$(MACOS_MIN)
 # start the daemon and the app on the real data folder. make run does.
 .DEFAULT_GOAL := help
 
-.PHONY: help run daemon stop app package package-linux install gen gen-tools test-go test-packages test-app test-timings test-web lint lint-go lint-dart lint-linux lint-windows check golden-diff renders lines relay relay-web icons adapters web web-fonts web-cut mermaid screenshots gallery claude-record
+.PHONY: help run daemon stop app package sign package-linux install gen gen-tools test-go test-packages test-app test-timings test-web lint lint-go lint-dart lint-linux lint-windows check golden-diff renders lines relay relay-web icons adapters web web-fonts web-cut mermaid screenshots gallery claude-record
 
 help:
 	@echo "make run starts the daemon and the app; make check runs every check. Targets:"
@@ -97,8 +100,20 @@ package: mermaid
 	mkdir -p "$(RELEASE)/Contents/Library/LaunchAgents"
 	cp app/macos/Daemon/com.nushihq.Nushi.daemon.plist "$(RELEASE)/Contents/Library/LaunchAgents/"
 	cp app/macos/Daemon/start-daemon "$(RELEASE)/Contents/Resources/"
-	codesign --force --timestamp=none --sign "$(SIGN)" "$(HELPER)"
-	codesign --force --deep --timestamp=none --sign "$(SIGN)" "$(RELEASE)"
+	$(MAKE) --no-print-directory sign NUSHI_SIGN="$(SIGN)"
+
+# Signs the packaged app with $(SIGN) inside out, each part before what holds
+# it (the frameworks, the daemon's helper app, then the app), so none relies
+# on --deep; then checks it. No hardened runtime: it is for notarization,
+# which a self-signed release doesn't get (ADR 0055). A release runs it on
+# its own once the build is done, with its certificate (tools/release.sh's
+# sign part).
+sign:
+	for part in "$(RELEASE)"/Contents/Frameworks/*.framework "$(RELEASE)"/Contents/Frameworks/*.dylib; do \
+		[ ! -e "$$part" ] || codesign --force --timestamp=none $(SIGN_KEYCHAIN) --sign "$(SIGN)" "$$part" || exit 1; \
+	done
+	codesign --force --timestamp=none $(SIGN_KEYCHAIN) --sign "$(SIGN)" "$(HELPER)"
+	codesign --force --timestamp=none $(SIGN_KEYCHAIN) --sign "$(SIGN)" "$(RELEASE)"
 	tools/check-bundle.sh "$(RELEASE)"
 
 # Linux's package (ADR 0104), app/build/linux/nushi: Flutter's release
