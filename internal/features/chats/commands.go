@@ -46,12 +46,18 @@ func (s *Service) terminalCommandOf(chatID string, m model.Message) (*chat, mode
 	if m.To != "" {
 		return nil, model.OptionCommand{}, false
 	}
-	c, err := s.chat(chatID)
+	c, err := s.find(chatID) // its kind only: a message that isn't a command reopens the chat in prompt
 	if err != nil || c.kind.terminalCmds == nil {
 		return nil, model.OptionCommand{}, false
 	}
 	cmd, ok := c.kind.terminalCmds.TerminalCommand(m.Text)
-	return c, cmd, ok
+	if !ok {
+		return nil, model.OptionCommand{}, false
+	}
+	if c, err = s.chat(chatID); err != nil {
+		return nil, model.OptionCommand{}, false
+	}
+	return c, cmd, true
 }
 
 // terminalCommand runs m, a prompt that is one of the agent's terminal's

@@ -147,6 +147,41 @@ func TestAsleepChatsNewSessionTakesNoImages(t *testing.T) {
 	}
 }
 
+// SendPrompt asks whether a message is a command before it sends it:
+// asking doesn't reopen the chat, as a reopen begun before Prompt holds
+// the chat's lock can end first, and the image the record said the agent
+// takes would be refused where the message goes without it, saying so.
+func TestAskingForACommandLeavesTheChatShut(t *testing.T) {
+	svc, agent, c, store, _ := newCopyingChat(t)
+	turn(t, svc, c, "one")
+	testcheck.NoErr(t, svc.Sleep(c.id))
+	svc.Close()
+	agent.mu.Lock()
+	agent.noImages = true
+	agent.mu.Unlock()
+
+	svc2 := restartedFromSaved(t, agent, svc, c.id, store)
+	c2, err := svc2.lookup(c.id)
+	testcheck.NoErr(t, err)
+	m := model.Message{Text: "look", Images: []model.Image{pastedPNG}}
+	if svc2.RunsCommand(c.id, m) {
+		t.Fatal("a command")
+	}
+	idle(t, c2) // what a reopen it began would have ended by
+	c2.mu.Lock()
+	shut := c2.agent == nil
+	c2.mu.Unlock()
+	if !shut {
+		t.Error("asking reopened the chat")
+	}
+	testcheck.NoErr(t, svc2.Prompt(t.Context(), c.id, m, SendIdle))
+	eventually(t, c2, func() bool { return len(c2.queue) == 0 && c2.agent != nil })
+	idle(t, c2)
+	if got := texts(c2); !slices.Contains(got, "notice:"+noImagesNotice) {
+		t.Errorf("transcript %q, no notice", got)
+	}
+}
+
 // A chat stored by a daemon that didn't keep what its agent took (or one
 // that never had a session) says so as before for forking and rewinding,
 // which only show; images are taken, as the agents take them, and the
