@@ -224,17 +224,22 @@ List<MenuEntry> projectEntries({
   required VoidCallback? onRemove,
   VoidCallback? onChangeTile,
 }) => [
-  MenuEntry('New chat here', onPick: onNew),
-  MenuEntry('Open in terminal', onPick: onTerminal),
+  MenuEntry('New chat here', onPick: onNew, running: 'Starting a new chat…'),
+  MenuEntry(
+    'Open in terminal',
+    onPick: onTerminal,
+    running: 'Opening a terminal…',
+  ),
   if (folder.isNotEmpty) ...[
     MenuEntry(
       'Remove from sidebar',
       tooltip: onRemove == null ? "It has chats that aren't archived" : '',
       onPick: onRemove,
+      running: 'Removing the project…',
     ),
     if (onChangeTile != null) ...[
       MenuEntry.divider,
-      MenuEntry('Change tile…', onPick: onChangeTile),
+      MenuEntry('Change tile…', onPick: onChangeTile, running: ''),
     ],
   ],
 ];

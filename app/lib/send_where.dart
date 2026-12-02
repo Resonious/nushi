@@ -69,11 +69,13 @@ List<MenuEntry> sendToEntries(void Function(SendTo to) send) => [
     'Send to chat',
     icon: Icons.subdirectory_arrow_right,
     onPick: () => send(SendTo.chat),
+    running: 'Sending…',
   ),
   MenuEntry(
     'Send to side chat',
     icon: Icons.forum_outlined,
     onPick: () => send(SendTo.side),
+    running: 'Sending…',
   ),
 ];
 

@@ -226,7 +226,7 @@ class _CheckLineState extends State<_CheckLine> {
                         'Re-run',
                         onPick: _rerun,
                         guard: ('rerun', widget.pull.item.ref, c.id),
-                        running: 'Re-running $name',
+                        running: 'Re-running $name…',
                       ),
                     MenuEntry(
                       'Open on GitHub',

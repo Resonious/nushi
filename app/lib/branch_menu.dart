@@ -114,7 +114,7 @@ class BranchMenu extends StatelessWidget {
                 ? null
                 : () => openWorktree(context, chat, daemon, w),
             guard: ('move', chat.id),
-            running: 'Moving the chat',
+            running: 'Moving the chat…',
           ),
       ];
     }
@@ -136,14 +136,14 @@ class BranchMenu extends StatelessWidget {
               ? null
               : () => _pick(context, b),
           guard: ('branch', chat.id),
-          running: 'Switching to ${b.name}',
+          running: 'Switching to ${b.name}…',
         ),
       MenuEntry.divider,
       MenuEntry(
         'New branch…',
         onPick: working ? null : () => _newBranch(context),
         guard: ('branch', chat.id),
-        running: 'Making the branch',
+        running: 'Making the branch…',
       ),
     ];
   }
@@ -345,7 +345,7 @@ class WorktreeMenu extends StatelessWidget {
           'New worktree…',
           onPick: working ? null : add,
           guard: ('move', chat.id),
-          running: 'Moving to a new worktree',
+          running: 'Moving to a new worktree…',
         ),
         if (list == null || error != null || others.isNotEmpty)
           MenuEntry.divider,
@@ -364,7 +364,7 @@ class WorktreeMenu extends StatelessWidget {
                 ? null
                 : () => openWorktree(context, chat, daemon, w),
             guard: ('move', chat.id),
-            running: 'Moving the chat',
+            running: 'Moving the chat…',
           ),
     ];
   }

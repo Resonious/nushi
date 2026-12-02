@@ -29,6 +29,7 @@ List<MenuEntry> filesMenu(
       'Go to file or search',
       shortcut: keyLabel(openFileKey),
       onPick: () => openFile(context, daemon),
+      running: 'Opening the file…',
     ),
     MenuEntry.divider,
     MenuEntry(

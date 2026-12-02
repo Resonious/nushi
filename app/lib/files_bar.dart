@@ -255,6 +255,7 @@ class FilesBar extends StatelessWidget {
       conventions.reveal,
       line: LineIcon.folderOpen,
       onPick: shown.reveal,
+      running: '',
     ),
   ];
 

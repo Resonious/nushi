@@ -171,10 +171,14 @@ class JiraSources extends StatelessWidget {
                 MenuEntry(
                   'Pick the board…',
                   onPick: onPickBoard,
-                  running: 'Reading the boards',
+                  running: 'Reading the boards…',
                 ),
               if (l is Saved)
-                MenuEntry('Remove the search', onPick: () => onRemoveSearch(l)),
+                MenuEntry(
+                  'Remove the search',
+                  onPick: () => onRemoveSearch(l),
+                  running: 'Removing the search…',
+                ),
             ],
             builder: (context, open) => GestureDetector(
               onSecondaryTapUp: (d) => open(d.localPosition),

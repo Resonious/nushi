@@ -143,7 +143,7 @@ List<MenuEntry> serverEntries(
         'Stop all servers',
         onPick: () => servers.stopAll(chat.id),
         guard: ('stop servers', chat.id),
-        running: 'Stopping all servers',
+        running: 'Stopping all servers…',
       ),
     MenuEntry.divider,
     MenuEntry(

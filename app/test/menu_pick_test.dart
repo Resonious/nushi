@@ -64,7 +64,12 @@ void main() {
     await tester.pumpWidget(
       themed(
         _Opener(shown, [
-          MenuEntry('Archive', onPick: archive, guard: guard),
+          MenuEntry(
+            'Archive',
+            onPick: archive,
+            guard: guard,
+            running: 'Archiving…',
+          ),
         ], beside: Button(label: 'Archive', onPressed: archive, guard: guard)),
       ),
     );
@@ -77,7 +82,7 @@ void main() {
     expect(find.byIcon(Icons.more_horiz), findsNothing);
     await tester.pump(Waits.slow);
     await tester.pump();
-    expect(_toast('Archive'), findsOne);
+    expect(_toast('Archiving…'), findsOne);
     // The button guarded by the same key is the same press: busy, and
     // a press of it does nothing.
     expect(
@@ -91,7 +96,7 @@ void main() {
     await tester.pump();
     await tester.pump(Motion.enter);
     expect(find.textContaining('the folder is locked'), findsOne);
-    expect(_toast('Archive'), findsNothing);
+    expect(_toast('Archiving…'), findsNothing);
     call = Completer<void>();
     await tester.tap(find.byType(Button));
     await tester.pump();
@@ -100,8 +105,8 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
-  testWidgets("a digit's pick and a quick one say nothing; a row's "
-      '"…" is left out of its words', (tester) async {
+  testWidgets("a digit's pick and a quick one say nothing; a slow one says "
+      'what is happening', (tester) async {
     final call = Completer<void>();
     var quick = 0;
     final shown = ValueNotifier(true);
@@ -113,7 +118,11 @@ void main() {
             digits: true,
             entries: [
               MenuEntry('Quick', onPick: () async => quick++),
-              MenuEntry('Link pull request…', onPick: () => call.future),
+              MenuEntry(
+                'Link pull request…',
+                onPick: () => call.future,
+                running: 'Linking the pull request…',
+              ),
             ],
             builder: (context, open) =>
                 Button(label: 'Open', onPressed: () => open()),
@@ -132,7 +141,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
     await tester.pump(Waits.slow);
     await tester.pump();
-    expect(_toast('Link pull request'), findsOne);
+    expect(_toast('Linking the pull request…'), findsOne);
     call.complete();
     await tester.pumpAndSettle();
     expect(find.byType(ToastLine), findsNothing);
@@ -148,7 +157,12 @@ void main() {
             Icons.add,
             tooltip: 'Add',
             entries: [
-              MenuEntry('Add files', inTap: true, onPick: () => call.future),
+              MenuEntry(
+                'Add files',
+                inTap: true,
+                onPick: () => call.future,
+                running: 'Adding the files…',
+              ),
             ],
           ),
         ),
@@ -159,7 +173,7 @@ void main() {
     await tester.tap(find.text('Add files'));
     await tester.pump(Waits.slow);
     await tester.pump();
-    expect(_toast('Add files'), findsOne);
+    expect(_toast('Adding the files…'), findsOne);
     call.complete();
     await tester.pumpAndSettle();
 
@@ -173,7 +187,7 @@ void main() {
               MenuEntry(
                 'Fern $i',
                 onPick: () => picked.future,
-                running: 'Potting fern $i',
+                running: 'Potting fern $i…',
               ),
           ],
         ),
@@ -186,7 +200,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump(Waits.slow);
     await tester.pump();
-    expect(_toast('Potting fern 7'), findsOne);
+    expect(_toast('Potting fern 7…'), findsOne);
     picked.complete();
     await tester.pumpAndSettle();
   });

@@ -49,6 +49,7 @@ void main() {
       .sleep,
       'Sleep chat',
       chat: 'c',
+      running: 'Putting the chat to sleep…',
       run: () {
         calls++;
         return call.future;
@@ -70,23 +71,48 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('its toast shows only past Waits.slow, says its words without '
-      'the "…", and goes when the call ends', (tester) async {
+  testWidgets('its toast shows only past Waits.slow, says what is happening, '
+      'and goes when the call ends', (tester) async {
     final context = await _window(tester);
     final call = Completer<void>();
     runAction(
       context,
-      AppAction(.cleanUp, 'Clean up the worktree…', run: () => call.future),
+      AppAction(
+        .cleanUp,
+        'Clean up the worktree…',
+        run: () => call.future,
+        running: 'Reading the pull request…',
+      ),
     );
     await tester.pump(Waits.slow - _justPast);
     expect(find.byType(ToastLine), findsNothing);
     await tester.pump(_justPast);
     await tester.pump();
-    expect(_toast('Clean up the worktree'), findsOne);
+    expect(_toast('Reading the pull request…'), findsOne);
     expect(_spinnerToast, findsOne);
     call.complete();
     await tester.pumpAndSettle();
     expect(find.byType(ToastLine), findsNothing);
+  });
+
+  testWidgets('one that waits with no running words fails a debug assert, '
+      'its label said in its place', (tester) async {
+    final context = await _window(tester);
+    final call = Completer<void>();
+    runAction(context, AppAction(.sleep, 'Sleep chat', run: () => call.future));
+    await tester.pump(Waits.slow);
+    expect(tester.takeException(), isAssertionError);
+    // One with empty words is one whose own effect says it: no toast.
+    final quiet = Completer<void>();
+    runAction(
+      context,
+      AppAction(.stop, 'Stop the turn', run: () => quiet.future, running: ''),
+    );
+    await tester.pump(Waits.slow * 2);
+    expect(tester.takeException(), isNull);
+    call.complete();
+    quiet.complete();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a quick call and one that returns nothing say nothing', (
@@ -110,6 +136,7 @@ void main() {
       AppAction(
         .archive,
         'Archive chat',
+        running: 'Archiving the chat…',
         run: () async {
           await showDialog<void>(
             context: context,
@@ -128,7 +155,7 @@ void main() {
     expect(find.byType(ToastLine), findsNothing);
     await tester.pump(Waits.slow);
     await tester.pump();
-    expect(_toast('Archive chat'), findsOne);
+    expect(_toast('Archiving the chat…'), findsOne);
     work.complete();
     await tester.pumpAndSettle();
     expect(find.byType(ToastLine), findsNothing);
@@ -145,6 +172,7 @@ void main() {
       AppAction(
         .linkPull,
         'Link pull request…',
+        running: 'Linking the pull request…',
         run: () async {
           await read.future;
           await showDialog<void>(
@@ -157,7 +185,7 @@ void main() {
     );
     await tester.pump(Waits.slow);
     await tester.pump();
-    expect(_toast('Link pull request'), findsOne);
+    expect(_toast('Linking the pull request…'), findsOne);
     read.complete();
     await tester.pumpAndSettle();
     expect(find.text('Which one?'), findsOne);
@@ -173,15 +201,23 @@ void main() {
   ) async {
     final context = await _window(tester);
     final call = Completer<void>();
-    runAction(context, AppAction(.wake, 'Wake chat', run: () => call.future));
+    runAction(
+      context,
+      AppAction(
+        .wake,
+        'Wake chat',
+        run: () => call.future,
+        running: 'Waking the chat…',
+      ),
+    );
     await tester.pump(Waits.slow);
     await tester.pump();
-    expect(_toast('Wake chat'), findsOne);
+    expect(_toast('Waking the chat…'), findsOne);
     call.completeError(StateError('the agent would not start'));
     await tester.pump();
     await tester.pump(Motion.enter);
     expect(find.textContaining('the agent would not start'), findsOne);
-    expect(_toast('Wake chat'), findsNothing);
+    expect(_toast('Waking the chat…'), findsNothing);
     expect(_spinnerToast, findsNothing);
   });
 
@@ -208,6 +244,7 @@ void main() {
       .cleanUp,
       'Clean up the worktree…',
       chat: 'c',
+      running: 'Reading the pull request…',
       run: () {
         calls++;
         return call.future;

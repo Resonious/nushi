@@ -201,14 +201,14 @@ class _SharedRow extends StatelessWidget {
               'Link for $title…',
               onPick: () => _link(context),
               guard: ('skill', skill.path),
-              running: 'Linking ${skill.name}',
+              running: 'Linking ${skill.name}…',
             ),
           if (!skill.noTrash)
             MenuEntry(
               'Delete…',
               onPick: () => _delete(context),
               guard: ('skill', skill.path),
-              running: 'Deleting ${skill.name}',
+              running: 'Deleting ${skill.name}…',
             ),
         ]),
       ],

@@ -241,7 +241,11 @@ List<MenuEntry> pullRowMenu(
   final done = it?.state == 'merged' || it?.state == 'closed';
   return [
     if (url.isNotEmpty)
-      MenuEntry('Open on GitHub', onPick: () => openWeb(context, url)),
+      MenuEntry(
+        'Open on GitHub',
+        onPick: () => openWeb(context, url),
+        running: '',
+      ),
     MenuEntry(
       'Copy link',
       onPick: () => Clipboard.setData(
@@ -251,6 +255,7 @@ List<MenuEntry> pullRowMenu(
               : 'https://${link.host}/${link.repo}/pull/${link.number}',
         ),
       ),
+      running: '',
     ),
     MenuEntry(
       'View changes',
@@ -270,14 +275,14 @@ List<MenuEntry> pullRowMenu(
         // Its read decides what opens (ADR 0153): busy, then it opens.
         onPick: block == null ? () => _merge(context, cp, link) : null,
         guard: ('merge', cp.chat.id, link.repo, link.number),
-        running: 'Reading pull request #${link.number}',
+        running: 'Reading pull request #${link.number}…',
       ),
     if (open && (it?.unresolved ?? 0) > 0) ...[
       MenuEntry(
         'Send open threads to agent',
         onPick: () => _address(context, cp, link, it!, .chat),
         guard: ('threads', cp.chat.id, link.repo, link.number),
-        running: 'Sending open threads to agent',
+        running: 'Sending the open threads to the agent…',
       ),
       // A row of its own, while the chat has a side chat.
       if (cp.chat.side.value != null)
@@ -285,13 +290,14 @@ List<MenuEntry> pullRowMenu(
           'Send open threads to side chat',
           onPick: () => _address(context, cp, link, it!, .side),
           guard: ('threads', cp.chat.id, link.repo, link.number),
-          running: 'Sending open threads to side chat',
+          running: 'Sending the open threads to the side chat…',
         ),
     ],
     if (open && (it?.draft ?? false) && url.isNotEmpty)
       MenuEntry(
         'Ready for review on GitHub',
         onPick: () => openWeb(context, url),
+        running: '',
       ),
     if (done)
       MenuEntry(
@@ -299,12 +305,13 @@ List<MenuEntry> pullRowMenu(
         onPick: CleanUpJob.of(cp.chat).running
             ? null
             : () => cleanUpPull(context, cp, link, it!),
+        running: '', // its dialog opens at once
       ),
     MenuEntry(
       'Unlink',
       tooltip: "It isn't found or opened again for this chat",
       onPick: () => cp.unlink(link),
-      running: 'Unlinking pull request #${link.number}',
+      running: 'Unlinking pull request #${link.number}…',
     ),
   ];
 }
@@ -418,7 +425,7 @@ class ChecksBadge extends StatelessWidget {
             tooltip: "Each failed check as a reply card in the chat's box",
             onPick: () => _fix(context),
             guard: ('fix checks', cp.chat.id, link.repo, link.number),
-            running: 'Reading the failed checks',
+            running: 'Reading the failed checks…',
           ),
         MenuEntry(
           'Show checks',
@@ -431,6 +438,7 @@ class ChecksBadge extends StatelessWidget {
           MenuEntry(
             'Open on GitHub',
             onPick: () => openWeb(context, '${item.url}/checks'),
+            running: '',
           ),
       ],
       builder: (context, open) => Tap(

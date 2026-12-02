@@ -147,6 +147,7 @@ class FolderButton extends StatelessWidget {
                   : folderParts(w.path).$1 + (w.locked ? ', locked' : ''),
               tooltip: tildePath(w.path),
               onPick: () => moveChat(context, daemon, chat, to: w.path),
+              running: 'Moving the chat…',
             ),
           MenuEntry.divider,
         ],

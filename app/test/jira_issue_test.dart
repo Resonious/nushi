@@ -404,7 +404,7 @@ void main() {
     await tester.pump(Waits.slow);
     await tester.pump();
     expect(
-      find.widgetWithText(ToastLine, 'Moving ACME-12 to In Progress'),
+      find.widgetWithText(ToastLine, 'Moving ACME-12 to In Progress…'),
       findsOne,
     );
     hold.complete(TransitionJiraIssueResponse());

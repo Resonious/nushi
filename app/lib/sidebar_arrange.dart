@@ -116,6 +116,7 @@ List<MenuEntry> arrangeEntries(BuildContext context, Daemon daemon) {
       'New section',
       icon: Icons.create_new_folder_outlined,
       onPick: () => newSection(context, daemon),
+      running: 'Making the section…',
     ),
     MenuEntry(
       'Add project…',

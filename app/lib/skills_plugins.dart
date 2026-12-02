@@ -127,6 +127,7 @@ class _PluginRow extends StatelessWidget {
             MenuEntry(
               conventions.reveal,
               onPick: () => native.desktop.reveal(plugin.path),
+              running: '',
             ),
             MenuEntry(
               'Uninstall…',
@@ -136,7 +137,7 @@ class _PluginRow extends StatelessWidget {
                         'terminal there.',
               onPick: plugin.scope == 'user' ? () => _uninstall(context) : null,
               guard: ('plugin', list.agent, list.folder, plugin.id),
-              running: 'Uninstalling ${plugin.id}',
+              running: 'Uninstalling ${plugin.id}…',
             ),
           ],
         ),

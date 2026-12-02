@@ -34,10 +34,15 @@ Widget skillMenu(Skill skill, List<MenuEntry> more) => MenuIcon.line(
   size: 15,
   tooltip: 'More',
   entries: [
-    MenuEntry(openSkillLabel(skill), onPick: () => openSkillFile(skill)),
+    MenuEntry(
+      openSkillLabel(skill),
+      onPick: () => openSkillFile(skill),
+      running: '',
+    ),
     MenuEntry(
       conventions.reveal,
       onPick: () => native.desktop.reveal(skill.path),
+      running: '',
     ),
     ...more,
   ],
@@ -214,7 +219,7 @@ class _SkillRow extends StatelessWidget {
               'Delete…',
               onPick: () => deleteSkill(context, list, skill),
               guard: ('skill', skill.path),
-              running: 'Deleting ${skill.name}',
+              running: 'Deleting ${skill.name}…',
             ),
         ]),
       ],

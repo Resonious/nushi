@@ -55,13 +55,17 @@ Route<Object?>? pressRoute(BuildContext context) {
 /// back past [Waits.slow] again if the call goes on once that's closed.
 /// [end] takes it away.
 class SlowToast {
-  new(this._toasts, this.words, {this.route}) {
+  new(this._toasts, this.words, {this.route, this.unnamed}) {
     _moved.addListener(_check);
     _check();
   }
 
   final Toasts? _toasts;
   final String words;
+
+  /// The label of a press that has no running words of its own: showing
+  /// for it fails a debug assert (PressPlace.run).
+  final String? unnamed;
   final Route<Object?>? route;
   Timer? _wait;
   VoidCallback? _close;
@@ -97,6 +101,23 @@ class SlowToast {
   void _show() {
     _wait = null;
     if (_ended || !_top) return;
+    // A debug build's failure, reported as Flutter reports one (the timer
+    // it runs in has no caller to throw to); the label shows meanwhile.
+    assert(() {
+      if (unnamed case final label?) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: AssertionError(
+              '"$label" waited with no running words: give it running: '
+              'what is happening ("Archiving…"), or empty for none (ADR '
+              '0153)',
+            ),
+            library: 'nushi',
+          ),
+        );
+      }
+      return true;
+    }(), 'reports a wait with no words');
     shown = true;
     _close = _toasts?.show(
       (_) => ToastLine(words, leading: const Spinner()),

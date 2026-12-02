@@ -291,7 +291,7 @@ AccountRow _hostRow(
           danger: true,
           onPick: onRemove,
           guard: ('token', h.host),
-          running: 'Removing the token for ${h.host}',
+          running: 'Removing the token for ${h.host}…',
         ),
     ],
   );

@@ -105,7 +105,9 @@ class RewindTarget extends StatelessWidget {
     final run = onRewind;
     if (run == null) return child;
     return Menu(
-      entries: [MenuEntry('Rewind to here', onPick: run)],
+      entries: [
+        MenuEntry('Rewind to here', onPick: run, running: 'Rewinding…'),
+      ],
       builder: (context, open) => GestureDetector(
         onSecondaryTapUp: (d) => open(d.localPosition),
         child: child,

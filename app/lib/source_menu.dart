@@ -88,6 +88,7 @@ class SourceActions {
         onPick: some
             ? () => Clipboard.setData(ClipboardData(text: selected))
             : null,
+        running: '',
       ),
       if (editing)
         MenuEntry(
@@ -97,6 +98,7 @@ class SourceActions {
         ),
       MenuEntry(
         'Copy path',
+        running: '',
         onPick: () => tryOrShow(context, () async {
           await Clipboard.setData(
             ClipboardData(text: pathAt(some ? first : clicked)),
@@ -113,8 +115,8 @@ class SourceActions {
         MenuEntry('Find…', shortcut: keyLabel(findKey), onPick: onFind),
       ],
       MenuEntry.divider,
-      MenuEntry(conventions.reveal, onPick: onReveal),
-      MenuEntry('Open in your editor', onPick: onOpen),
+      MenuEntry(conventions.reveal, onPick: onReveal, running: ''),
+      MenuEntry('Open in your editor', onPick: onOpen, running: ''),
     ];
   }
 }

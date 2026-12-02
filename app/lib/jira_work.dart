@@ -71,7 +71,7 @@ Future<List<MenuEntry>> issueMoves(
         // issue read again, said past a moment, its error shown.
         onPick: () => move(t),
         guard: ('jira move', site, issue.key),
-        running: 'Moving ${issue.key} to ${t.to}',
+        running: 'Moving ${issue.key} to ${t.to}…',
       ),
   ];
 }

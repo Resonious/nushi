@@ -547,7 +547,7 @@ class ChatHeader extends StatelessWidget {
       line: line,
       onPick: a.run,
       guard: a.guard,
-      running: a.saying,
+      running: a.running,
     );
     return [
       if (panes.terminal.enabled) entry(panes.terminal, LineIcon.terminal),

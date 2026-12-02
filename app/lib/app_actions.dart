@@ -78,12 +78,18 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
       (shown.shownTab == ChatTab.chat && shown.covered == null ||
           shown.shownTab == ChatTab.changes);
   return [
-    AppAction(.newChat, 'New chat', run: () => newChat(context, d, '')),
+    AppAction(
+      .newChat,
+      'New chat',
+      run: () => newChat(context, d, ''),
+      running: 'Starting a new chat…',
+    ),
     AppAction(
       .openFile,
       'Open file…',
       enabled: shown != null,
       run: () => openFile(context, d),
+      running: 'Opening the file…',
     ),
     AppAction(
       .closeTab,
@@ -95,12 +101,14 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
           shown?.shownTab == ChatTab.chat &&
           !(Navigator.maybeOf(context)?.canPop() ?? false),
       run: () => closeTabSaving(context, shown!, closing!),
+      running: 'Closing the tab…',
     ),
     AppAction(
       .save,
       'Save the file',
       enabled: edited?.canSave ?? false,
       run: () => edited!.save(),
+      running: 'Saving…',
     ),
     AppAction(
       .newBrowserTab,
@@ -122,6 +130,7 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
       // A page in the browser reloads there (ADR 0104).
       enabled: browser != null && webEmbedded,
       run: () => browser!.reload(),
+      running: 'Reloading the page…',
     ),
     AppAction(
       .artifacts,
@@ -140,6 +149,7 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
       // the keys gives ⌘F to the menu bar, which comes here: that page's
       // find, asked of the web views shown.
       enabled: preview != null || pageFinds.isNotEmpty || chatFinds,
+      running: '', // the find bar it opens says it
       run: () {
         void own() {
           if (preview != null) {
@@ -225,6 +235,7 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
                   !shown.busy &&
                   !shown.archived)),
       run: () => pickRewind(context, d, shown!),
+      running: 'Rewinding…',
     ),
     AppAction(
       .nextTypo,
@@ -260,7 +271,7 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
       'Restart daemon',
       enabled: native.install.restartsDaemon,
       run: () => restartDaemonAsking(context, d),
-      running: 'Restarting the daemon',
+      running: 'Restarting the daemon…',
     ),
     AppAction(
       .checkUpdates,
@@ -402,6 +413,7 @@ List<AppAction> chatActions(
       },
       enabled: live && (chat.canFork || chat.side.value != null),
       run: () => toggleSide(context, d, chat!),
+      running: 'Opening the side chat…',
     ),
     AppAction(
       .fork,
@@ -452,6 +464,9 @@ List<AppAction> chatActions(
       short: (chat?.pin ?? 0) > 0 ? 'Unpin' : 'Pin',
       enabled: canPinChat(d, chat),
       run: () => toggleChatPin(d, chat!),
+      running: (chat?.pin ?? 0) > 0
+          ? 'Unpinning the chat…'
+          : 'Pinning the chat…',
     ),
     AppAction(
       .sleep,
@@ -460,6 +475,7 @@ List<AppAction> chatActions(
       short: 'Sleep',
       enabled: chat != null && chat.canSleep && !chat.archived,
       run: () => sleepChat(context, chat!, d),
+      running: 'Putting the chat to sleep…',
     ),
     // In Sleep's place while the chat sleeps: never both (chatMenu).
     AppAction(
@@ -469,6 +485,7 @@ List<AppAction> chatActions(
       short: 'Wake',
       enabled: canWakeChat(d, chat),
       run: () => wakeChat(context, chat!, d),
+      running: 'Waking the chat…',
     ),
     AppAction(
       .reload,
@@ -486,6 +503,7 @@ List<AppAction> chatActions(
       chat?.pull == null ? 'Link pull request…' : 'Link another pull request…',
       enabled: live,
       run: () => linkPull(context, ChatPull.of(d, chat!)),
+      running: 'Linking the pull request…',
     ),
     AppAction(
       .cleanUp,
@@ -495,6 +513,7 @@ List<AppAction> chatActions(
       enabled:
           chat != null && chat.worktree != null && !CleanUpJob.of(chat).running,
       run: () => _cleanUp(context, d, chat!),
+      running: 'Reading the pull request…',
     ),
     AppAction(
       .archive,
@@ -503,6 +522,7 @@ List<AppAction> chatActions(
       short: 'Archive',
       enabled: chat != null && !chat.archived,
       run: () => archiveChat(context, chat!, d),
+      running: 'Archiving the chat…',
     ),
     AppAction(
       .unarchive,
@@ -511,6 +531,7 @@ List<AppAction> chatActions(
       short: 'Unarchive',
       enabled: chat != null && chat.archived,
       run: () => archiveChat(context, chat!, d),
+      running: 'Unarchiving the chat…',
     ),
     AppAction(
       .mcp,
@@ -538,6 +559,7 @@ List<AppAction> chatActions(
       short: 'Delete…',
       enabled: chat != null,
       run: () => showDeleteChat(context, chat!, d),
+      running: 'Deleting the chat…',
     ),
   ];
 }

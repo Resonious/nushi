@@ -88,6 +88,7 @@ class BrowserMenu extends StatelessWidget {
       MenuEntry(
         'Manage allowed sites…',
         onPick: () => showAllowedSites(context),
+        running: '',
       ),
       if (access case (:final allowed, :final fixed))
         MenuEntry(
@@ -110,11 +111,13 @@ class BrowserMenu extends StatelessWidget {
                     'Blocked',
                     checked: !allowed,
                     onPick: () => disallowLocalNetwork(site),
+                    running: 'Turning off local network access…',
                   ),
                   MenuEntry(
                     'Allowed for this site',
                     checked: allowed,
                     onPick: () => allowLocalNetwork(site),
+                    running: 'Allowing local network access…',
                   ),
                 ],
         ),

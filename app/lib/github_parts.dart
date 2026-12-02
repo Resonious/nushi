@@ -172,6 +172,7 @@ List<MenuEntry> startEntries(
         folderParts(f).$1,
         detail: folderParts(f).$2,
         onPick: () => startOn(context, daemon, item, f),
+        running: 'Starting the chat…',
       ),
     if (clones.isNotEmpty) MenuEntry.divider,
     ...folderEntries(daemon, onPick: (f) => startOn(context, daemon, item, f)),

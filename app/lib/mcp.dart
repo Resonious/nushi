@@ -104,6 +104,7 @@ class _Lists extends StatelessWidget {
                     MenuEntry(
                       'For ${agentTitle(l.agent)}…',
                       onPick: () => mcpForm(context, l),
+                      running: '',
                     ),
                 ],
               ),

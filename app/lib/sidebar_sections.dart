@@ -113,9 +113,14 @@ MenuEntry moveToSectionEntry(
       MenuEntry(
         'New section',
         onPick: () => newSection(context, daemon, chat: chat),
+        running: 'Making the section…',
       ),
       if (within != null)
-        MenuEntry('Remove from section', onPick: () => leaveSection(chat.id)),
+        MenuEntry(
+          'Remove from section',
+          onPick: () => leaveSection(chat.id),
+          running: 'Taking the chat out of the section…',
+        ),
     ],
   );
 }

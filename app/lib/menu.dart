@@ -111,8 +111,9 @@ class MenuEntry {
   /// control's or an action's, `AppAction.guard`); none, the menu's own.
   final Object? guard;
 
-  /// What its toast says while its call runs: its label without a trailing
-  /// "…" unless given; empty for none (what it does shows it).
+  /// What its toast says while its call runs: what is happening
+  /// ("Removing fern-db…"); empty for none (what it does shows it). A pick
+  /// that waits with none fails a debug assert (PressPlace.run).
   final String? running;
   final List<MenuEntry>? submenu;
   final String tooltip;
@@ -151,8 +152,6 @@ class MenuEntry {
   bool get _pickable => onPick != null && submenu == null;
 
   bool get _hasIcon => icon != null || line != null || mark != null;
-
-  String get _saying => running ?? runningWords(label);
 }
 
 /// Picks a row: runs its [MenuEntry.onPick] as [PressPlace.run] does.
@@ -287,7 +286,8 @@ class _MenuState extends State<Menu> {
   void _pick(MenuEntry e) => (_place ?? PressPlace.of(context)).run(
     e.onPick!,
     guard: e.guard,
-    running: e._saying,
+    running: e.running,
+    label: e.label,
   );
 
   void _open([Offset? at]) {

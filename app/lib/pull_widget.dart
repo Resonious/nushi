@@ -182,6 +182,7 @@ class _Menu extends StatelessWidget {
       MenuEntry(
         cp.links.isEmpty ? 'Link pull request…' : 'Link another pull request…',
         onPick: () => linkPull(context, cp),
+        running: 'Linking the pull request…',
       ),
     ],
   );

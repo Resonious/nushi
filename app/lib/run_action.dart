@@ -32,10 +32,17 @@ final class PressPlace {
   /// Runs [call]: nothing while a press keyed [guard] runs (a control's
   /// with that key, or this place's); a Future it returns holds [guard]
   /// until it ends, says [running] with a spinner past [Waits.slow] while
-  /// [route] is the top one (none for null or empty: what it does says
-  /// it), and shows its error in the spinner's place. A call that returns
-  /// nothing costs nothing more.
-  void run(FutureOr<void> Function() call, {Object? guard, String? running}) {
+  /// [route] is the top one (none for empty: what it does says it), and
+  /// shows its error in the spinner's place. A call that returns nothing
+  /// costs nothing more. One that waits that long with no [running] fails
+  /// a debug assert: its words are what's happening ("Archiving…"), which
+  /// its [label] ("Archive") is not; a release build says the label then.
+  void run(
+    FutureOr<void> Function() call, {
+    Object? guard,
+    String? running,
+    String label = '',
+  }) {
     final runs = this.running;
     if (guard != null && (runs?.has(guard) ?? false)) return;
     final FutureOr<void> r;
@@ -47,9 +54,14 @@ final class PressPlace {
     }
     if (r is! Future<void>) return;
     final end = guard == null ? null : runs?.hold(guard);
-    final say = running == null || running.isEmpty
+    final say = running != null && running.isEmpty
         ? null
-        : SlowToast(toasts, running, route: route);
+        : SlowToast(
+            toasts,
+            running ?? runningWords(label),
+            route: route,
+            unnamed: running == null ? label : null,
+          );
     unawaited(
       r
           .then<void>(
@@ -71,9 +83,9 @@ final class PressPlace {
 /// menu's row), [context] where it was asked: as [PressPlace.run] does,
 /// guarded by the action and its chat, saying its words.
 void runAction(BuildContext context, AppAction a) =>
-    PressPlace.of(context).run(a.run, guard: a.guard, running: a.saying);
+    PressPlace.of(context)
+        .run(a.run, guard: a.guard, running: a.running, label: a.title);
 
-/// [label] as a running call's toast says it: without a trailing "…",
-/// which asks for more.
-String runningWords(String label) =>
-    label.endsWith('…') ? label.substring(0, label.length - 1) : label;
+/// [label] as a release build's toast says a wait that has no words of its
+/// own: its "…" (which asks for more) at its end, once.
+String runningWords(String label) => label.endsWith('…') ? label : '$label…';
