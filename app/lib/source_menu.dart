@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -88,7 +86,7 @@ class SourceActions {
         'Copy',
         shortcut: cmdLabel(LogicalKeyboardKey.keyC),
         onPick: some
-            ? () => unawaited(Clipboard.setData(ClipboardData(text: selected)))
+            ? () => Clipboard.setData(ClipboardData(text: selected))
             : null,
       ),
       if (editing)

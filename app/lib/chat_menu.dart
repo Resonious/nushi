@@ -63,6 +63,7 @@ List<MenuEntry> chatMenu(
             chat,
             onPick: (color) {
               close();
+              // design: the menu closes first; the colour shows, errors too
               unawaited(
                 tryOrShow(context, () => setChatColor(daemon, chat, color)),
               );

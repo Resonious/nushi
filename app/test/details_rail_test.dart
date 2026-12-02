@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,9 +12,11 @@ import 'package:nushi/controls.dart' show Button;
 import 'package:nushi/details_panel.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
+import 'package:nushi/motion.dart';
 import 'package:nushi/panel_widgets.dart';
 import 'package:nushi/panes.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'details_rail_fixture.dart';
@@ -115,6 +119,33 @@ void main() {
     await tester.tap(inRail(find.text('Compact')));
     await tester.pumpAndSettle();
     expect(fake.calls.whereType<SendPromptRequest>().single.text, '/compact');
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('Compact is busy while /compact is sent, and a second press '
+      'sends nothing more (ADR 0153)', (tester) async {
+    final held = Completer<SendPromptResponse>();
+    var sent = 0;
+    final (d, _) = await railApp(
+      tester,
+      context: fullContext,
+      also: (input) =>
+          input is SendPromptRequest ? (++sent, held.future).$2 : null,
+    );
+    await tester.tap(inRail(find.text('Compact')));
+    await tester.pump(Waits.loading);
+    expect(
+      find.descendant(
+        of: inRail(find.widgetWithText(Button, 'Compact')),
+        matching: find.byType(Spinner),
+      ),
+      findsOne,
+    );
+    await tester.tap(inRail(find.widgetWithText(Button, 'Compact')));
+    await tester.pump();
+    expect(sent, 1);
+    held.complete(SendPromptResponse());
+    await tester.pumpAndSettle();
     await closeView(tester, d);
   }, variant: onMac);
 

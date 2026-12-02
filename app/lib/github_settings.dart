@@ -247,8 +247,8 @@ AccountRow _hostRow(
   Tokens t,
   GitHubHost h, {
   required DateTime now,
-  required VoidCallback onAllow,
-  required VoidCallback onRemove,
+  required FutureOr<void> Function() onAllow,
+  required FutureOr<void> Function() onRemove,
 }) {
   final who = h.login.isEmpty
       ? null
@@ -285,7 +285,14 @@ AccountRow _hostRow(
     onAllow: onAllow,
     more: [
       if (token.isNotEmpty) MenuEntry.heading(token),
-      if (h.pasted) MenuEntry('Remove token…', danger: true, onPick: onRemove),
+      if (h.pasted)
+        MenuEntry(
+          'Remove token…',
+          danger: true,
+          onPick: onRemove,
+          guard: ('token', h.host),
+          running: 'Removing the token for ${h.host}',
+        ),
     ],
   );
 }

@@ -193,8 +193,7 @@ class ProjectRail extends StatelessWidget {
               after: slot(
                 RailTile(
                   tooltip: 'Add project…',
-                  // The system's panel asks; nothing is busy behind it
-                  // (ADR 0153).
+                  // design: the system's panel asks, the user (ADR 0153)
                   onTap: () => unawaited(addProject()),
                   child: CustomPaint(
                     painter: _DashedEdge(t.textMuted),

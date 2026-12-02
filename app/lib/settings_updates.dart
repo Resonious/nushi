@@ -98,6 +98,7 @@ class _UpdatesGroupState extends State<UpdatesGroup> {
               roomFor: const ['Checking…'],
               onPressed: _checking.value
                   ? null
+                  // design: its words say it checks (Checking…), as RunButton's
                   : () => unawaited(
                       _checking.run(
                         context,

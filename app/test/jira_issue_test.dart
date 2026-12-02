@@ -11,6 +11,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/jira_issue.dart';
 import 'package:nushi/jira_issue_parts.dart';
 import 'package:nushi/motion.dart';
+import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/toast.dart' show ToastLine;
 
@@ -353,6 +354,26 @@ void main() {
     final move = fake.calls.whereType<TransitionJiraIssueRequest>().single;
     expect((move.key, move.transition), ('ACME-12', '31'));
     expect(move.values, {'resolution': '1'});
+    await closeView(tester, d);
+  });
+
+  testWidgets('Refresh says it works for Waits.refreshShown at least, '
+      'though Jira answers at once', (tester) async {
+    final (_, d, _) = await _open(tester);
+    Finder spinning() => find.descendant(
+      of: find.ancestor(
+        of: find.byTooltip('Refresh'),
+        matching: find.byType(IconTap),
+      ),
+      matching: find.byType(Spinner),
+    );
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pump(Waits.loading);
+    expect(spinning(), findsOne);
+    await tester.pump(Waits.refreshShown - Waits.loading * 2);
+    expect(spinning(), findsOne);
+    await tester.pump(Waits.loading * 2);
+    expect(spinning(), findsNothing);
     await closeView(tester, d);
   });
 

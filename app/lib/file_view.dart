@@ -66,8 +66,7 @@ final class ShownFile {
     _ when reformatted => null,
     final blamed? => BlameShown(
       blamed,
-      onOpen: (commit) =>
-          openBlamedCommit(context, daemon, chat, commit).ignore(),
+      onOpen: (commit) => openBlamedCommit(context, daemon, chat, commit),
     ),
     null => null,
   };
@@ -121,8 +120,9 @@ final class ShownFile {
   /// Its absolute path, as the daemon found it once it has.
   String get abs => watch.file?.path ?? absoluteIn(chat.folder, path);
 
-  /// Shows it in Finder (Folder on Linux).
-  void reveal() => native.desktop.reveal(abs).ignore();
+  /// Shows it in Finder (Folder on Linux); a failure is its press's to
+  /// show.
+  Future<void> reveal() => native.desktop.reveal(abs);
 
   /// What its source's right-click menu does (issue 75): a quote goes to
   /// the chat's box as a reply card, the chat's transcript showing.
@@ -134,7 +134,7 @@ final class ShownFile {
       chat.tab.value = ChatTab.chat;
     },
     onReveal: reveal,
-    onOpen: () => native.desktop.openAsText(abs).ignore(),
+    onOpen: () => native.desktop.openAsText(abs),
   );
 
   /// Whether it has the source button: a file that renders, but a diagram

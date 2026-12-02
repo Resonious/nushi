@@ -385,8 +385,11 @@ class OpenPageButton extends StatelessWidget {
       icon: Icons.open_in_browser,
       tooltip: 'Open $url',
       small: true,
-      onPressed: () =>
-          webEmbedded ? browse(at) : openInBrowserOrSay(context, at).ignore(),
+      onPressed: () {
+        if (!webEmbedded) return openInBrowserOrSay(context, at);
+        browse(at);
+        return null;
+      },
     );
   }
 }

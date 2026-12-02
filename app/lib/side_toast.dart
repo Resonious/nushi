@@ -27,6 +27,7 @@ void showArchivedSide(
     icon: Icons.info_outline,
     action: (
       label: 'Undo',
+      // design: the toast goes as it's pressed; Undo shows its own errors
       onPressed: () =>
           unawaited(_undo(toast, daemon, chat, archived, was: was)),
     ),

@@ -106,7 +106,7 @@ class ConnectionBar extends StatelessWidget {
                         else
                           PhoneLink(
                             'Try again',
-                            onTap: () => unawaited(link.check(user: true)),
+                            onTap: () => link.check(user: true),
                           ),
                         PhoneIcon(
                           Icons.info_outline,

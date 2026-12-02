@@ -1,3 +1,5 @@
+import 'dart:async' show FutureOr;
+
 import 'package:flutter/material.dart';
 
 import 'package:nushi/chat.dart';
@@ -26,9 +28,9 @@ class QueuePills extends StatefulWidget {
   });
 
   final ChatState chat;
-  final void Function(QueuedMessage) onEdit;
-  final void Function(QueuedMessage) onRemove;
-  final void Function(QueuedMessage)? onSendNow;
+  final FutureOr<void> Function(QueuedMessage) onEdit;
+  final FutureOr<void> Function(QueuedMessage) onRemove;
+  final FutureOr<void> Function(QueuedMessage)? onSendNow;
 
   @override
   State<QueuePills> createState() => _QueuePillsState();

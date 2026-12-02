@@ -1056,6 +1056,7 @@ class _TranscriptState extends State<Transcript> {
                   entries: [sessionStart, ...rail],
                   current: _pinAt,
                   fit: RailFit.of(sides.left),
+                  // design: a glide to the message, motion, not work
                   onPick: (id) => unawaited(_pick(id)),
                 ),
               ),

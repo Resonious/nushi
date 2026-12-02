@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import 'package:nushi/chat.dart';
@@ -302,8 +300,7 @@ class _NameState extends State<_Name> {
                 size: 12,
                 padding: 3,
                 tooltip: 'Close tab',
-                onTap: () =>
-                    unawaited(closeTabSaving(context, chat, PreviewFile(path))),
+                onTap: () => closeTabSaving(context, chat, PreviewFile(path)),
               ),
             ),
           ),

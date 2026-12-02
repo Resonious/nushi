@@ -391,6 +391,7 @@ class _OutlinedMarkdownState extends State<OutlinedMarkdown>
                 current: _current,
                 outline: true,
                 fit: RailFit.of(textLeft - railLeft),
+                // design: a glide to the heading, motion, not work
                 onPick: (id) => _pick(id).ignore(),
               ),
             ),

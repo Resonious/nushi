@@ -59,7 +59,7 @@ class AccountRow extends StatelessWidget {
   final List<(String, Color)> lines;
   final (String, NoteTone)? state;
   final bool needsOk;
-  final VoidCallback onAllow;
+  final FutureOr<void> Function() onAllow;
   final List<MenuEntry> more;
 
   @override
@@ -252,8 +252,7 @@ class _TokenFormState extends State<TokenForm> {
               LinkText(
                 'Make a token',
                 size: 12,
-                onTap: () =>
-                    unawaited(openLinkOrSay(context, widget.tokensPage)),
+                onTap: () => openLinkOrSay(context, widget.tokensPage),
               ),
               const Spacer(),
               if (widget.onCancel case final cancel?)

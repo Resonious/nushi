@@ -1,3 +1,5 @@
+import 'dart:async' show FutureOr;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:nushi/chat.dart';
@@ -157,7 +159,7 @@ class CommandLine extends StatelessWidget {
 
 /// The box's Run, in Send's place in command mode, while a turn runs too:
 /// round on the accent, a run's ▷; off for an empty command.
-Widget runButton(String text, VoidCallback onRun) => RoundButton(
+Widget runButton(String text, FutureOr<void> Function() onRun) => RoundButton(
   kind: RoundKind.primary,
   tooltip: withKey('Run', sendKeyLabel),
   onPressed: commandIn(text).isEmpty ? null : onRun,

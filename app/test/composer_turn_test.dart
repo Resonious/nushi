@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/material.dart';
@@ -22,9 +24,11 @@ import 'harness.dart';
 Future<(FakeDaemon, Daemon, ChatState)> _box(
   WidgetTester tester, {
   bool sendFails = false,
+  Future<UnqueueResponse>? unqueue,
 }) async {
   final fake = FakeDaemon([])
     ..answer = (input) => switch (input) {
+      UnqueueRequest() when unqueue != null => unqueue,
       UnqueueRequest() => UnqueueResponse(
         message: QueuedMessage(id: 'q1', text: 'Then docs'),
       ),
@@ -114,6 +118,20 @@ void main() {
     expect((r.id, r.sendNow), ('q1', true));
     expect(fake.calls.whereType<SendPromptRequest>(), isEmpty);
     expect(chat.draft.text.text, 'Also the README'); // the box is left
+    d.dispose();
+  }, variant: onMac);
+
+  testWidgets("a queued message's × pressed twice while it's taken back "
+      'asks once (ADR 0153)', (tester) async {
+    final held = Completer<UnqueueResponse>();
+    final (fake, d, _) = await _box(tester, unqueue: held.future);
+    await tester.tap(find.byTooltip('Remove'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Remove'));
+    await tester.pump();
+    held.complete(UnqueueResponse(message: QueuedMessage(id: 'q1')));
+    await tester.pumpAndSettle();
+    expect(fake.calls.whereType<UnqueueRequest>(), hasLength(1));
     d.dispose();
   }, variant: onMac);
 

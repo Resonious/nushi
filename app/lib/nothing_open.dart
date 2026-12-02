@@ -102,8 +102,7 @@ class _NothingOpenState extends State<NothingOpen> {
                     Button(
                       label: 'Open a folder…',
                       icon: Icons.folder_open_outlined,
-                      // The system's panel asks; nothing is busy behind
-                      // it (ADR 0153).
+                      // design: the system's panel asks, the user (ADR 0153)
                       onPressed: () => unawaited(_openFolder()),
                     ),
                   ],

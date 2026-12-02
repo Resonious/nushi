@@ -13,6 +13,7 @@ import 'package:nushi/history_table.dart' show diskSize;
 import 'package:nushi/jira_issue_parts.dart';
 import 'package:nushi/jira_work.dart';
 import 'package:nushi/markdown.dart';
+import 'package:nushi/motion.dart' show Waits;
 import 'package:nushi/pull_polls.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/web_page.dart' show openLinkOrSay;
@@ -54,6 +55,10 @@ class _JiraIssuePaneState extends State<JiraIssuePane> {
   /// time; [_refreshing] while Jira is asked.
   DateTime? _cachedAt;
   bool _refreshing = true;
+
+  /// Whether a Refresh the user asked for holds [_refreshing] its least
+  /// time ([_refresh]).
+  bool _holding = false;
 
   /// When Jira last answered, and whether the quiet poll after it failed:
   /// what shows is then that answer, "as of" its time (ADR 0046).
@@ -104,8 +109,23 @@ class _JiraIssuePaneState extends State<JiraIssuePane> {
         setState(() => _error = errorText(e));
       }
     } finally {
-      if (mounted && n == _asked) setState(() => _refreshing = false);
+      // A Refresh the user asked for keeps it a moment longer (_refresh).
+      if (mounted && n == _asked && !_holding) {
+        setState(() => _refreshing = false);
+      }
     }
+  }
+
+  /// Refresh: asked now, the line saying so ("refreshing") until Jira
+  /// answers, and for [Waits.refreshShown] at least, so one that changed
+  /// nothing still shows it ran (docs/design.md's Waits).
+  Future<void> _refresh() async {
+    final n = _asked + 1;
+    setState(() => _refreshing = _holding = true);
+    await Future.wait([_load(), Future<void>.delayed(Waits.refreshShown)]);
+    _holding = false;
+    // Not when a later load is the one showing.
+    if (mounted && n == _asked) setState(() => _refreshing = false);
   }
 
   /// Shows the issue as the daemon kept it from last time, until Jira
@@ -281,7 +301,7 @@ class _JiraIssuePaneState extends State<JiraIssuePane> {
                     r.title.isEmpty ? r.url : r.title,
                     tooltip: r.url,
                     onTap: switch (webLink(r.url)) {
-                      final u? => () => unawaited(openLinkOrSay(context, u)),
+                      final u? => () => openLinkOrSay(context, u),
                       null => null,
                     },
                   ),
@@ -400,13 +420,13 @@ class _JiraIssuePaneState extends State<JiraIssuePane> {
           ),
         ),
         const SizedBox(width: 6),
-        IconTap(Icons.refresh, tooltip: 'Refresh', onTap: _load),
+        IconTap(Icons.refresh, tooltip: 'Refresh', onTap: _refresh),
         IconTap(
           Icons.open_in_new,
           tooltip: 'Open in the browser',
           onTap: webLink(i.url) == null
               ? null
-              : () => unawaited(openLinkOrSay(context, webLink(i.url)!)),
+              : () => openLinkOrSay(context, webLink(i.url)!),
         ),
       ],
     );

@@ -150,7 +150,8 @@ class SignInCard extends StatelessWidget {
                 run,
                 item.options,
                 busy: chat.busy,
-                onSignedIn: () => daemon.reopen(chat),
+                // Unasked: how it goes shows in the chat.
+                onSignedIn: () => daemon.reopen(chat).ignore(),
               ),
             ],
           ),
@@ -301,6 +302,7 @@ List<Widget> signInButtons(
         kind: ButtonKind.primary,
         autofocus: m == methods.first,
         tooltip: m.description,
+        // design: its row says it waits on the browser's sign-in, its own
         onPressed: waiting || busy ? null : () => unawaited(go(m)),
       ),
   ];

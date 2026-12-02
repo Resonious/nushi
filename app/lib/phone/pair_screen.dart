@@ -122,10 +122,8 @@ class _PairScreenState extends State<PairScreen> {
                 const SizedBox(height: 12),
                 PhoneButton(
                   'Copy link',
-                  onTap: () => unawaited(
-                    Clipboard.setData(
-                      ClipboardData(text: platform.openedWith!),
-                    ),
+                  onTap: () => Clipboard.setData(
+                    ClipboardData(text: platform.openedWith!),
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -176,7 +174,7 @@ class _PairScreenState extends State<PairScreen> {
                 PhoneButton(
                   _pairing ? 'Connecting…' : 'Scan QR code',
                   primary: _link.text.trim().isEmpty,
-                  onTap: _pairing ? null : () => unawaited(_scan()),
+                  onTap: _pairing ? null : _scan,
                 ),
                 const SizedBox(height: 24),
                 Text('Or paste the link it copies:', style: muted),

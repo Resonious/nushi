@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:nushi/beside.dart';
 import 'package:nushi/beside_fit.dart';
@@ -164,8 +162,8 @@ List<SidePane> chatPanes(
             side: side,
             daemon: daemon,
             onHide: () => chat.sideHidden.value = true,
-            onClose: () => unawaited(endSide(context, daemon, chat)),
-            onKeep: () => unawaited(keepSide(context, daemon, chat)),
+            onClose: () => endSide(context, daemon, chat),
+            onKeep: () => keepSide(context, daemon, chat),
           ),
           'filesPane' => FilesPane(
             chat: chat,

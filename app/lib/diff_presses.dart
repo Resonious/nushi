@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -166,9 +164,7 @@ class _DiffPressesState extends State<DiffPresses> {
               MenuEntry(
                 'Copy',
                 shortcut: cmdLabel(LogicalKeyboardKey.keyC),
-                onPick: _canCopy
-                    ? () => unawaited(widget.controller.copySelection())
-                    : null,
+                onPick: _canCopy ? widget.controller.copySelection : null,
               ),
             ],
             builder: (context, open) {

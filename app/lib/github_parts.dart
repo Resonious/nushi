@@ -228,9 +228,7 @@ Widget githubImage(Uri uri, String? alt) {
       '[image${alt == null || alt.isEmpty ? '' : ': $alt'}]',
       size: 12,
       tooltip: link == null ? '' : 'Open the image in the browser',
-      onTap: link == null
-          ? null
-          : () => unawaited(openLinkOrSay(context, link)),
+      onTap: link == null ? null : () => openLinkOrSay(context, link),
     ),
   );
 }

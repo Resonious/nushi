@@ -1,3 +1,5 @@
+import 'dart:async' show FutureOr;
+
 import 'package:flutter/material.dart';
 
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -75,7 +77,7 @@ class ContextReport extends StatelessWidget {
 
   /// Whether the agent has a compact command, so Compact shows.
   final bool compactable;
-  final VoidCallback? onCompact;
+  final FutureOr<void> Function()? onCompact;
 
   /// The color of a kind, as Claude's rail gives its four largest kinds;
   /// the rest grey, the buffer darker, the free space only a square. The

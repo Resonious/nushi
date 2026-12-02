@@ -121,8 +121,10 @@ class _ReactionsState extends State<Reactions> {
     runSpacing: 6,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
+      // design: a reaction shows at once and its error is shown
       _Picker(_shown, onPick: (k) => unawaited(_toggle(k))),
       for (final r in _shown)
+        // design: a reaction shows at once and its error is shown
         _Pill(r, onTap: () => unawaited(_toggle(r.content))),
     ],
   );

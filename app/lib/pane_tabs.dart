@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
@@ -455,7 +454,7 @@ class _Tab extends StatelessWidget {
                   size: 12,
                   padding: 3,
                   tooltip: 'Close tab',
-                  onTap: () => unawaited(closeTabSaving(context, chat, tab)),
+                  onTap: () => closeTabSaving(context, chat, tab),
                 ),
               ),
             ),
@@ -535,9 +534,8 @@ class _Chip extends StatelessWidget {
                             padding: 2,
                             color: ink,
                             tooltip: 'Close tab',
-                            onTap: () => unawaited(
-                              closeTabSaving(context, tab.chat, tab.tab),
-                            ),
+                            onTap: () =>
+                                closeTabSaving(context, tab.chat, tab.tab),
                           ),
                         ),
                       ),

@@ -1,3 +1,5 @@
+import 'dart:async' show FutureOr;
+
 import 'package:flutter/material.dart';
 
 import 'package:nushi/daemon.dart';
@@ -90,7 +92,7 @@ class JiraSources extends StatelessWidget {
   final TextEditingController jqlText;
   final FocusNode jqlFocus;
   final ValueChanged<JiraList> onPick;
-  final VoidCallback onPickBoard;
+  final FutureOr<void> Function() onPickBoard;
   final ValueChanged<Saved> onRemoveSearch;
   final ValueChanged<String> onRunJql;
   final VoidCallback onSave;
@@ -166,7 +168,11 @@ class JiraSources extends StatelessWidget {
           Menu(
             entries: [
               if (l is Sprint)
-                MenuEntry('Pick the board…', onPick: onPickBoard),
+                MenuEntry(
+                  'Pick the board…',
+                  onPick: onPickBoard,
+                  running: 'Reading the boards',
+                ),
               if (l is Saved)
                 MenuEntry('Remove the search', onPick: () => onRemoveSearch(l)),
             ],

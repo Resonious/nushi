@@ -338,6 +338,7 @@ class ChatState extends ChangeNotifier {
   // (API 160); worked is null when the daemon doesn't say.
   Duration? worked;
   DateTime? workingSince;
+
   /// Whether the app asked the running turn to stop: from Stop's press
   /// until the turn has ended or the cancel failed (ADR 0153), told to
   /// listeners, so every Stop shows it at once and none flips back to Stop

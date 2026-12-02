@@ -100,7 +100,7 @@ List<MenuEntry> githubLinkMenu(
     MenuEntry('Open on GitHub', onPick: onOpen),
     MenuEntry(
       'Copy link',
-      onPick: () => unawaited(Clipboard.setData(ClipboardData(text: a.url))),
+      onPick: () => Clipboard.setData(ClipboardData(text: a.url)),
     ),
     if (scope.onShow case final show?)
       MenuEntry('Show in GitHub view', onPick: () => show(a)),
@@ -108,9 +108,8 @@ List<MenuEntry> githubLinkMenu(
       MenuEntry(
         'Link to this chat',
         tooltip: it == null ? 'Once GitHub has said what it is' : '',
-        onPick: it == null || !it.pull
-            ? null
-            : () => unawaited(scope.onLink!(a, it)),
+        onPick: it == null || !it.pull ? null : () => scope.onLink!(a, it),
+        running: 'Linking pull request',
       ),
   ];
 }

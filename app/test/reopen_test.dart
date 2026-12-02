@@ -1,3 +1,4 @@
+import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +9,9 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/items.dart';
 import 'package:nushi/main.dart';
+import 'package:nushi/motion.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/toast.dart' show failureFor;
 import 'package:nushi/transcript.dart';
 
 import 'fake_daemon.dart';
@@ -124,6 +127,27 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(_reopens(fake), ['c']);
+    d.dispose();
+  });
+
+  testWidgets('a Try again the daemon refuses says why (ADR 0153)', (
+    tester,
+  ) async {
+    final fake = FakeDaemon([])
+      ..answer = (input) => input is ReopenChatRequest
+          ? throw ConnectException(Code.unavailable, 'the agent is updating')
+          : null;
+    final chat = _chat();
+    final d = await _show(
+      tester,
+      fake,
+      (d) => ItemView(_notices[2], chat, d, live: false, still: true),
+    );
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    await tester.pump(Motion.enter);
+    expect(find.textContaining('the agent is updating'), findsOne);
+    await tester.pump(failureFor);
     d.dispose();
   });
 

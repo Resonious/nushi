@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
 import 'package:nushi/app_actions.dart' show fileTreeKey;
@@ -30,7 +28,7 @@ List<MenuEntry> filesMenu(
     MenuEntry(
       'Go to file or search',
       shortcut: keyLabel(openFileKey),
-      onPick: () => unawaited(openFile(context, daemon)),
+      onPick: () => openFile(context, daemon),
     ),
     MenuEntry.divider,
     MenuEntry(

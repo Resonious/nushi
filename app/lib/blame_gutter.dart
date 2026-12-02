@@ -1,3 +1,5 @@
+import 'dart:async' show FutureOr;
+
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -54,7 +56,7 @@ final class BlameShown {
   const new(this.blamed, {required this.onOpen});
 
   final Blamed blamed;
-  final ValueChanged<String> onOpen;
+  final FutureOr<void> Function(String commit) onOpen;
 }
 
 /// How the gutter draws, for one build: its tokens, its words' style and
@@ -190,7 +192,7 @@ class BlameCellView extends StatelessWidget {
   final BlameLook look;
   final double line;
   final bool divider;
-  final ValueChanged<String> onOpen;
+  final FutureOr<void> Function(String commit) onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -247,7 +249,7 @@ class BlameEntry extends StatelessWidget {
   const new({required this.cell, required this.onOpen, super.key});
 
   final BlameCell cell;
-  final ValueChanged<String> onOpen;
+  final FutureOr<void> Function(String commit) onOpen;
 
   @override
   Widget build(BuildContext context) => switch (cell.run) {
@@ -284,7 +286,7 @@ class EditorBlame extends StatefulWidget {
 
   /// A line's height, its words set in its middle.
   final double line;
-  final ValueChanged<String> onOpen;
+  final FutureOr<void> Function(String commit) onOpen;
 
   @override
   State<EditorBlame> createState() => _EditorBlameState();

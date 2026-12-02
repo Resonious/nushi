@@ -117,10 +117,12 @@ extension DaemonOpen on Daemon {
   /// failed tries again, once a show (the daemon's ReopenChat). A sleeping
   /// one stays asleep.
   void shown() {
-    if (selected case final chat? when !chat.archived) reopen(chat);
+    // Unasked: how it goes shows in the chat.
+    if (selected case final chat? when !chat.archived) reopen(chat).ignore();
   }
 
-  /// ReopenChat for [chat] (Try again); how it goes shows in the chat.
-  void reopen(ChatState chat) =>
-      client.reopenChat(ReopenChatRequest(chatId: chat.id)).ignore();
+  /// ReopenChat for [chat] (Try again); how it goes shows in the chat,
+  /// and a call that fails is its caller's to show (ADR 0153).
+  Future<void> reopen(ChatState chat) =>
+      client.reopenChat(ReopenChatRequest(chatId: chat.id));
 }

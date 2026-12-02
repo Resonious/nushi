@@ -73,7 +73,7 @@ class _AskRow extends StatelessWidget {
           Button(
             key: ValueKey('card-ask-edit-${ask.name}'),
             label: 'Edit',
-            onPressed: () => unawaited(editCardAsk(context, ask)),
+            onPressed: () => editCardAsk(context, ask),
           ),
         ],
       ),

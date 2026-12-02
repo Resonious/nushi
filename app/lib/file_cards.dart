@@ -1,3 +1,5 @@
+import 'dart:async' show FutureOr;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:nushi/attached_files.dart';
@@ -146,7 +148,7 @@ class FileChip extends StatelessWidget {
 
   final String path;
   final VoidCallback? onOpen;
-  final VoidCallback? onReveal;
+  final FutureOr<void> Function()? onReveal;
 
   @override
   Widget build(BuildContext context) {
@@ -207,8 +209,7 @@ Widget? messageFiles(BuildContext context, Item item, ChatState chat) {
               : null,
           onReveal: kIsWeb || !f.startsWith('/') && chat.folder.isEmpty
               ? null
-              : () =>
-                    native.desktop.reveal(absoluteIn(chat.folder, f)).ignore(),
+              : () => native.desktop.reveal(absoluteIn(chat.folder, f)),
         ),
     ],
   );

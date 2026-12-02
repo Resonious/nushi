@@ -262,14 +262,8 @@ class _ChatDetailsState extends State<_ChatDetails> {
   bool get _canCompact => _compactable && !chat.busy;
 
   /// Has the agent compact its context, as `/compact` typed would.
-  void _compact() => unawaited(
-    tryOrShow(
-      context,
-      () => daemon.sendPrompt(
-        SendPromptRequest(chatId: chat.id, text: '/compact'),
-      ),
-    ),
-  );
+  Future<void> _compact() =>
+      daemon.sendPrompt(SendPromptRequest(chatId: chat.id, text: '/compact'));
 
   /// Asks the agent, unseen, what fills its context.
   Future<void> _askContext() async {

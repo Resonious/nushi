@@ -175,6 +175,7 @@ class _RunButtonState extends State<RunButton> {
       // is its runner's, not the button's, so no spinner doubles them.
       onPressed: switch (widget.run) {
         final run? when !running => () {
+          // design: its words say it runs; the Future is its runner's
           unawaited(_runner.run(context, run));
         },
         _ => null,

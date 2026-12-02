@@ -76,6 +76,7 @@ class BrowserMenu extends StatelessWidget {
     return [
       MenuEntry(
         'Save screenshot',
+        // design: the save panel waits on the user; its errors are shown
         onPick: page ? () => unawaited(saveScreenshot(context, host)) : null,
       ),
       MenuEntry.divider,
@@ -86,7 +87,7 @@ class BrowserMenu extends StatelessWidget {
       ),
       MenuEntry(
         'Manage allowed sites…',
-        onPick: () => unawaited(showAllowedSites(context)),
+        onPick: () => showAllowedSites(context),
       ),
       if (access case (:final allowed, :final fixed))
         MenuEntry(
@@ -122,7 +123,8 @@ class BrowserMenu extends StatelessWidget {
       MenuEntry(
         'Clear browsing data',
         danger: true,
-        onPick: () => unawaited(clearBrowsing(context, host)),
+        onPick: () => clearBrowsing(context, host),
+        running: '', // its own toast says it
       ),
     ];
   }

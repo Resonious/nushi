@@ -226,7 +226,7 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
             key: const ValueKey('shortcuts-reset-all'),
             label: 'Reset all to defaults',
             onPressed: rebindable.any((b) => saved.containsKey(b.id))
-                ? () => unawaited(_resetAll())
+                ? _resetAll
                 : null,
           ),
         ],

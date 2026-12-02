@@ -339,6 +339,7 @@ class _Pairing extends StatelessWidget {
                   label: 'New code',
                   onPressed: () {
                     final nav = Navigator.of(context)..pop();
+                    // design: the dialog closes first; the next one shows it
                     unawaited(_pair(nav.context, client));
                   },
                 ),

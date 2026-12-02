@@ -89,7 +89,7 @@ class BrowserBar extends StatelessWidget {
         size: _icon,
         padding: _iconPadding,
         color: t.text,
-        onTap: on ? () => go().ignore() : null,
+        onTap: on ? go : null,
       ),
     );
     return Container(
@@ -125,7 +125,7 @@ class BrowserBar extends StatelessWidget {
                   size: _icon,
                   padding: _iconPadding,
                   color: t.text,
-                  onTap: host == null ? null : () => host.reload().ignore(),
+                  onTap: host?.reload,
                 ),
               ValueListenableBuilder(
                 valueListenable: page,
@@ -267,10 +267,9 @@ class _Outside extends StatelessWidget {
       size: 18,
       padding: 4,
       color: NushiTheme.of(context).t.text,
-      onTap: () {
-        if (Uri.tryParse(page.value) case final url? when isWebPage(url)) {
-          openInBrowserOrSay(context, url).ignore();
-        }
+      onTap: () => switch (Uri.tryParse(page.value)) {
+        final url? when isWebPage(url) => openInBrowserOrSay(context, url),
+        _ => null,
       },
     ),
   );

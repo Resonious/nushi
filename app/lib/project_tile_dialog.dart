@@ -269,8 +269,7 @@ class _ChangeTileDialogState extends State<ChangeTileDialog> {
                   children: [
                     Button(
                       label: 'Choose image…',
-                      // The system's panel asks; nothing is busy behind it
-                      // (ADR 0153).
+                      // design: the system's panel asks, the user (ADR 0153)
                       onPressed: () => unawaited(_choose()),
                     ),
                     if (_picked != null || _image.isNotEmpty)

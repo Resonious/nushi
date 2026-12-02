@@ -346,11 +346,10 @@ class _ComposerState extends State<Composer> {
   }
 
   /// [act] on a queued message; nothing while the box is locked.
-  void Function(QueuedMessage) _unlocked(
+  FutureOr<void> Function(QueuedMessage) _unlocked(
     Future<void> Function(QueuedMessage) act,
-  ) => (m) {
-    if (!_locked) unawaited(act(m));
-  };
+  ) =>
+      (m) => _locked ? null : act(m);
 
   /// Takes a queued message back from the daemon, to edit unless [drop].
   Future<void> _unqueue(QueuedMessage m, {bool drop = false}) =>
@@ -535,9 +534,7 @@ class _ComposerState extends State<Composer> {
               // room for them.
               words: room.maxWidth >= SendButtons.wordsFrom,
               onSend: _send,
-              run: command
-                  ? runButton(_text.text, () => unawaited(_send()))
-                  : null,
+              run: command ? runButton(_text.text, _send) : null,
             );
             final field = SpellArea(
               _spell.menu,

@@ -1,3 +1,4 @@
+import 'dart:async' show FutureOr;
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -39,8 +40,8 @@ class SideChat extends StatelessWidget {
   final ChatState side;
   final Daemon daemon;
   final VoidCallback onHide;
-  final VoidCallback onClose;
-  final VoidCallback onKeep;
+  final FutureOr<void> Function() onClose;
+  final FutureOr<void> Function() onKeep;
 
   @override
   Widget build(BuildContext context) {
@@ -243,8 +244,8 @@ class _Row extends StatelessWidget {
   final ChatState side;
   final Daemon daemon;
   final VoidCallback onHide;
-  final VoidCallback onClose;
-  final VoidCallback onKeep;
+  final FutureOr<void> Function() onClose;
+  final FutureOr<void> Function() onKeep;
 
   /// Under this, Keep as chat's words leave the name no room: its icon.
   static const wordsFrom = 240.0;

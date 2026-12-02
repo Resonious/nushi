@@ -141,11 +141,14 @@ class TerminalScreen extends StatelessWidget {
                         click(at);
                       } else {
                         unawaited(
-                          openLink(
+                          tryOrShow(
                             context,
-                            clickTarget(s.terminal, at),
-                            info.folder,
-                            showChange,
+                            () => openLink(
+                              context,
+                              clickTarget(s.terminal, at),
+                              info.folder,
+                              showChange,
+                            ),
                           ),
                         );
                       }

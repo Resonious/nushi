@@ -227,11 +227,7 @@ class _ChatSheetState extends State<ChatSheet> {
             ])
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                child: PhoneButton(
-                  label,
-                  destructive: destructive,
-                  onTap: run,
-                ),
+                child: PhoneButton(label, destructive: destructive, onTap: run),
               ),
           ],
         ),
