@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checks a package of the app: a Mac's Nushi.app, or the Linux app's folder
 # (tools/package-linux.sh), told apart by their shape.
-# Usage: tools/check-bundle.sh <Nushi.app | the Linux package's folder>
+# Usage: [NUSHI_SIGN_SHA256=<hex>] tools/check-bundle.sh <Nushi.app | the Linux package's folder>
 set -eu
 app=$1
 fail() { echo "check-bundle: $*" >&2; exit 1; }
@@ -39,7 +39,11 @@ linux() {
 
 # The Mac's: the daemon's helper app where the app looks for it (ADR 0036),
 # Mermaid among its assets, the page-find script among its resources, and
-# every part signed.
+# every part signed. With NUSHI_SIGN_SHA256 (a release signed with Nushi's
+# certificate, ADR 0055), every part signed with the certificate of that
+# SHA-256, not ad hoc, and the app's and the helper's designated requirement
+# their identifier and that certificate, which macOS's privacy settings and
+# the keychain hold on to across updates.
 mac() {
   helper="$app/Contents/Helpers/Nushi Daemon.app"
   key() { plutil -extract "$2" raw -o - "$1/Contents/Info.plist" 2>/dev/null || true; }
@@ -61,7 +65,38 @@ mac() {
     codesign --verify --strict "$part" || fail "$part isn't signed"
   done
   codesign --verify --deep --strict "$app" || fail "a part isn't signed"
+  if [ -n "${NUSHI_SIGN_SHA256:-}" ]; then
+    want=$(printf '%s' "$NUSHI_SIGN_SHA256" | tr -d ' :' | tr 'A-F' 'a-f')
+    for part in "$app"/Contents/Frameworks/*.framework "$app"/Contents/Frameworks/*.dylib; do
+      [ ! -e "$part" ] || signed_by "$part" "$want" >/dev/null
+    done
+    for part in "$helper" "$app"; do
+      sha1=$(signed_by "$part" "$want")
+      dr=$(codesign -d -r- "$part" 2>&1 | sed -n 's/^#* *designated => //p')
+      [ "$dr" = "identifier \"$(key "$part" CFBundleIdentifier)\" and certificate leaf = H\"$sha1\"" ] ||
+        fail "$part's designated requirement is $dr, not its identifier and the certificate"
+    done
+    echo "check-bundle: every part is signed with the certificate whose SHA-256 is $want"
+  fi
   echo "check-bundle: $app is laid out and signed"
+}
+
+# signed_by checks that the part $1 is signed with the certificate whose
+# SHA-256 is $2, not ad hoc, and prints that certificate's SHA-1, the hash
+# a designated requirement names it by. The certificate is the one in the
+# signature (codesign extracts it), hashed as it is (DER).
+signed_by() {
+  dir=$(mktemp -d)
+  codesign -d --extract-certificates="$dir/cert" "$1" 2>/dev/null || true
+  if [ ! -f "$dir/cert0" ]; then
+    rm -rf "$dir"
+    fail "$1 is signed ad hoc, not with the certificate"
+  fi
+  got=$(shasum -a 256 "$dir/cert0" | cut -d ' ' -f 1)
+  sha1=$(shasum -a 1 "$dir/cert0" | cut -d ' ' -f 1)
+  rm -rf "$dir"
+  [ "$got" = "$2" ] || fail "$1 is signed with the certificate whose SHA-256 is $got, not $2"
+  printf '%s\n' "$sha1"
 }
 
 if [ -f "$app/Contents/Info.plist" ]; then
