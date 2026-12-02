@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -14,9 +15,9 @@ import (
 	"github.com/afrase/nushi/internal/testcheck"
 )
 
-// Side chats go from the agent's history however they end: here by a
-// reload and by the daemon stopping (once the chat opens again); by the
-// app leaving, below.
+// Side chats go from the agent's history when their chat's agent stops:
+// here by a reload. One open as the daemon stops is kept, and comes back
+// (TestASideChatOutlivesTheDaemon).
 func TestSideChatsLeaveNoHistory(t *testing.T) {
 	ctx := context.Background()
 	history := &acptest.History{}
@@ -44,32 +45,63 @@ func TestSideChatsLeaveNoHistory(t *testing.T) {
 	gone(s1)
 
 	a.waitFor("the reload", idle)
-	s2 := side()
-	d.stop()
-	if !history.Has(s2) {
-		t.Fatal("gone before the chat opened again") // the test proves nothing then
-	}
-	d = startDaemon(t, dir, history)
-	a = open(t, d)
-	a.get(id)
-	gone(s2)
 }
 
-// The app quits with a side chat open: nobody will see it again, so it
-// goes from the agent's history, once its short grace has passed
-// (shortSidesGrace).
-func TestASideChatGoesWhenTheAppLeaves(t *testing.T) {
+// sideBack waits for side chat side to be open again with text in it.
+func sideBack(t *testing.T, a *app, side, text string) {
+	t.Helper()
+	until(t, "the side chat to be back", func() bool {
+		r, err := a.c.GetChat(a.t.Context(), connect.NewRequest(&nushiv1.GetChatRequest{ChatId: side}))
+		return err == nil && slices.ContainsFunc(r.Msg.Items, func(it *nushiv1.Item) bool { return it.Text == text })
+	})
+}
+
+// A side chat open as the daemon stops is kept in its chat's record: the
+// new daemon loads it again once the chat reopens, with its own messages,
+// and it stays in the agent's history.
+func TestASideChatOutlivesTheDaemon(t *testing.T) {
+	ctx := context.Background()
+	history := &acptest.History{}
+	dir := t.TempDir()
+	d := startDaemon(t, dir, history)
+	a := open(t, d)
+	id := a.start(&nushiv1.StartChatRequest{Folder: t.TempDir()})
+	a.say(id, "hello")
+	side := must(a.c.ForkChat(ctx, connect.NewRequest(&nushiv1.ForkChatRequest{ChatId: id}))).ChatId
+	a.say(side, "an aside")
+	d.stop()
+
+	d = startDaemon(t, dir, history)
+	a = open(t, d)
+	a.get(id) // shown: it reopens, and its side chat with it
+	sideBack(t, a, side, "an aside")
+	if !history.Has(side) {
+		t.Error("the side chat's session was deleted")
+	}
+}
+
+// The app quits with a side chat open: once the short grace has passed
+// (shortSidesGrace), its session is closed, but it stays kept, and an app
+// that comes back gets it again as it shows the chat.
+func TestASideChatOutlivesTheAppLeaving(t *testing.T) {
 	history := &acptest.History{}
 	d := startDaemon(t, t.TempDir(), history, shortSidesGrace)
 	a := open(t, d)
 	id := a.start(&nushiv1.StartChatRequest{Folder: t.TempDir()})
 	a.say(id, "hello")
 	side := must(a.c.ForkChat(context.Background(), connect.NewRequest(&nushiv1.ForkChatRequest{ChatId: id}))).ChatId
-	if !history.Has(side) {
-		t.Fatalf("the fork %s isn't in the history", side)
-	}
+	a.say(side, "an aside")
 	a.quit()
-	until(t, "the side chat to go from the agent's history", func() bool { return !history.Has(side) })
+	until(t, "the side chat to close", func() bool {
+		_, err := d.chats.Get(side)
+		return err != nil
+	})
+	if !history.Has(side) {
+		t.Fatal("the side chat's session was deleted as the app left")
+	}
+	a = open(t, d)
+	must(a.c.ReopenChat(context.Background(), connect.NewRequest(&nushiv1.ReopenChatRequest{ChatId: id})))
+	sideBack(t, a, side, "an aside")
 }
 
 // Side chats stay while any app follows, the Mac's or a phone's: the Mac
@@ -92,7 +124,13 @@ func TestSideChatsStayWhileAPhoneFollows(t *testing.T) {
 	phone.quit()
 	until(t, "the side chats' grace", func() bool { return g.count() > 0 })
 	g.end()
-	until(t, "the side chat to go once every app had", func() bool { return !history.Has(side) })
+	until(t, "the side chat to close once every app had", func() bool {
+		_, err := d.chats.Get(side)
+		return err != nil
+	})
+	if !history.Has(side) {
+		t.Error("the side chat's session was deleted: it's kept to open again")
+	}
 }
 
 // A side chat starts in its chat's mode, the agent's permission control,

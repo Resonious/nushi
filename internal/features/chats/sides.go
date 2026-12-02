@@ -252,6 +252,7 @@ func (s *Service) openSide(ctx context.Context, p *chat, from *sideSource) (stri
 		return "", ctx.Err()
 	}
 	side.log().Info("side chat opened")
+	s.keepOpenSide(p, side)
 	return side.id, nil
 }
 
@@ -329,7 +330,7 @@ func (s *Service) closeSides() {
 	}
 	s.mu.Unlock()
 	for _, id := range sides {
-		_ = s.CloseSide(id) // one already closed is fine
+		s.sideIdle(id)
 	}
 }
 

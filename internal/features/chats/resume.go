@@ -231,6 +231,7 @@ func (s *Service) resume(c *chat) {
 		c.failedLocked(err)
 	default:
 		c.unfinishedNoticeLocked()
+		s.sideBackLocked(c)
 	}
 	c.endOpLocked()
 }
@@ -287,6 +288,7 @@ func (s *Service) Reopen(id string) error {
 		c.logLocked().Info("chat reopening again", "for", "shown")
 	}
 	s.reopenLocked(c)
+	s.sideBackLocked(c)
 	return nil
 }
 

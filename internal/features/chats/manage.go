@@ -203,7 +203,7 @@ func (s *Service) dropSides(c *chat) []string {
 		side.emitLocked(model.Event{ChatID: side.id, Removed: true}) // for the app showing it
 		side.mu.Unlock()
 	}
-	return ids
+	return s.sidesLeft(c, sides, ids)
 }
 
 // discard has a new agent delete sessions nobody will see again (side
@@ -239,6 +239,7 @@ func (c *chat) throwawayLocked(ids []string, deleted bool) {
 		return
 	}
 	c.saveLocked(func(s *model.ChatRecord) {
+		unkept(s, ids)
 		if deleted {
 			s.Throwaway = slices.DeleteFunc(slices.Clone(s.Throwaway), func(id string) bool { return slices.Contains(ids, id) })
 		} else {

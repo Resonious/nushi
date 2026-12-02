@@ -203,6 +203,8 @@ func clone(sess model.ChatRecord) model.ChatRecord {
 	sess.Pins = slices.Clone(sess.Pins)
 	sess.Unfinished = slices.Clone(sess.Unfinished)
 	sess.SideOf = copyOf(sess.SideOf)
+	sess.Side = copyOf(sess.Side)
+	sess.SidePicks = maps.Clone(sess.SidePicks)
 	sess.Took = copyOf(sess.Took)
 	sess.Last = copyOf(sess.Last)
 	return sess

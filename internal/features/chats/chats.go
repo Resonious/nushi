@@ -481,7 +481,7 @@ func (c *chat) statusLocked() model.Status {
 		Worked: c.clock.worked, Working: c.clock.working, Timed: c.clock.timed,
 		CanRewind: rewind, MCPChanged: c.mcpChanged, CanAskContext: !idle && c.canAskContextLocked() == nil, CanWriteCommit: !idle && c.canWriteCommitLocked() == nil,
 		Asleep: idle && !c.reopenFailed, ReopenFailed: idle && c.reopenFailed, SessionGone: idle && c.reopenFailed && c.sessionGone, CanSleep: c.parent == nil && c.canSleepLocked() == nil,
-		Background: c.runningLocked(), Workflows: c.workflowsLocked(), OwnTurn: c.ownTurn}
+		Background: c.runningLocked(), Workflows: c.workflowsLocked(), OwnTurn: c.ownTurn, Side: c.sideShownLocked()}
 }
 
 // remembered is what a chat whose agent isn't running says its agent

@@ -157,6 +157,9 @@ func (s *Service) ownSessions() (map[string]bool, error) {
 		for _, id := range sess.Throwaway {
 			own[id] = true
 		}
+		if sess.Side != nil {
+			own[sess.Side.SessionID] = true
+		}
 	}
 	chats := s.openChats()
 	for _, c := range chats {

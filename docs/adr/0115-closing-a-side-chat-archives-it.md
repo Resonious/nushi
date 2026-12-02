@@ -18,3 +18,6 @@ A side chat's × ended it and had the agent delete its conversation, so one with
 ## Alternatives considered
 - Composing Keep as chat and Archive in each client: two calls, a moment when the kept chat is listed and not archived, and a phone and Mac that could differ.
 - Holding the closed side chat alive for the toast's time, then archiving: Undo would be cheaper, but the daemon (or a crash) would decide when a conversation is kept.
+
+## Amendment (2026-12-02)
+A side chat is kept across a daemon restart ([ADR 0027](0027-what-lives-only-in-memory.md)'s amendment of the same day); one that can't be loaded again ends as its × does here, through `ArchiveSide`: archived when it may have messages, the chat saying so once.

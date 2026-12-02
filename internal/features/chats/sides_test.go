@@ -2,7 +2,6 @@ package chats
 
 import (
 	"context"
-	"reflect"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -46,8 +45,10 @@ func TestSideChatKeepsToItself(t *testing.T) {
 	if aside.Usage.Used != 24000 || aside.Usage.Size != 200000 || main.Usage != (model.Usage{}) {
 		t.Errorf("usage: main = %+v, side = %+v", main.Usage, aside.Usage)
 	}
-	if p := svc.chats[id]; !reflect.DeepEqual(p.record.Throwaway, []string{"fork1"}) {
-		t.Errorf("the chat doesn't keep its side chat's session until it's deleted: %v", p.record.Throwaway)
+	// Kept in the chat's record while open, so a restart brings it back
+	// (side_kept.go), and so not among the sessions to delete.
+	if p := svc.chats[id]; p.record.Side == nil || p.record.Side.SessionID != "fork1" || len(p.record.Throwaway) != 0 {
+		t.Errorf("the chat doesn't keep its side chat while it's open: %+v, %v", p.record.Side, p.record.Throwaway)
 	}
 	// Asked something, it isn't stored either; closed mid-turn, the turn stops.
 	sideChat := svc.chats[side]

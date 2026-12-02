@@ -389,17 +389,17 @@ func (f *fakeAgent) LoadSession(ctx context.Context, req *acp.LoadSessionRequest
 		return nil, f.loadErr
 	}
 	f.mu.Lock()
-	history, replay := slices.Clone(f.history), slices.Clone(f.replay)
+	history, replay, h := slices.Clone(f.history), slices.Clone(f.replay), f.h
 	f.loadMeta = req.Meta
 	f.mu.Unlock()
 	for _, u := range history {
-		_ = f.h.SessionUpdate(ctx, &acp.SessionNotification{SessionID: req.SessionID, Update: u})
+		_ = h.SessionUpdate(ctx, &acp.SessionNotification{SessionID: req.SessionID, Update: u})
 	}
 	for _, n := range replay {
 		if n.SessionID == "s1" {
 			n.SessionID = req.SessionID
 		}
-		_ = f.h.SessionUpdate(ctx, &n)
+		_ = h.SessionUpdate(ctx, &n)
 	}
 	return &acp.LoadSessionResponse{ConfigOptions: f.session.ConfigOptions, Modes: f.session.Modes}, nil
 }

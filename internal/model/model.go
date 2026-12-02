@@ -117,6 +117,11 @@ type ChatRecord struct {
 	// messages is archived as it's closed (ADR 0115), and Undo makes it
 	// that chat's side chat again. Unarchiving clears it.
 	SideOf *SideOf `json:",omitempty"`
+	// Side is the chat's side chat while it is open, kept so it outlives a
+	// daemon restart (KeptSide); nil when none is kept. SidePicks are its
+	// own picks, as Picks are the chat's.
+	Side      *KeptSide         `json:",omitempty"`
+	SidePicks map[string]string `json:",omitempty"`
 	// Took is what the chat's agent took when its session last opened,
 	// for the chat's status while no agent runs (asleep, or not reopened
 	// since the daemon started); nil: not known (a record from before it
@@ -277,6 +282,9 @@ type Status struct {
 	Working time.Time
 	Timed   bool
 	CanFork bool // the agent can fork the chat into side chats
+	// Side is the id of the chat's side chat that is open now, the one its
+	// record keeps (KeptSide); "" when none is.
+	Side string
 	// CanWriteCommit: the agent can write a commit message for it.
 	CanWriteCommit bool
 	Images         bool // the agent takes images in prompts
