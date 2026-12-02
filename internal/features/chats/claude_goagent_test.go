@@ -92,43 +92,58 @@ func (r *replays) Spawn(ctx context.Context, s claudeagent.Spec) (*claudeagent.P
 }
 
 // awaiting is closed once one of the claudes' scripts waits for a line
-// like match (claudetest.Fake.Awaiting), or ctx ends.
-func (r *replays) awaiting(ctx context.Context, match string) <-chan struct{} {
+// like one of matches (claudetest.Fake.Awaiting), or ctx ends.
+func (r *replays) awaiting(ctx context.Context, matches ...string) <-chan struct{} {
 	out := make(chan struct{})
 	var once sync.Once
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, f := range r.fakes {
-		ch := f.Awaiting(match)
-		go func() {
-			select {
-			case <-ch:
-				once.Do(func() { close(out) })
-			case <-ctx.Done():
-			}
-		}()
+		for _, match := range matches {
+			ch := f.Awaiting(match)
+			go func() {
+				select {
+				case <-ch:
+					once.Do(func() { close(out) })
+				case <-ctx.Done():
+				}
+			}()
+		}
 	}
 	return out
 }
 
-// midTurn is the line claude's script must wait for before the Go agent
-// is sent a client's request that writes claude one mid-turn: a steer, a
-// cancel, a prompt queued while another runs. The recorded client sent
-// it at that point of claude's run, which the replay plays at its own
-// pace; sent sooner, the line would reach claude out of the recorded
-// order (a steer ahead of the tool's hook answer, a cancel's interrupt
-// ahead of the prompt queued just before). "" for the rest, which follow
-// an answer the replay waits for anyway.
-func midTurn(method string, prompting bool) string {
+// midTurn are the lines claude's script must wait for one of before the
+// Go agent is sent a client's request that writes claude one mid-turn: a
+// steer, a cancel, a prompt queued while another runs. The recorded
+// client sent it at that point of claude's run, which the replay plays
+// at its own pace; sent sooner, the line would reach claude out of the
+// recorded order (a steer ahead of the tool's hook answer, a cancel's
+// interrupt ahead of the prompt queued just before). nil for the rest,
+// which follow an answer the replay waits for anyway.
+//
+// Each is the request's own first line, never one an earlier request
+// still writes: the script waiting for it has taken those. A cancel's
+// isn't any control request: a prompt queued just before writes one
+// first, the window's ask, and a cancel sent while the script waits for
+// that can reach the Go agent before the prompt does (acp-go runs each
+// handler on a goroutine of its own); the prompt is then cancelled
+// before claude gets it, and the script, given the interrupt for the ask,
+// ends claude and the session (cancel-queued).
+func midTurn(method string, prompting bool) []string {
 	switch {
 	case method == "_session/steering":
-		return `{"type":"user"}`
+		return []string{`{"type":"user"}`}
 	case method == "session/prompt" && prompting: // the Go agent asks claude its window first (forGoAgent)
-		return `{"type":"control_request","request":{"subtype":"get_context_usage","detail":"summary"}}`
-	case method == "session/cancel":
-		return `{"type":"control_request"}`
+		return []string{`{"type":"control_request","request":{"subtype":"get_context_usage","detail":"summary"}}`}
+	case method == "session/cancel": // a queued message's drop, the interrupt, or a subagent's stop (claudeacp's cancel)
+		return []string{
+			`{"type":"control_request","request":{"subtype":"cancel_async_message"}}`,
+			`{"type":"control_request","request":{"subtype":"interrupt"}}`,
+			`{"type":"control_request","request":{"subtype":"stop_task"}}`,
+		}
 	}
-	return ""
+	return nil
 }
 
 // Err is what went wrong with the claudes' scripts.
@@ -355,8 +370,8 @@ func runGoAgentOn(t *testing.T, fake *replays, dir string, rec, more []acpLine) 
 				sent(pending)
 				pending = ""
 			}
-			if match := midTurn(m.Method, len(prompting) > 0); match != "" {
-				until(fake.awaiting(t.Context(), match), fmt.Sprintf("claude's script waiting for %s, which %s makes", match, m.Method))
+			if matches := midTurn(m.Method, len(prompting) > 0); matches != nil {
+				until(fake.awaiting(t.Context(), matches...), fmt.Sprintf("claude's script waiting for one of %s, which %s makes", strings.Join(matches, ", "), m.Method))
 			}
 			if m.Method == "session/prompt" {
 				prompting[string(m.ID)] = true
