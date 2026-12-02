@@ -224,7 +224,7 @@ One line each; the word after the arrow wins.
 - preview (the pane, a file's view) → **file viewer**, in the **Files pane** (ADR 0123). A tool row's Preview keeps its word: it opens one.
 - preview tab → **file tab**.
 - status bar → **status card** (it left the window's bottom for the sidebar's foot, ADR 0111).
-- side question → **side chat** (the owner, 2026-10-29: "side chat, since you can go back and forth").
+- side question → **side chat** (chosen 2026-10-29: "side chat, since you can go back and forth").
 - card, for the details panel's parts → **widget** (Context card, Artifacts card, MCP card, Pull request card: all widgets). Older ADRs' titles say card; they stay as written.
 - details pane → **details panel**. Panel is the details panel and the terminals'; pane is the side pane and what's in it.
 - PR → **pull request** in the UI and docs; commit messages may say PR.
@@ -235,8 +235,8 @@ One line each; the word after the arrow wins.
 - waiting → **needs you**.
 - relay, for a message to a subagent → **message to a subagent**. Relay is the server only.
 - shell, for a background command → **background command**. Shell is a terminal's.
-- inline, split (diff views) → **unified**, **side by side** (the owner asked for an "inline diff view", 2026-11-09).
-- steer, for the button that stops the turn and sends → **Stop and send** (the owner, 2026-10-29). Steering (the agent taking a message into its running turn, as other harnesses use the word) is what **Queue** does when the agent can.
+- inline, split (diff views) → **unified**, **side by side** (an "inline diff view" was asked for, 2026-11-09).
+- steer, for the button that stops the turn and sends → **Stop and send** (chosen 2026-10-29). Steering (the agent taking a message into its running turn, as other harnesses use the word) is what **Queue** does when the agent can.
 - transition (Jira's API) → **move** in the UI.
 - unpair → **Forget this Mac** on the phone, **Revoke** on the Mac.
 - Open in Finder → **Show in Finder** (it reveals the file).

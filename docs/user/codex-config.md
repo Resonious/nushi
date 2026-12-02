@@ -1,6 +1,6 @@
 # Codex config
 
-A Codex setup for Fireworks, for the owner to put in place.
+A Codex setup for Fireworks, to put in place by hand.
 
 ## Codex config for you
 

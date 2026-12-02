@@ -89,7 +89,7 @@ bin/nushi-relay -addr 127.0.0.1:8090 -origin https://relay.example.com
 
 ### Behind a Cloudflare tunnel
 
-The author's relay runs on a Raspberry Pi behind a Cloudflare named tunnel (`cloudflared`, which terminates TLS):
+The project's own relay runs on a Raspberry Pi behind a Cloudflare named tunnel (`cloudflared`, which terminates TLS):
 
 ```sh
 nushi-relay -addr 127.0.0.1:8090 -ip-header CF-Connecting-IP \

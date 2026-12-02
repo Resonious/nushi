@@ -4,7 +4,7 @@ Nushi runs on a Mac with Apple silicon and macOS 13 or later, and on Linux ([bel
 
 ## With Homebrew
 
-From the owner's Homebrew tap ([ADR 0055](adr/0055-releases-and-the-homebrew-cask.md)):
+From the afrase Homebrew tap ([ADR 0055](adr/0055-releases-and-the-homebrew-cask.md)):
 
 ```sh
 brew install --cask afrase/tap/nushi

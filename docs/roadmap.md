@@ -4,7 +4,7 @@ The plans, what isn't built yet, are [GitHub issues](https://github.com/afrase/n
 
 ## Decisions to revisit
 
-- **Findings from review bots' Markdown** (PR redesign, 2026-10-29): opt-in, and a guess at the common shapes (the owner: "really cool but it only works for our setup"). If bots start posting structured review comments (threads, or a check's annotations), read those instead.
+- **Findings from review bots' Markdown** (PR redesign, 2026-10-29): opt-in, and a guess at the common shapes (the verdict: "really cool but it only works for our setup"). If bots start posting structured review comments (threads, or a check's annotations), read those instead.
 - **A review comment as a card while it's written**: left of the UX review's idea. Comments in Changes are kept apart (`reviews.json`) and become cards only on Send to agent; the idea was one store for both.
 - **A finding's path** is taken as relative to the chat's folder, though Claude's schema says relative to the repository: a chat in a subfolder misses files outside it, and an absolute path in the worktree but outside the chat's folder isn't opened.
 - **Artifact pins on the phone**: pins are in the Mac's `app.json`, which the phone can't reach. Kept by the daemon, as a chat's pins are (ADR 0064), the phone could show them.
