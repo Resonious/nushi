@@ -193,6 +193,56 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('nothing looks pressed while a dialog its call opened is up; '
+      'pressed and busy again once it closes if the call goes on', (
+    tester,
+  ) async {
+    final work = Completer<void>();
+    ControlLook? look;
+    await tester.pumpWidget(
+      themed(
+        Center(
+          child: Builder(
+            builder: (context) => Pressable(
+              onTap: () async {
+                await showDialog<void>(
+                  context: context,
+                  builder: (context) => nushiDialog(
+                    'Which bed?',
+                    const Text('The ferns by the pond.'),
+                    [
+                      Button(
+                        label: 'Done',
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                );
+                await work.future;
+              },
+              builder: (context, l) {
+                look = l;
+                return const SizedBox.square(dimension: 40);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await press(tester, LogicalKeyboardKey.tab);
+    await press(tester, LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(Waits.loading * 2);
+    expect(find.text('Which bed?'), findsOne);
+    expect((look!.pressed, look!.running, look!.busy), (false, false, false));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect((look!.pressed, look!.running, look!.busy), (true, true, true));
+    work.complete();
+    await tester.pump(Duration.zero);
+    expect((look!.pressed, look!.running, look!.busy), (false, false, false));
+  });
+
   testWidgets('nothing busy while a dialog its call opened is up; busy '
       'again once it closes if the call goes on', (tester) async {
     final work = Completer<void>();

@@ -104,9 +104,9 @@ TextStyle tooltipKeyStyle(NushiTheme theme) => theme
 /// How a control is, to draw it: under the pointer, focused from the
 /// keyboard, pressed (the pointer down on it: a click shows at once, before
 /// what it does is done), pressable at all, running (a press's call not
-/// ended: pressed too, so its tint stays) and busy (running past
-/// [Waits.loading] while its route is the top one: a spinner in its
-/// content's place, `busyFace`). A pressed control is also hover, so one
+/// ended while its route is the top one: pressed too, so its tint stays)
+/// and busy (running past [Waits.loading]: a spinner in its content's
+/// place, `busyFace`). A pressed control is also hover, so one
 /// drawn only for hover still answers a press.
 typedef ControlLook = ({
   bool hover,

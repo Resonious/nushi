@@ -3,8 +3,9 @@ part of 'controls.dart';
 // A press whose handler returns a Future (ADR 0153): the control takes no
 // second press until it ends, keeps its pressed tint meanwhile
 // ([ControlLook.running]), and shows a spinner in its content's place
-// past [Waits.loading] ([ControlLook.busy]), only while its route is the
-// top one, so nothing is busy behind a dialog its handler is waiting on.
+// past [Waits.loading] ([ControlLook.busy]); both drawn only while its
+// route is the top one, so nothing looks pressed or busy behind a dialog
+// its handler is waiting on.
 // An uncaught error is shown as `tryOrShow` shows it. A handler that
 // returns nothing costs what it did: no timer, no rebuild.
 
@@ -157,14 +158,16 @@ mixin _Presses on State<Pressable> {
     super.dispose();
   }
 
-  /// (running, busy) as it's drawn: busy only while its route, if it
-  /// has one, is the top one (nothing busy behind a dialog its handler
-  /// opened), or as [ShowLook] forces it.
+  /// (running, busy) as it's drawn: either only while its route, if it
+  /// has one, is the top one (nothing pressed or busy behind a dialog its
+  /// handler opened), or as [ShowLook] forces it. The guard holds either
+  /// way.
   (bool, bool) _runLook(BuildContext context, {required bool shownBusy}) {
     if (shownBusy) return (true, true);
     final run = _runOf(_shared(context, depend: true));
     if (run == null) return (false, false);
-    return (true, run.busy && (ModalRoute.isCurrentOf(context) ?? true));
+    final top = ModalRoute.isCurrentOf(context) ?? true;
+    return (top, top && run.busy);
   }
 }
 

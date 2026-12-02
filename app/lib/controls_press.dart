@@ -160,7 +160,8 @@ enum PressRole {
 /// and a button (or its [role]) to a screen reader. A handler that
 /// returns a Future makes it running until that ends: no second press,
 /// the pressed tint kept, busy past [Waits.loading] (its child at half
-/// strength unless it [ownBusy]), an uncaught error shown; [guard] shares
+/// strength unless it [ownBusy]), neither drawn while its route isn't the
+/// top one, an uncaught error shown; [guard] shares
 /// that with the controls of the same key ([Running]). Pressed from the
 /// pointer's going down, not the tap's win, which can wait on a drag
 /// beside it; hovered from the pointer's being over it, which a touch
