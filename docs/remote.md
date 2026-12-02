@@ -43,7 +43,7 @@ Forget this Mac (Settings) forgets the pairing and the device's key on the phone
 - When the Mac can't be reached the app says so quietly ("Reconnecting…") and keeps trying. After a couple of tries it says why ("It's asleep or offline, or its remote access is off") and, on a line of its own, when it last answered ("Last seen 10:42"), with Try again.
 - A long chat opens with its latest part; older parts come as you scroll up, and the round ↓ at the bottom right takes you back to the latest (amber when the agent needs you).
 - Scrolling a chat while you type keeps the keyboard up; a tap on the transcript puts it away.
-- A chat's ⋯ shows its folder, branch and model, with Rename, Sleep (Wake while it sleeps), Archive and Stop for what runs in the background.
+- A chat's ⋯ shows its folder, branch and model, with Rename, Sleep (Wake while it sleeps), Archive and Stop for what runs in the background. Pin, Sleep and Archive close it at once, their question (if any) asked on the chat's screen; Wake and Stop show a spinner until they're done. Moving a chat into a folder whose code needs approving can't be done from the phone: it says so, to do it from the computer.
 - An expired chat is read-only, with New chat here.
 - After the first visit the app starts from its own cache. A new version shows "Nushi was updated", with Reload.
 - A daemon below the app's API floor (ADR 0004; the phone's floor is the one built into the relay's web app, so it moves when the relay is updated) gets a bar, "Open Nushi on your Mac to update its daemon"; the phone keeps working, and a call the older daemon lacks fails with those words. Only the Mac's app updates the daemon.

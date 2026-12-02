@@ -17,13 +17,6 @@ class SettingsScreen extends StatelessWidget {
 
   final Phone phone;
 
-  Future<void> _push(BuildContext context, {required bool on}) async {
-    final why = await phone.setPush(on: on);
-    if (why != null && context.mounted) {
-      showFailure(Toasts.maybeOf(context), why, replace: true);
-    }
-  }
-
   Future<void> _forget(BuildContext context) async {
     final machine = phoneHost.machine;
     final sure = await confirm(
@@ -43,7 +36,6 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = NushiTheme.of(context).t;
     final machine = phoneHost.machine;
     final heading = machine[0].toUpperCase() + machine.substring(1);
     return ListenableBuilder(
@@ -63,7 +55,6 @@ class SettingsScreen extends StatelessWidget {
         // Whether notifications can be turned on or off now.
         final canFlip =
             phone.canPush && phone.push != PushState.denied && connected;
-        void flip({required bool on}) => unawaited(_push(context, on: on));
         return PhoneScreen(
           title: 'Settings',
           body: ListView(
@@ -78,27 +69,7 @@ class SettingsScreen extends StatelessWidget {
               _Line('This device', phone.name),
               _Line('Connection', connected ? 'Connected' : 'Not connected'),
               const PhoneHeading('Notifications'),
-              // The app's one on/off (solid off track, the same knob
-              // either way); the whole row flips it, as a switch's row
-              // did, so the touch target is the row's, not the pill's.
-              MergeSemantics(
-                // design: a switch's row, which a Tap would make a button
-                child: ListTile(
-                  enabled: canFlip,
-                  onTap: canFlip
-                      ? () => flip(on: phone.push != PushState.on)
-                      : null,
-                  title: Text('Notifications', style: phoneText(context)),
-                  subtitle: Text(
-                    note,
-                    style: phoneText(context, color: t.textMuted, size: 13),
-                  ),
-                  trailing: Toggle(
-                    value: phone.push == PushState.on,
-                    onChanged: canFlip ? (on) => flip(on: on) : null,
-                  ),
-                ),
-              ),
+              _PushRow(phone, note: note, canFlip: canFlip),
               const PhoneHeading('Theme'),
               _Themes(phone),
               Padding(
@@ -106,15 +77,72 @@ class SettingsScreen extends StatelessWidget {
                 child: PhoneButton(
                   phone.forgetting ? 'Forgetting…' : 'Forget this $machine',
                   destructive: true,
-                  onTap: phone.forgetting
-                      ? null
-                      : () => unawaited(_forget(context)),
+                  onTap: phone.forgetting ? null : () => _forget(context),
                 ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Notifications' row: the app's one on/off (solid off track, the same
+/// knob either way); the whole row flips it, as a switch's row did, so
+/// the touch target is the row's, not the pill's. A flip shows at once
+/// and holds while it's asked (the browser's question, then the
+/// daemon's), a second flip meanwhile doing nothing; then the phone's
+/// state wins, and a failure says why (ADR 0153).
+class _PushRow extends StatefulWidget {
+  const new(this.phone, {required this.note, required this.canFlip});
+
+  final Phone phone;
+  final String note;
+  final bool canFlip;
+
+  @override
+  State<_PushRow> createState() => _PushRowState();
+}
+
+class _PushRowState extends State<_PushRow> {
+  bool? _to; // what a flip asked for, while it's asked
+
+  Future<void> _flip({required bool on}) async {
+    if (_to != null) return;
+    final toasts = Toasts.maybeOf(context);
+    setState(() => _to = on);
+    String? why;
+    try {
+      why = await widget.phone.setPush(on: on);
+    } on Object catch (e) {
+      why = errorText(e);
+    }
+    if (mounted) setState(() => _to = null);
+    if (why != null) showFailure(toasts, why, replace: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = NushiTheme.of(context).t;
+    final on = _to ?? widget.phone.push == PushState.on;
+    final canFlip = widget.canFlip;
+    return MergeSemantics(
+      // design: a switch's row, which a Tap would make a button
+      child: ListTile(
+        enabled: canFlip,
+        // design: the toggle shows the flip at once; its errors are shown
+        onTap: canFlip ? () => unawaited(_flip(on: !on)) : null,
+        title: Text('Notifications', style: phoneText(context)),
+        subtitle: Text(
+          widget.note,
+          style: phoneText(context, color: t.textMuted, size: 13),
+        ),
+        trailing: Toggle(
+          value: on,
+          onChanged: canFlip ? (to) => unawaited(_flip(on: to)) : null,
+        ),
+      ),
     );
   }
 }
@@ -164,7 +192,7 @@ class _Themes extends StatelessWidget {
       selected: picked,
       label: c.name,
       child: Pressable(
-        onTap: () => unawaited(phone.pickTheme(c)),
+        onTap: () => phone.pickTheme(c),
         builder: (context, look) => Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(

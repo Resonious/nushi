@@ -12,6 +12,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/phone/files_screen.dart';
 import 'package:nushi/phone/ui.dart';
 import 'package:nushi/pickers.dart' show ConfigNames;
+import 'package:nushi/run_action.dart' show PressPlace;
 import 'package:nushi/subagents.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
@@ -22,7 +23,10 @@ import 'package:nushi/workflows.dart';
 /// which shows the fork), Pin or Unpin, Sleep or Wake (in one place, as
 /// the Mac's chat menu has them), Archive or Unarchive, and
 /// Stop every subagent and background command that runs. Everything else
-/// stays the Mac's.
+/// stays the Mac's. Each press shows something at once (ADR 0153): Pin,
+/// Sleep and Archive close the sheet first, the chat's screen asking
+/// their questions and showing their errors; Wake and Stop are busy until
+/// done, then close it.
 Future<void> showChatSheet(
   BuildContext context,
   Daemon daemon,
@@ -32,14 +36,24 @@ Future<void> showChatSheet(
   context: context,
   backgroundColor: NushiTheme.of(context).t.raised,
   showDragHandle: true,
-  builder: (_) => ChatSheet(daemon, chat, onFork: onFork),
+  builder: (_) => ChatSheet(daemon, chat, screen: context, onFork: onFork),
 );
 
 class ChatSheet extends StatefulWidget {
-  const new(this.daemon, this.chat, {super.key, this.onFork});
+  const new(
+    this.daemon,
+    this.chat, {
+    required this.screen,
+    super.key,
+    this.onFork,
+  });
 
   final Daemon daemon;
   final ChatState chat;
+
+  /// The chat's screen, under the sheet: where what goes on once the
+  /// sheet has closed asks and says.
+  final BuildContext screen;
 
   /// Forks the chat (the sheet closes first).
   final VoidCallback? onFork;
@@ -103,10 +117,19 @@ class _ChatSheetState extends State<ChatSheet> {
     );
   }
 
-  /// Runs [action], then closes the sheet.
+  /// Runs [action], then closes the sheet: its button is busy meanwhile.
   Future<void> _then(Future<void> Function() action) async {
     await action();
     if (mounted) Navigator.pop(context);
+  }
+
+  /// Closes the sheet, then runs [action] from the chat's screen (its
+  /// questions asked there, its error shown there): what it does shows at
+  /// once, the sheet gone.
+  void _after(Future<void> Function(BuildContext screen) action) {
+    final screen = widget.screen;
+    Navigator.pop(context);
+    if (screen.mounted) PressPlace.of(screen).run(() => action(screen));
   }
 
   @override
@@ -149,7 +172,7 @@ class _ChatSheetState extends State<ChatSheet> {
               (
                 'Files',
                 // Closed first: the files' screen goes over the chat's.
-                () async {
+                () {
                   Navigator.of(context)
                     ..pop()
                     ..push(
@@ -164,7 +187,7 @@ class _ChatSheetState extends State<ChatSheet> {
                 (
                   'Fork',
                   // Closed first: the fork's screen goes over the chat's.
-                  () async {
+                  () {
                     Navigator.pop(context);
                     fork();
                   },
@@ -173,13 +196,15 @@ class _ChatSheetState extends State<ChatSheet> {
               if (canPinChat(d, chat))
                 (
                   chat.pin > 0 ? 'Unpin' : 'Pin',
-                  () => _then(
-                    () => tryOrShow(context, () => toggleChatPin(d, chat)),
-                  ),
+                  () => _after((_) => toggleChatPin(d, chat)),
                   false,
                 ),
               if (chat.canSleep && !chat.archived)
-                ('Sleep', () => _then(() => sleepChat(context, chat, d)), false)
+                (
+                  'Sleep',
+                  () => _after((screen) => sleepChat(screen, chat, d)),
+                  false,
+                )
               else if (canWakeChat(d, chat))
                 ('Wake', () => _then(() => wakeChat(context, chat, d)), false),
               if (running.isNotEmpty)
@@ -196,9 +221,7 @@ class _ChatSheetState extends State<ChatSheet> {
                 ),
               (
                 chat.archived ? 'Unarchive' : 'Archive',
-                () => _then(
-                  () => tryOrShow(context, () => archiveChat(context, chat, d)),
-                ),
+                () => _after((screen) => archiveChat(screen, chat, d)),
                 false,
               ),
             ])
@@ -207,7 +230,7 @@ class _ChatSheetState extends State<ChatSheet> {
                 child: PhoneButton(
                   label,
                   destructive: destructive,
-                  onTap: () => unawaited(run()),
+                  onTap: run,
                 ),
               ),
           ],

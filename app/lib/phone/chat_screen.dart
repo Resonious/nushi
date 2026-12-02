@@ -68,6 +68,7 @@ class ChatScreen extends StatelessWidget {
           PhoneIcon(
             Icons.more_horiz,
             label: 'Chat',
+            // design: the sheet waits on the user; a fork says its own wait
             onTap: () => unawaited(
               showChatSheet(
                 context,
@@ -215,7 +216,7 @@ class Earlier extends StatelessWidget {
             ? const PhoneSpinner()
             : PhoneLink(
                 n == 1 ? '1 earlier item' : '$n earlier items',
-                onTap: () => unawaited(daemon.loadOlder(chat)),
+                onTap: () => daemon.loadOlder(chat),
               ),
       ),
     );

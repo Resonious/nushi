@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -86,6 +87,36 @@ void main() {
     platform.push = phone.push = PushState.on;
     expect(await phone.setPush(on: false), contains('the link dropped'));
     expect(phone.push, PushState.off);
+    await endPhone(tester, phone);
+  });
+
+  testWidgets('a flip shows at once and holds while it is asked; a second '
+      'flip meanwhile asks nothing (ADR 0153)', (tester) async {
+    final held = Completer<SetPushSubscriptionResponse>();
+    var asked = 0;
+    final fake = FakeDaemon(const [])
+      ..answer = (input) => switch (input) {
+        GetPushKeyRequest() => GetPushKeyResponse(key: _vapid),
+        SetPushSubscriptionRequest() => (++asked, held.future).$2,
+        _ => null,
+      };
+    final platform = PhonePlatform()
+      ..saved = pairedRecord()
+      ..sub = _sub;
+    final phone = await startPhone(tester, fake, platform: platform);
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Toggle));
+    await tester.pump();
+    expect(tester.widget<Toggle>(find.byType(Toggle)).value, isTrue);
+    await tester.tap(find.byType(Toggle));
+    await tester.pump();
+    expect(tester.widget<Toggle>(find.byType(Toggle)).value, isTrue);
+    expect(asked, 1);
+    held.complete(SetPushSubscriptionResponse());
+    await tester.pumpAndSettle();
+    expect(phone.push, PushState.on);
+    expect(tester.widget<Toggle>(find.byType(Toggle)).value, isTrue);
     await endPhone(tester, phone);
   });
 

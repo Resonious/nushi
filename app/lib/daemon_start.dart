@@ -17,7 +17,10 @@ extension DaemonStart on Daemon {
         CheckFolderRequest(folder: folder, agent: agent),
       );
       if (check.runs.isEmpty) return true;
-      final start = await _ask(TrustAsk(folder, action, check.runs, agent));
+      final ask = TrustAsk(folder, action, check.runs, agent);
+      // The phone's chat screen has no trust card (ADR 0153).
+      if (remote && action == TrustFor.move) throw TrustOnComputer(ask);
+      final start = await _ask(ask);
       // A folder without a key is for this start only.
       if (!start || check.key.isEmpty) return start;
       try {
