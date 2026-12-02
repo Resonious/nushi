@@ -116,7 +116,10 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
     expect(find.text('Restart the daemon?'), findsOneWidget);
-    expect(find.text('Terminals close.'), findsOneWidget);
+    expect(
+      find.text('Terminals restart, without their output.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     never.complete(ListTerminalsResponse());

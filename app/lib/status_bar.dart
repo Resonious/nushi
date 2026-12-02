@@ -337,12 +337,12 @@ Future<void> restartDaemonAsking(BuildContext context, Daemon daemon) async {
   final programs = running?.map((p) => '“$p”').join(', ');
   if (busy + awake > 0 || running == null || running.isNotEmpty) {
     final what = busy > 0
-        ? 'It stops $busy running turn${busy == 1 ? '' : 's'} and closes '
+        ? 'It stops $busy running turn${busy == 1 ? '' : 's'} and restarts '
               'terminals. Chats reopen when you next use them.'
         : awake > 0
-        ? "Chats' agents stop and terminals close; chats reopen when "
+        ? "Chats' agents stop and terminals restart; chats reopen when "
               'you next use them.'
-        : 'Terminals close.';
+        : 'Terminals restart, without their output.';
     final ok = await confirm(
       context,
       'Restart the daemon?',

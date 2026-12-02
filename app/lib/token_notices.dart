@@ -37,7 +37,7 @@ class TokenNotices extends StatelessWidget {
         )
       : needsRestart
       ? Notice(
-          '$problem. Restarting stops running turns and closes terminals.',
+          '$problem. Restarting stops running turns and restarts terminals.',
           action: native.install.restartsDaemon ? 'Restart daemon' : null,
           onAction: onRestart,
         )
