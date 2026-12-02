@@ -8,7 +8,7 @@ import (
 )
 
 // separator is the verdict on a string that joins a line's parts with a
-// middle dot, a dash or a bullet, which the owner reads as an AI tell
+// middle dot, a dash or a bullet, which reads as an AI tell
 // (docs/design.md's Words): a comma, a second line, or the second part in
 // muted ink after a space instead.
 const separator = "a middle dot or spaced dash between a line's parts: a comma, a second line, " +

@@ -16,7 +16,7 @@ import (
 var parity = filepath.Join("..", "..", "internal", "features", "chats", "testdata", "claude-parity")
 
 // Every parity scenario's scripts load, and name no session before a
-// step makes it: they wait for the owner's recording, which shouldn't be
+// step makes it: they wait for a real recording, which shouldn't be
 // the first to find a typo.
 func TestParityScenariosLoad(t *testing.T) {
 	dirs, err := pick(parity, "all")
