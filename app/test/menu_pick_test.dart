@@ -63,11 +63,9 @@ void main() {
     const guard = ('archive', 'fern');
     await tester.pumpWidget(
       themed(
-        _Opener(
-          shown,
-          [MenuEntry('Archive', onPick: archive, guard: guard)],
-          beside: Button(label: 'Archive', onPressed: archive, guard: guard),
-        ),
+        _Opener(shown, [
+          MenuEntry('Archive', onPick: archive, guard: guard),
+        ], beside: Button(label: 'Archive', onPressed: archive, guard: guard)),
       ),
     );
     await tester.tap(find.byIcon(Icons.more_horiz));

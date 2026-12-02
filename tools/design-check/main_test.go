@@ -102,6 +102,17 @@ func TestCheck(t *testing.T) {
 		"probes3.dart": "'a \u0387 b',\n'a ⸱ b',\n'a ･ b',\n'$a ‒ $b',\n'$a ― $b',\n'$a ⸺ $b',\n" +
 			"'a ● b',\n'a ▪ b',\n'$a\\u200b–\\u200b$b',\n'$a\u200b–\u200b$b',\n'a·b',\n" +
 			"'3‒5 files',\ndim ? '―' : p,\n'● first',\n'●●●●',\n'$a ' + '- $b',\n'▪ item',\n",
+		// A press's Future hidden (ADR 0153): unawaited( or .ignore() in an
+		// onTap:, onPressed:, onPick: or run: argument, however laid out;
+		// marked on its line, the line above it or above the call inside,
+		// another argument's, a name that only ends alike, a string and a
+		// call after the argument ended pass.
+		"hidden.dart": "onTap: () => unawaited(save()),\nonPressed: () => f().ignore(),\nonPick: () {\n  unawaited(load());\n},\n" +
+			"run: () => unawaited(go()),\nButton(\n  label: 'x',\n  onPressed: () =>\n      unawaited(save()),\n),\n" +
+			"// design: the save panel waits on the user\nonTap: () => unawaited(pick()),\nonTap: () => unawaited(pick()), // design: a panel\n" +
+			"onTap: () => save(),\nonFork: () => unawaited(fork()),\nfoo(onDone: () => unawaited(x()), onTap: f),\n" +
+			"onTap: () => _unawaited(x),\ntext('onTap: unawaited('),\nonTap: () {\n  // design: the toast goes as it's pressed\n  unawaited(undo());\n},\n" +
+			"onPressed: x,\nunawaited(y);\n",
 		"theme/names.dart":       "label: 'Tokyo Night · Day',\n",
 		"controls_dots.dart":     "label: 'Open · 2',\n",
 		"motion.dart":            "static const quick = Duration(milliseconds: 120);\n",
@@ -164,6 +175,11 @@ func TestCheck(t *testing.T) {
 		"gesture.dart:16: " + pressPath,
 		"gesture.dart:1: " + pressPath,
 		"gesture.dart:2: " + pressPath,
+		"hidden.dart:10: " + hiddenPress, // sorted as text
+		"hidden.dart:1: " + hiddenPress,
+		"hidden.dart:2: " + hiddenPress,
+		"hidden.dart:4: " + hiddenPress,
+		"hidden.dart:6: " + hiddenPress,
 		"keys.dart:1: " + keyInString,
 		"keys.dart:2: " + keyInString,
 		"keys.dart:3: " + keyInString,

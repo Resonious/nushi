@@ -14,7 +14,10 @@
 // one and an escape count), and a second press path (Material's ink, a
 // ListTile, a GestureDetector that takes a tap, or hover, focus and press
 // kept by hand: Tap or Pressable instead, which show a press at once,
-// take the keyboard's focus and say button to a screen reader).
+// take the keyboard's focus and say button to a screen reader), and a
+// press's Future hidden by unawaited( or .ignore() in its argument
+// (onTap:, onPressed:, onPick:, run:), which its control would wait on
+// (ADR 0153).
 //
 // The controls' and the theme's own files make the pieces, so they're
 // left out: the controls' files but for durations, corners, the type
@@ -191,6 +194,7 @@ func inFile(path string, controls bool) ([]dartcheck.Use, error) {
 	seps := separatorLines(string(b))
 	var call styleCall
 	var taps tapCalls
+	var presses pressArgs
 	pressOK := filepath.Base(path) == "controls_press.dart" // it makes the press path
 	marked, cornerMarked := false, false                    // the line above is a marker alone
 	for i, line := range strings.Split(string(b), "\n") {
@@ -211,6 +215,9 @@ func inFile(path string, controls bool) ([]dartcheck.Use, error) {
 			if !pressOK {
 				uses = append(uses, dartcheck.Use{Path: path, Line: at, What: pressPath})
 			}
+		}
+		for _, at := range presses.hiddenLines(code, i+1, isMarked) {
+			uses = append(uses, dartcheck.Use{Path: path, Line: at, What: hiddenPress})
 		}
 		if isMarked {
 			continue

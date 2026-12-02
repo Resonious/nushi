@@ -22,11 +22,7 @@ ConfigOption _mode(String current) => ConfigOption(
   name: 'Mode',
   current: current,
   values: [
-    for (final (v, n) in [
-      ('ask', 'Ask'),
-      ('plan', 'Plan'),
-      ('auto', 'Auto'),
-    ])
+    for (final (v, n) in [('ask', 'Ask'), ('plan', 'Plan'), ('auto', 'Auto')])
       ConfigValue(value: v, name: n),
   ],
 );

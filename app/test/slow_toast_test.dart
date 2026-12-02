@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
-  testWidgets("its end takes its own spinner away, not a toast that took "
+  testWidgets('its end takes its own spinner away, not a toast that took '
       'its place', (tester) async {
     final context = await _window(tester);
     final work = Completer<void>();

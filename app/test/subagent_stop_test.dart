@@ -6,8 +6,8 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/details_panel.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/subagent_pane.dart';
 import 'package:nushi/spinner.dart';
+import 'package:nushi/subagent_pane.dart';
 import 'package:nushi/subagents.dart';
 import 'package:nushi/widgets.dart' show IconTap;
 

@@ -173,10 +173,7 @@ void main() {
   ) async {
     final context = await _window(tester);
     final call = Completer<void>();
-    runAction(
-      context,
-      AppAction(.wake, 'Wake chat', run: () => call.future),
-    );
+    runAction(context, AppAction(.wake, 'Wake chat', run: () => call.future));
     await tester.pump(Waits.slow);
     await tester.pump();
     expect(_toast('Wake chat'), findsOne);
@@ -223,10 +220,7 @@ void main() {
     runAction(context, a);
     await tester.pump(Waits.loading);
     expect(
-      find.descendant(
-        of: find.byType(Button),
-        matching: find.byType(Spinner),
-      ),
+      find.descendant(of: find.byType(Button), matching: find.byType(Spinner)),
       findsOne,
     );
     await tester.tap(find.byType(Button));
