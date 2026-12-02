@@ -11,6 +11,7 @@ import 'package:nushi/chat_looks.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/file_mode.dart';
 import 'package:nushi/file_tabs.dart' show KeptTabs;
+import 'package:nushi/folds.dart' show foldsKept;
 import 'package:nushi/fonts.dart';
 import 'package:nushi/tile_images.dart';
 import 'package:nushi/tile_look.dart';
@@ -610,6 +611,17 @@ final chatLooks = Pref<Map<String, ChatLook>>(
   without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
 );
 
+/// The tool calls and thoughts opened by hand in each chat's transcript
+/// (`folds.dart`), by chat id and then by item id, the last opened last:
+/// the last [foldsKept] a chat, for the last chats changed.
+final Pref<Map<String, List<String>>> chatFolds = _byChat(
+  'chatFolds',
+  (v) => switch (_strings(v)) {
+    final l? when l.length > foldsKept => l.sublist(l.length - foldsKept),
+    final l => l,
+  },
+);
+
 /// Each pull request's tab as left (Overview, Commits, Checks, Files
 /// changed; a `PullSection`'s name), by `host owner/name number`, for the
 /// last [pullTabsKept] changed.
@@ -708,6 +720,7 @@ List<Pref<Object?>> get allPrefs => [
   shortcutKeys,
   whereYouWere,
   chatLooks,
+  chatFolds,
   pullTabs,
 ];
 
@@ -731,6 +744,7 @@ List<Pref<Object?>> get chatPrefs => [
   pickedPulls,
   whereYouWere,
   chatLooks,
+  chatFolds,
 ];
 
 /// The chats some pref keeps something for.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:markdown_view/markdown_view.dart';
 
 import 'package:nushi/disclosure.dart';
+import 'package:nushi/folds.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_find.dart';
@@ -53,7 +54,12 @@ class Collapsible extends StatefulWidget {
 }
 
 class _CollapsibleState extends State<Collapsible> {
-  late bool _open = widget.ids.any(Collapsible.opened.contains);
+  /// The chat whose transcript it's in: what's opened by hand there is
+  /// kept across launches too (`folds.dart`).
+  late final String? _chat = FoldScope.of(context);
+  late bool _open =
+      widget.ids.any(Collapsible.opened.contains) ||
+      keptOpen(_chat, widget.ids);
 
   void _toggle() => setState(() {
     _open = !_open;
@@ -61,6 +67,7 @@ class _CollapsibleState extends State<Collapsible> {
     _open
         ? Collapsible.opened.add(widget.ids.first)
         : Collapsible.opened.removeAll(widget.ids);
+    keepFold(_chat, widget.ids.first, open: _open, ids: widget.ids);
   });
 
   @override

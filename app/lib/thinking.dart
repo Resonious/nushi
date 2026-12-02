@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:markdown_view/markdown_view.dart';
 
 import 'package:nushi/disclosure.dart';
+import 'package:nushi/folds.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/paced.dart';
@@ -47,6 +48,7 @@ class _ThoughtViewState extends State<ThoughtView> {
       widget.item.text,
       live: live,
       builder: (context, shown) => Folded(
+        id: widget.item.id,
         live
             ? 'Thinking…'
             : took == null
@@ -76,7 +78,7 @@ class StoppedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Folded('Stopped by safeguards', item.text, live: false);
+      Folded('Stopped by safeguards', item.text, live: false, id: item.id);
 }
 
 /// A dim, italic [label] that opens to [text], shining while [live]; folded,
@@ -91,7 +93,11 @@ class Folded extends StatefulWidget {
     super.key,
     this.line,
     this.shown,
+    this.id,
   });
+
+  /// Its item's id: opened by hand, it's kept open across launches.
+  final String? id;
 
   final String label;
   final String text;
@@ -106,7 +112,18 @@ class Folded extends StatefulWidget {
 }
 
 class _FoldedState extends State<Folded> {
-  bool _open = false;
+  /// The chat whose transcript it's in: opened by hand there, it's kept
+  /// open across launches (`folds.dart`).
+  late final String? _chat = FoldScope.of(context);
+  late bool _open = switch (widget.id) {
+    final id? => keptOpen(_chat, [id]),
+    null => false,
+  };
+
+  void _toggle() {
+    setState(() => _open = !_open);
+    if (widget.id case final id?) keepFold(_chat, id, open: _open);
+  }
 
   /// Where the label's words start: past the chevron and its gap.
   static const _indent = 20.0;
@@ -123,7 +140,7 @@ class _FoldedState extends State<Folded> {
         FoldedMarks(
           text: _open ? '' : widget.text,
           builder: (context, found) => Tap(
-            onTap: () => setState(() => _open = !_open),
+            onTap: _toggle,
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Row(
               mainAxisSize: MainAxisSize.min,

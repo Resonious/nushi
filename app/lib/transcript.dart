@@ -12,6 +12,7 @@ import 'package:nushi/chat_column.dart';
 import 'package:nushi/chat_find.dart';
 import 'package:nushi/clear_of_panes.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/folds.dart';
 import 'package:nushi/fork_chat.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/items.dart';
@@ -1165,7 +1166,11 @@ class _TranscriptState extends State<Transcript> {
       },
     );
     final under = widget.bottom;
-    final list = TextMarksScope(marks: _marks, child: view);
+    final list = TextMarksScope(
+      marks: _marks,
+      // What's opened by hand in it is kept as the chat's (folds.dart).
+      child: FoldScope(chatId: widget.chat.id, child: view),
+    );
     return under == null
         ? list
         : OverBottom(scroll: _follower.scroll, list: list, bottom: under);
