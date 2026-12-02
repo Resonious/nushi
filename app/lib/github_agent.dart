@@ -8,6 +8,7 @@ import 'package:nushi/github_parts.dart';
 import 'package:nushi/pull_lights.dart';
 import 'package:nushi/replies.dart';
 import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -17,7 +18,8 @@ import 'package:nushi/widgets.dart';
 /// here. In a chat's Pull request tab, that chat's box (its bar counts
 /// them); else the item's chat (the one picked, when it has several),
 /// and with none, Start work makes one first; [chat], that chat (the PR
-/// widget's).
+/// widget's). [to] picks that chat's side chat's box instead, where the
+/// chat is known ([sendTarget]).
 Future<void> toAgent(
   BuildContext context,
   Daemon daemon,
@@ -25,12 +27,15 @@ Future<void> toAgent(
   required Future<List<Reply>> Function() replies,
   ChatState? chat,
   String what = '',
+  SendTo to = .chat,
 }) async {
   if (chat case final mine?) {
+    final box = sendTarget(mine, to);
+    if (box == null) return showToast(Toasts.maybeOf(context), sideEnded);
     await tryOrShow(context, () async {
       await putReplies(
         daemon,
-        mine,
+        box,
         item.ref,
         author: item.author,
         replies: await replies(),
@@ -39,7 +44,10 @@ Future<void> toAgent(
     return;
   }
   if (context.getInheritedWidgetOfExactType<SendToAgent>() case final here?) {
-    await tryOrShow(context, () async => here.onSend(await replies(), what));
+    await tryOrShow(
+      context,
+      () async => here.onSend(await replies(), what, to),
+    );
     return;
   }
   var chats = chatsOnItem(daemon, item.ref);

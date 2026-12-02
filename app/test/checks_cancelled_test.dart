@@ -132,7 +132,7 @@ void main() {
     await tester.pumpWidget(
       themed(
         SendToAgent(
-          onSend: (_, _) {},
+          onSend: (_, _, _) {},
           child: SingleChildScrollView(
             child: MergeCard(
               daemon: d,
@@ -173,7 +173,7 @@ void main() {
     await tester.pumpWidget(
       themed(
         SendToAgent(
-          onSend: (_, _) {},
+          onSend: (_, _, _) {},
           child: SingleChildScrollView(
             child: Column(
               children: [
@@ -448,7 +448,7 @@ void main() {
     await tester.pumpWidget(
       themed(
         SendToAgent(
-          onSend: (_, _) {},
+          onSend: (_, _, _) {},
           child: SingleChildScrollView(
             child: MergeCard(
               daemon: d,

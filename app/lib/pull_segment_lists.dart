@@ -113,10 +113,11 @@ class CommentsList extends StatelessWidget {
               child: quietSend(
                 context,
                 narrow: narrow,
-                onPressed: () => toAgent(
+                onSend: (to) => toAgent(
                   context,
                   daemon,
                   pull.item,
+                  to: to,
                   what: switch (findingPlace(f)) {
                     '' => 'a finding',
                     final w => 'a finding on $w',

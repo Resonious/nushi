@@ -196,10 +196,11 @@ class _CheckLineState extends State<_CheckLine> {
                     child: quietSend(
                       context,
                       narrow: widget.narrow,
-                      onPressed: () => toAgent(
+                      onSend: (to) => toAgent(
                         context,
                         widget.daemon,
                         widget.pull.item,
+                        to: to,
                         what: name,
                         replies: () async => [
                           await checkReply(

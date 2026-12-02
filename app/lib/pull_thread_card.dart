@@ -10,6 +10,7 @@ import 'package:nushi/github_parts.dart';
 import 'package:nushi/github_thread.dart';
 import 'package:nushi/markdown.dart';
 import 'package:nushi/pull_reactions.dart';
+import 'package:nushi/pull_segments.dart';
 import 'package:nushi/pull_side.dart';
 import 'package:nushi/pull_todo_items.dart';
 import 'package:nushi/review_findings.dart';
@@ -194,17 +195,13 @@ class PullThreadState extends State<PullThread> {
                           onPressed: _busy ? null : () => _resolve(false),
                         ),
                       const Spacer(),
-                      Button(
-                        label: 'Send to agent',
-                        kind: ButtonKind.quiet,
-                        icon: Icons.subdirectory_arrow_right,
-                        tooltip:
-                            "A reply card in the chat's box, to send with "
-                            'your message',
-                        onPressed: () => toAgent(
+                      quietSend(
+                        context,
+                        onSend: (to) => toAgent(
                           context,
                           widget.daemon,
                           widget.item,
+                          to: to,
                           what: 'the thread on ${threadPlace(x)}',
                           replies: () async => [
                             threadReply(x, also: widget.also),

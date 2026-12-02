@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/pull_lights.dart';
+import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -287,26 +289,41 @@ class _Hatch extends CustomPainter {
 }
 
 /// A quiet Send to agent beside a row (an arrow alone when [narrow]):
-/// beside the page's one primary, the merge button (ADR 0137).
+/// beside the page's one primary, the merge button (ADR 0137). [onSend]
+/// sends to the chat's box when pressed; while the chat has a side chat,
+/// its ▾ (the arrow's right-click, narrow) offers the side chat's.
 Widget quietSend(
   BuildContext context, {
-  required VoidCallback onPressed,
+  required void Function(SendTo to) onSend,
   bool narrow = false,
   String label = 'Send to agent',
 }) {
   const tip = "A reply card in the chat's box, to send with your message";
+  final side = SendToAgent.maybeOf(context)?.side ?? false;
   return narrow
-      ? IconTap(
-          Icons.subdirectory_arrow_right,
-          size: 14,
-          tooltip: label,
-          onTap: onPressed,
+      ? sendIconMenu(
+          side: side,
+          onSend: onSend,
+          icon: IconTap(
+            Icons.subdirectory_arrow_right,
+            size: 14,
+            tooltip: label,
+            onTap: () => onSend(.chat),
+          ),
         )
-      : Button(
+      : sendSplit(
+          side: side,
           label: label,
-          kind: ButtonKind.quiet,
-          icon: Icons.subdirectory_arrow_right,
+          // On its fill: a quiet split reads as one button with a ▾ menu.
+          kind: ButtonKind.secondary,
           tooltip: tip,
-          onPressed: onPressed,
+          onSend: onSend,
+          button: Button(
+            label: label,
+            kind: ButtonKind.quiet,
+            icon: Icons.subdirectory_arrow_right,
+            tooltip: tip,
+            onPressed: () => onSend(.chat),
+          ),
         );
 }

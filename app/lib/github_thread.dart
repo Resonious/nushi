@@ -7,6 +7,7 @@ import 'package:nushi/github_review.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/pull_todo_items.dart';
 import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -197,11 +198,20 @@ class _ThreadCardState extends State<ThreadCard> {
                       onPressed: _busy ? null : () => _resolve(false),
                     ),
                   if (SendToAgent.maybeOf(context) case final to?)
-                    SendButton(
+                    sendSplit(
+                      side: to.side,
                       label: 'Send to agent',
-                      onPressed: () => to.send(
+                      onSend: (where) => to.send(
                         threadReply(x),
                         'the thread on ${threadPlace(x)}',
+                        to: where,
+                      ),
+                      button: SendButton(
+                        label: 'Send to agent',
+                        onPressed: () => to.send(
+                          threadReply(x),
+                          'the thread on ${threadPlace(x)}',
+                        ),
                       ),
                     ),
                 ],

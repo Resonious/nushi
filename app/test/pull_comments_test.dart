@@ -88,7 +88,7 @@ void main() {
         SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: SendToAgent(
-            onSend: (r, what) => sent.add((r, what)),
+            onSend: (r, what, _) => sent.add((r, what)),
             child: StatefulBuilder(
               builder: (context, setState) => PullComments(
                 daemon: d,

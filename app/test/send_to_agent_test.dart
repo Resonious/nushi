@@ -213,7 +213,7 @@ void main() {
       );
       return themed(
         tab
-            ? SendToAgent(onSend: (r, _) => sent.addAll(r), child: thread)
+            ? SendToAgent(onSend: (r, _, _) => sent.addAll(r), child: thread)
             : thread,
       );
     }

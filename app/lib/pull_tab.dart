@@ -110,26 +110,45 @@ class _PullTabState extends State<PullTab> {
     if (l == null) return const SizedBox.shrink();
     final ref = l.asRef;
     final links = source.links;
-    // What went in shows on its rows ("In the box ✓") and in the bar at
-    // the foot, with its Go to chat; a toast says only that nothing new
-    // did, which neither of those would show.
-    Future<void> send(Toasts? toast, List<Reply> replies, String what) async {
+    // What went in the chat's box shows on its rows ("In the box ✓") and
+    // in the bar at the foot, with its Go to chat; a toast says only that
+    // nothing new did, which neither of those would show, or that it went
+    // to the side chat's box, which they don't count.
+    Future<void> send(
+      Toasts? toast,
+      List<Reply> replies,
+      String what,
+      SendTo to,
+    ) async {
+      final box = sendTarget(chat, to);
+      if (box == null) return showToast(toast, sideEnded);
       final added = await putReplies(
         daemon,
-        chat,
+        box,
         ref,
         author: source.pull?.item.author ?? '',
         replies: replies,
       );
       if (replies.isEmpty) return;
       toast?.hide();
-      if (added > 0) return;
-      showToast(toast, sentWords(replies.length, added, what));
+      if (added > 0 && to == .chat) return;
+      showToast(
+        toast,
+        sentWords(replies.length, added, what, to: to),
+        // The side chat shows beside the transcript.
+        action: to == .side ? (label: 'Go to chat', onPressed: onChat) : null,
+      );
     }
 
-    return SendToAgent(
-      box: chat.draft.replies,
-      onSend: (r, what) => send(Toasts.maybeOf(context), r, what).ignore(),
+    return ValueListenableBuilder(
+      valueListenable: chat.side,
+      builder: (context, side, column) => SendToAgent(
+        box: chat.draft.replies,
+        side: side != null,
+        onSend: (r, what, to) =>
+            send(Toasts.maybeOf(context), r, what, to).ignore(),
+        child: column!,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

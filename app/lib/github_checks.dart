@@ -6,6 +6,8 @@ import 'package:nushi/github_check_row.dart';
 import 'package:nushi/github_parts.dart';
 import 'package:nushi/pull_check_lines.dart';
 import 'package:nushi/pull_lights.dart';
+import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -124,19 +126,7 @@ class _GitHubChecksState extends State<GitHubChecks> {
                 ),
                 const SizedBox(width: 6),
               ],
-              if (failed.isNotEmpty)
-                SendButton(
-                  label: 'Fix checks',
-                  tooltip:
-                      "Each failed check as a reply card in the chat's box, "
-                      'to send',
-                  onPressed: () => toAgent(
-                    context,
-                    widget.daemon,
-                    p.item,
-                    replies: () => checkReplies(widget.daemon, p.item.ref, p),
-                  ),
-                ),
+              if (failed.isNotEmpty) _fix(context, p),
             ],
           ),
         ),
@@ -172,6 +162,30 @@ class _GitHubChecksState extends State<GitHubChecks> {
           _Grid([for (final c in other) _Mini(c)]),
         ],
       ],
+    );
+  }
+
+  /// Fix checks: each failed check as a reply card in the chat's box, or,
+  /// with a side chat, its ▾ offers that one's.
+  Widget _fix(BuildContext context, GitHubPull p) {
+    const tip = "Each failed check as a reply card in the chat's box, to send";
+    void fix(SendTo to) => toAgent(
+      context,
+      widget.daemon,
+      p.item,
+      to: to,
+      replies: () => checkReplies(widget.daemon, p.item.ref, p),
+    ).ignore();
+    return sendSplit(
+      side: SendToAgent.maybeOf(context)?.side ?? false,
+      label: 'Fix checks',
+      tooltip: tip,
+      onSend: fix,
+      button: SendButton(
+        label: 'Fix checks',
+        tooltip: tip,
+        onPressed: () => fix(.chat),
+      ),
     );
   }
 }

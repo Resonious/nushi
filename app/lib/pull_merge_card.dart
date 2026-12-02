@@ -9,6 +9,7 @@ import 'package:nushi/pull_merge_state.dart';
 import 'package:nushi/pull_segment_lists.dart';
 import 'package:nushi/pull_segments.dart';
 import 'package:nushi/pull_todo_items.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// What the merge status card says first: its heading, one line under it,
@@ -86,13 +87,14 @@ class MergeCardState extends State<MergeCard> {
     findings: widget.items.whereType<FindingTodo>().length,
   );
 
-  Future<void> _send() {
+  Future<void> _send(SendTo to) {
     final p = widget.pull;
     final items = widget.items;
     return toAgent(
       context,
       widget.daemon,
       p.item,
+      to: to,
       what: items.length == 1 ? items.single.what : '',
       replies: () => Future.wait([
         for (final i in items) i.reply(widget.daemon, p.item.ref),
@@ -157,7 +159,7 @@ class MergeCardState extends State<MergeCard> {
             label: items.length == 1
                 ? 'Send to agent'
                 : 'Send ${items.length} to agent',
-            onPressed: _send,
+            onSend: (to) => _send(to).ignore(),
           ),
         MergeButtons(
           daemon: widget.daemon,

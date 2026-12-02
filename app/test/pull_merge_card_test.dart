@@ -51,7 +51,7 @@ void main() {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: SendToAgent(
-              onSend: (r, what) => sent.add((r, what)),
+              onSend: (r, what, _) => sent.add((r, what)),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

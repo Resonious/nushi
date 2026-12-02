@@ -13,6 +13,7 @@ import 'package:nushi/pull_reactions.dart';
 import 'package:nushi/pull_side.dart';
 import 'package:nushi/pull_thread_card.dart';
 import 'package:nushi/pull_todo_items.dart';
+import 'package:nushi/replies.dart';
 import 'package:nushi/review_findings.dart';
 import 'package:nushi/send_to_agent.dart';
 import 'package:nushi/theme/theme.dart';
@@ -334,17 +335,22 @@ class _CommentCardState extends State<_CommentCard> {
     final what =
         "${possessive('@${c.author}')} "
         "${c.review.isEmpty ? 'comment' : 'review'}";
+    Reply reply() => c.review == 'changes_requested'
+        ? changesRequestedReply(c)
+        : commentReply(c);
     final menu = [
       if (to != null && c.body.isNotEmpty)
         MenuEntry(
           'Send to agent',
           icon: Icons.subdirectory_arrow_right,
-          onPick: () => to.send(
-            c.review == 'changes_requested'
-                ? changesRequestedReply(c)
-                : commentReply(c),
-            what,
-          ),
+          onPick: () => to.send(reply(), what),
+        ),
+      // No ▾ in a menu: a row of its own, while the chat has a side chat.
+      if (to != null && to.side && c.body.isNotEmpty)
+        MenuEntry(
+          'Send to side chat',
+          icon: Icons.forum_outlined,
+          onPick: () => to.send(reply(), what, to: .side),
         ),
       if (c.url.isNotEmpty)
         MenuEntry('Open on GitHub', onPick: () => openWeb(context, c.url)),

@@ -126,6 +126,8 @@ A finding is a guess at the common shapes of a review bot's comment (Settings �
 
 **Send to agent** on a comment, a thread or a failed check puts it into the chat's box as a reply card (a failed check with the failing part of its log), to send with the rest when you're ready.
 
+**To the side chat.** While the chat has a side chat (open or hidden), each Send to agent in its Pull request tab offers the side chat's box too, the cards the same: a button (Send N to agent, Send to agent, Fix checks) gets a ▾ of **Send to chat** and **Send to side chat**, a menu (a comment's ⋯, the PR widget's row menu: **Send open threads to side chat**) a row of its own, and an arrow alone (a narrow row's, a check's) a right-click menu of the two. Pressing the button still fills the chat's box. Sending to the side chat shows it if hidden, and a toast says so ("Added 6 to the side chat's box", with Go to chat), since the bar at the tab's foot counts the chat's box only. One card can go to both boxes. With no side chat nothing changes.
+
 **What a card asks.** Under its quote, each card asks the agent to do something with it, by kind:
 
 - a review thread: "Address this review thread here; check the current code first. Don't reply to or resolve it on GitHub."

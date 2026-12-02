@@ -15,6 +15,7 @@ import 'package:nushi/pull_lights.dart';
 import 'package:nushi/pull_link.dart';
 import 'package:nushi/pull_merge_dialog.dart';
 import 'package:nushi/pull_merge_state.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -272,11 +273,18 @@ List<MenuEntry> pullRowMenu(
             ? () => unawaited(_merge(context, cp, link))
             : null,
       ),
-    if (open && (it?.unresolved ?? 0) > 0)
+    if (open && (it?.unresolved ?? 0) > 0) ...[
       MenuEntry(
         'Send open threads to agent',
-        onPick: () => unawaited(_address(context, cp, link, it!)),
+        onPick: () => unawaited(_address(context, cp, link, it!, .chat)),
       ),
+      // A row of its own, while the chat has a side chat.
+      if (cp.chat.side.value != null)
+        MenuEntry(
+          'Send open threads to side chat',
+          onPick: () => unawaited(_address(context, cp, link, it!, .side)),
+        ),
+    ],
     if (open && (it?.draft ?? false) && url.isNotEmpty)
       MenuEntry(
         'Ready for review on GitHub',
@@ -339,12 +347,13 @@ Future<void> _merge(BuildContext context, ChatPull cp, GitHubLink link) async {
 }
 
 /// Send open threads to agent (Address): the threads as reply cards in
-/// the chat's box.
+/// the chat's box, or [to] its side chat's.
 Future<void> _address(
   BuildContext context,
   ChatPull cp,
   GitHubLink link,
   GitHubItem it,
+  SendTo to,
 ) async {
   final p = await cp.whole(context, link);
   if (p == null || !context.mounted) return;
@@ -353,6 +362,7 @@ Future<void> _address(
     cp.daemon,
     it,
     chat: cp.chat,
+    to: to,
     replies: () async => threadReplies(p),
   );
 }

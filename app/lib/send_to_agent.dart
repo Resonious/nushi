@@ -7,6 +7,7 @@ import 'package:nushi/pull_todo_items.dart';
 import 'package:nushi/replies.dart';
 import 'package:nushi/review_findings.dart';
 import 'package:nushi/run_state.dart';
+import 'package:nushi/send_where.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/widgets.dart';
 
@@ -15,22 +16,31 @@ import 'package:nushi/widgets.dart';
 /// quote, and a line asking the agent to act on it), for the user to send;
 /// several wait there together, and a toast says what went ([onSend]'s
 /// `what` names it: "CI / ruff"). [box] is that box, for what's in it.
+/// While the chat has a side chat ([side]), each offers the side chat's
+/// box too ([SendTo]); [box] stays the chat's, where a press sends.
 /// Without one (the GitHub view) the parts show no Send to agent.
 class SendToAgent extends InheritedWidget {
-  const new({required this.onSend, required super.child, super.key, this.box});
+  const new({
+    required this.onSend,
+    required super.child,
+    super.key,
+    this.box,
+    this.side = false,
+  });
 
-  final void Function(List<Reply> replies, String what) onSend;
+  final void Function(List<Reply> replies, String what, SendTo to) onSend;
   final ValueListenable<List<Reply>>? box;
+  final bool side;
 
-  /// Sends [r], named [what].
-  void send(Reply r, String what) => onSend([r], what);
+  /// Sends [r], named [what], [to] the chat's box or its side chat's.
+  void send(Reply r, String what, {SendTo to = .chat}) => onSend([r], what, to);
 
   static SendToAgent? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SendToAgent>();
 
   @override
   bool updateShouldNotify(SendToAgent old) =>
-      old.onSend != onSend || old.box != box;
+      old.onSend != onSend || old.box != box || old.side != side;
 }
 
 /// Whether [box] holds [r]'s card: one with its quote, which names the
@@ -334,11 +344,18 @@ class SendIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final to = SendToAgent.maybeOf(context);
     if (to == null) return const SizedBox.shrink();
-    return IconTap(
-      Icons.subdirectory_arrow_right,
-      size: 14,
-      tooltip: "Send to the agent: a reply card in the chat's box, to send",
-      onTap: () async => to.send(await reply(), what),
+    Future<void> send(SendTo where) async =>
+        to.send(await reply(), what, to: where);
+    // No room for a ▾: a right-click offers the side chat's box.
+    return sendIconMenu(
+      side: to.side,
+      onSend: (where) => send(where).ignore(),
+      icon: IconTap(
+        Icons.subdirectory_arrow_right,
+        size: 14,
+        tooltip: "Send to the agent: a reply card in the chat's box, to send",
+        onTap: () => send(.chat),
+      ),
     );
   }
 }
