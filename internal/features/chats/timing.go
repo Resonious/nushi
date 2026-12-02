@@ -26,6 +26,20 @@ type Timing struct {
 	// (model.HarnessInfo.OwnTurnQuiet; time.AfterFunc when nil); a test
 	// replaces it to end the wait itself, not by a clock.
 	QuietAfter func(time.Duration, func()) *time.Timer
+	// AnswerAfter starts the wait for an agent's answer to a background
+	// task that ended (answerQuiet, answering.go; time.AfterFunc when
+	// nil); a test replaces it to end the wait itself, not by a clock.
+	AnswerAfter func(time.Duration, func()) *time.Timer
+}
+
+// answerAfter starts the wait for an answer to an ended task of d, f once
+// it has passed.
+func (t Timing) answerAfter(d time.Duration, f func()) *time.Timer {
+	after := t.AnswerAfter
+	if after == nil {
+		after = time.AfterFunc
+	}
+	return after(d, f)
 }
 
 // quietAfter starts the wait for an own turn's quiet of d, f once it has

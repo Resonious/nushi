@@ -80,10 +80,15 @@ func (c *chat) heardTaskLocked(task model.TaskUpdate) taskWord {
 // commandTaskLocked ends the row of the background command call started
 // when the agent's word on its task is an end: the first of an end's two
 // updates ends it, the second only adds how, so the row changes once and
-// its detail at most once more.
+// its detail at most once more. That first end, of a command in the
+// background, waits for the agent's answer (answering.go).
 func (c *chat) commandTaskLocked(task model.TaskUpdate, call string) {
+	was := c.tasks[task.ID].state
 	c.heardTaskLocked(task)
 	if it := c.itemLocked(call); it != nil && it.BackgroundCommand != nil && it.BackgroundCommand.ID == task.ID {
+		if !was.Ended() {
+			c.taskEndedLocked(call, task.State)
+		}
 		if sh := c.heardLocked(*it.BackgroundCommand); sh != *it.BackgroundCommand {
 			it.BackgroundCommand = &sh
 			c.publishLocked(*it)
@@ -131,6 +136,9 @@ func (c *chat) backgroundCommandLocked(it *model.Item) {
 		sh.State, sh.Started, agent = model.RunRunning, time.Now(), c.agent
 	}
 	sh = c.heardLocked(sh) // its end can come first
+	if agent != nil {
+		c.taskEndedLocked(it.ID, sh.State)
+	}
 	it.BackgroundCommand = &sh
 	go c.followCommand(it.ID, id, file, agent, commandPoll)
 }

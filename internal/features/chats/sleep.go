@@ -125,11 +125,12 @@ func (c *chat) idleLocked(after time.Duration) bool {
 }
 
 // quietLocked says stopping the chat's agent loses nothing: no turn runs
-// or waits on the user, nothing is queued (the queue lives only in the
-// daemon), no background command or subagent runs, and nothing moves,
-// rewinds or reopens it.
+// or waits on the user, the agent isn't about to answer a task that ended
+// (answering.go), nothing is queued (the queue lives only in the daemon),
+// no background command or subagent runs, and nothing moves, rewinds or
+// reopens it.
 func (c *chat) quietLocked() bool {
-	return !c.busyLocked() && c.started.IsZero() && !c.ownTurn && !c.steering && c.sendingNow == 0 &&
+	return !c.busyLocked() && c.started.IsZero() && !c.ownTurn && !c.answeringLocked() && !c.steering && c.sendingNow == 0 &&
 		len(c.queue) == 0 && !c.waitsLocked() && len(c.probes) == 0 &&
 		!slices.ContainsFunc(c.items, running)
 }
@@ -148,7 +149,7 @@ func (c *chat) workingLocked(verb string) error {
 		return fmt.Errorf("%s; %s once that's done", c.stillLocked(), verb)
 	case c.waitsLocked():
 		return fmt.Errorf("the agent is waiting for your answer; answer or stop it, then %s", verb)
-	case c.ownTurn:
+	case c.ownTurn || c.answeringLocked():
 		return fmt.Errorf("the agent is working on its own (a background task ended); stop it, or %s once it's done", verb)
 	case c.backgroundLocked(0):
 		return fmt.Errorf("a subagent is still running in the background; %s once it's done", verb)

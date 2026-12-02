@@ -112,18 +112,21 @@ func (f *followed) ends() []model.BackgroundCommand {
 // Claude's task status ends a running command, though its file has no
 // end line, or one with output after it while its shell runs (which the
 // file alone would wait on); the end's two updates end it once, the
-// second adding only how, and none counts as a turn of Claude's own.
+// second adding only how, and none counts as a turn of Claude's own. An
+// end by itself (completed, failed) holds the restart for Claude's answer
+// to it (answering.go); a stop doesn't.
 func TestTheTaskEndsTheCommand(t *testing.T) {
 	shell := model.Process{Pid: 4100, Pgid: 4100, Args: zshRunning(waitLoop)}
 	for name, tc := range map[string]struct {
-		text string
-		end  []map[string]any
-		want model.BackgroundCommand
+		text    string
+		end     []map[string]any
+		want    model.BackgroundCommand
+		answers bool
 	}{
-		"completed, no end line": {text: "waiting\n", end: taskCompleted, want: model.BackgroundCommand{State: "done", End: "exited with code 0"}},
+		"completed, no end line": {text: "waiting\n", end: taskCompleted, want: model.BackgroundCommand{State: "done", End: "exited with code 0"}, answers: true},
 		"stopped, output after the end line": {text: "waiting\n\n[killed]\nshutting down\n", end: taskStopped,
 			want: model.BackgroundCommand{State: "stopped", End: "killed"}},
-		"failed": {text: "waiting\n", end: taskFailed, want: model.BackgroundCommand{State: "failed", End: "exited with code 144"}},
+		"failed": {text: "waiting\n", end: taskFailed, want: model.BackgroundCommand{State: "failed", End: "exited with code 144"}, answers: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := followedCommand(t, tc.text, shell)
@@ -137,8 +140,8 @@ func TestTheTaskEndsTheCommand(t *testing.T) {
 			if sh := commandOf(c); sh.State != tc.want.State || sh.Ended.IsZero() {
 				t.Errorf("the task's end didn't end it at once: %+v", sh)
 			}
-			if holds := f.svc.Holding(); len(holds) != 0 {
-				t.Errorf("the restart still waits for %+v", holds)
+			if holds := f.svc.Holding(); tc.answers != (len(holds) == 1 && holds[0].Why == "working") || !tc.answers && len(holds) != 0 {
+				t.Errorf("the restart waits for %+v, for Claude's answer: %v", holds, tc.answers)
 			}
 			feed(c, []acp.SessionNotification{taskUpdate(tc.end[1])})
 			eventually(t, c, func() bool { return f.steps.Load() > 0 && c.itemLocked(waitCall).BackgroundCommand.End != "" })

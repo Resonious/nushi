@@ -239,6 +239,7 @@ func (c *chat) startLocked(prompt []acp.ContentBlock) {
 	c.clock.start(c.started)
 	c.turnFrom, c.stopped, c.steerFailed = len(c.items), false, false
 	c.endOwnTurnLocked(model.NotEnded, "") // the prompt supersedes the agent's own turn
+	c.answeredLocked()                     // and brings an ended task's result to the model with it
 	c.statusChangedLocked()
 	c.logLocked().Info("turn started", "queued", len(c.queue))
 	go c.run(c.agent, &acp.PromptRequest{SessionID: acp.SessionID(c.sid), Prompt: prompt}, notes, sent, done)

@@ -327,6 +327,7 @@ func (s *Service) watch(c *chat, agent Agent) {
 // prompts and questions no agent waits on, "cancelled".
 func (c *chat) orphanLocked(stopped bool) {
 	c.pokeWorkflowsLocked() // they went with the agent
+	c.answeredLocked()      // no answer can come now
 	for i, it := range c.items {
 		running := callRunning(it.Status) || it.Subagent != nil && it.Subagent.State == model.RunRunning
 		if it.Kind == model.ToolCall && running {

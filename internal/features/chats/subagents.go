@@ -84,6 +84,9 @@ func (c *chat) subagentLocked(call *model.Item) bool { //nolint:gocyclo // one t
 	call.Subagent = &sa
 	if old.State == model.RunRunning && sa.State != model.RunRunning { // its own moment: the turn may be long over (ADR 0044)
 		c.lookRelatedLocked()
+		if background && !sa.Started.IsZero() { // the agent answers its end (answering.go)
+			c.taskEndedLocked(call.ID, sa.State)
+		}
 	}
 	return sa != old
 }
