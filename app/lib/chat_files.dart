@@ -234,10 +234,10 @@ List<String> chatFilesOf(ChatState chat) => _writtenBy(chat).all;
 /// [chatFiles] names them: the Files pane marks them.
 Set<String> chatWrote(ChatState chat) => _writtenBy(chat).any;
 
-/// A chat's artifacts ([chatFiles]) in the order the owner cares about
-/// them: the pinned (in the order pinned), then the recent (newest
-/// first), and the rest, the older (newest first), folded away. The
-/// panel's Artifacts widget, collapsed, counts the pinned and the recent.
+/// A chat's artifacts ([chatFiles]) in the order they matter: the pinned
+/// (in the order pinned), then the recent (newest first), and the rest,
+/// the older (newest first), folded away. The panel's Artifacts widget,
+/// collapsed, counts the pinned and the recent.
 typedef Artifacts = ({
   List<String> pinned,
   List<String> recent,

@@ -13,7 +13,7 @@ import 'package:nushi/widgets.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 
-// A pick and its note (agreed with the owner, 2026-11-28): a click picks
+// A pick and its note (agreed 2026-11-28): a click picks
 // and never sends, Return or Send does; a digit sends at once only while
 // the box is empty; ↑/↓ move the pick from the card and from the box; Esc
 // unpicks; a bar under the box quotes the pick, and Send never moves.

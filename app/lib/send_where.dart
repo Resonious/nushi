@@ -7,7 +7,7 @@ import 'package:nushi/side_chat.dart' show showSide;
 import 'package:nushi/widgets.dart';
 
 /// Where a Send to agent puts its reply cards: the chat's box, as it always
-/// has, or its side chat's while it has one (the owner, 2026-12-02: review
+/// has, or its side chat's while it has one (asked 2026-12-02: review
 /// comments sent to the side chat instead). The cards are the same either
 /// way; only the box differs.
 enum SendTo { chat, side }

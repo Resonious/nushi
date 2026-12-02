@@ -291,8 +291,8 @@ List<ReviewComment> commentsOf(String chat) => reviews.value[chat] ?? const [];
 /// ([ReviewComment.see]). While the chat is [idle], a sent one whose card no
 /// message still waits to take (in the box or the queue) went with a turn
 /// that has ended: it's dropped once its lines are outdated, its file left
-/// the view, or its side changed since it was sent (the owner shouldn't
-/// have to clean these up).
+/// the view, or its side changed since it was sent (nobody should have to
+/// clean these up).
 void filesRead(
   ChatState chat,
   String where,
@@ -514,7 +514,7 @@ bool _waiting(ChatState chat, Reply r) =>
 /// chat's, or its side chat's) has it.
 /// One that leaves the box and the queue without that (the card removed,
 /// the box cleared, its queued message removed) is removed: the user took
-/// it out, and it never comes back on its own (the owner's call: it came
+/// it out, and it never comes back on its own (decided so: it came
 /// back with the next Send to agent when it was only unsent). A queued
 /// message taken back to edit puts its cards in the box again, still
 /// followed.

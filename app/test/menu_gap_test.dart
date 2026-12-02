@@ -6,7 +6,7 @@ import 'package:nushi/menu.dart';
 
 import 'harness.dart';
 
-// A menu hangs from its opener with room between them (the owner,
+// A menu hangs from its opener with room between them (reported
 // 2026-12-02: "too close to the button"): Menu.gap under it, and the same
 // over it when Flutter turns it upward or it opens above; a right-click's
 // menu, which has no opener, opens at the pointer as before.

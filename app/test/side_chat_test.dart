@@ -414,7 +414,7 @@ void main() {
     }
   }
 
-  // The side chat has no most width (the owner, 2026-12-02): dragged, or
+  // The side chat has no most width (2026-12-02): dragged, or
   // saved, wider than the 640 it stopped at, it keeps that width while the
   // transcript keeps its least beside it.
   testWidgets('a side chat wider than 640 keeps its width', (tester) async {

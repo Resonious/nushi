@@ -32,8 +32,8 @@ Future<void> addProject() async {
 /// left while it's arranged by project. All projects, a short hairline,
 /// a tile for each of [folders] (the sidebar's projects, in its order),
 /// then Add project… ([addProject]). It's there only once Settings ›
-/// Appearance's Project rail is on ([projectRail]; off at first: the
-/// owner, having tried it, liked the tiles in the list, not the rail).
+/// Appearance's Project rail is on ([projectRail]; off at first: once
+/// tried, the tiles in the list won over the rail).
 /// A click on a project's tile narrows the sidebar to it
 /// ([sidebarProject]); the one picked wears a ring. A
 /// tile says its project's name and path in its tooltip, counts the

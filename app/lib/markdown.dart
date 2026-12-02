@@ -59,7 +59,7 @@ Future<void> openWebLink(BuildContext context, Uri url) async {
 /// the chat ([fits]: a window too narrow for it would put it over the box),
 /// and a page a tab loads (`isWebPage`: no user name) on this Mac or the
 /// local network (`isLocalNetwork`: a dev server, a device). A site on the
-/// internet opens in the browser (the owner, 2026-11-09).
+/// internet opens in the browser (2026-11-09).
 bool linkInTab(Uri url, {required bool setting, required bool fits}) =>
     setting && fits && isWebPage(url) && isLocalNetwork(url.host);
 

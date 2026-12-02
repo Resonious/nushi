@@ -27,8 +27,8 @@ bool get measuringMarks => _measuring.isNotEmpty;
 /// A line of text is centred by its line box, which is as high as the
 /// text's font says and has that font's baseline: capitals sit a little
 /// low in it, and an emoji, drawn from another font with other measures,
-/// sat visibly off the middle (the owner saw one low and left in its
-/// tile). No font's measures say where a glyph's ink is, so the mark is
+/// sat visibly off the middle (one was seen low and left in its tile).
+/// No font's measures say where a glyph's ink is, so the mark is
 /// drawn once off screen, the box of what it painted is found, and the
 /// text is moved by the difference; what it found is kept by text and
 /// size, so each mark is measured once. Until then it's centred by its

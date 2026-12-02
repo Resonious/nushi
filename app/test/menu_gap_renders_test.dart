@@ -10,7 +10,7 @@ import 'package:nushi/settings.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 
-// Pictures of a menu hanging from its opener, for the owner to look at:
+// Pictures of a menu hanging from its opener, to look at:
 // the Changes bar's Send to agent ▾ and the chat header's ⋯. Only drawn
 // (make renders); they use nothing but the fake and taps, so the same
 // file draws the moment before a change too.

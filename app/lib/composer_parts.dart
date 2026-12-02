@@ -63,7 +63,7 @@ String rewindHint(ChatState chat) =>
     chat.stopping ? 'Taking your message back…' : 'Rewinding…';
 
 /// Stop's button in the prompt box: [child] in a small round area that
-/// tints under the pointer, as it was before the redesign (the owner,
+/// tints under the pointer, as it was before the redesign (asked
 /// 2026-11-11: "the old one was fine").
 Widget boxButton(
   String tooltip,

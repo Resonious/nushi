@@ -19,7 +19,7 @@ import 'harness.dart';
 
 // A message sent to an idle chat shows at once, faint, and the daemon's
 // echo takes its place without a second rise (the fluidity review's idea
-// 13, a change the owner said yes to).
+// 13, a change that was agreed).
 
 final Chat _chat = chat('a', 'claude', 'Fix the login');
 

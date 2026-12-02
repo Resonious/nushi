@@ -14,7 +14,7 @@ import 'package:nushi/settings.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 
-// Send to agent into the side chat's box (the owner, 2026-12-02): a ▾
+// Send to agent into the side chat's box (2026-12-02): a ▾
 // beside Changes' Send to agent while the chat has a side chat; pressing
 // the button itself still fills the chat's box.
 

@@ -14,7 +14,7 @@ func expect<T: Equatable>(_ got: T, _ want: T, _ what: String, line: Int = #line
 
 func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x, y: y, width: w, height: h) }
 
-// The owner's desk: the main screen (a laptop, 1800 by 1130 under the menu
+// A real desk: the main screen (a laptop, 1800 by 1130 under the menu
 // bar and Dock) and a larger display B to its right.
 let main = Placement.Screen(id: "MAIN", frame: r(0, 0, 1800, 1169), visible: r(0, 39, 1800, 1100))
 let b = Placement.Screen(id: "B", frame: r(1800, 0, 2560, 1440), visible: r(1800, 0, 2560, 1415))

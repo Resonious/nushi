@@ -45,7 +45,7 @@ final class CookielessLoads {
   void stop() => _stopped = true;
 }
 
-/// A WKWebView with only its free defaults (the owner's call), and no
+/// A WKWebView with only its free defaults (on purpose), and no
 /// cookies ([blockCookies]): no script message handlers (nothing from the
 /// page reaches Nushi), file reads inside the root it's given, the network
 /// on, and a link the user clicks that leaves the page opened in the

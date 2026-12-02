@@ -308,7 +308,7 @@ class WideButton extends StatelessWidget {
 /// Send to agent's button, wherever something goes into the chat's box
 /// as a reply card (Send, Fix checks, Address, Send all): its arrow and
 /// [label] on the accent's fill, as a primary [Button]. Every one looks
-/// alike; a tint read as a disabled button (the owner, 2026-11-09), so
+/// alike; a tint read as a disabled button (2026-11-09), so
 /// only one that can't be pressed is faded.
 class SendButton extends StatelessWidget {
   const new({

@@ -253,7 +253,7 @@ bool recedes(ChatState chat) => chat.phase == .asleep;
 
 /// What a receding row's title and agent mark are drawn in: muted, and
 /// half as strong again, so a sleeping chat can't be taken for an idle
-/// one (the owner, 2026-11-19: muted alone, "I can't tell the
+/// one (reported 2026-11-19: muted alone, "I can't tell the
 /// difference"). Its title is italic too ([recededTitle]).
 Color recededColor(Tokens t) => t.textMuted.withValues(alpha: 0.5);
 

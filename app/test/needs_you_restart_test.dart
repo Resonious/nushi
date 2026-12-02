@@ -14,7 +14,7 @@ import 'harness.dart';
 void main() {
   setUpAll(loadFonts);
 
-  // The owner: a chat needed you, the daemon restarted with an update, and
+  // As reported: a chat needed you, the daemon restarted with an update, and
   // its amber dot never cleared. The new daemon lists it as not waiting:
   // the dot, the Dock badge and the notification follow.
   for (final shown in [true, false]) {

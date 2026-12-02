@@ -8,7 +8,7 @@ import 'package:nushi/app_log.dart';
 /// layout calls itself again while its first line lies below the scroll
 /// offset, which a negative offset makes true for ever: the stack
 /// overflows at every frame, the text is never drawn and the window stops
-/// answering (the owner's app log, 2026-11-27, with a find open; a test
+/// answering (an app log, 2026-11-27, with a find open; a test
 /// shows it with a jump to -5). Physics keep a drag and a glide inside the
 /// range, but a jump and a correction pass them by, and re_editor makes
 /// both; so the position itself refuses an offset below zero, whoever

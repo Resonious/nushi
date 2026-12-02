@@ -128,7 +128,7 @@ List<(String?, Widget)> worktreeRows(
 /// Moves a chat without messages into a new worktree ([on]) or back to its
 /// repository, as the switch above does. Not remembered: every new chat
 /// starts in the folder itself
-/// (the owner, 2026-10-27; ADR 0016's third amendment).
+/// (2026-10-27; ADR 0016's third amendment).
 void _switch(BuildContext context, ChatState chat, Daemon daemon, bool on) =>
     tryOrShow(context, () => daemon.moveChat(chat, chat.home, worktree: on));
 

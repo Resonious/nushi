@@ -115,7 +115,7 @@ class _RemoteSectionState extends State<RemoteSection> {
                       controller: _relay,
                       style: theme.code(t.text),
                       decoration: const InputDecoration(
-                        // The owner's, as an example of what goes here.
+                        // An example of what goes here.
                         hintText: 'For example wss://relay.example.com',
                         isDense: true,
                       ),

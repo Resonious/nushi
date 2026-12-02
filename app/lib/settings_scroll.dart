@@ -18,7 +18,7 @@ class SettingsScroll extends StatefulWidget {
 
   /// Holds the page around [context] where it stands on screen before
   /// something on it folds under the pointer (an MCP agent's header), so
-  /// what was pressed stays put (the owner's rule): scrolled to its end,
+  /// what was pressed stays put (the rule): scrolled to its end,
   /// the page would get shorter and the scroll would pull what's left
   /// down under the pointer. The room the fold leaves at the end stays,
   /// blank, until the page is scrolled up into what's left or what's on

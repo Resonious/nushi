@@ -15,7 +15,7 @@ import 'package:nushi/widgets.dart' show withKey;
 import 'fake_daemon.dart';
 import 'harness.dart';
 
-// Pictures of what a press shows (ADR 0153), for the owner to look at: a
+// Pictures of what a press shows (ADR 0153), to look at: a
 // menu pick's spinner toast, Stop stopping, a pill mid-pick and the
 // phone's sheet. Only drawn (make renders); they use nothing but the
 // fake and taps, so they draw the same moment before and after a change.

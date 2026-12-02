@@ -16,7 +16,7 @@ import 'package:nushi/phone/platform.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 
-// The owner: "Save what the user types into the input box. I have a large
+// The request: "Save what the user types into the input box. I have a large
 // message, and if the app crashed or reset, it would suck to lose it."
 
 const _wait = Duration(milliseconds: 500);

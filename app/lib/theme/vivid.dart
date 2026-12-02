@@ -4,7 +4,7 @@ import 'package:nushi/theme/diff_colors.dart';
 import 'package:nushi/theme/tokens.dart';
 
 // Vivid: Nushi's palette a step bolder than its Clearer step (commit
-// a95daedd, which the owner tried beside it): selection and the open
+// a95daedd, tried beside it): selection and the open
 // chat clearly blue, the tool, subagent and findings tints and the user
 // band plainly tinted, the status softs solid, borders and hover a step
 // further. Inline code's orange is taken a step further from its chip

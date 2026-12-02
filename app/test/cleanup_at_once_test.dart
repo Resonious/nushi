@@ -15,8 +15,8 @@ import 'harness.dart';
 import 'pull_fixture.dart';
 
 // Clean up… opens its dialog in the press's frame, from what the row
-// already has, never waiting on a read of GitHub (the owner, 2026-12-02:
-// a press that shows nothing while it works). The pull request is read
+// already has, never waiting on a read of GitHub (2026-12-02: a press
+// that shows nothing while it works). The pull request is read
 // whole behind the open dialog, for a fork's owner only.
 
 final _wt = Worktree(

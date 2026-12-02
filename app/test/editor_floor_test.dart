@@ -46,7 +46,7 @@ void main() {
     await endEditor(tester, d);
   }, variant: onMac);
 
-  // How it was met (the owner's report): with Scroll past end on, a short
+  // How it was met (as reported): with Scroll past end on, a short
   // file can scroll, and re_editor's own find, bringing a match to the
   // middle of the view, jumped to a place above the file's start. Its
   // find is never given a pattern now (ADR 0152) and Nushi's reveal keeps

@@ -73,7 +73,7 @@ void main() {
     });
   }
 
-  // The owner: "New chat looks a little weird it's all the way to the left."
+  // Reported: "New chat looks a little weird it's all the way to the left."
   for (final width in [1700.0, 720.0]) {
     testWidgets('New chat is centred in its button (${width.toInt()} wide)', (
       tester,

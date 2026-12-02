@@ -116,8 +116,8 @@ const previousTabKey = Cmd(
   id: 'previousTab',
 );
 
-/// ⇧⌘] and ⇧⌘[: the same, as Chrome and Safari have both (the owner,
-/// 2026-11-19, whose hands know Chrome's). Bound beside ⌃Tab, not on a
+/// ⇧⌘] and ⇧⌘[: the same, as Chrome and Safari have both (2026-11-19,
+/// for hands that know Chrome's). Bound beside ⌃Tab, not on a
 /// tooltip or a menu item, which name one key (Settings lists them).
 /// Each also by the key ⇧ makes of it, `}` and `{`, which is what a
 /// keyboard may report. Only while the tab keys are their defaults and

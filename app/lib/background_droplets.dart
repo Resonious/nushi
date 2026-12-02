@@ -150,7 +150,7 @@ class _Frame {
   final double pinch;
 }
 
-// The play (#113, the owner's words: "the balls should spin clock wise.
+// The play (#113, the request: "the balls should spin clock wise.
 // When they start to spin they should taper away from the direction they
 // are moving. They should then merge together as one. Then separate kind
 // of in a similar motion. They should look like droplets of water or
@@ -167,12 +167,12 @@ class _Frame {
 //           past their places, the tails drawn in;
 // 30 to 38  they wobble into their places like jelly: squat as the tail
 //           lands, long, squat again, less each swing, round only at
-//           rest (the owner: "the ball [should] wobble also like the
+//           rest (asked: "the ball [should] wobble also like the
 //           original not become solid until is settled").
 // Clockwise on screen: the angle grows, and y points down. Twice round
 // over the play, faster tick after tick into the merge and slower out
 // of it ([_turns]), and squashed and stretched all the way ([_longs]):
-// the owner, of the first take, "the first one also had the squash and
+// said of the first take, "the first one also had the squash and
 // [stretch] more to give it more life", and at a dot's size it "appears
 // to spin around multiple times" and "looks better".
 

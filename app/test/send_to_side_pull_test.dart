@@ -11,8 +11,8 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'pull_fixture.dart';
 
-// The Pull request tab's Send to agent into the side chat's box (the
-// owner, 2026-12-02): the same cards, a ▾ only while the chat has a side
+// The Pull request tab's Send to agent into the side chat's box
+// (2026-12-02): the same cards, a ▾ only while the chat has a side
 // chat, and a press still fills the chat's box.
 
 Finder _toast(String s) =>
