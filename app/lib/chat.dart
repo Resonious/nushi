@@ -14,6 +14,7 @@ import 'package:nushi/chat_look.dart';
 import 'package:nushi/chat_paths.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/code_runs.dart';
+import 'package:nushi/config_picks.dart';
 import 'package:nushi/draft.dart';
 import 'package:nushi/file_edit.dart';
 import 'package:nushi/file_links.dart';
@@ -877,6 +878,7 @@ class ChatState extends ChangeNotifier {
   void dispose() {
     unload();
     runs.close();
+    ConfigPicks.forget(this);
     find.dispose();
     for (final e in edits.values) {
       e.dispose();
