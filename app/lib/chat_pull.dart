@@ -183,8 +183,9 @@ class ChatPull extends ChangeNotifier {
   /// [link]'s pull request whole, for Fix checks, Merge…, Clean up…: the
   /// tab's when it shows that one read current (on its timer; never the
   /// copy kept from before, [keptAt], which may be days old), else asked
-  /// of GitHub now; null, said under [context], when it can't be.
-  Future<GitHubPull?> whole(BuildContext context, GitHubLink link) async {
+  /// of GitHub now; null, said under [context] (none: unsaid, a read
+  /// behind what shows already), when it can't be.
+  Future<GitHubPull?> whole(BuildContext? context, GitHubLink link) async {
     if (held(link) case final p?) return p;
     try {
       final r = await daemon.client.getGitHubPull(
@@ -192,7 +193,7 @@ class ChatPull extends ChangeNotifier {
       );
       return r.pull;
     } on Object catch (e) {
-      if (context.mounted) showError(context, e);
+      if (context case final c? when c.mounted) showError(c, e);
       return null;
     }
   }

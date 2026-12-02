@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/motion.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -75,8 +76,12 @@ class CleanUpChoice extends StatelessWidget {
                     weight: FontWeight.w500,
                   ),
                 ),
+                // A name that comes late (a fork's owner, read behind the
+                // open dialog) eases in its height, if it wraps.
                 if (code case final c?)
-                  Text(c, style: theme.code(t.textMuted, size: 11.5)),
+                  EaseSize(
+                    child: Text(c, style: theme.code(t.textMuted, size: 11.5)),
+                  ),
                 if (what case final w?)
                   Text(
                     w,

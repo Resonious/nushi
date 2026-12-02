@@ -41,6 +41,11 @@ CleanUpPull cleanUpOfPull(GitHubPull p) => (
 /// branch (ADR 0117): while there are any, only [pull]'s branch on GitHub
 /// can go; the dialog names them, and the worktree, the local branch and
 /// archiving wait until they merge or close.
+///
+/// [readWhole], given when [pull] is a row's item, reads the pull request
+/// whole behind the open dialog: a fork's branch on GitHub gains its
+/// owner when it answers, and nothing else changes; a failure says
+/// nothing, and an answer after the dialog closed is dropped.
 Future<void> showCleanUp(
   BuildContext context,
   Daemon daemon,
@@ -48,23 +53,33 @@ Future<void> showCleanUp(
   CleanUpPull? pull,
   List<int> openOnBranch = const [],
   String branch = '',
+  Future<GitHubPull?> Function()? readWhole,
 }) async {
   final picks = await showDialog<CleanUpPicks>(
     context: context,
-    builder: (_) => _CleanUpDialog(daemon, chat, pull, openOnBranch, branch),
+    builder: (_) =>
+        _CleanUpDialog(daemon, chat, pull, openOnBranch, branch, readWhole),
   );
   if (picks == null) return;
   unawaited(CleanUpJob.of(chat).run(daemon, picks, pull?.ref));
 }
 
 class _CleanUpDialog extends StatefulWidget {
-  const new(this.daemon, this.chat, this.pull, this.openOnBranch, this.branch);
+  const new(
+    this.daemon,
+    this.chat,
+    this.pull,
+    this.openOnBranch,
+    this.branch,
+    this.readWhole,
+  );
 
   final Daemon daemon;
   final ChatState chat;
   final CleanUpPull? pull;
   final List<int> openOnBranch;
   final String branch;
+  final Future<GitHubPull?> Function()? readWhole;
 
   @override
   State<_CleanUpDialog> createState() => _CleanUpDialogState();
@@ -78,6 +93,10 @@ class _CleanUpDialogState extends State<_CleanUpDialog> {
   bool _remote = false;
   bool _archive = true;
   bool _stopTurn = false;
+
+  /// Its branch on GitHub as the whole read names it (a fork's with its
+  /// owner), once that answers.
+  String? _head;
 
   CleanUpPull? get _pull => widget.pull;
 
@@ -93,6 +112,14 @@ class _CleanUpDialogState extends State<_CleanUpDialog> {
     _archive = _local && !widget.chat.archived;
     _remote = _merged;
     unawaited(_load());
+    if (widget.readWhole case final read?) unawaited(_readHead(read));
+  }
+
+  Future<void> _readHead(Future<GitHubPull?> Function() read) async {
+    final p = await read();
+    if (!mounted || p == null) return;
+    final head = cleanUpOfPull(p).head;
+    if (head != _pull?.head) setState(() => _head = head);
   }
 
   Future<void> _load() async {
@@ -252,7 +279,7 @@ class _CleanUpDialogState extends State<_CleanUpDialog> {
         if (_hasRemote)
           CleanUpChoice(
             label: 'Delete the branch on GitHub',
-            code: p!.head,
+            code: _head ?? p!.head,
             value: _remote,
             onChanged: (v) => setState(() => _remote = v),
             what: _merged

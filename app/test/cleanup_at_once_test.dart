@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/cleanup_parts.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/panel_widgets.dart';
@@ -12,8 +15,9 @@ import 'harness.dart';
 import 'pull_fixture.dart';
 
 // Clean up… opens its dialog in the press's frame, from what the row
-// already has: no read of GitHub first (the owner, 2026-12-02: a press
-// that shows nothing while it works).
+// already has, never waiting on a read of GitHub (the owner, 2026-12-02:
+// a press that shows nothing while it works). The pull request is read
+// whole behind the open dialog, for a fork's owner only.
 
 final _wt = Worktree(
   repo: '/Users/me/greenhouse',
@@ -29,42 +33,58 @@ Finder get _pull => find.ancestor(
 
 Finder _inPull(Finder f) => find.descendant(of: _pull, matching: f);
 
-/// The app on a worktree chat whose pull request is [state], the details
-/// panel shown and the Pull request tab not open (nothing holds it whole).
-Future<(Daemon, FakeDaemon)> _open(WidgetTester tester, String state) =>
-    openPullTab(
-      tester,
-      fixturePull()..item.state = state,
-      details: true,
-      open: false,
-      worktree: _wt,
-      size: const Size(1160, 760),
-      more: (input) => switch (input) {
-        GetCleanUpRequest() => GetCleanUpResponse(
-          worktree: _wt,
-          state: WorktreeState(commits: 1),
-        ),
-        _ => null,
-      },
-    );
+/// GetGitHubPull's answers: the fake's own until [on], then [read]'s,
+/// which the test gives when it likes.
+class _Held {
+  bool on = false;
+  final read = Completer<GetGitHubPullResponse>();
+}
 
-/// [press] done, the next frame drawn and no time passed: the dialog is
-/// up, and nothing asked GitHub for the pull request.
+late _Held _held;
+
+/// The app on a worktree chat whose pull request is [state] ([whole]),
+/// the details panel shown and the Pull request tab not open (nothing
+/// holds it whole).
+Future<(Daemon, FakeDaemon)> _open(
+  WidgetTester tester,
+  String state, {
+  GitHubPull? whole,
+}) {
+  final held = _held = _Held();
+  return openPullTab(
+    tester,
+    (whole ?? fixturePull())..item.state = state,
+    details: true,
+    open: false,
+    worktree: _wt,
+    size: const Size(1160, 760),
+    more: (input) => switch (input) {
+      GetCleanUpRequest() => GetCleanUpResponse(
+        worktree: _wt,
+        state: WorktreeState(commits: 1),
+      ),
+      GetGitHubPullRequest() when held.on => held.read.future,
+      _ => null,
+    },
+  );
+}
+
+/// [press] done, the next frame drawn and no time passed, its read of
+/// GitHub unanswered: the dialog is up. Then the read answers.
 Future<void> _opensAtOnce(
   WidgetTester tester,
-  FakeDaemon fake,
   Future<void> Function() press, {
   bool menu = false,
 }) async {
-  fake.calls.clear();
+  _held.on = true;
   await press();
   await tester.pump();
   // A menu's pick runs a frame after the tap, as Flutter's menus do.
   if (menu) await tester.pump();
   expect(find.text('Clean up after #537'), findsOneWidget);
-  expect(fake.calls.whereType<GetGitHubPullRequest>(), isEmpty);
+  expect(_held.read.isCompleted, isFalse);
+  _held.read.complete(GetGitHubPullResponse(pull: fixturePull()));
   await tester.pumpAndSettle();
-  expect(fake.calls.whereType<GetGitHubPullRequest>(), isEmpty);
 }
 
 /// Each box's tick, in order.
@@ -78,10 +98,9 @@ void main() {
   testWidgets("merged: the row's pill opens it at once, with its ticks", (
     tester,
   ) async {
-    final (d, fake) = await _open(tester, 'merged');
+    final (d, _) = await _open(tester, 'merged');
     await _opensAtOnce(
       tester,
-      fake,
       () => tester.tap(_inPull(find.text('Clean up…'))),
     );
     // The worktree, the local branch, the branch on GitHub and archiving.
@@ -94,7 +113,7 @@ void main() {
   testWidgets("closed: the row's ⋯ opens it at once, with its ticks", (
     tester,
   ) async {
-    final (d, fake) = await _open(tester, 'closed');
+    final (d, _) = await _open(tester, 'closed');
     await tester.tap(
       _inPull(
         find.descendant(
@@ -106,7 +125,6 @@ void main() {
     await tester.pumpAndSettle();
     await _opensAtOnce(
       tester,
-      fake,
       () => tester.tap(find.text('Clean up…').last),
       menu: true,
     );
@@ -117,12 +135,11 @@ void main() {
   }, variant: onMac);
 
   testWidgets("the folded widget's link opens it at once", (tester) async {
-    final (d, fake) = await _open(tester, 'merged');
+    final (d, _) = await _open(tester, 'merged');
     collapsedWidgets.value = {'Pull request'};
     await tester.pumpAndSettle();
     await _opensAtOnce(
       tester,
-      fake,
       () => tester.tap(find.widgetWithText(LinkText, 'Clean up…')),
     );
     expect(_ticks(tester), [true, true, true, true]);
@@ -132,17 +149,88 @@ void main() {
   testWidgets("the chat's ⋯ opens it at once, from the row's item", (
     tester,
   ) async {
-    final (d, fake) = await _open(tester, 'merged');
+    final (d, _) = await _open(tester, 'merged');
     await tester.tap(find.byTooltip('Chat menu').first);
     await tester.pumpAndSettle();
     await _opensAtOnce(
       tester,
-      fake,
       // The menu's row, over the widget's pill.
       () => tester.tap(find.text('Clean up…').hitTestable().first),
       menu: true,
     );
     expect(_ticks(tester), [true, true, true, true]);
+    d.dispose();
+  }, variant: onMac);
+
+  // A fork's pull request: its row's item names the branch alone, and the
+  // read behind the dialog adds its owner.
+  GitHubPull fork() => fixturePull()
+    ..crossRepo = true
+    ..headRepo = 'fern-club/greenhouse';
+  final branch = fixturePull().head;
+  final named = 'fern-club/greenhouse:$branch';
+
+  testWidgets("a fork's branch gains its owner when the read answers, and "
+      'nothing else changes', (tester) async {
+    final (d, _) = await _open(tester, 'merged', whole: fork());
+    _held.on = true;
+    await tester.tap(_inPull(find.text('Clean up…')));
+    await tester.pump();
+    expect(find.text('Clean up after #537'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text(branch), findsOneWidget);
+    final ticks = _ticks(tester);
+    final rows = find.byType(CleanUpChoice);
+    final count = rows.evaluate().length;
+    final row = find.widgetWithText(
+      CleanUpChoice,
+      'Delete the branch on GitHub',
+    );
+    final before = tester.getRect(row);
+    _held.read.complete(
+      GetGitHubPullResponse(pull: fork()..item.state = 'merged'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(named), findsOneWidget);
+    expect(find.text(branch), findsNothing);
+    expect(_ticks(tester), ticks);
+    expect(rows.evaluate().length, count);
+    expect(tester.getRect(row), before);
+    d.dispose();
+  }, variant: onMac);
+
+  testWidgets('a read that fails leaves the branch alone and says nothing', (
+    tester,
+  ) async {
+    final (d, _) = await _open(tester, 'merged', whole: fork());
+    _held.on = true;
+    await tester.tap(_inPull(find.text('Clean up…')));
+    await tester.pump();
+    expect(find.text('Clean up after #537'), findsOneWidget);
+    await tester.pumpAndSettle();
+    final ticks = _ticks(tester);
+    _held.read.completeError(StateError('The greenhouse is offline'));
+    await tester.pumpAndSettle();
+    expect(find.text(branch), findsOneWidget);
+    expect(find.textContaining('offline'), findsNothing);
+    expect(find.byType(ToastLine), findsNothing);
+    expect(_ticks(tester), ticks);
+    d.dispose();
+  }, variant: onMac);
+
+  testWidgets('a read that answers after the dialog closed changes nothing', (
+    tester,
+  ) async {
+    final (d, _) = await _open(tester, 'merged', whole: fork());
+    _held.on = true;
+    await tester.tap(_inPull(find.text('Clean up…')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    _held.read.complete(GetGitHubPullResponse(pull: fork()));
+    await tester.pumpAndSettle();
+    expect(find.text('Clean up after #537'), findsNothing);
+    expect(tester.takeException(), isNull);
     d.dispose();
   }, variant: onMac);
 }

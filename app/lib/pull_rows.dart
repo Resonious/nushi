@@ -203,7 +203,8 @@ List<int> openOnBranch(ChatPull cp, GitHubLink link) {
 /// Clean up… on [link], whose row's item is [it]: its dialog opens at
 /// once, from what the row has (the tab's whole read when it shows this
 /// one, which names a fork's branch with its repository), with no read
-/// of GitHub first.
+/// of GitHub first; without that read, it's read behind the dialog, for a
+/// fork's owner.
 Future<void> cleanUpPull(
   BuildContext context,
   ChatPull cp,
@@ -219,6 +220,7 @@ Future<void> cleanUpPull(
   },
   openOnBranch: openOnBranch(cp, link),
   branch: chatBranch(cp),
+  readWhole: cp.held(link) == null ? () => cp.whole(null, link) : null,
 );
 
 /// The ⋯ menu of a pull request's row (and the right-click of the

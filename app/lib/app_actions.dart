@@ -18,6 +18,7 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/edit_bars.dart';
 import 'package:nushi/files_pane.dart';
 import 'package:nushi/fork_chat.dart';
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show GitHubPull;
 import 'package:nushi/native.dart';
 import 'package:nushi/new_chat.dart';
 import 'package:nushi/open_file.dart';
@@ -345,18 +346,21 @@ Future<void> _cleanUp(BuildContext context, Daemon d, ChatState chat) async {
   final cp = ChatPull.of(d, chat);
   final l = cp.current;
   final CleanUpPull? pull;
+  Future<GitHubPull?> Function()? readWhole;
   if (l == null) {
     pull = null;
   } else if (cp.held(l) case final p?) {
     pull = cleanUpOfPull(p);
   } else if (cp.itemOf(l) case final it?) {
     pull = cleanUpOfItem(it);
+    // A fork's owner, read behind the open dialog.
+    readWhole = () => cp.whole(null, l);
   } else {
     final whole = await cp.whole(context, l);
     if (!context.mounted || routeOver(context) != null) return;
     pull = whole == null ? null : cleanUpOfPull(whole);
   }
-  await showCleanUp(context, d, chat, pull: pull);
+  await showCleanUp(context, d, chat, pull: pull, readWhole: readWhole);
 }
 
 /// The spell check ⌘; goes through in [chat], while it runs: its prompt
