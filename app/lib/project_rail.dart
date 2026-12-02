@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:file_selector/file_selector.dart';
@@ -192,7 +193,9 @@ class ProjectRail extends StatelessWidget {
               after: slot(
                 RailTile(
                   tooltip: 'Add project…',
-                  onTap: addProject,
+                  // The system's panel asks; nothing is busy behind it
+                  // (ADR 0153).
+                  onTap: () => unawaited(addProject()),
                   child: CustomPaint(
                     painter: _DashedEdge(t.textMuted),
                     child: SizedBox.square(

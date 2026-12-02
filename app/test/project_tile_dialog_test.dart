@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -7,9 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/motion.dart';
 import 'package:nushi/project_tile.dart';
 import 'package:nushi/project_tile_dialog.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/tile_crop.dart';
 import 'package:nushi/tile_framer.dart';
@@ -167,6 +170,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(projectTiles.value, isEmpty);
     expect(readSaved()['projectTiles'], isEmpty);
+    d.dispose();
+  });
+
+  testWidgets("Choose image… isn't busy while the system's panel asks", (
+    tester,
+  ) async {
+    final before = pickTileImage;
+    addTearDown(() => pickTileImage = before);
+    final panel = Completer<XFile?>();
+    pickTileImage = () => panel.future;
+    final d = await _changeTile(tester);
+    final choose = find.widgetWithText(Button, 'Choose image…');
+    await tester.tap(choose);
+    await tester.pump();
+    await tester.pump(Waits.loading * 2);
+    expect(
+      find.descendant(of: choose, matching: find.byType(Spinner)),
+      findsNothing,
+    );
+    panel.complete(null);
+    await tester.pumpAndSettle();
     d.dispose();
   });
 

@@ -267,7 +267,12 @@ class _ChangeTileDialogState extends State<ChangeTileDialog> {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 8,
                   children: [
-                    Button(label: 'Choose image…', onPressed: _choose),
+                    Button(
+                      label: 'Choose image…',
+                      // The system's panel asks; nothing is busy behind it
+                      // (ADR 0153).
+                      onPressed: () => unawaited(_choose()),
+                    ),
                     if (_picked != null || _image.isNotEmpty)
                       Button(
                         label: 'Remove image',

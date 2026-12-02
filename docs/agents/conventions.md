@@ -12,7 +12,7 @@ Read this before you write Go or Dart, comments or docs in Nushi: how code is wr
 
 - **UI**: read [`docs/design.md`](../design.md) before any UI work: the tokens, the shared components, the patterns and the owner's rules; update it in the same commit when a UI rule changes. `tools/design-check` (in `make lint-dart`) and `make gallery` hold it.
 - **Dart**: `very_good_analysis`; state in `ValueNotifier`s and the `Daemon` `ChangeNotifier`; colors only from `theme/tokens.dart`, corners only from `NushiTheme`'s radius tokens (`tag`, `control`, `card`, `panel`, `pill`, `inner`; ADR 0110, `tools/design-check` checks), text only at the type scale's sizes (`docs/design.md`'s Type), surfaces told apart by fill (`window`, `base` a pane, `raised` a card, `lifted`, `codeBlock` code's sunk surface), a hairline (`line`) only as a divider and never a colored stripe down a side (ADR 0111), controls only from `controls.dart`; one file per view or part.
-- **A press's handler returns its Future** (`onPressed: () => cleanUp(…)`, never wrapped in `unawaited`), so its control guards it, shows it busy and shows its error (ADR 0153); one that has nothing to wait on returns nothing. The Future must end: a control waits on it.
+- **A press's handler returns its Future** (`onPressed: () => cleanUp(…)`, never wrapped in `unawaited`), so its control guards it, shows it busy and shows its error (ADR 0153); one that has nothing to wait on returns nothing, and one that waits on the user, not on work (the system's file panel), drops it (`() => unawaited(…)`). The Future must end: a control waits on it.
 
 ## Comments and words
 

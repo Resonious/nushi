@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
@@ -100,7 +102,9 @@ class _NothingOpenState extends State<NothingOpen> {
                     Button(
                       label: 'Open a folder…',
                       icon: Icons.folder_open_outlined,
-                      onPressed: _openFolder,
+                      // The system's panel asks; nothing is busy behind
+                      // it (ADR 0153).
+                      onPressed: () => unawaited(_openFolder()),
                     ),
                   ],
                 ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,7 @@ import 'package:nushi/arrangement.dart';
 import 'package:nushi/chat_keys.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/motion.dart';
 import 'package:nushi/project_rail.dart';
 import 'package:nushi/project_tile.dart';
 import 'package:nushi/settings.dart';
@@ -31,6 +34,18 @@ Finder _tile(String name) => find.byWidgetPredicate(
   (w) =>
       w is RailTile && (w.tooltip == name || w.tooltip.startsWith('$name\n')),
 );
+
+/// Whether [control] draws a press as busy or running: its face at half
+/// strength, or its pressed tint's look held (ADR 0153).
+bool _busy(WidgetTester tester, Finder control) => find
+    .descendant(
+      of: control,
+      matching: find.byWidgetPredicate(
+        (w) => w is Opacity && (w.opacity == 0.5 || w.opacity == 0),
+      ),
+    )
+    .evaluate()
+    .isNotEmpty;
 
 /// The rail's tiles' names, top to bottom.
 List<String> _tiles(WidgetTester tester) {
@@ -377,6 +392,28 @@ void main() {
       mark.right,
       lessThanOrEqualTo(tester.getRect(find.byType(ProjectRail)).right + 4),
     );
+    d.dispose();
+  });
+
+  testWidgets("Add project… isn't busy while the system's panel asks", (
+    tester,
+  ) async {
+    final before = chooseProjectFolder;
+    addTearDown(() => chooseProjectFolder = before);
+    final panel = Completer<String?>();
+    var asked = 0;
+    chooseProjectFolder = () {
+      asked++;
+      return panel.future;
+    };
+    final (d, _) = await arrangedSidebar(tester);
+    await tester.tap(_tile('Add project…'));
+    await tester.pump();
+    await tester.pump(Waits.loading * 2);
+    expect(asked, 1);
+    expect(_busy(tester, _tile('Add project…')), isFalse);
+    panel.complete(null);
+    await tester.pumpAndSettle();
     d.dispose();
   });
 
