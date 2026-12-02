@@ -220,11 +220,18 @@ class Menu extends StatefulWidget {
     this.onClose,
   });
 
-  /// A row's height, a phone's taller, and the panel's padding and border,
-  /// in the theme's menu.
+  /// The room between a menu and the control it hangs from, under it or
+  /// over it (Flutter turns one that doesn't fit under over it, the same
+  /// room kept), so it never sits flush on its opener. A menu opened at a
+  /// point (a right-click) has no opener and none; a submenu opens to the
+  /// side.
+  static const gap = 4.0;
+
+  /// A row's height, a phone's taller, and the panel's padding, in the
+  /// theme's menu (its border is drawn inside it, adding nothing).
   static const _row = 30.0;
   static const _touchRow = 48.0;
-  static const _edges = 12.0;
+  static const double _edges = 2 * NushiTheme.menuPad;
 
   final List<MenuEntry> entries;
   final Widget Function(BuildContext context, OpenMenu open) builder;
@@ -324,8 +331,10 @@ class _MenuState extends State<Menu> {
     return Offset(0, top - _height(context) - _aboveGap);
   }
 
-  /// The room between a menu opened over [Menu.aboveOf] and it.
-  static const _aboveGap = 6.0;
+  /// The room between a menu opened over [Menu.aboveOf] and it: clear of
+  /// the box's border, as it has been drawn (its height was read 2 points
+  /// too tall, which this keeps).
+  static const _aboveGap = 8.0;
 
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
     final n = int.tryParse(e.character ?? '') ?? 0;
@@ -364,10 +373,11 @@ class _MenuState extends State<Menu> {
       style: widget.above
           ? const MenuStyle(alignment: AlignmentDirectional.topStart)
           : null,
-      // Flutter only opens one upward when it wouldn't fit under.
+      // Flutter only opens one upward when it wouldn't fit under; then it
+      // keeps the same gap over the opener as under it.
       alignmentOffset: widget.above
-          ? Offset(0, -_height(context) - 4)
-          : Offset.zero,
+          ? Offset(0, -_height(context) - Menu.gap)
+          : const Offset(0, Menu.gap),
       menuChildren: [
         for (final row in _rows(
           context,

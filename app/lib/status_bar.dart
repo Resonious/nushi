@@ -10,6 +10,7 @@ import 'package:nushi/chat.dart';
 import 'package:nushi/chat_menu.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/menu.dart' show Menu;
 import 'package:nushi/native.dart';
 import 'package:nushi/remote.dart';
 import 'package:nushi/status_spend.dart';
@@ -270,7 +271,7 @@ class _MemoryButton extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
     );
     return MenuAnchor(
-      alignmentOffset: const Offset(0, 4),
+      alignmentOffset: const Offset(0, Menu.gap),
       menuChildren: [
         for (final w in <Widget>[
           for (final (c, n) in chats) row(label(c.shownTitle), n, chat: c),
