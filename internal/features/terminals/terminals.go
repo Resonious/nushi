@@ -57,6 +57,7 @@ type Service struct {
 	terms  []*term        // every chat's, in each chat's order
 	closed bool           // the daemon stops: no more terminals
 	gen    map[string]int // each chat's count of CloseChat, so an Open it raced is refused
+	kept   *kept          // the tabs kept on disk (Keep), nil when none are
 }
 
 type term struct {
@@ -169,6 +170,7 @@ func (s *Service) ListNow(chatID string) []model.Terminal {
 
 func (s *Service) changed(chatID string) {
 	list := s.List(chatID)
+	s.kept.keep(chatID, list)
 	s.publish(model.Event{ChatID: chatID, Terminals: &list})
 }
 
@@ -405,6 +407,7 @@ func (s *Service) CloseAll() {
 	s.mu.Lock()
 	s.closed = true
 	s.mu.Unlock()
+	s.seal()
 	closeAll(s.unlist(func(*term) bool { return true }))
 }
 

@@ -139,6 +139,7 @@ func Start(ctx context.Context, dir, token string, l Leaves) (*Daemon, error) {
 	shows.UseChats(chatSvc)
 	shell, shellName := l.Shell(agentSvc)
 	termSvc := terminals.New(shell, shellName, chatSvc, hub.Publish)
+	termSvc.Keep(filepath.Join(dir, "terminals.json"))
 	chatSvc.UseTerminals(termSvc)
 	go hub.Follow(follow, termSvc.Follow)
 	srvSvc := newServers(record, chatSvc, agentSvc, procs, hub.Publish)

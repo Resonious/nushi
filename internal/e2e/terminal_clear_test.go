@@ -2,6 +2,9 @@ package e2e
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -124,23 +127,44 @@ func TestAClearBeforeTheKeptOutput(t *testing.T) {
 	}
 }
 
-// Terminals end with the daemon (ADR 0022), and their clears with them: a
-// daemon started again on the same data has neither.
-func TestAClearEndsWithTheDaemon(t *testing.T) {
-	dir := t.TempDir()
-	d := startDaemon(t, dir, &acptest.History{})
+// A daemon started again on the same data lists the terminal's tab again,
+// its id and folder (where its shell was, on Linux), but not its output
+// or its clear (ADR 0027's amendment of 2026-12-02): attached, a new
+// shell starts there, its output led by a note.
+func TestATabComesBackWithoutItsOutput(t *testing.T) {
+	d := startDaemon(t, t.TempDir(), &acptest.History{})
 	a := open(t, d)
-	chatID := a.start(&nushiv1.StartChatRequest{Folder: t.TempDir()})
+	home := t.TempDir()
+	sub := filepath.Join(home, "web")
+	if err := os.Mkdir(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	chatID := a.start(&nushiv1.StartChatRequest{Folder: home})
 	term := must(a.c.OpenTerminal(t.Context(), connect.NewRequest(&nushiv1.OpenTerminalRequest{ChatId: chatID, Cols: 80, Rows: 24}))).Terminal
+	must(a.c.WriteTerminal(t.Context(), connect.NewRequest(&nushiv1.WriteTerminalRequest{TerminalId: term.Id, Data: []byte("cd web; echo moved-$((1+1))\n")})))
+	a.attachAll(term.Id, "moved-2\r\n")
 	if err := a.clear(term.Id, 0); err != nil {
 		t.Fatal(err)
 	}
-	d.stop()
-	b := open(t, startDaemon(t, dir, &acptest.History{}))
-	if l := must(b.c.ListTerminals(t.Context(), connect.NewRequest(&nushiv1.ListTerminalsRequest{ChatId: chatID}))).Terminals; len(l) != 0 {
-		t.Errorf("terminals after a restart: %v", l)
+
+	b := d.reopen(t)
+	l := must(b.c.ListTerminals(t.Context(), connect.NewRequest(&nushiv1.ListTerminalsRequest{ChatId: chatID}))).Terminals
+	want := term.Folder
+	if runtime.GOOS == "linux" {
+		var err error
+		if want, err = filepath.EvalSymlinks(sub); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := b.clear(term.Id, 0); connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Errorf("a clear after a restart: %v", err)
+	if len(l) != 1 || l[0].Id != term.Id || l[0].Folder != want {
+		t.Fatalf("terminals after a restart: %v, want %s in %s", l, term.Id, want)
 	}
+	first := b.first(term.Id)
+	if first.ClearedAt != nil || !strings.HasPrefix(string(first.Data), "\x1b[2mRestored after Nushi restarted.") {
+		t.Errorf("first message %q, cleared at %v", first.Data, first.ClearedAt)
+	}
+	must(b.c.WriteTerminal(t.Context(), connect.NewRequest(&nushiv1.WriteTerminalRequest{TerminalId: term.Id,
+		Data: []byte("echo back-$((1+1)) in \"$(basename \"$PWD\")\"\n")})))
+	b.attachAll(term.Id, "back-2 in "+filepath.Base(want)+"\r\n")
+	must(b.c.CloseTerminal(t.Context(), connect.NewRequest(&nushiv1.CloseTerminalRequest{TerminalId: term.Id})))
 }

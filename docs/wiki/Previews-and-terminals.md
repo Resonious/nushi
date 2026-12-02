@@ -166,7 +166,7 @@ In the chat, your message shows each command it carried as a card with its exit.
 - ⌘A (Ctrl+Shift+A on Linux) selects everything in the terminal, scrollback included.
 - ⌘K (Ctrl+Shift+K on Linux) clears the terminal, as in Terminal. What you cleared stays cleared when Nushi restarts or reconnects.
 - ⌥⌘1 to ⌥⌘9 switch between terminals, and ⌘F searches a terminal's scrollback. On Linux, use Alt+1 to Alt+9 and Ctrl+Shift+F. As in the chat, it starts at the latest match ("1 of 5"): ⏎ goes up to older output and ⇧⏎ back down.
-- Restarting the daemon closes your terminals. Archiving or deleting a chat also closes its terminals.
+- Restarting the daemon (an update does) closes what runs in your terminals, but their tabs come back, with their names and folders. Each starts a new shell when you look at it, under a dim line saying its earlier output wasn't kept. A command that was running isn't run again. Archiving or deleting a chat closes its terminals for good, and so does closing a tab.
 - On Linux, HTML pages, SVG, PDFs and browser tabs show a placeholder with an **Open in** button for your default browser. Mermaid diagrams show as source, in files and in messages.
 - Some files are read-only in the Files pane, for example files over 1 MB or files you don't have permission to write. The reason shows above the text.
 - ⌥Z turns line wrapping on or off in a code preview.
