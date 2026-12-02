@@ -43,8 +43,20 @@ class Running extends ChangeNotifier {
   static Running? _of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_RunningScope>()?.notifier;
 
+  /// The window's, if it keeps one: for a press no control makes (a
+  /// menu's pick, a key: `runAction`), taken before the opener can go.
+  static Running? maybeOf(BuildContext context) => _find(context);
+
   /// Whether a press keyed [key] is running.
   bool has(Object key) => _runs.containsKey(key);
+
+  /// Holds [key] running, as a control's press would, until what it
+  /// returns is called: the controls guarded by it take no press and show
+  /// it running meanwhile.
+  VoidCallback hold(Object key) {
+    final run = _start(key);
+    return () => _end(key, run);
+  }
 
   _Run _start(Object key) {
     final run = _runs[key] = _Run(_changed);

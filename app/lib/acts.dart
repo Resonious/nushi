@@ -1,3 +1,5 @@
+import 'dart:async' show FutureOr;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nushi/chat_keys.dart';
@@ -9,6 +11,7 @@ import 'package:nushi/keys.dart';
 import 'package:nushi/new_chat.dart';
 import 'package:nushi/open_file.dart';
 import 'package:nushi/preview_marks.dart';
+import 'package:nushi/run_action.dart' show runningWords;
 import 'package:nushi/settings_view.dart';
 import 'package:nushi/terminal_panel.dart';
 
@@ -294,23 +297,38 @@ enum Act {
 
 /// One row of the palette: what it says, whether it applies now, and what
 /// it does; [short], what a chat's ⋯ menu says ("Rename" for "Rename
-/// chat").
+/// chat"). [run] goes through `runAction` (ADR 0153): a Future it returns
+/// is guarded by the action and its [chat], its error shown, and past a
+/// moment a toast says [running] (its title without a trailing "…" when
+/// not given; empty for one that says its own wait, `runAndSay`).
 class AppAction {
   const new(
     this.act,
     this.title, {
     required this.run,
     this.enabled = true,
+    this.chat,
+    this.running,
     String? short,
   }) : short = short ?? title;
 
   final Act act;
   final String title;
   final bool enabled;
-  final VoidCallback run;
+  final FutureOr<void> Function() run;
   final String short;
 
+  /// The chat it acts on, if any: one press per action and chat.
+  final String? chat;
+  final String? running;
+
   String? get shortcut => act.shortcut;
+
+  /// The key its press is guarded by, shared with its controls.
+  Object get guard => (act, chat);
+
+  /// What its toast says while it runs.
+  String get saying => running ?? runningWords(title);
 }
 
 /// Runs [act] (from its key or the palette) when it applies.

@@ -29,6 +29,7 @@ import 'package:nushi/pull_link.dart';
 import 'package:nushi/pull_link_dialog.dart';
 import 'package:nushi/review.dart';
 import 'package:nushi/rewind_picker.dart';
+import 'package:nushi/run_action.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/send_where.dart';
 import 'package:nushi/settings.dart';
@@ -41,7 +42,6 @@ import 'package:nushi/update_toast.dart';
 import 'package:nushi/view_options.dart';
 import 'package:nushi/web_find.dart' show focusedPageFind, pageFinds;
 import 'package:nushi/web_views.dart' show webEmbedded;
-import 'package:nushi/widgets.dart';
 
 export 'package:nushi/acts.dart';
 
@@ -83,7 +83,7 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
       .openFile,
       'Open file…',
       enabled: shown != null,
-      run: () => unawaited(openFile(context, d)),
+      run: () => openFile(context, d),
     ),
     AppAction(
       .closeTab,
@@ -94,13 +94,13 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
           closing != null &&
           shown?.shownTab == ChatTab.chat &&
           !(Navigator.maybeOf(context)?.canPop() ?? false),
-      run: () => unawaited(closeTabSaving(context, shown!, closing!)),
+      run: () => closeTabSaving(context, shown!, closing!),
     ),
     AppAction(
       .save,
       'Save the file',
       enabled: edited?.canSave ?? false,
-      run: () => unawaited(edited!.save()),
+      run: () => edited!.save(),
     ),
     AppAction(
       .newBrowserTab,
@@ -151,11 +151,12 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
           }
         }
 
-        if (pageFinds.isEmpty) return own();
-        unawaited(
-          focusedPageFind().then(
-            (page) => page == null ? own() : page.openFromPage(),
-          ),
+        if (pageFinds.isEmpty) {
+          own();
+          return null;
+        }
+        return focusedPageFind().then(
+          (page) => page == null ? own() : page.openFromPage(),
         );
       },
     ),
@@ -223,12 +224,13 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
                   shown.canRewind &&
                   !shown.busy &&
                   !shown.archived)),
-      run: () => unawaited(pickRewind(context, d, shown!)),
+      run: () => pickRewind(context, d, shown!),
     ),
     AppAction(
       .nextTypo,
       'Next typo',
       enabled: _spellOf(shown) != null,
+      // design: the spelling menu it opens waits on the user, not on work
       run: () => unawaited(_spellOf(shown)!.menu.next()),
     ),
     ...chatActions(context, d, shown),
@@ -257,13 +259,15 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
       .restart,
       'Restart daemon',
       enabled: native.install.restartsDaemon,
-      run: () => unawaited(restartDaemonAsking(context, d)),
+      run: () => restartDaemonAsking(context, d),
+      running: 'Restarting the daemon',
     ),
     AppAction(
       .checkUpdates,
       'Check for updates',
       enabled: d.connected,
-      run: () => unawaited(checkForUpdates(context, d)),
+      run: () => checkForUpdates(context, d),
+      running: '', // its own toast says it
     ),
     if (!native.window.menuBar) ...[
       AppAction(
@@ -278,7 +282,7 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
         enabled: d.chats.isNotEmpty,
         run: () => stepChat(d, 1),
       ),
-      AppAction(.quit, 'Quit Nushi', run: () => unawaited(_quit())),
+      const AppAction(.quit, 'Quit Nushi', run: _quit, running: ''),
     ],
   ];
 }
@@ -390,23 +394,27 @@ List<AppAction> chatActions(
   return [
     AppAction(
       .sideChat,
+      chat: chat?.id,
       switch (chat?.side.value) {
         null => 'Side chat',
         _ when chat!.sideHidden.value => 'Show the side chat',
         _ => 'Hide the side chat',
       },
       enabled: live && (chat.canFork || chat.side.value != null),
-      run: () => unawaited(toggleSide(context, d, chat!)),
+      run: () => toggleSide(context, d, chat!),
     ),
     AppAction(
       .fork,
+      chat: chat?.id,
       'Fork chat',
       short: 'Fork',
       enabled: canForkChat(d, chat),
-      run: () => unawaited(forkChat(context, d, chat!)),
+      run: () => forkChat(context, d, chat!),
+      running: '', // its own toast says it
     ),
     AppAction(
       .sendComments,
+      chat: chat?.id,
       'Send review comments to agent ($comments)',
       short: 'Send review comments ($comments)',
       enabled: live && comments > 0,
@@ -415,19 +423,23 @@ List<AppAction> chatActions(
     // Only while the chat has a side chat: hidden, it's shown.
     AppAction(
       .sendCommentsSide,
+      chat: chat?.id,
       'Send review comments to side chat ($comments)',
       enabled: live && comments > 0 && chat.side.value != null,
       run: () => sendReview(context, chat!, SendTo.side),
     ),
     AppAction(
       .stop,
+      chat: chat?.id,
       'Stop the turn',
       short: 'Stop',
       enabled: chat != null && chat.started != null && !chat.stopping,
-      run: () => unawaited(stopTurn(context, chat!, d)),
+      run: () => stopTurn(context, chat!, d),
+      running: '', // the chat says it stops
     ),
     AppAction(
       .rename,
+      chat: chat?.id,
       'Rename chat',
       short: 'Rename',
       enabled: chat != null,
@@ -435,64 +447,74 @@ List<AppAction> chatActions(
     ),
     AppAction(
       .pin,
+      chat: chat?.id,
       (chat?.pin ?? 0) > 0 ? 'Unpin chat' : 'Pin chat',
       short: (chat?.pin ?? 0) > 0 ? 'Unpin' : 'Pin',
       enabled: canPinChat(d, chat),
-      run: () => tryOrShow(context, () => toggleChatPin(d, chat!)),
+      run: () => toggleChatPin(d, chat!),
     ),
     AppAction(
       .sleep,
+      chat: chat?.id,
       'Sleep chat',
       short: 'Sleep',
       enabled: chat != null && chat.canSleep && !chat.archived,
-      run: () => unawaited(sleepChat(context, chat!, d)),
+      run: () => sleepChat(context, chat!, d),
     ),
     // In Sleep's place while the chat sleeps: never both (chatMenu).
     AppAction(
       .wake,
+      chat: chat?.id,
       'Wake chat',
       short: 'Wake',
       enabled: canWakeChat(d, chat),
-      run: () => unawaited(wakeChat(context, chat!, d)),
+      run: () => wakeChat(context, chat!, d),
     ),
     AppAction(
       .reload,
+      chat: chat?.id,
       'Reload chat',
       short: 'Reload',
       enabled: live && !chat.busy && !chat.asleep && !chat.reopenFailed,
-      // Nothing in the chat shows a reload: a toast says it.
-      run: () => unawaited(reloadChat(context, chat!, d, say: true)),
+      // Nothing in the chat shows a reload: its own toast says it.
+      run: () => reloadChat(context, chat!, d, say: true),
+      running: '',
     ),
     AppAction(
       .linkPull,
+      chat: chat?.id,
       chat?.pull == null ? 'Link pull request…' : 'Link another pull request…',
       enabled: live,
-      run: () => unawaited(linkPull(context, ChatPull.of(d, chat!))),
+      run: () => linkPull(context, ChatPull.of(d, chat!)),
     ),
     AppAction(
       .cleanUp,
+      chat: chat?.id,
       'Clean up the worktree…',
       short: 'Clean up…',
       enabled:
           chat != null && chat.worktree != null && !CleanUpJob.of(chat).running,
-      run: () => unawaited(_cleanUp(context, d, chat!)),
+      run: () => _cleanUp(context, d, chat!),
     ),
     AppAction(
       .archive,
+      chat: chat?.id,
       'Archive chat',
       short: 'Archive',
       enabled: chat != null && !chat.archived,
-      run: () => tryOrShow(context, () => archiveChat(context, chat!, d)),
+      run: () => archiveChat(context, chat!, d),
     ),
     AppAction(
       .unarchive,
+      chat: chat?.id,
       'Unarchive chat',
       short: 'Unarchive',
       enabled: chat != null && chat.archived,
-      run: () => tryOrShow(context, () => archiveChat(context, chat!, d)),
+      run: () => archiveChat(context, chat!, d),
     ),
     AppAction(
       .mcp,
+      chat: chat?.id,
       'MCP servers',
       short: 'MCP servers…',
       enabled: knownAgents[chat?.agent]?.mcp ?? true,
@@ -502,6 +524,7 @@ List<AppAction> chatActions(
     ),
     AppAction(
       .skills,
+      chat: chat?.id,
       'Skills',
       short: 'Skills…',
       run: () => chat == null
@@ -510,10 +533,11 @@ List<AppAction> chatActions(
     ),
     AppAction(
       .delete,
+      chat: chat?.id,
       'Delete chat…',
       short: 'Delete…',
       enabled: chat != null,
-      run: () => unawaited(showDeleteChat(context, chat!, d)),
+      run: () => showDeleteChat(context, chat!, d),
     ),
   ];
 }
@@ -600,5 +624,5 @@ void runAct(BuildContext context, Daemon d, Act act) {
   final a = appActions(context, d).firstWhere((a) => a.act == act);
   if (!a.enabled) return;
   clear();
-  a.run();
+  runAction(context, a);
 }

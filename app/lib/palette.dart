@@ -12,6 +12,7 @@ import 'package:nushi/panel_widgets.dart';
 import 'package:nushi/picker.dart';
 import 'package:nushi/plain_text.dart';
 import 'package:nushi/preview.dart';
+import 'package:nushi/run_action.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/sidebar_view.dart';
@@ -79,7 +80,7 @@ Future<void> showPalette(BuildContext context, Daemon d) async {
         PaletteRow(
           'act:${a.act.name}',
           a.title,
-          a.run,
+          () => runAction(context, a),
           detail: a.shortcut ?? '',
         ),
     // Archived chats last, marked: the sidebar doesn't list them.
