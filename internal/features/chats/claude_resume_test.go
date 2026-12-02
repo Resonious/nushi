@@ -1,6 +1,7 @@
 package chats
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -50,17 +51,14 @@ func TestAnAdapterChatResumesOnTheGoAgent(t *testing.T) {
 	for from, to := range map[string]string{"cli-2.jsonl": "cli.jsonl", "client.json": "client.json", "history/1/" + id + ".jsonl": "history/1/" + id + ".jsonl"} {
 		b, err := os.ReadFile(filepath.Join(scenario, from))
 		testcheck.NoErr(t, err)
+		if from == "cli-2.jsonl" {
+			b = withStartAsk(t, b)
+		}
 		testcheck.Write(t, filepath.Join(dir, to), string(b))
 	}
 	want, sent := readACP(t, filepath.Join(dir, "acp.jsonl"))
 
 	fake := readReplays(t, dir)
-	// A new agent doesn't know the model's context window yet, which the
-	// adapter that ran on had learnt from the chat's first claude, so it
-	// asks claude (as the adapter asks a new one): answered as claude
-	// answered the first time.
-	fake.fakes[0].Respond(`{"type":"control_request","request":{"subtype":"get_context_usage"}}`,
-		`{"type":"control_response","response":{"subtype":"success","request_id":"$req","response":{"rawMaxTokens":1000000}}}`)
 	got := runGoAgentOn(t, fake, dir, sent, nil)
 	if len(fake.specs) != 1 || !slices.Contains(fake.specs[0].Args, "--resume="+id) {
 		t.Fatalf("claude started %d times, first with %q; want once, resuming %s", len(fake.specs), argsOf(fake.specs), id)
@@ -108,4 +106,21 @@ func argsOf(specs []claudeagent.Spec) [][]string {
 		out = append(out, s.Args)
 	}
 	return out
+}
+
+// withStartAsk is the cassette b with the ask for the context window a
+// new Go agent makes as the session starts put after initialize's
+// answer: the adapter that ran on had learnt the window from the chat's
+// first claude, so its cassette has none. It is answered as claude
+// answered the first time.
+func withStartAsk(t *testing.T, b []byte) []byte {
+	t.Helper()
+	lines := bytes.SplitAfter(b, []byte("\n"))
+	at := slices.IndexFunc(lines, func(l []byte) bool { return bytes.Contains(l, []byte(`"type":"control_response"`)) })
+	if at < 0 {
+		t.Fatal("the cassette has no answer to initialize")
+	}
+	ask := `{"dir":"in","ms":0,"frame":{"type":"control_request","request_id":"start_window","request":{"subtype":"get_context_usage","detail":"summary"}}}` + "\n" +
+		`{"dir":"out","ms":0,"frame":{"type":"control_response","response":{"subtype":"success","request_id":"start_window","response":{"rawMaxTokens":1000000}}}}` + "\n"
+	return bytes.Join(slices.Insert(lines, at+1, []byte(ask)), nil)
 }

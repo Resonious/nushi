@@ -4,8 +4,8 @@ github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
 github.com/afrase/acp-go v0.5.0 h1:jeNIDaRlSG1dbpeJwGRXsnHFxFrU1fy82D35M4J4bBM=
 github.com/afrase/acp-go v0.5.0/go.mod h1:2hnKbsiivwv5De01NUb/0wuTZkmgxxp+kBHasqMuSwM=
-github.com/afrase/claude-acp-go v0.8.2 h1:y3vCqn++iECrM0S8Bo9JalmcvGdJNDno+iK6Q3m10sE=
-github.com/afrase/claude-acp-go v0.8.2/go.mod h1:AYBValzqDWZKqVUGxQWtnKxqiwzpknTGyN+x4DIb8VY=
+github.com/afrase/claude-acp-go v0.8.3 h1:xHUZHZRkNhhsjLaW9hDyF/ZsAC4LZJhkfLBYH2oGaKQ=
+github.com/afrase/claude-acp-go v0.8.3/go.mod h1:AYBValzqDWZKqVUGxQWtnKxqiwzpknTGyN+x4DIb8VY=
 github.com/afrase/codex-acp-go v0.3.4 h1:V7uWhQtvNWjFlIda3bxOAdFuyWYi2DJjqlkOQn0p5iM=
 github.com/afrase/codex-acp-go v0.3.4/go.mod h1:RKb/uKlHWPmiBqJAg2amq2o3s3+Dl/3AFw4aETfH3zo=
 github.com/andybalholm/brotli v1.3.0 h1:IdkhjSe/+34U+fP7FSR2Q6Poj1hnHUa2GoWmzXJd6qY=

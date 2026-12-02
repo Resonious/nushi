@@ -121,8 +121,10 @@ func (r *replays) awaiting(ctx context.Context, match string) <-chan struct{} {
 // an answer the replay waits for anyway.
 func midTurn(method string, prompting bool) string {
 	switch {
-	case method == "_session/steering", method == "session/prompt" && prompting:
+	case method == "_session/steering":
 		return `{"type":"user"}`
+	case method == "session/prompt" && prompting: // the Go agent asks claude its window first (forGoAgent)
+		return `{"type":"control_request","request":{"subtype":"get_context_usage","detail":"summary"}}`
 	case method == "session/cancel":
 		return `{"type":"control_request"}`
 	}

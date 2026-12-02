@@ -29,6 +29,10 @@ func forGoAgent(c *claudetest.Cassette, adapter bool) *claudetest.Cassette {
 	if adapter {
 		frames = frames[:idleTeardown(c)]
 	}
+	// The Go agent asks claude its window before each prompt (claudeacp
+	// 0.8.3's window.go); the recordings are from before it did, so they
+	// get the asks, answered as claude last answered one.
+	frames = claudetest.WithWindowAsks(&claudetest.Cassette{Header: c.Header, Frames: frames}).Frames
 	for _, f := range frames {
 		fr := readFrame(f)
 		switch {
