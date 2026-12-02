@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:markdown_view/markdown_view.dart' show fenceFor;
 
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
@@ -384,13 +385,9 @@ String linesWord(int start, int end) =>
 
 /// A file's lines as a reply card quotes them: [path], its [lines]
 /// ([linesWord]) and what [side] says of them, then their [text] in a
-/// fence of the file's language, longer than any run of backticks in it.
+/// fence of the file's language that nothing in it closes ([fenceFor]).
 String quotedLines(String path, String lines, String text, {String side = ''}) {
-  var ticks = 3;
-  while (text.contains('`' * ticks)) {
-    ticks++;
-  }
-  final fence = '`' * ticks;
+  final fence = fenceFor(text);
   return '`$path`, ${lines.toLowerCase()}$side:\n'
       '$fence${languageOf(path) ?? ''}\n$text\n$fence';
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:markdown_view/markdown_view.dart' show fenceFor;
 import 'package:nushi/chat_paths.dart';
 import 'package:nushi/fnv.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -51,9 +52,15 @@ FindingsInText? findingsInText(String text) {
   return (
     before: text.substring(0, start).trimRight(),
     findings: f,
-    json: '```json\n${text.substring(start, end)}\n```',
+    json: _fenced(text.substring(start, end)),
     after: text.substring(end).trimLeft(),
   );
+}
+
+/// [json] in a block of its language, in a fence nothing in it closes.
+String _fenced(String json) {
+  final fence = fenceFor(json);
+  return '${fence}json\n$json\n$fence';
 }
 
 Findings? _decode(String json) {
