@@ -45,6 +45,9 @@ func TestSideChatsLeaveNoHistory(t *testing.T) {
 	gone(s1)
 
 	a.waitFor("the reload", idle)
+	if s := a.get(id).Status.SideChat; s != "" {
+		t.Errorf("the chat still names side chat %s after the reload", s)
+	}
 }
 
 // sideBack waits for side chat side to be open again with text in it.
@@ -68,6 +71,9 @@ func TestASideChatOutlivesTheDaemon(t *testing.T) {
 	id := a.start(&nushiv1.StartChatRequest{Folder: t.TempDir()})
 	a.say(id, "hello")
 	side := must(a.c.ForkChat(ctx, connect.NewRequest(&nushiv1.ForkChatRequest{ChatId: id}))).ChatId
+	if got := a.get(id).Status.SideChat; got != side {
+		t.Fatalf("the chat's status names side chat %q, want %q", got, side)
+	}
 	a.say(side, "an aside")
 	d.stop()
 
@@ -75,6 +81,7 @@ func TestASideChatOutlivesTheDaemon(t *testing.T) {
 	a = open(t, d)
 	a.get(id) // shown: it reopens, and its side chat with it
 	sideBack(t, a, side, "an aside")
+	until(t, "the chat's status to name it", func() bool { return a.get(id).Status.SideChat == side })
 	if !history.Has(side) {
 		t.Error("the side chat's session was deleted")
 	}

@@ -20339,6 +20339,7 @@ class ChatStatus extends $pb.GeneratedMessage {
     $core.bool? ownTurn,
     $fixnum.Int64? worked,
     $fixnum.Int64? workingSince,
+    $core.String? sideChat,
   }) {
     final result = ChatStatus._();
     if (busy != null) result.busy = busy;
@@ -20361,6 +20362,7 @@ class ChatStatus extends $pb.GeneratedMessage {
     if (ownTurn != null) result.ownTurn = ownTurn;
     if (worked != null) result.worked = worked;
     if (workingSince != null) result.workingSince = workingSince;
+    if (sideChat != null) result.sideChat = sideChat;
     return result;
   }
 
@@ -20398,6 +20400,7 @@ class ChatStatus extends $pb.GeneratedMessage {
     ..aOB(19, _omitFieldNames ? '' : 'ownTurn')
     ..aInt64(20, _omitFieldNames ? '' : 'worked')
     ..aInt64(21, _omitFieldNames ? '' : 'workingSince')
+    ..aOS(22, _omitFieldNames ? '' : 'sideChat')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -20638,6 +20641,19 @@ class ChatStatus extends $pb.GeneratedMessage {
   $core.bool hasWorkingSince() => $_has(19);
   @$pb.TagNumber(21)
   void clearWorkingSince() => $_clearField(21);
+
+  /// The id of the chat's side chat that is open (API 161): the one its
+  /// record keeps, so it outlives a daemon restart or an app that quits.
+  /// GetChat answers it; only the Mac's app shows side chats. Empty when it
+  /// has none open.
+  @$pb.TagNumber(22)
+  $core.String get sideChat => $_getSZ(20);
+  @$pb.TagNumber(22)
+  set sideChat($core.String value) => $_setString(20, value);
+  @$pb.TagNumber(22)
+  $core.bool hasSideChat() => $_has(20);
+  @$pb.TagNumber(22)
+  void clearSideChat() => $_clearField(22);
 }
 
 /// A shell the user runs beside a chat, in the daemon.

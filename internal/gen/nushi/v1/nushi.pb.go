@@ -15895,8 +15895,13 @@ type ChatStatus struct {
 	// is all it worked, until the next one starts. Unset when not known (no
 	// turn ran since the daemon started, or a daemon below API 160): the
 	// app then counts from started, as before. API 160.
-	Worked        *int64 `protobuf:"varint,20,opt,name=worked,proto3,oneof" json:"worked,omitempty"`
-	WorkingSince  int64  `protobuf:"varint,21,opt,name=working_since,json=workingSince,proto3" json:"working_since,omitempty"`
+	Worked       *int64 `protobuf:"varint,20,opt,name=worked,proto3,oneof" json:"worked,omitempty"`
+	WorkingSince int64  `protobuf:"varint,21,opt,name=working_since,json=workingSince,proto3" json:"working_since,omitempty"`
+	// The id of the chat's side chat that is open (API 161): the one its
+	// record keeps, so it outlives a daemon restart or an app that quits.
+	// GetChat answers it; only the Mac's app shows side chats. Empty when it
+	// has none open.
+	SideChat      string `protobuf:"bytes,22,opt,name=side_chat,json=sideChat,proto3" json:"side_chat,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -16069,6 +16074,13 @@ func (x *ChatStatus) GetWorkingSince() int64 {
 		return x.WorkingSince
 	}
 	return 0
+}
+
+func (x *ChatStatus) GetSideChat() string {
+	if x != nil {
+		return x.SideChat
+	}
+	return ""
 }
 
 // A shell the user runs beside a chat, in the daemon.
@@ -30180,7 +30192,7 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"\x04item\x18\x01 \x01(\v2\x0e.nushi.v1.ItemR\x04item\x12\x16\n" +
 	"\x06append\x18\x02 \x01(\bR\x06append\x12\x14\n" +
 	"\x05index\x18\x03 \x01(\x05R\x05index\x12%\n" +
-	"\x0eworkflow_ended\x18\x04 \x01(\bR\rworkflowEnded\"\x8c\x05\n" +
+	"\x0eworkflow_ended\x18\x04 \x01(\bR\rworkflowEnded\"\xa9\x05\n" +
 	"\n" +
 	"ChatStatus\x12(\n" +
 	"\x10can_write_commit\x18\x0f \x01(\bR\x0ecanWriteCommit\x12\x12\n" +
@@ -30207,7 +30219,8 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"\tworkflows\x18\x12 \x01(\x05R\tworkflows\x12\x19\n" +
 	"\bown_turn\x18\x13 \x01(\bR\aownTurn\x12\x1b\n" +
 	"\x06worked\x18\x14 \x01(\x03H\x00R\x06worked\x88\x01\x01\x12#\n" +
-	"\rworking_since\x18\x15 \x01(\x03R\fworkingSinceB\t\n" +
+	"\rworking_since\x18\x15 \x01(\x03R\fworkingSince\x12\x1b\n" +
+	"\tside_chat\x18\x16 \x01(\tR\bsideChatB\t\n" +
 	"\a_workedJ\x04\b\x02\x10\x03R\x05error\"\xde\x01\n" +
 	"\bTerminal\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
