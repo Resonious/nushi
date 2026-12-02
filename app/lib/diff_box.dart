@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:nushi/back_swipe.dart';
 import 'package:nushi/diff_box_find.dart';
 import 'package:nushi/diff_comment_button.dart';
+import 'package:nushi/diff_places.dart';
 import 'package:nushi/diff_presses.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/review.dart';
@@ -298,6 +299,7 @@ class _DiffBoxState extends State<DiffBox> {
       if (_draft == null) _editing = null;
     }
     _showComments();
+    diffShown(context, _controller!); // where it was read, kept
     if (widget.line > 0 && !_went && doc.newLineCount > 0) {
       _went = true;
       final at = min(widget.line, doc.newLineCount) - 1;
@@ -319,6 +321,12 @@ class _DiffBoxState extends State<DiffBox> {
         if (mounted && _controller == controller) lines.highlight(spans);
       }).ignore();
     }
+  }
+
+  @override
+  void deactivate() {
+    diffLeft(_controller); // while its panes are still laid out
+    super.deactivate();
   }
 
   @override

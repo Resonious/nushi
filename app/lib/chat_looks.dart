@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show immutable, listEquals;
 
+import 'package:nushi/changes_place.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/folder_tree.dart' show folderTreeMade, folderTreeOf;
@@ -12,8 +13,8 @@ import 'package:nushi/settings.dart';
 // Each chat as it was left, kept across launches (ADR 0027's amendment of
 // 2026-12-02): an update quits the app and opens the new one at once, and
 // a chat comes back on its tab, with its panes, its terminal tab, the
-// file picked in Changes, the Files tree's open folders and where its
-// transcript was read.
+// Changes view (its part in `changes_place.dart`), the Files tree's open
+// folders and where its transcript was read.
 
 /// What [chatLooks] keeps of a chat that isn't as a chat opens at first.
 /// Every list is bounded, so `app.json` stays small.
@@ -26,7 +27,7 @@ final class ChatLook {
     this.browser = const [],
     this.browserAt = -1,
     this.terminal,
-    this.changesFile,
+    this.changes,
     this.folders = const [],
     this.anchor,
   });
@@ -48,8 +49,9 @@ final class ChatLook {
   /// The terminal its panel showed, by id.
   final String? terminal;
 
-  /// The file picked in its Changes view.
-  final String? changesFile;
+  /// Its Changes view: the file, the commits picked, the related
+  /// worktree shown and where the diff was read.
+  final ChangesPlace? changes;
 
   /// The Files tree's open folders.
   final List<String> folders;
@@ -84,7 +86,13 @@ final class ChatLook {
       browser: browser,
       browserAt: at is int && at >= 0 && at < browser.length ? at : -1,
       terminal: _string(saved['terminal']),
-      changesFile: _string(saved['changesFile']),
+      changes:
+          ChangesPlace.read(saved['changes']) ??
+          // As a beta kept it: the file alone.
+          switch (_string(saved['changesFile'])) {
+            final f? => ChangesPlace(file: f),
+            null => null,
+          },
       folders: _strings(saved['folders'], mostFolders),
       anchor: ScrollAnchor.read(saved['anchor']),
     );
@@ -97,7 +105,7 @@ final class ChatLook {
     if (browser.isNotEmpty) 'browser': browser,
     if (browserAt >= 0) 'browserAt': browserAt,
     'terminal': ?terminal,
-    'changesFile': ?changesFile,
+    if (changes case final c?) 'changes': c.json,
     if (folders.isNotEmpty) 'folders': folders,
     if (anchor case final a?) 'anchor': a.json,
   };
@@ -120,7 +128,7 @@ final class ChatLook {
       listEquals(other.browser, browser) &&
       other.browserAt == browserAt &&
       other.terminal == terminal &&
-      other.changesFile == changesFile &&
+      other.changes == changes &&
       listEquals(other.folders, folders) &&
       other.anchor == anchor;
 
@@ -132,16 +140,11 @@ final class ChatLook {
     Object.hashAll(browser),
     browserAt,
     terminal,
-    changesFile,
+    changes,
     Object.hashAll(folders),
     anchor,
   );
 }
-
-/// The file picked in each chat's Changes view, as it last showed: the
-/// view sets it, and its next one, after a relaunch too, opens on it while
-/// it's still among the changes.
-final keptChangesFile = Expando<String>('changes file');
 
 /// The chats whose look was put back ([putBackLook]): only those are kept
 /// from then on, so one not listed yet keeps what was kept for it.
@@ -169,7 +172,7 @@ void putBackLook(Daemon d, ChatState chat) {
     if (look.browserAt >= 0) chat.browser.showTab(tabs[look.browserAt]);
   }
   if (look.terminal case final id?) d.terminals.active[chat.id] ??= id;
-  if (look.changesFile case final path?) keptChangesFile[chat] ??= path;
+  if (look.changes case final c?) putBackChanges(chat, c);
   if (look.folders.isNotEmpty) folderTreeOf(chat).open.addAll(look.folders);
   if (look.anchor case final a?) {
     keptAnchor[chat] ??= a;
@@ -208,7 +211,7 @@ ChatLook lookOf(Daemon d, ChatState chat) {
     browser: [for (final t in kept) t.address.value],
     browserAt: shown == null ? -1 : kept.indexOf(shown),
     terminal: d.terminals.active[chat.id],
-    changesFile: keptChangesFile[chat],
+    changes: changesOf(chat),
     folders: [
       ...?folderTreeMade(chat)?.open
           .where((f) => f.isNotEmpty && f.length <= ChatLook.longest),

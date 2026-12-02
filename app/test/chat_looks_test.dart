@@ -1,10 +1,13 @@
 import 'dart:convert';
 
+import 'package:diff_view/diff_view.dart' show PaneSide;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/changes_place.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_looks.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/diff_places.dart';
 import 'package:nushi/folder_tree.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show GitHubRef;
 import 'package:nushi/github_pull.dart';
@@ -63,7 +66,7 @@ void main() {
       ..tab.value = ChatTab.changes;
     folderTreeOf(c).setOpen('auth', open: true);
     // As the Changes view notes the file picked.
-    keptChangesFile[c] = 'auth/redirect.go';
+    noteChanges(c, 'auth/redirect.go', const [], null, null);
     await tester.pumpAndSettle();
     await _toTheBack(tester);
 
@@ -81,7 +84,7 @@ void main() {
     );
     expect(d.terminals.active['c'], 't');
     expect(folderTreeOf(again).open, {'auth'});
-    expect(keptChangesFile[again], 'auth/redirect.go');
+    expect(changesOf(again)?.file, 'auth/redirect.go');
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -139,13 +142,21 @@ void main() {
       browser: List.filled(ChatLook.tabs, 'http://localhost/$long'),
       browserAt: 0,
       terminal: long,
-      changesFile: long,
+      changes: ChangesPlace(
+        file: long,
+        first: long,
+        last: long,
+        worktree: long,
+        worktreeScope: long,
+        diff: const DiffPlace(PaneSide.neu, DiffPlace.most, -12.5),
+      ),
       folders: List.filled(ChatLook.mostFolders, long),
     );
     final read = ChatLook.read(full.json)!;
     // An address over the longest isn't kept.
     expect(read.browser, isEmpty);
     expect(read.folders, hasLength(ChatLook.mostFolders));
+    expect(read.changes, full.changes);
     final many = {for (var i = 0; i < 500; i++) 'chat$i': read};
     final kept = lastOf(
       many,

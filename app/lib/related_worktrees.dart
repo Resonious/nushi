@@ -156,6 +156,13 @@ class RelatedWorktrees extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows the worktree of [key] without reading it: the view's button
+  /// asks for the read (`changes_place.dart`, after a relaunch).
+  void showUnread(String key) {
+    _shown = key;
+    notifyListeners();
+  }
+
   /// A click asks for the worktree shown to be read, as it is now.
   void ask() {
     if (_shown == null) return;

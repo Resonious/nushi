@@ -3,14 +3,15 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:nushi/changes_bar.dart';
+import 'package:nushi/changes_place.dart';
 import 'package:nushi/changes_span.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_changes.dart';
-import 'package:nushi/chat_looks.dart' show keptChangesFile;
 import 'package:nushi/commit_box.dart';
 import 'package:nushi/commits.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/diff_box.dart';
+import 'package:nushi/diff_places.dart';
 import 'package:nushi/file_tree.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/menu.dart';
@@ -103,9 +104,11 @@ class _ChangesViewState extends State<ChangesView> {
   void initState() {
     _take();
     _restore();
-    // The file picked last, in this run or the last: shown if it's still
-    // among the changes ([_show]).
-    _path ??= keptChangesFile[chat];
+    // What was shown last, in this run or the last (changes_place.dart).
+    final (path, first, last) = openChanges(chat, (_path, _first, _last));
+    _path = path;
+    _first = first;
+    _last = last;
     super.initState();
     _changes
       ..follow()
@@ -492,8 +495,7 @@ class _ChangesViewState extends State<ChangesView> {
 
   @override
   Widget build(BuildContext context) {
-    // What's picked, as it shows: kept across launches (chat_looks.dart).
-    keptChangesFile[chat] = _path;
+    noteChanges(chat, _path, _commits, _first, _last); // changes_place.dart
     final theme = NushiTheme.of(context);
     final t = theme.t;
     if (_error != null) {
@@ -735,19 +737,23 @@ class _ChangesViewState extends State<ChangesView> {
                   ),
                 ),
               Expanded(
-                child: DiffBox(
-                  file,
-                  key: ValueKey((file.path, _jumps)),
-                  fit: false,
-                  sunk: true,
-                  line: _line,
-                  find: chat.changesFind,
-                  // Comments go with changes, not with a
-                  // file shown as it is. A related worktree's go
-                  // to the chat's agent too (ADR 0081).
-                  review: _plain == null
-                      ? (chat: chat.id, where: _where, agent: chat.agentName)
-                      : null,
+                child: DiffPlaceScope(
+                  owner: chat,
+                  path: file.path,
+                  child: DiffBox(
+                    file,
+                    key: ValueKey((file.path, _jumps)),
+                    fit: false,
+                    sunk: true,
+                    line: _line,
+                    find: chat.changesFind,
+                    // Comments go with changes, not with a
+                    // file shown as it is. A related worktree's go
+                    // to the chat's agent too (ADR 0081).
+                    review: _plain == null
+                        ? (chat: chat.id, where: _where, agent: chat.agentName)
+                        : null,
+                  ),
                 ),
               ),
             ],
