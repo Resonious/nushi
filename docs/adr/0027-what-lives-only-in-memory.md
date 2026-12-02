@@ -30,4 +30,4 @@ GitHub's and Jira's drafts and a review's inline comments moved to disk ([ADR 00
 ## Amendment (2026-12-02)
 An update quits the app and opens the new one at once, then restarts the daemon once the chats are idle; what lived only in memory read as reset. Moved to disk, in `app.json` through its prefs (bounded, and a chat deleted is pruned from them):
 - `where`: the chat picked, the view in its place (a chat, GitHub, Jira), the Settings page open, and the last 50 places visited for Back and Forward with where they're at. At launch, once the chats are listed and nothing was picked meanwhile, they come back: a chat deleted or archived meanwhile falls back to the nearest place in the visits that still is, else nothing is picked. The chat is picked as by hand, so it shows its copy at once and reopens only as a pick would.
-
+- In `drafts.json` with each chat's draft (ADR 0062's amendment of the same day): the Changes view's commit message, and the side chat's box.

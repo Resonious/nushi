@@ -73,7 +73,7 @@ Clicking the button itself still sends them to the chat. Over the message box, t
 You can commit from the Changes tab, in **Uncommitted**:
 
 1. Tick the checkbox beside each file or folder you want to commit (this stages it).
-2. Write a message in the **Commit message** box under the list. With some agents, the ✨ button writes the message for you. You can edit it.
+2. Write a message in the **Commit message** box under the list. With some agents, the ✨ button writes the message for you. You can edit it. The message stays if Nushi quits or updates before you commit.
 3. Click the commit button, which counts what you staged (**Commit 2 files**), or press ⌘⏎ in the message box.
 
 Commits use your own git setup: your name, signing and hooks. Nushi never pushes. To push, use a terminal or ask the agent.

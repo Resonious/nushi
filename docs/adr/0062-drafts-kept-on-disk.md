@@ -17,6 +17,9 @@
 ## Amendment (2026-11-01)
 GitHub's and Jira's comment boxes are kept too, in a file of their own: [ADR 0073](0073-comment-drafts-kept-on-disk.md).
 
+## Amendment (2026-12-02)
+A chat's draft also keeps its Changes view's commit message (`commit`: its text and cursor) and its side chat's box (`side`: its text and reply cards), saved and cleared as the box's draft is (a commit or a send empties them). A side chat ends with the daemon and is orphaned by a relaunch, so the side chat's box is kept until a side chat of the chat opens with an empty box, which takes it back ([ADR 0027](0027-what-lives-only-in-memory.md)'s amendment of the same day).
+
 ## Alternatives considered
 - The daemon keeping drafts: one store for both, but a round trip per pause and a draft per device is what each wants.
 - `app.json`: rewritten whole on every setting; a 1 MB draft would ride along each time.
