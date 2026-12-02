@@ -1,6 +1,6 @@
 # Testing
 
-Read this before you write or change a test, a golden or a render, and before you run a suite: what tests run against, the helpers to use, how to run them, and how UI is checked. The test rules every task obeys (invented sample data, a made-up vendor key joined from two parts, the owner's data) are in [`AGENTS.md`](../../AGENTS.md); goldens' list, renders' details and CI's shards are in [`docs/development.md`](../development.md).
+Read this before you write or change a test, a golden or a render, and before you run a suite: what tests run against, the helpers to use, how to run them, and how UI is checked. The test rules every task obeys (invented sample data, a made-up vendor key joined from two parts, real data) are in [`AGENTS.md`](../../AGENTS.md); goldens' list, renders' details and CI's shards are in [`docs/development.md`](../development.md).
 
 ## Fakes, never the real thing
 
@@ -30,7 +30,7 @@ They are `app/test/harness.dart`'s:
 
 ## Go's test helpers
 
-They are `internal/testcheck`'s: `NoErr`, `JSON` (a value marshalled, or the test fails), `Write` (0600, folders 0700), `Eventually` (every 10 ms, 5 s at most), `Wait` (`Eventually`, failing the test with what it waited for), `Lacks` (a missing program or capability: a skip, a failure in CI), `Git` (without the owner's git config), `PutBranch` (a worktree on a branch git can't make), `Fifo` and `Main` (a TestMain with HOME and XDG_CONFIG_HOME temp folders and no global or system git config).
+They are `internal/testcheck`'s: `NoErr`, `JSON` (a value marshalled, or the test fails), `Write` (0600, folders 0700), `Eventually` (every 10 ms, 5 s at most), `Wait` (`Eventually`, failing the test with what it waited for), `Lacks` (a missing program or capability: a skip, a failure in CI), `Git` (without the user's git config), `PutBranch` (a worktree on a branch git can't make), `Fifo` and `Main` (a TestMain with HOME and XDG_CONFIG_HOME temp folders and no global or system git config).
 
 - A package keeps at most a wrapper of one, on `Wait` (chats' `eventually`, under the chat's lock, and `idle`; e2e's `until`).
 - A chats test makes its service with `newService` (`fake_test.go`), whose work ends with the test; its agent is a `model.HarnessInfo`, a plain ACP agent, or `testHarness`, Claude's, and it opts into a capability by embedding that capability's fake.
