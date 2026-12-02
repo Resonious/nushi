@@ -34,4 +34,7 @@ An update quits the app and opens the new one at once, then restarts the daemon 
 - In `chatLooks` too, where its transcript was read, scrolled up: an anchor, not a pixel offset ([ADR 0154](0154-a-transcripts-place-kept-as-an-anchor.md)).
 - `chatFolds`: the tool calls and thoughts opened by hand in each chat's transcript, by item id: the last 200 opened a chat, for the last 20 chats changed, 32 KB at most. Closing one by hand drops it. The ids were kept for every chat at once in memory before; kept by chat now, a chat's call doesn't open another's of the same id.
 - `pullTabs`: each pull request's tab, the last 50 changed (ADR 0073's last consequence no longer holds for the tab).
+- In the daemon, the chat's record (`sessions/<id>.json`) keeps `Last`: the last turn's usage (context used and size, cost, tokens) and how long it worked, written in the save that ends a turn, never on a usage report alone. After a restart the chat shows them as they were until the agent reports again; the kept cost isn't counted again on the Usage page.
 - In `drafts.json` with each chat's draft (ADR 0062's amendment of the same day): the Changes view's commit message, and the side chat's box.
+
+Still in memory only: find bars, side chats and terminals (later steps), a file's scroll and cursor in the Files pane, and the sidebar's scroll.
