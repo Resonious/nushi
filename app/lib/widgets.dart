@@ -7,6 +7,7 @@ import 'package:nushi/commits.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/errors.dart';
 import 'package:nushi/motion.dart';
+import 'package:nushi/slow_toast.dart';
 import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/toast.dart';
@@ -61,27 +62,20 @@ Future<void> runAndSay<T>(
   assert(done == null || answer == null, 'done or answer, not both');
   final toasts = Toasts.maybeOf(context);
   final t = NushiTheme.of(context).t;
-  // Said only past a moment: a quick call goes straight to its answer.
-  var shown = false;
-  final slow = Timer(Waits.slow, () {
-    shown = true;
-    showToast(
-      toasts,
-      running,
-      leading: const Spinner(),
-      replace: true,
-      duration: const Duration(minutes: 5),
-    );
-  });
+  // Said only past a moment, and not over a dialog the call waits on: a
+  // quick call goes straight to its answer.
+  final say = SlowToast(toasts, running, route: pressRoute(context));
   final T result;
   try {
     result = await call();
   } on Object catch (e) {
+    // In the spinner's place: shown first, so the spinner's end below
+    // takes nothing away.
     showFailure(toasts, errorText(e), replace: true);
+    say.end();
     return;
-  } finally {
-    slow.cancel();
   }
+  final showing = say.showing;
   final said = switch (done) {
     final done? => (
       text: done,
@@ -90,10 +84,9 @@ Future<void> runAndSay<T>(
     null => answer?.call(result),
   };
   if (said != null) {
-    showToast(toasts, said.text, leading: said.icon, replace: shown);
-  } else if (shown) {
-    toasts?.hide();
+    showToast(toasts, said.text, leading: said.icon, replace: showing);
   }
+  say.end();
 }
 
 /// One call at a time: [run] does nothing while a call it started runs (a

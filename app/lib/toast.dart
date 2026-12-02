@@ -181,8 +181,9 @@ class Toasts extends State<ToastHost> with SingleTickerProviderStateMixin {
   /// behind a plain one: it takes a plain one's place at once (that one
   /// is gone; a slow call's spinner can stay minutes), and waits only for
   /// a failure, ahead of the plain ones waiting. A plain one never takes
-  /// a failure's place, [replace] or not: it waits its turn.
-  void show(
+  /// a failure's place, [replace] or not: it waits its turn. What it
+  /// returns takes this one away, showing or waiting, and no other.
+  VoidCallback show(
     Widget Function(VoidCallback close) line, {
     Duration duration = const Duration(seconds: 4),
     bool replace = false,
@@ -190,7 +191,7 @@ class Toasts extends State<ToastHost> with SingleTickerProviderStateMixin {
     bool failed = false,
     Key? key,
   }) {
-    if (!mounted) return;
+    if (!mounted) return () {};
     final toast = _Toast(key, duration, holds: holds, failed: failed);
     toast.line = line(() => _close(toast));
     final showing = _showing;
@@ -206,6 +207,13 @@ class Toasts extends State<ToastHost> with SingleTickerProviderStateMixin {
       _queue.insert(failed && plain >= 0 ? plain : _queue.length, toast);
       if (showing == null) _next();
     }
+    return () => _drop(toast);
+  }
+
+  void _drop(_Toast toast) {
+    if (!mounted) return;
+    if (_queue.remove(toast)) return;
+    _close(toast);
   }
 
   /// Takes the showing toast away, unless it's a failure (it goes on its

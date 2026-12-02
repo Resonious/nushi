@@ -15,6 +15,7 @@ import 'package:nushi/native.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/phone/platform.dart';
+import 'package:nushi/slow_toast.dart' show RouteMoves;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/toast.dart';
 
@@ -70,6 +71,7 @@ Widget themed(
   return MaterialApp(
     debugShowCheckedModeBanner: banner,
     theme: NushiTheme(tokens).toThemeData(),
+    navigatorObservers: [RouteMoves()],
     builder: (context, child) => RunningHost(child: ToastHost(child: child!)),
     home: still == null
         ? page

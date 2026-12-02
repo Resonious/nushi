@@ -47,6 +47,7 @@ import 'package:nushi/sidebar.dart';
 import 'package:nushi/sidebar_beside.dart';
 import 'package:nushi/sidebar_button.dart';
 import 'package:nushi/slides.dart';
+import 'package:nushi/slow_toast.dart' show RouteMoves;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/theme_files.dart';
 import 'package:nushi/tool_parts.dart' show plainPath;
@@ -496,6 +497,8 @@ class _NushiAppState extends State<NushiApp> {
     ]),
     builder: (context, home) => MaterialApp(
       navigatorKey: _navigator,
+      // A slow call's toast waits under a dialog it opened (ADR 0153).
+      navigatorObservers: [RouteMoves()],
       title: 'Nushi',
       debugShowCheckedModeBanner: false,
       theme: _theme(Brightness.light),

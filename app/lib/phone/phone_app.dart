@@ -13,6 +13,7 @@ import 'package:nushi/phone/pair_screen.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/touch_outside.dart';
 import 'package:nushi/phone/ui.dart';
+import 'package:nushi/slow_toast.dart' show RouteMoves;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/toast.dart';
 
@@ -112,7 +113,7 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
 
   Widget _app(ColorTheme theme) => MaterialApp(
     navigatorKey: _navigator,
-    navigatorObservers: [_history],
+    navigatorObservers: [_history, RouteMoves()],
     title: 'Nushi',
     debugShowCheckedModeBanner: false,
     theme: _phone(NushiTheme.forTheme(theme, Brightness.light)),
