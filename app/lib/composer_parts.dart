@@ -76,8 +76,11 @@ Widget boxButton(
   child: SizedBox.square(dimension: 28, child: Center(child: child)),
 );
 
-/// Stop: a filled square in a circle, like a media player's.
-Widget stopIcon(Color color) => Container(
+/// Stop: a filled square in a circle, like a media player's; while
+/// [stopping] (ADR 0153), the same circle at the same size with a spinner
+/// in the square's ink turning inside it, so it reads as the same button,
+/// working.
+Widget stopIcon(Color color, {bool stopping = false}) => Container(
   width: 16,
   height: 16,
   alignment: Alignment.center,
@@ -85,7 +88,9 @@ Widget stopIcon(Color color) => Container(
     shape: BoxShape.circle,
     border: Border.all(color: color, width: 1.5),
   ),
-  child: Container(width: 6, height: 6, color: color),
+  child: stopping
+      ? SizedBox.square(dimension: 8, child: Spinner(color: color))
+      : Container(width: 6, height: 6, color: color),
 );
 
 /// Enter in a box that sends (the composer, a reply, the reply dialog, a
@@ -318,16 +323,12 @@ class SendButtons extends StatelessWidget {
             child: boxButton(
               chat.stopping ? 'Stopping…' : withKey('Stop', 'Esc'),
               () => stopTurn(context, chat, daemon),
-              // Stopping, from the press until the turn has ended: a
-              // spinner in the mark's place, the button's size kept.
-              chat.stopping
-                  ? SizedBox.square(
-                      dimension: 16,
-                      child: Spinner(
-                        color: NushiTheme.of(context).t.textSecondary,
-                      ),
-                    )
-                  : stopIcon(NushiTheme.of(context).t.textSecondary),
+              // Stopping, from the press until the turn has ended: the
+              // same ring, a spinner turning in the square's place.
+              stopIcon(
+                NushiTheme.of(context).t.textSecondary,
+                stopping: chat.stopping,
+              ),
             ),
           )
         else if (written && !chat.busy && run == null)

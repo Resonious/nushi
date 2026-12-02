@@ -4,6 +4,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/clock.dart';
+import 'package:nushi/composer.dart' show Composer;
 import 'package:nushi/daemon.dart' show Daemon;
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
@@ -101,10 +102,13 @@ void main() {
           more: (input) =>
               input is CancelTurnRequest ? CancelTurnResponse() : null,
         );
+        // The box alone, at rest and stopping, to look at Stop at its size.
+        await render(tester, find.byType(Composer), 'stop_box_rest_$at');
         await tester.tap(find.byTooltip(withKey('Stop', 'Esc')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 700));
         await render(tester, find.byType(NushiApp), 'stop_$at');
+        await render(tester, find.byType(Composer), 'stop_box_$at');
         await tester.pumpAndSettle(const Duration(seconds: 10));
         await closeView(tester, d);
       }, variant: onMac);
