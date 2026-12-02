@@ -37,6 +37,11 @@ set -eu
 fail() { echo "sign-keychain: $*" >&2; exit 1; }
 [ $# -ge 2 ] || fail "usage: tools/sign-keychain.sh import|check|delete <keychain> [<sha1>]"
 kc=$2
+# The system's openssl (LibreSSL), not whatever is first on PATH: it is Apple's,
+# on every Mac, and reads a .p12 from OpenSSL 3 or 4 (AES) and from
+# LibreSSL (3DES and RC2), where OpenSSL 3 needs its legacy provider for
+# the last.
+openssl=/usr/bin/openssl
 
 # listed prints the user's keychain list, a path a line.
 listed() { security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//'; }
@@ -83,15 +88,15 @@ import)
   trap 'rm -rf "$tmp"' EXIT
   trap 'exit 1' INT TERM HUP
   printf '%s' "$NUSHI_SIGN_P12" | base64 --decode >"$tmp/in.p12" 2>/dev/null || fail "NUSHI_SIGN_P12 isn't base64"
-  NUSHI_SIGN_ONCE=$(openssl rand -hex 32)
+  NUSHI_SIGN_ONCE=$($openssl rand -hex 32)
   export NUSHI_SIGN_ONCE
-  openssl pkcs12 -in "$tmp/in.p12" -passin env:NUSHI_SIGN_P12_PASSWORD -nokeys -out "$tmp/cert.pem" 2>/dev/null ||
+  $openssl pkcs12 -in "$tmp/in.p12" -passin env:NUSHI_SIGN_P12_PASSWORD -nokeys -out "$tmp/cert.pem" 2>/dev/null ||
     fail "openssl couldn't open the .p12 (a wrong password?)"
-  openssl pkcs12 -in "$tmp/in.p12" -passin env:NUSHI_SIGN_P12_PASSWORD -nocerts -nodes 2>/dev/null |
-    openssl pkcs12 -export -inkey /dev/stdin -in "$tmp/cert.pem" -passout env:NUSHI_SIGN_ONCE -out "$tmp/sign.p12" 2>/dev/null ||
+  $openssl pkcs12 -in "$tmp/in.p12" -passin env:NUSHI_SIGN_P12_PASSWORD -nocerts -nodes 2>/dev/null |
+    $openssl pkcs12 -export -inkey /dev/stdin -in "$tmp/cert.pem" -passout env:NUSHI_SIGN_ONCE -out "$tmp/sign.p12" 2>/dev/null ||
     fail "openssl couldn't wrap the key again"
   rm -f "$tmp/in.p12" "$tmp/cert.pem"
-  pw=$(openssl rand -hex 32)
+  pw=$($openssl rand -hex 32)
   security create-keychain -p "$pw" "$kc"
   security set-keychain-settings -lut 900 "$kc"
   security unlock-keychain -p "$pw" "$kc"
@@ -108,7 +113,7 @@ import)
   pw=
   security find-certificate -a -p "$kc" >"$tmp/cert.pem"
   [ "$(grep -c 'BEGIN CERTIFICATE' "$tmp/cert.pem")" = 1 ] || fail "the .p12 must hold one certificate"
-  hash() { openssl x509 -in "$tmp/cert.pem" -noout -fingerprint "-$1" | sed 's/.*=//' | tr -d ':' | tr 'A-F' 'a-f'; }
+  hash() { $openssl x509 -in "$tmp/cert.pem" -noout -fingerprint "-$1" | sed 's/.*=//' | tr -d ':' | tr 'A-F' 'a-f'; }
   sha1=$(hash sha1)
   sha256=$(hash sha256)
   echo "sign-keychain: the certificate's SHA-256 is $sha256" >&2
