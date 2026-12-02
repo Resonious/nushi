@@ -428,7 +428,7 @@ func TestBackgroundCommandsAreFollowed(t *testing.T) {
 		testcheck.NoErr(t, os.WriteFile(file, []byte("half"), 0o600))
 		events := make(chan model.Event, 100)
 		var counts []int // how many run in the background, as each status said (under c.mu)
-		c := &chat{svc: &Service{remembered: &memModes{}, ctx: t.Context()}, id: "s1", sid: "s1", kind: testKind(testHarness{}), agent: &fakeAgent{}, record: model.ChatRecord{Folder: "/w"},
+		c := &chat{svc: &Service{remembered: &memModes{}, sessions: &memSessions{}, ctx: t.Context()}, id: "s1", sid: "s1", kind: testKind(testHarness{}), agent: &fakeAgent{}, record: model.ChatRecord{Folder: "/w"},
 			publish: func(e model.Event) {
 				if e.Status != nil {
 					counts = append(counts, e.Status.Background)
@@ -497,7 +497,7 @@ func TestAnEndLineTheCommandPrintedIsntItsEnd(t *testing.T) {
 			r := reads[min(len(states), len(reads)-1)]
 			return r[0], r[1], r[2], nil
 		}
-		c := &chat{svc: &Service{remembered: &memModes{}, ctx: t.Context()}, id: "s1", kind: testKind(testHarness{read: read}), publish: func(e model.Event) {
+		c := &chat{svc: &Service{remembered: &memModes{}, sessions: &memSessions{}, ctx: t.Context()}, id: "s1", kind: testKind(testHarness{read: read}), publish: func(e model.Event) {
 			if e.Item != nil && e.Item.BackgroundCommand != nil {
 				states = append(states, e.Item.BackgroundCommand.State)
 			}

@@ -134,6 +134,15 @@ func (c *chat) restoreLocked(replayed []model.Item, times map[string]time.Time) 
 		}
 		if underWay(items[i]) { // what the copy has running ran under an agent that's gone
 			untimed(&items[i])
+			if sh := items[i].BackgroundCommand; sh != nil && sh.State == model.RunRunning {
+				// Its end can't be known, as when the copy is read back
+				// (ended): a copy written as its agent stopped, before its
+				// follower saw the agent go, still has it running, and a
+				// row left running would hold the chat for good.
+				started := *sh
+				started.State = model.RunStarted
+				items[i].BackgroundCommand = &started
+			}
 		}
 	}
 	for _, it := range c.items {

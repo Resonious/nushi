@@ -228,6 +228,8 @@ func (s *Service) resume(c *chat) {
 		s.later(func() { s.expire(s.ctx, c, "the agent says so") })
 	case err != nil:
 		c.failedLocked(err)
+	default:
+		c.unfinishedNoticeLocked()
 	}
 	c.endOpLocked()
 }

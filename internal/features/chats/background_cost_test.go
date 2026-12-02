@@ -74,7 +74,7 @@ func costChat(t *testing.T, text string) *costFixture {
 	testcheck.NoErr(t, os.WriteFile(f.file, []byte(text), 0o600))
 	ctx, stop := context.WithCancel(t.Context())
 	f.stop = stop
-	f.c = &chat{svc: &Service{remembered: &memModes{}, ctx: ctx}, id: "s1", sid: "s1", agent: &fakeAgent{},
+	f.c = &chat{svc: &Service{remembered: &memModes{}, sessions: &memSessions{}, ctx: ctx}, id: "s1", sid: "s1", agent: &fakeAgent{},
 		kind: testKind(countedFile{testHarness{}, f.reads}), copies: f.copies, copiesOn: func() bool { return true }, unsaved: map[string]bool{},
 		items: []model.Item{{ID: waitCall, Kind: model.ToolCall, Tool: "Bash", Status: "completed",
 			BackgroundCommand: &model.BackgroundCommand{ID: waitTask, State: model.RunRunning, Started: time.Now()}}},

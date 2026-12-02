@@ -50,6 +50,12 @@ type HarnessInfo struct {
 	// sends no usage report after such a turn (docs/facts/opencode.md).
 	// 0: only a usage report ends it.
 	OwnTurnQuiet time.Duration
+	// TellsUnfinished says that after a stop the agent tells its model,
+	// with the user's next message, of the background tasks the stop cut
+	// short: Claude Code 2.1.334 adds a note that a command or subagent
+	// "didn't finish", and an ended task's result is in its history
+	// (docs/facts/claude.md). The notice of such tasks says so only then.
+	TellsUnfinished bool
 	// InitMeta is its _meta beyond ACP in initialize's client capabilities.
 	InitMeta map[string]any
 	// SessionMeta is its _meta beyond ACP in session/new, session/load and

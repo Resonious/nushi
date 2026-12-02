@@ -122,6 +122,14 @@ type ChatRecord struct {
 	// since the daemon started); nil: not known (a record from before it
 	// was kept).
 	Took *AgentTook `json:",omitempty"`
+	// Unfinished are the chat's background tasks that were running, or had
+	// ended with their result not yet answered, as its agent last ran:
+	// kept while it runs, as they change, so a stop of any kind (Sleep,
+	// Reload, Archive, Restart now, the agent's crash, the daemon's) leaves
+	// them here. The chat's next reopen says so in one notice and clears
+	// them. At most MaxUnfinished; UnfinishedMore counts the rest.
+	Unfinished     []UnfinishedTask `json:",omitempty"`
+	UnfinishedMore int              `json:",omitempty"`
 	// Scratch says Folder is a scratch folder of the chat's own (the chat
 	// has no folder yet); worked out from the folder, not stored.
 	Scratch bool `json:"-"`

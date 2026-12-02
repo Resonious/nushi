@@ -44,8 +44,9 @@ const StoppedBySafeguards = "stopped_by_safeguards"
 // replay draws: NoticeCompacted, NoticeHistoryDiffers. Then the agent
 // working on its own after a background task, the chat's branch named or
 // switched, a command the daemon ran in the agent's place, a message the
-// user sent taken back to edit, and the agent's own notice and warning
-// (AgentNotice).
+// user sent taken back to edit, the agent's own notice and warning
+// (AgentNotice), and the background tasks the agent's last stop cut short,
+// shown as the chat reopens (NoticeUnfinished).
 const (
 	NoticeCancelled       = "cancelled"
 	NoticeRefusal         = "refusal"
@@ -70,6 +71,7 @@ const (
 	NoticeTakenBack      = "taken_back"
 	NoticeAgent          = "agent_notice"
 	NoticeAgentWarning   = "agent_warning"
+	NoticeUnfinished     = "tasks_unfinished"
 )
 
 // SentMeta is the _meta key of a replayed message's first chunk that says

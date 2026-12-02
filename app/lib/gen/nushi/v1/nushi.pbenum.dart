@@ -105,6 +105,9 @@ class ItemKind extends $pb.ProtobufEnum {
   ///   chat's folder was switched to another branch (SwitchBranch).
   /// - "command" says what a command the daemon ran in the agent's place
   ///   did (SendPromptResponse.ran_command).
+  /// - "tasks_unfinished" names, as a chat reopens, the background tasks
+  ///   its agent's last stop cut short (still running, or ended and not
+  ///   yet answered); it shows once.
   static const ItemKind ITEM_KIND_NOTICE =
       ItemKind._(8, _omitEnumNames ? '' : 'ITEM_KIND_NOTICE');
 

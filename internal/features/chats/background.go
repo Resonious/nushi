@@ -50,6 +50,7 @@ func (c *chat) taskLocked(u acp.SessionUpdate) (only bool) {
 	case task.State == "":
 	case task.Of == model.TaskCommand:
 		c.commandTaskLocked(task, string(t.ToolCallID))
+		c.keepUnfinishedLocked() // a task with no row counts too (background_work.go)
 	case task.Of == model.TaskWorkflow:
 		c.workflowTaskLocked(task, string(t.ToolCallID))
 	}

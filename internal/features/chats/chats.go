@@ -604,6 +604,7 @@ func (c *chat) addLocked(it model.Item) string {
 	}
 	c.items = append(c.items, it)
 	c.emitLocked(model.Event{ChatID: c.id, Item: &it})
+	c.taskChangedLocked(it)
 	c.copyLocked(false) // the items before it have settled
 	return it.ID
 }

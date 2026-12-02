@@ -126,6 +126,9 @@ const (
 	//   chat's folder was switched to another branch (SwitchBranch).
 	// - "command" says what a command the daemon ran in the agent's place
 	//   did (SendPromptResponse.ran_command).
+	// - "tasks_unfinished" names, as a chat reopens, the background tasks
+	//   its agent's last stop cut short (still running, or ended and not
+	//   yet answered); it shows once.
 	ItemKind_ITEM_KIND_NOTICE ItemKind = 8
 )
 

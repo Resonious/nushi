@@ -67,6 +67,7 @@ func (c *chat) taskEndedLocked(call string, end model.RunState) {
 	gen := c.answering.gen
 	c.answering.timer = c.svc.timing.answerAfter(answerQuiet, func() { c.answerQuietPassed(gen) })
 	c.logLocked().Info("waiting for the agent's answer to a background task", "call", call)
+	c.keepUnfinishedLocked()
 }
 
 // answeredLocked ends the hold: a turn started (the agent's own, or the
@@ -76,7 +77,11 @@ func (c *chat) answeredLocked() {
 	if c.answering.timer != nil {
 		c.answering.timer.Stop()
 	}
+	had := c.answeringLocked()
 	c.answering = answering{gen: c.answering.gen + 1}
+	if had {
+		c.keepUnfinishedLocked()
+	}
 }
 
 // answerQuietPassed lets the hold go once answerQuiet has passed with no

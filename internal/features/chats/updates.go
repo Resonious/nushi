@@ -394,6 +394,15 @@ func (c *chat) planLocked(entries []acp.PlanEntry) {
 
 func (c *chat) publishLocked(it model.Item) {
 	c.emitLocked(model.Event{ChatID: c.id, Item: &it})
+	c.taskChangedLocked(it)
+}
+
+// taskChangedLocked keeps the record's unfinished tasks (unfinished.go)
+// as an item that may start one changes.
+func (c *chat) taskChangedLocked(it model.Item) {
+	if it.BackgroundCommand != nil || it.Subagent != nil || it.Workflow != nil {
+		c.keepUnfinishedLocked()
+	}
 }
 
 // setOutput sets a tool call's output from its content: the text as

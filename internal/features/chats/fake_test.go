@@ -44,7 +44,8 @@ type testHarness struct {
 func (h testHarness) Info() model.HarnessInfo {
 	info := h.Harness.Info()
 	out := model.HarnessInfo{Name: h.Name, Title: h.Title, Expires: h.Expires, ClientMCP: h.ClientMCP, SubagentSessions: info.SubagentSessions, Redelete: cmp.Or(h.redelete, info.Redelete),
-		InitMeta: info.InitMeta, SessionMeta: info.SessionMeta, UltracodeMeta: info.UltracodeMeta}
+		TellsUnfinished: info.TellsUnfinished,
+		InitMeta:        info.InitMeta, SessionMeta: info.SessionMeta, UltracodeMeta: info.UltracodeMeta}
 	if h.once {
 		out.Redelete = 0
 	}
