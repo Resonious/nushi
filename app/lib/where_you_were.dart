@@ -149,7 +149,8 @@ void noteWhere(Daemon d) {
     settings: d.settingsOpen?.section,
     visits: visits.sublist(from),
     at: d.visits.at - from,
-  );
+    // A chat deleted stays in Back's memory, passed over; it isn't kept.
+  ).without({for (final v in visits) ?v.chat}.difference(d.chats.keys.toSet()));
   if (whereYouWere.value != now) whereYouWere.value = now;
 }
 
