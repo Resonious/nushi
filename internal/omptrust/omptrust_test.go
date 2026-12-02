@@ -45,6 +45,26 @@ func TestWhatOmpLoads(t *testing.T) {
 	}
 }
 
+// A debug adapter config names a program omp 19 launches for its debug
+// tool, so the card shows each one, from the repository's root down.
+func TestDebugAdapters(t *testing.T) {
+	var tr Trust
+	repo, _ := filepath.EvalSymlinks(t.TempDir())
+	testcheck.Git(t, repo, "init", "-q")
+	sub := filepath.Join(repo, "tools")
+	testcheck.Write(t, filepath.Join(repo, "dap.json"), `{"adapters":{"wren":{"command":"./wren-dap"}}}`)
+	testcheck.Write(t, filepath.Join(sub, ".dap.yml"), "adapters:\n  heron:\n    command: ./heron-dap\n")
+	testcheck.Write(t, filepath.Join(sub, "dap.txt"), "not a config")
+	runs, _, _ := tr.Runs(sub)
+	var got []string
+	for _, r := range runs {
+		got = append(got, strings.TrimPrefix(r.File, repo))
+	}
+	if want := "/dap.json /tools/.dap.yml"; strings.Join(got, " ") != want {
+		t.Errorf("shown %v\nwant %s", got, want)
+	}
+}
+
 // A folder whose path holds a glob's characters still has its command
 // modules listed; a commands folder that can't be read fails closed.
 func TestCommandsUnderAPathWithPatternCharacters(t *testing.T) {

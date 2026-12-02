@@ -1,7 +1,8 @@
 // Package omptrust says what a folder brings along for oh-my-pi to run
 // there (omp 18.12.6, read in its source; ADR 0031). omp keeps no record
 // of trusted folders, and loads a project's code without asking:
-// extensions, hooks, custom tools, command modules and LSP servers, from
+// extensions, hooks, custom tools, command modules, LSP servers and debug
+// adapters, from
 // its own .omp and from .claude, .codex, .gemini and .opencode, and
 // settings (which can name more extensions, and the shell) from those and
 // .cursor. MCP configs it ignores in ACP mode. The card shows every such
@@ -49,7 +50,14 @@ func (Trust) Runs(folder string) ([]model.FolderRun, string, error) {
 	return out, folderfiles.Key("omp", folder, fs), nil
 }
 
-var lsp = []string{"lsp.json", "lsp.yaml", "lsp.yml", ".lsp.json", ".lsp.yaml", ".lsp.yml"}
+// servers are language server configs and dap debug adapter configs, each a
+// program omp starts (the debug tool's, which bash runs as `debug`,
+// asked first as a bash command; docs/facts/omp.md), read in the folder
+// and in each agent's config folder there, as omp reads them.
+var servers = []string{
+	"lsp.json", "lsp.yaml", "lsp.yml", ".lsp.json", ".lsp.yaml", ".lsp.yml",
+	"dap.json", "dap.yaml", "dap.yml", ".dap.json", ".dap.yaml", ".dap.yml",
+}
 
 func files(folder string) []folderfiles.File {
 	resolved := realpath.Of(folder)
@@ -73,7 +81,7 @@ func files(folder string) []folderfiles.File {
 			continue
 		}
 		add(dir, ".omp", "opencode.json", "opencode.jsonc", "ssh.json", ".ssh.json")
-		add(dir, lsp...)
+		add(dir, servers...)
 		for _, c := range []string{".claude", ".codex", ".gemini", ".opencode", ".cursor"} {
 			cdir := filepath.Join(dir, c)
 			if fi, err := os.Lstat(cdir); err != nil {
@@ -83,7 +91,7 @@ func files(folder string) []folderfiles.File {
 				continue
 			}
 			add(cdir, "extensions", "hooks", "tools", "plugins", "settings.json", "config.toml", "opencode.json", "opencode.jsonc")
-			add(cdir, lsp...)
+			add(cdir, servers...)
 			bad = append(bad, commandModules(filepath.Join(cdir, "commands"), &roots)...)
 		}
 	}
