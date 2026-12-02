@@ -7,10 +7,11 @@ part of 'menu.dart';
 /// and description as you type. ↑ and ↓ move, Enter picks, Escape clears
 /// the field, then closes the menu.
 class _Filtered extends StatefulWidget {
-  const new(this.entries, this.close);
+  const new(this.entries, this.close, this.pick);
 
   final List<MenuEntry> entries;
   final VoidCallback close;
+  final _Pick pick;
 
   @override
   State<_Filtered> createState() => _FilteredState();
@@ -59,7 +60,7 @@ class _FilteredState extends State<_Filtered> {
       },
       pick: () {
         widget.close();
-        shown[_at].onPick!();
+        widget.pick(shown[_at]);
       },
       escape: _text.text.isEmpty
           ? null
@@ -108,6 +109,7 @@ class _FilteredState extends State<_Filtered> {
                     context,
                     e,
                     widget.close,
+                    widget.pick,
                     icons: widget.entries.any((e) => e._hasIcon),
                     lit: i == _at,
                     key: i == _at ? _lit : null,

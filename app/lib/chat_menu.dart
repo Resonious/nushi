@@ -50,6 +50,8 @@ List<MenuEntry> chatMenu(
         a.short,
         shortcut: a.act.shortcut ?? '',
         onPick: a.run,
+        guard: a.guard,
+        running: a.saying,
         icon: _icon(a.act),
         danger: a.act == Act.delete,
       ),

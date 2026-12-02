@@ -1,3 +1,4 @@
+import 'dart:async' show FutureOr;
 import 'dart:math';
 
 import 'package:flutter/gestures.dart' show kPrimaryButton, kTouchSlop;
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'package:nushi/controls.dart';
 import 'package:nushi/picker.dart';
+import 'package:nushi/run_action.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/submenu.dart';
 import 'package:nushi/theme/theme.dart';
@@ -24,7 +26,10 @@ part 'menu_rows.dart';
 /// changed now. Without either it shows unavailable. [tooltip] shows on
 /// hover. [controls], for a row that isn't one choice (a chat's color):
 /// what it holds after its [label], given what closes the menu; each
-/// picks for itself, and the row itself does nothing.
+/// picks for itself, and the row itself does nothing. A pick goes through
+/// [PressPlace.run] (ADR 0153), with the window's toasts and the route
+/// taken as the menu opened: a Future [onPick] returns is guarded by
+/// [guard], its error shown, and past a moment a toast says [running].
 class MenuEntry {
   const new(
     this.label, {
@@ -43,6 +48,8 @@ class MenuEntry {
     this.autofocus = false,
     this.inTap = false,
     this.muted = false,
+    this.guard,
+    this.running,
   }) : heading = false,
        custom = null;
 
@@ -66,6 +73,8 @@ class MenuEntry {
       autofocus = false,
       inTap = false,
       muted = false,
+      guard = null,
+      running = null,
       heading = false;
 
   /// A group's name over its rows.
@@ -85,6 +94,8 @@ class MenuEntry {
       autofocus = false,
       inTap = false,
       muted = false,
+      guard = null,
+      running = null,
       heading = true,
       custom = null;
 
@@ -94,7 +105,15 @@ class MenuEntry {
   final String label;
   final String detail;
   final bool checked;
-  final VoidCallback? onPick;
+  final FutureOr<void> Function()? onPick;
+
+  /// The key its pick's call is guarded by, past the menu's close (a
+  /// control's or an action's, `AppAction.guard`); none, the menu's own.
+  final Object? guard;
+
+  /// What its toast says while its call runs: its label without a trailing
+  /// "…" unless given; empty for none (what it does shows it).
+  final String? running;
   final List<MenuEntry>? submenu;
   final String tooltip;
   final bool heading;
@@ -132,7 +151,12 @@ class MenuEntry {
   bool get _pickable => onPick != null && submenu == null;
 
   bool get _hasIcon => icon != null || line != null || mark != null;
+
+  String get _saying => running ?? runningWords(label);
 }
+
+/// Picks a row: runs its [MenuEntry.onPick] as [PressPlace.run] does.
+typedef _Pick = void Function(MenuEntry e);
 
 /// Opens the menu: under (or over) the button, or at [at] in it.
 typedef OpenMenu = void Function([Offset? at]);
@@ -256,6 +280,16 @@ class _MenuState extends State<Menu> {
   /// Whether it was opened at a point (a right-click), not by its opener.
   bool _atPoint = false;
 
+  /// Where its picks report, taken as it opens: a pick may unmount what
+  /// opened it, a row's sidebar entry or a ⋯ shown on hover.
+  PressPlace? _place;
+
+  void _pick(MenuEntry e) => (_place ?? PressPlace.of(context)).run(
+    e.onPick!,
+    guard: e.guard,
+    running: e._saying,
+  );
+
   void _open([Offset? at]) {
     if (_menu.isOpen && at == null) return _menu.close();
     _atPoint = at != null;
@@ -300,7 +334,7 @@ class _MenuState extends State<Menu> {
       return KeyEventResult.ignored;
     }
     _menu.close();
-    picks[n - 1].onPick!();
+    _pick(picks[n - 1]);
     return KeyEventResult.handled;
   }
 
@@ -339,6 +373,7 @@ class _MenuState extends State<Menu> {
           context,
           widget.entries,
           _menu.close,
+          _pick,
           digits: widget.digits,
           filter: widget.filter,
           keepFocus: widget.keepFocus,
@@ -357,6 +392,7 @@ class _MenuState extends State<Menu> {
             ),
       ],
       onOpen: () {
+        _place = PressPlace.of(context);
         _count(open: true);
         if (widget.digits) _focus.requestFocus();
         const MenuOpened(open: true).dispatch(context);
@@ -390,14 +426,15 @@ const _check = 14.0;
 List<Widget> _rows(
   BuildContext context,
   List<MenuEntry> entries,
-  VoidCallback close, {
+  VoidCallback close,
+  _Pick pick, {
   bool digits = false,
   bool filter = true,
   bool keepFocus = false,
   bool largeIcons = false,
 }) {
   if (filter && entries.where((e) => e._pickable).length > _filterPast) {
-    return [_Filtered(entries, close)];
+    return [_Filtered(entries, close, pick)];
   }
   final theme = NushiTheme.of(context);
   final t = theme.t;
@@ -430,6 +467,7 @@ List<Widget> _rows(
           context,
           e,
           close,
+          pick,
           icons: icons,
           largeIcons: largeIcons,
           checks: checks,
@@ -482,7 +520,8 @@ Widget _controlsRow(
 Widget _row(
   BuildContext context,
   MenuEntry e,
-  VoidCallback close, {
+  VoidCallback close,
+  _Pick pick, {
   String? digit,
   bool lit = false,
   bool icons = false,
@@ -566,7 +605,7 @@ Widget _row(
       key: key,
       leadingIcon: icon,
       submenuIcon: WidgetStatePropertyAll(end),
-      menuChildren: _rows(context, sub, close),
+      menuChildren: _rows(context, sub, close, pick),
       child: Padding(padding: const EdgeInsets.only(right: 12), child: label),
     );
   }
@@ -574,6 +613,7 @@ Widget _row(
     theme,
     e,
     label,
+    pick,
     digit: digit,
     lit: lit || e.lit,
     icon: icon,
@@ -586,7 +626,8 @@ Widget _row(
 Widget _button(
   NushiTheme theme,
   MenuEntry e,
-  Widget label, {
+  Widget label,
+  _Pick pick, {
   required String? digit,
   required bool lit,
   required bool checks,
@@ -599,11 +640,12 @@ Widget _button(
   if (e.inTap && e.onPick != null && onPressed == null) {
     return _InTap(
       key: key,
-      onPick: e.onPick!,
+      onPick: () => pick(e),
       builder: (onPressed) => _button(
         theme,
         e,
         label,
+        pick,
         digit: digit,
         lit: lit,
         checks: checks,
@@ -615,7 +657,7 @@ Widget _button(
   }
   return MenuItemButton(
     key: key,
-    onPressed: onPressed ?? e.onPick,
+    onPressed: onPressed ?? (e.onPick == null ? null : () => pick(e)),
     autofocus: e.autofocus,
     requestFocusOnHover: !keepFocus,
     leadingIcon: icon,
