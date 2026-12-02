@@ -1,6 +1,6 @@
 part of 'daemon.dart';
 
-/// Side chats: forks of a chat, opened beside it and never listed.
+/// Side chats: forks of a chat, opened beside it, not in the chats' list.
 extension DaemonSides on Daemon {
   /// Opens [chat]'s side chat (a fork of it, ForkChat; one at a time),
   /// unless it has one or one is on its way.

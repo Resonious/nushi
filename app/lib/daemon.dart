@@ -40,6 +40,7 @@ part 'daemon_link.dart';
 part 'daemon_open.dart';
 part 'daemon_pages.dart';
 part 'daemon_places.dart';
+part 'daemon_side_back.dart';
 part 'daemon_sides.dart';
 part 'daemon_start.dart';
 
@@ -258,7 +259,7 @@ class Daemon extends ChangeNotifier {
   /// What the Mac's window shows, told to the daemon (not the phone's).
   late final macView = MacView(this);
 
-  /// The open side chats: not stored, not listed. Each is its chat's
+  /// The open side chats: not in the chats' list. Each is its chat's
   /// [ChatState.side], the one place the link is kept.
   Iterable<ChatState> get sides =>
       chats.values.map((c) => c.side.value).nonNulls;

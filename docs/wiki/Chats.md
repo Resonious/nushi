@@ -312,6 +312,8 @@ Press **⇧⌘B** to open a **side chat** beside the main one. It knows the conv
 
 If Undo can't bring it back (the chat was deleted or archived, or has another side chat open), the toast says so.
 
+An open side chat outlives an update: it comes back beside its chat, as you left it, with what you'd written in its box. If its agent no longer has it, Nushi archives it as **×** would and the chat says so.
+
 ## Work in a worktree
 
 A worktree is a separate copy of your repository on its own branch. To keep a chat's work apart from your checkout, click **New worktree** under the box before the first message. It shows only when the chat's folder is a git repository. The chat gets its own worktree, on a new branch named after the chat. Review its work in the **Changes** tab: see [Reviewing changes](Reviewing-changes).

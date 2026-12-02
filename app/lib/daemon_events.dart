@@ -96,6 +96,7 @@ extension DaemonEvents on Daemon {
     } else if (chats[e.chatId] case final chat?) {
       final failed = chat.reopenFailed;
       chat.apply(e);
+      if (e.hasStatus()) _sideBack(chat, e.status);
       // Its agent became ready (not a reopen starting): shown, it reopens.
       if (failed && !chat.reopenFailed && !chat.busy && chat.id == selectedId) {
         shown();
@@ -226,6 +227,7 @@ extension DaemonEvents on Daemon {
       drafts?.attach(chat);
     }
     chat.take(c);
+    if (c.hasStatus()) _sideBack(chat, c.status);
     // The sidebar (not the phone's list) keeps its folder as a project,
     // with chats or none ([sidebarProjects]); archived, it brings none
     // back.
