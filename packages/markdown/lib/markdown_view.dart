@@ -5,6 +5,8 @@ export 'src/blocks.dart' show CodeLines;
 export 'src/fence.dart'
     show closesFence, fenceFor, longestFenceRun, openingFence;
 export 'src/heal.dart' show heal, openMark;
+export 'src/nested_fences.dart'
+    show WidenedFence, shifted, widen, widenedFences;
 export 'src/stream_marks.dart' show FreshRun;
 export 'src/streaming_markdown.dart';
 export 'src/text_marks.dart';

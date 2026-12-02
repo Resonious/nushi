@@ -8,6 +8,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:markdown_view/src/blocks.dart';
 import 'package:markdown_view/src/heal.dart';
+import 'package:markdown_view/src/nested_fences.dart';
 import 'package:markdown_view/src/stream_marks.dart';
 import 'package:markdown_view/src/text_marks.dart';
 
@@ -196,16 +197,39 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
     _head = text.substring(0, at);
   }
 
+  // The text with its nested blocks' fences lengthened ([widenedFences]),
+  // found once for each text, and where they grew.
+  String? _given;
+  bool _givenStreaming = false;
+  String _text = '';
+  List<(int, int)> _shifts = const [];
+
+  String _nested(String text, {required bool streaming}) {
+    if (!identical(text, _given) && text != _given ||
+        streaming != _givenStreaming) {
+      _given = text;
+      _givenStreaming = streaming;
+      final (nested, shifts) = widen(
+        text,
+        widenedFences(text, streaming: streaming),
+      );
+      _text = nested;
+      _shifts = shifts;
+    }
+    return _text;
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = widget;
+    final text = _nested(w.text, streaming: w.streaming);
     if (!w.streaming) {
       _pieces.clear();
       _head = '';
-      return _body(w.text, streaming: false);
+      return _body(text, streaming: false);
     }
-    _cut(w.text);
-    if (_pieces.isEmpty) return _body(_last(w.text, 0));
+    _cut(text);
+    if (_pieces.isEmpty) return _body(_last(text, 0));
     final gap = SizedBox(height: (w.style.body.fontSize ?? 14) * 0.75);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -218,7 +242,7 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
         gap,
         KeyedSubtree(
           key: const ValueKey('last'),
-          child: _body(_last(w.text.substring(_head.length), _head.length)),
+          child: _body(_last(text.substring(_head.length), _head.length)),
         ),
       ],
     );
@@ -228,7 +252,17 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
   /// fresh runs and caret marked.
   String _last(String tail, int at) {
     final w = widget;
-    final healed = heal(markFresh(tail, at, w.fresh), markOpen: true);
+    final fresh = _shifts.isEmpty
+        ? w.fresh
+        : [
+            for (final r in w.fresh)
+              (
+                start: shifted(r.start, _shifts),
+                end: shifted(r.end, _shifts),
+                opacity: r.opacity,
+              ),
+          ];
+    final healed = heal(markFresh(tail, at, fresh), markOpen: true);
     return w.caret != null && caretFits(healed, openMark)
         ? withCaret(healed)
         : healed;
