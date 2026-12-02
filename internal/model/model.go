@@ -310,7 +310,7 @@ const (
 	// nothing to tell.
 	TurnStopped
 	// TurnFailed: an error ended the turn, or the agent quit or crashed
-	// mid-turn (the owner's call, 2026-11-05): the user should look.
+	// mid-turn (decided 2026-11-05): the user should look.
 	TurnFailed
 )
 

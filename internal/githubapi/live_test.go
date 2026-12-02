@@ -13,12 +13,13 @@ import (
 	"testing"
 )
 
-// testRepo is the owner's throwaway repository for these tests: public,
-// a tiny Go module whose "on-demand" check fails on a branch with a FAIL
-// file. Pull request 1 (branch subtract) has that file, review threads
-// (one outdated) and a comment; issue 2 is assigned to the owner. Both
-// must be open (reopened on 2026-11-24, docs/facts/github.md). No
-// other repository is read or written through the owner's token.
+// testRepo is a throwaway repository for these tests: public, a tiny
+// Go module whose "on-demand" check fails on a branch with a FAIL file.
+// Pull request 1 (branch subtract) has that file, review threads (one
+// outdated) and a comment; issue 2 is assigned to the repository's
+// owner. Both must be open (reopened on 2026-11-24,
+// docs/facts/github.md). No other repository is read or written
+// through the gh login's token.
 const testRepo = "afrase/nushi-gh-test"
 
 // liveToken is the gh login's token for github.com, read as the daemon

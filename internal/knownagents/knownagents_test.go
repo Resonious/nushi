@@ -166,7 +166,7 @@ func listed(h chats.Harness) []string {
 
 // Each harness has what capabilities.go says and nothing more (which the
 // compiler can't check), and what reads this Mac is only in Local: the e2e
-// tests run Harness, so they can never read the owner's files.
+// tests run Harness, so they can never read the user's files.
 func TestEachHarnessHasWhatItHasAndNoMore(t *testing.T) {
 	want := map[string]struct{ harness, local []string }{
 		"claude": {[]string{"BackgroundTasks", "ContextAsker", "DefaultReader", "Forker", "GoneReader", "ReadOnly", "SentReader", "SubagentMessages", "SubagentOutput", "Subagents", "TaskStopper", "TerminalCommands", "TitleMaker", "ToolReader", "Transcript", "UsageReader", "WorkReader"},

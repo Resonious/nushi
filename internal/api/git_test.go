@@ -15,7 +15,7 @@ import (
 )
 
 func TestStageAndCommitThroughTheAPI(t *testing.T) {
-	// A commit runs with the daemon's environment here: not the owner's config.
+	// A commit runs with the daemon's environment here: not the user's config.
 	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	repo := t.TempDir()

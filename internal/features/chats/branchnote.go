@@ -38,7 +38,7 @@ func saysTold(text string) bool {
 }
 
 // note is one of Nushi's notes to the agent: a bare tag,
-// <nushi-NAME k="v" .../>, with no words of Nushi's (the owner's rule,
+// <nushi-NAME k="v" .../>, with no words of Nushi's (the rule,
 // ADR 0084's amendment of 2026-11-22). attrs are keys and values in turn;
 // in each value & " < > are entities, so no name or path can end the tag
 // early or forge another, and the rest, an apostrophe too, is as written,

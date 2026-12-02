@@ -65,7 +65,7 @@ func TestTrustRootOnGitFilesThatAreNotFiles(t *testing.T) {
 // worktreeSet leaves out git's environment but GIT_CONFIG_GLOBAL and
 // GIT_CONFIG_NOSYSTEM, which say which of the user's own config files git
 // reads: make test-go points them at nothing so no test reads the
-// owner's config. Here HOME's config doesn't parse, so git fails if it
+// user's config. Here HOME's config doesn't parse, so git fails if it
 // reads it.
 func TestWorktreeSetKeepsTheConfigChoice(t *testing.T) {
 	home := t.TempDir()

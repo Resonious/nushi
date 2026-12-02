@@ -1,5 +1,5 @@
 // Package testcheck is what Go tests share: failing on an error, JSON,
-// writing a file, waiting for a condition, running git without the owner's
+// writing a file, waiting for a condition, running git without the user's
 // own config, ending a test for want of a program, and a package's tests in a home and config folder of their
 // own. Only tests import it.
 package testcheck
@@ -125,7 +125,7 @@ func Wait(t *testing.T, what string, cond func() bool) {
 
 // Git runs git in dir and returns its output, trimmed; it fails the test
 // when git does. Neither the global nor the system config is read (no
-// hooks, signing or default branch of the owner's), nor their global
+// hooks, signing or default branch of the user's), nor their global
 // ignore file, which git reads without any config; commits are t's.
 func Git(t *testing.T, dir string, args ...string) string {
 	t.Helper()

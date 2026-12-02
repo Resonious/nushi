@@ -9,7 +9,7 @@ import (
 
 // A pull request found by its branch's head is the chat's own only when
 // the chat pushed the branch and it was opened in the chat's life
-// (ChatRecord.Lived): the owner, 2026-11-16, "Let's make sure the PR link
+// (ChatRecord.Lived): asked 2026-11-16, "Let's make sure the PR link
 // is attached to that specific chat better" (ADR 0059's amendment). Of
 // two chats that pushed the branch, the one whose push came last before it
 // was opened takes it. An archived chat finds nothing new.

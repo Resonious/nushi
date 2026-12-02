@@ -58,7 +58,7 @@ type Agent struct {
 	Agent agents.Agent
 	// Harness is what its chats do, as far as that is the agent's own:
 	// nothing that reads the agent's files or processes on this Mac. It's
-	// what the e2e tests run, so they never read the owner's.
+	// what the e2e tests run, so they never read the user's.
 	Harness Harness
 	// Local is Harness with what reads the agent's own files and processes
 	// on this Mac (its history, its sessions open elsewhere, its forks),

@@ -54,7 +54,7 @@ func TestGone(t *testing.T) {
 }
 
 // The config folder is where opencode 2.2.6 looks for it, whatever the
-// owner's environment says.
+// user's environment says.
 func TestConfigDir(t *testing.T) {
 	home := t.TempDir()
 	for _, c := range []struct{ xdg, own, want string }{

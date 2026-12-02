@@ -231,7 +231,7 @@ type GoneReader interface {
 
 // The agent's own files and processes on this Mac: the interfaces below are
 // met only by an agent package's Local type, never by the Harness tests run,
-// so a test can't read the owner's sessions.
+// so a test can't read the user's sessions.
 
 // OpenFinder says which of sessions ids a process of the agent's holds open
 // now, one this daemon didn't start (a terminal's): by session id, where ("a

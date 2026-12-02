@@ -26,8 +26,7 @@ import (
 // between sleeps), is testdata/claude-adapter-load: the load scenario as
 // recorded through that adapter, frozen so a chat last run on it still
 // reopens cleanly while the parity scenarios are recorded again through
-// the Go agent. It goes when the owner ends that support (not decided
-// yet).
+// the Go agent. It goes when that support ends (not decided yet).
 //
 // A scenario that loads a session is merged at its load: the copy is the
 // chat until then, the replay what the load sent. Any other recorded

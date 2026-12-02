@@ -20,8 +20,8 @@ import (
 // 0066). testdata/claude-adapter-load is the load scenario as recorded
 // through that adapter, frozen there so a chat last run on it still
 // reopens cleanly while testdata/claude-parity is recorded again through
-// the Go agent; it goes when the owner ends that support (not decided
-// yet). Its session, as the adapter left it: its id and
+// the Go agent; it goes when that support ends (not decided yet). Its
+// session, as the adapter left it: its id and
 // claude's transcript as claude wrote it under the adapter, untouched
 // (history/1). A new Go agent loads it as Nushi reopens a chat: claude
 // resumed under that id, the replay the adapter gave, merged with Nushi's

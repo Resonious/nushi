@@ -322,8 +322,8 @@ func TestFileReadsOnlyInsideTheFolder(t *testing.T) {
 	}
 }
 
-// ownConfig is the environment of a commit without the owner's git config:
-// their hooks and signing aren't a test's to run.
+// ownConfig is the environment of a commit without the user's git config:
+// its hooks and signing aren't a test's to run.
 func ownConfig() []string {
 	return append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
 }

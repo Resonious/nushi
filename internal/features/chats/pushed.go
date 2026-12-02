@@ -13,7 +13,7 @@ import (
 // A chat's pushed branches (ChatRecord.Pushed): a pull request is found by
 // its branch's head only for a branch one of the chat's own tool calls
 // pushed. A new chat in a folder whose branch already has a pull request
-// doesn't take it (the owner, 2026-11-16: "When opening a new chat it
+// doesn't take it (asked 2026-11-16: "When opening a new chat it
 // shouldn't include any PRs"; ADR 0059's amendment).
 
 // gitPushRE and prCreateRE are what a tool call that pushed or opened a
