@@ -24,6 +24,7 @@ type History struct {
 	n        int
 	prompts  map[string][][]string
 	options  map[string]map[string]string // opencode's, by session (opencode.go)
+	ending   map[string][]func()          // what ends a session's background tasks (opencode_background.go)
 }
 
 // Prompts returns the text blocks of each prompt session had.

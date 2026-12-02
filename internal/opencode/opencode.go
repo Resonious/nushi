@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	acp "github.com/afrase/acp-go/unstable"
 
@@ -29,20 +30,34 @@ type Harness struct{}
 // text and tool calls into the parent session's updates, told apart only
 // by their _meta, and they would read as the parent's reply. With it they
 // come as opencode/session/child_update notifications, which the ACP
-// library ignores, and the parent's subagent tool call still shows, with
-// its result.
+// library ignores (the method lacks an extension's leading "_"), and the
+// parent's subagent tool call still shows: since 2.4 a subagent always
+// runs in the background, so the call says only that it does, and the
+// parent's reply to the subagent's result comes as its own turn.
+//
+// That turn, and one a background shell's end starts, ends with no usage
+// report or other word (docs/facts/opencode.md), so it is taken as over
+// after OwnTurnQuiet with nothing new.
 //
 // The rest is as opencode is: it takes no lock on a session and refuses
 // nobody (no OneWriter), reopens one only from the session's own folder
-// (no Moves), sends no title, and its session/delete deletes.
+// (no Moves), and its session/delete deletes.
 func (Harness) Info() model.HarnessInfo {
 	return model.HarnessInfo{
 		Name: "opencode", Title: "OpenCode", Resume: "opencode --session",
-		InitMeta:    map[string]any{"opencode/child-session-updates": true},
-		OtherSuffix: "_custom",           // "Type your own answer" after a question
-		OtherNotes:  model.ReplacesOnOne, // its text drops a one-choice question's pick (docs/facts/opencode.md)
+		InitMeta:     map[string]any{"opencode/child-session-updates": true},
+		OtherSuffix:  "_custom",           // "Type your own answer" after a question
+		OtherNotes:   model.ReplacesOnOne, // its text drops a one-choice question's pick (docs/facts/opencode.md)
+		OwnTurnQuiet: OwnTurnQuiet,
 	}
 }
+
+// OwnTurnQuiet is how long opencode's own turn goes with no update before
+// Nushi takes it as over (Info): long enough for a model's next step to
+// start streaming after a tool call, short enough that the chat isn't
+// shown working long after it stopped. A turn ended early starts again
+// with its next update.
+const OwnTurnQuiet = 10 * time.Second
 
 // Start starts the user's opencode (r's CLI) as an ACP agent, in dir (the
 // daemon's folder) and r's environment (the login shell's, ADR 0048), its

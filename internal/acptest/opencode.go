@@ -19,8 +19,10 @@ import (
 // runs with it, asking with the options "once", "always" and "reject"; the
 // prompt "question" asks with an "Other" field named "<id>_custom"; a
 // rejected permission or a dismissed question ends the turn "cancelled";
-// and the prompt "subagent" runs one whose session asks permission
-// (opencode_subagent.go).
+// the prompt "subagent" runs one whose session asks permission
+// (opencode_subagent.go); and, as opencode 2.4.3 does, "background
+// subagent" and "background shell" leave one running and reply on their
+// own once the test ends it (opencode_background.go).
 
 func opencodeInit() map[string]any {
 	none := map[string]any{}
@@ -89,6 +91,10 @@ func (a *Agent) opencodeScript(session, text string) string {
 		return ""
 	}
 	switch {
+	case strings.Contains(text, "background subagent"):
+		return a.opencodeBackgroundSubagent(session)
+	case strings.Contains(text, "background shell"):
+		return a.opencodeBackgroundShell(session)
 	case strings.Contains(text, "subagent"):
 		return a.opencodeSubagent(session)
 	case strings.Contains(text, "permission"):

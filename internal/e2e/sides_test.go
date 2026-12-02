@@ -140,14 +140,18 @@ type grace struct {
 }
 
 // hold makes the daemon begin its side chats' graces in g.
-func (g *graces) hold(tm *chats.Timing) {
-	tm.SidesAfter = func(_ time.Duration, f func()) *time.Timer {
-		g.mu.Lock()
-		defer g.mu.Unlock()
-		timer := time.AfterFunc(time.Hour, func() {}) // only to be stopped: end runs f
-		g.begun = append(g.begun, grace{timer, f})
-		return timer
-	}
+func (g *graces) hold(tm *chats.Timing) { tm.SidesAfter = g.begin }
+
+// holdQuiet makes the daemon begin its waits for an own turn's quiet in g
+// (chats.Timing.QuietAfter).
+func (g *graces) holdQuiet(tm *chats.Timing) { tm.QuietAfter = g.begin }
+
+func (g *graces) begin(_ time.Duration, f func()) *time.Timer {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	timer := time.AfterFunc(time.Hour, func() {}) // only to be stopped: end runs f
+	g.begun = append(g.begun, grace{timer, f})
+	return timer
 }
 
 // count is how many graces have begun.
