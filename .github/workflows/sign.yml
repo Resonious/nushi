@@ -1,0 +1,125 @@
+name: Sign the Mac app
+
+# The release's signing of the Mac app (ADR 0055's 2026-12-02 amendment), called by release.yml with the signing
+# secrets and by CI with none and a certificate made for its run, so CI runs this same job. A fresh macOS runner that
+# builds nothing and installs nothing: it checks out only the signing scripts and the committed fingerprint, takes the
+# build job's ad hoc zip (the artifact unsigned-app), imports the key into a keychain file of its own, signs the app
+# inside out, checks the app and its new zip, deletes the keychain, and uploads the zip and its .sha256 as the artifact
+# `artifact` names (none for CI). The secrets reach the import step's environment only. Without a secret or a test
+# certificate the zip goes on as the build made it, signed ad hoc, unless packaging/signing-cert.sha256 is there, which
+# fails it. security.md's Release signing says who holds the key and what is left exposed.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit whose scripts sign (the build's); empty for the event's own
+        type: string
+        default: ''
+      version:
+        description: The version in the zip's name (Nushi-X.Y.Z.zip)
+        type: string
+        required: true
+      test-certificate:
+        description: Sign with a certificate made for this run (CI), not the secret
+        type: boolean
+        default: false
+      artifact:
+        description: The name to upload the signed zip under; empty uploads nothing
+        type: string
+        default: ''
+    secrets:
+      NUSHI_SIGN_P12:
+        required: false
+      NUSHI_SIGN_P12_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    name: Sign
+    # What the build job runs on (CI's macos-latest is macos-26-arm64).
+    runs-on: macos-26
+    # About 2 minutes: an unzip, five codesigns, two zips.
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ inputs.version }}
+      # Booleans, never the secret: whether there is a certificate to sign with, and whether it is made here.
+      SIGNING: ${{ inputs.test-certificate || secrets.NUSHI_SIGN_P12 != '' }}
+      TEST_CERTIFICATE: ${{ inputs.test-certificate }}
+    steps:
+      # Only what signing runs, at the build's commit; no build tool, no dependency.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            tools/check-bundle.sh
+            tools/make-signing-cert.sh
+            tools/sign-app.sh
+            tools/sign-keychain.sh
+            tools/sign-release.sh
+            packaging/signing-cert.sha256
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-app
+          path: dist
+      # Once packaging/signing-cert.sha256 names the release's certificate, a release without its secret fails rather
+      # than ship ad hoc, which would have every Mac ask for its permissions again.
+      - name: Check for the signing secret
+        if: env.SIGNING != 'true'
+        run: |
+          if [ -f packaging/signing-cert.sha256 ]; then
+            echo "::error::packaging/signing-cert.sha256 names the release's certificate, but the NUSHI_SIGN_P12 secret isn't set."
+            exit 1
+          fi
+          echo "No NUSHI_SIGN_P12 secret and no packaging/signing-cert.sha256: the app stays signed ad hoc."
+      - name: Make a certificate for this run
+        if: env.TEST_CERTIFICATE == 'true'
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/test-cert"
+          openssl rand -hex 24 > "$RUNNER_TEMP/test-cert/password"
+          tools/make-signing-cert.sh "$RUNNER_TEMP/test-cert/sign.p12" "$RUNNER_TEMP/test-cert/sha256" \
+            < "$RUNNER_TEMP/test-cert/password"
+      # The step's output is the identity's two public hashes; the next step's script checks their shape.
+      - name: Import the signing certificate
+        id: import
+        if: env.SIGNING == 'true'
+        env:
+          NUSHI_SIGN_P12: ${{ secrets.NUSHI_SIGN_P12 }}
+          NUSHI_SIGN_P12_PASSWORD: ${{ secrets.NUSHI_SIGN_P12_PASSWORD }}
+        run: |
+          if [ "$TEST_CERTIFICATE" = true ]; then
+            NUSHI_SIGN_P12=$(base64 -i "$RUNNER_TEMP/test-cert/sign.p12")
+            NUSHI_SIGN_P12_PASSWORD=$(cat "$RUNNER_TEMP/test-cert/password")
+            export NUSHI_SIGN_P12 NUSHI_SIGN_P12_PASSWORD
+            rm "$RUNNER_TEMP/test-cert/sign.p12" "$RUNNER_TEMP/test-cert/password"
+          fi
+          tools/sign-keychain.sh import "$RUNNER_TEMP/nushi-signing.keychain-db" >> "$GITHUB_OUTPUT"
+      - name: Sign with the certificate
+        if: env.SIGNING == 'true'
+        env:
+          NUSHI_SIGN: ${{ steps.import.outputs.sha1 }}
+          NUSHI_SIGN_SHA256: ${{ steps.import.outputs.sha256 }}
+        run: |
+          export NUSHI_SIGN_KEYCHAIN="$RUNNER_TEMP/nushi-signing.keychain-db"
+          if [ "$TEST_CERTIFICATE" = true ]; then export NUSHI_SIGN_FINGERPRINT="$RUNNER_TEMP/test-cert/sha256"; fi
+          tools/sign-release.sh "$VERSION" dist
+      # Right after signing, and whatever happened: locked and deleted.
+      - name: Delete the signing keychain
+        if: always() && env.SIGNING == 'true'
+        run: |
+          tools/sign-keychain.sh delete "$RUNNER_TEMP/nushi-signing.keychain-db"
+          rm -rf "$RUNNER_TEMP/test-cert"
+      - if: inputs.artifact != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

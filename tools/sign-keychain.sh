@@ -1,20 +1,27 @@
 #!/bin/sh
 # A keychain file of its own for the release's signing certificate (ADR
-# 0055's 2026-12-02 amendment), so the key never goes into a login
-# keychain or the keychain list: codesign finds it through make's
-# NUSHI_SIGN_KEYCHAIN. The release workflow imports the NUSHI_SIGN_P12 secret
-# into one after the build and deletes it at the end of the job; CI does the
-# same with a certificate made for the run (tools/make-signing-cert.sh).
+# 0055's 2026-12-02 amendment), so the key never goes into a login keychain
+# or the keychain list: codesign finds it by its path. The release's sign
+# job imports the NUSHI_SIGN_P12 secret into one on a runner that built
+# nothing, signs, and deletes it; CI does the same with a certificate made
+# for the run (tools/make-signing-cert.sh).
 #   tools/sign-keychain.sh import <keychain>
 #       a new keychain at that path holding the .p12 in NUSHI_SIGN_P12
 #       (base64) under the password in NUSHI_SIGN_P12_PASSWORD, its key
-#       usable by codesign only and not exportable; prints NUSHI_SIGN (the
-#       identity's SHA-1), NUSHI_SIGN_KEYCHAIN and NUSHI_SIGN_SHA256 (the
-#       certificate's) as name=value lines, for $GITHUB_ENV. Nothing secret
-#       is printed; the .p12 is written to a private temporary file only for
-#       the import.
+#       usable by codesign only and not exportable. Prints sha1=<hex> (the
+#       identity's, which codesign signs with) and sha256=<hex> (the
+#       certificate's), for $GITHUB_OUTPUT. Nothing secret is printed.
 #   tools/sign-keychain.sh delete <keychain>
-#       that keychain gone, if it is there.
+#       that keychain locked and deleted, if it is there.
+# security import takes a .p12's password only as an argument, where the
+# process list shows it. So the .p12 is opened by openssl, which reads the
+# password from its environment, and wrapped again under a password made
+# for this run, which is the one that argument shows; the key passes
+# between the two openssl processes through a pipe, never unencrypted on
+# disk. The keychain's own password, made here and kept nowhere, is an
+# argument too. What is left: a process of the same user on the runner,
+# while this runs, could read the environment or those arguments; the sign
+# job's runner is a fresh one that runs no build.
 set -eu
 fail() { echo "sign-keychain: $*" >&2; exit 1; }
 [ $# = 2 ] || fail "usage: tools/sign-keychain.sh import|delete <keychain>"
@@ -29,19 +36,26 @@ import)
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   trap 'exit 1' INT TERM HUP
-  printf '%s' "$NUSHI_SIGN_P12" | base64 --decode >"$tmp/sign.p12" 2>/dev/null || fail "NUSHI_SIGN_P12 isn't base64"
-  # The keychain's own password: made here, used for these calls, kept
-  # nowhere. The keychain locks itself after 15 minutes unused.
+  printf '%s' "$NUSHI_SIGN_P12" | base64 --decode >"$tmp/in.p12" 2>/dev/null || fail "NUSHI_SIGN_P12 isn't base64"
+  NUSHI_SIGN_ONCE=$(openssl rand -hex 32)
+  export NUSHI_SIGN_ONCE
+  openssl pkcs12 -in "$tmp/in.p12" -passin env:NUSHI_SIGN_P12_PASSWORD -nokeys -out "$tmp/cert.pem" 2>/dev/null ||
+    fail "openssl couldn't open the .p12 (a wrong password?)"
+  openssl pkcs12 -in "$tmp/in.p12" -passin env:NUSHI_SIGN_P12_PASSWORD -nocerts -nodes 2>/dev/null |
+    openssl pkcs12 -export -inkey /dev/stdin -in "$tmp/cert.pem" -passout env:NUSHI_SIGN_ONCE -out "$tmp/sign.p12" 2>/dev/null ||
+    fail "openssl couldn't wrap the key again"
+  rm -f "$tmp/in.p12" "$tmp/cert.pem"
   pw=$(openssl rand -hex 32)
   security create-keychain -p "$pw" "$kc"
   security set-keychain-settings -lut 900 "$kc"
   security unlock-keychain -p "$pw" "$kc"
   # -x: the key can't be exported again; -T and the partition list let
-  # codesign use it without asking (no one is there to answer).
-  security import "$tmp/sign.p12" -k "$kc" -f pkcs12 -x -T /usr/bin/codesign -P "$NUSHI_SIGN_P12_PASSWORD" >/dev/null ||
-    fail "security import refused the .p12 (a wrong password?)"
+  # codesign, and Apple's tools alone, use it without asking.
+  security import "$tmp/sign.p12" -k "$kc" -f pkcs12 -x -T /usr/bin/codesign -P "$NUSHI_SIGN_ONCE" >/dev/null ||
+    fail "security import refused the .p12"
   rm -f "$tmp/sign.p12"
-  security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc" >/dev/null 2>&1 ||
+  NUSHI_SIGN_ONCE=
+  security set-key-partition-list -S apple-tool: -s -k "$pw" "$kc" >/dev/null 2>&1 ||
     fail "couldn't let codesign use the key"
   pw=
   security find-certificate -a -p "$kc" >"$tmp/cert.pem"
@@ -51,13 +65,15 @@ import)
   sha256=$(hash sha256)
   # The certificate must come with its key: an identity codesign can use.
   security find-identity -p codesigning "$kc" | grep -qi "$sha1" || fail "the .p12 has no key for its certificate"
-  echo "sign-keychain: signing with the certificate whose SHA-256 is $sha256" >&2
-  echo "NUSHI_SIGN=$sha1"
-  echo "NUSHI_SIGN_KEYCHAIN=$kc"
-  echo "NUSHI_SIGN_SHA256=$sha256"
+  echo "sign-keychain: the certificate's SHA-256 is $sha256" >&2
+  echo "sha1=$sha1"
+  echo "sha256=$sha256"
   ;;
 delete)
-  if [ -e "$kc" ]; then security delete-keychain "$kc"; fi
+  if [ -e "$kc" ]; then
+    security lock-keychain "$kc" 2>/dev/null || true
+    security delete-keychain "$kc"
+  fi
   ;;
 *)
   fail "usage: tools/sign-keychain.sh import|delete <keychain>"
