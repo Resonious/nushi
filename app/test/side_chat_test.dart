@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/material.dart';
@@ -143,6 +145,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(_dialog, findsNothing);
     _open(d, fake, side);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('Keep as chat pressed twice while it is kept asks once (ADR '
+      '0153)', (tester) async {
+    final (d, fake, _) = await _app(tester);
+    final held = Completer<KeepSideChatResponse>();
+    var kept = 0;
+    fake.on(
+      (input) => input is KeepSideChatRequest ? (++kept, held.future).$2 : null,
+    );
+    await tester.tap(find.text('Keep as chat'));
+    await tester.pump();
+    await tester.tap(find.text('Keep as chat'));
+    await tester.pump();
+    expect(kept, 1);
+    held.complete(KeepSideChatResponse(chatId: 'k'));
+    await tester.pumpAndSettle();
     await closeView(tester, d);
   }, variant: onMac);
 
