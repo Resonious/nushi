@@ -1,4 +1,4 @@
-// Package opencode knows what OpenCode (opencode 2.2.6, `opencode acp`)
+// Package opencode knows what OpenCode (opencode 2.4.3, `opencode acp`)
 // does beyond ACP: how to start and stop it, and its quirks, as its
 // Harness; the chats feature, which knows nothing of opencode, takes that
 // through its interfaces. What it does, as seen, is in
@@ -88,7 +88,7 @@ const (
 )
 
 // Tested are the opencode versions Nushi was run with.
-var Tested = []string{"2.2.6"}
+var Tested = []string{"2.2.6", "2.4.3"}
 
 // ConfigDir is opencode's global config folder, the user's own
 // (opencode.json, skills, plugins), for a user whose home folder is home:
