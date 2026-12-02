@@ -3,8 +3,9 @@ import 'package:nushi/plain_text.dart';
 /// A word of the prompt that spell check looks at, and where it is in it.
 typedef SpellWord = ({int start, int end, String word});
 
-/// Code in backticks or fences, closed or not.
-final _code = RegExp(r'```[\s\S]*?(```|$)|`[^`\n]*`?');
+/// Code in backticks or fences, closed or not: a fence goes to the next
+/// run as long (a block the box lengthened holds shorter ones).
+final _code = RegExp(r'(`{3,})[\s\S]*?(?:\1|$)|`[^`\n]*`?');
 
 /// What might be a word: anything between spaces and punctuation that never
 /// sits inside one.

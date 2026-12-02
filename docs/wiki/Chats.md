@@ -136,6 +136,7 @@ You don't have to click the box first. Start typing anywhere in the chat and the
 - **Attach files or images**: click the **+** in the box and pick **Add files or photos** (**⌘U**), drop files on the chat, or paste a picture. If the agent can't take pictures, Nushi says so and leaves the picture out.
 - **Mention a file**: type `@` and pick one.
 - **Slash commands**: type `/` to see the agent's commands.
+- **Paste a reply into a code block**: type three backticks and **⏎**, paste, then type three backticks to close it. The reply's own code blocks have fences too, so the box makes your block's fences one backtick longer (four) as you paste, and the reply shows as one block when sent. **⌘Z** undoes the paste and the longer fences together.
 
 ## Run a command
 

@@ -100,6 +100,13 @@ void main() {
       expect(_code('an open fence\n```\nstill typing'), isEmpty);
       expect(_code('not at a line start ```\nx\n```'), isEmpty);
     });
+
+    test('a longer fence holds shorter ones, as Markdown reads fences', () {
+      const block = '````\nrolls:\n```go\nbake()\n```\n````';
+      expect(_code('see:\n$block\nafter'), [block]);
+      expect(_code('~~~\nrye\n~~~'), ['~~~\nrye\n~~~']);
+      expect(_code('````\nstill open\n```'), isEmpty);
+    });
   });
 
   for (final (name, tokens) in [

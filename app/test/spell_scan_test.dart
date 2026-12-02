@@ -28,6 +28,10 @@ void main() {
       ('an unclosed backtick', 'run `chekc'),
       ('a fence', 'see\n```\nchekc thrid\n```\nend'),
       ('an unclosed fence', '```\nchekc thrid'),
+      (
+        'a longer fence around a shorter one',
+        '````\n```\nchekc\n```\nthrid\n````',
+      ),
       ('a relative path', 'app/lib/composer.dart'),
       ('an absolute path', '/usr/local/thrid'),
       ('a home path', '~/thrid'),

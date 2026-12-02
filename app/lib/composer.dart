@@ -16,6 +16,7 @@ import 'package:nushi/copy_command.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/draft.dart';
 import 'package:nushi/draft_cards.dart';
+import 'package:nushi/fences.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/grow.dart';
 import 'package:nushi/images.dart';
@@ -546,6 +547,7 @@ class _ComposerState extends State<Composer> {
                   controller: _text,
                   focusNode: _focus,
                   readOnly: _locked,
+                  inputFormatters: [FenceKeeper(isCommand: _text.isCommand)],
                   onTap: _spell.menu.tapped,
                   contextMenuBuilder: _spell.menu.toolbar,
                   autofocus: !touch, // no keyboard popping up

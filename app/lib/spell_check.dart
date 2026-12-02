@@ -44,7 +44,10 @@ class ComposerText extends TextEditingController {
 
   /// Whether the box is in command mode now: it has one, and its text
   /// starts with `!` (ADR 0148). No spelling marks then, nor completions.
-  bool get commandMode => commands && isCommandText(text);
+  bool get commandMode => isCommand(text);
+
+  /// Whether [text] would put the box in command mode.
+  bool isCommand(String text) => commands && isCommandText(text);
 
   List<SpellWord> _marks = const [];
   String _markedText = '';

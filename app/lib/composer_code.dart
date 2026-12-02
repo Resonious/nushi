@@ -1,4 +1,6 @@
 import 'package:flutter/painting.dart';
+import 'package:markdown_view/markdown_view.dart'
+    show closesFence, openingFence;
 import 'package:nushi/theme/theme.dart';
 
 /// Code in the composer's text, which shows in the code font: a closed pair
@@ -8,27 +10,44 @@ import 'package:nushi/theme/theme.dart';
 /// a block.
 typedef CodeSpan = ({int start, int end, int open, int close});
 
-/// A fenced block, as Markdown writes one: ``` at a line's start (three
-/// spaces in at most), and the next line that is only a fence.
-final _fence = RegExp(
-  r'^ {0,3}```[^`\n]*\n[\s\S]*?^ {0,3}```[ \t]*$',
-  multiLine: true,
-);
-
 /// Inline code: one backtick each side, not two or three (a fence's, or
 /// Markdown's longer inline delimiters, left as typed).
 final _inline = RegExp(r'(?<!`)`[^`\n]+`(?!`)');
+
+/// Three backticks or tildes anywhere, the start of any fence.
+final _anyFence = RegExp('```|~~~');
+
+/// The fenced blocks in [text], by Markdown's reading of fences
+/// (`openingFence`, `closesFence`): from an opening fence's line to the
+/// line that closes it. One still open isn't one yet.
+List<CodeSpan> _blocks(String text) {
+  final runs = <CodeSpan>[];
+  if (!_anyFence.hasMatch(text)) return runs;
+  String? fence;
+  var start = 0;
+  var open = 0;
+  var at = 0;
+  while (at < text.length) {
+    final nl = text.indexOf('\n', at);
+    final end = nl < 0 ? text.length : nl;
+    final line = text.substring(at, end);
+    if (fence == null) {
+      fence = openingFence(line);
+      if (fence != null) (start, open) = (at, end + 1 - at);
+    } else if (closesFence(line, fence)) {
+      runs.add((start: start, end: end, open: open, close: end - at));
+      fence = null;
+    }
+    at = end + 1;
+  }
+  return runs;
+}
 
 /// The code in [text], in order: fenced blocks, then the inline code outside
 /// them. An open backtick or fence isn't code yet, so typing one doesn't
 /// turn the rest of the box into code.
 List<CodeSpan> codeRuns(String text) {
-  final runs = <CodeSpan>[];
-  for (final m in _fence.allMatches(text)) {
-    final open = text.indexOf('\n', m.start) + 1 - m.start;
-    final close = m.end - text.lastIndexOf('\n', m.end - 1) - 1;
-    runs.add((start: m.start, end: m.end, open: open, close: close));
-  }
+  final runs = _blocks(text);
   final blocks = runs.length;
   var block = 0;
   for (final m in _inline.allMatches(text)) {
