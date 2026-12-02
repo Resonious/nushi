@@ -42,7 +42,10 @@ func TestARecordedSweepLeavesABackgroundCommand(t *testing.T) {
 				command = p
 			}
 		}
-		return member.Pid != 0 && command.Pid != 0
+		// The list's group and arguments are read apart on macOS: one read
+		// between the command's new group and its exec has sleep 102 still
+		// in the agent's group, which a stop would end.
+		return member.Pid != 0 && command.Pid != 0 && command.Pgid == command.Pid
 	})
 	t.Cleanup(func() {
 		if command.Pid > 1 { // its own group, which only this test made
