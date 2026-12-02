@@ -11,6 +11,24 @@ import 'package:nushi/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
+/// The pull request Clean up… is after, as much as its dialog needs: its
+/// ref, its state ("merged", "closed") and its branch on GitHub, its head
+/// ("owner:branch" for a fork's, when a whole read said so). A
+/// row's item has them all, so the dialog opens in the press's frame,
+/// with no read of GitHub first.
+typedef CleanUpPull = ({GitHubRef ref, String state, String head});
+
+/// [it]'s pull request, for Clean up…, as its row has it.
+CleanUpPull cleanUpOfItem(GitHubItem it) =>
+    (ref: it.ref, state: it.state, head: it.head);
+
+/// [p]'s, read whole: a fork's branch named with its repository.
+CleanUpPull cleanUpOfPull(GitHubPull p) => (
+  ref: p.item.ref,
+  state: p.item.state,
+  head: p.crossRepo ? '${p.headRepo}:${p.head}' : p.head,
+);
+
 /// Clean up…: asks what goes once [chat]'s pull request ([pull], if it
 /// has one) merged or closed, then runs it ([CleanUpJob]): the branch on
 /// GitHub, the chat archived, its worktree, its local branch. Each row
@@ -27,7 +45,7 @@ Future<void> showCleanUp(
   BuildContext context,
   Daemon daemon,
   ChatState chat, {
-  GitHubPull? pull,
+  CleanUpPull? pull,
   List<int> openOnBranch = const [],
   String branch = '',
 }) async {
@@ -36,8 +54,7 @@ Future<void> showCleanUp(
     builder: (_) => _CleanUpDialog(daemon, chat, pull, openOnBranch, branch),
   );
   if (picks == null) return;
-  final ref = pull?.item.ref;
-  unawaited(CleanUpJob.of(chat).run(daemon, picks, ref));
+  unawaited(CleanUpJob.of(chat).run(daemon, picks, pull?.ref));
 }
 
 class _CleanUpDialog extends StatefulWidget {
@@ -45,7 +62,7 @@ class _CleanUpDialog extends StatefulWidget {
 
   final Daemon daemon;
   final ChatState chat;
-  final GitHubPull? pull;
+  final CleanUpPull? pull;
   final List<int> openOnBranch;
   final String branch;
 
@@ -62,14 +79,13 @@ class _CleanUpDialogState extends State<_CleanUpDialog> {
   bool _archive = true;
   bool _stopTurn = false;
 
-  GitHubPull? get _pull => widget.pull;
+  CleanUpPull? get _pull => widget.pull;
 
   /// The worktree, the local branch and archiving are offered: no other
   /// pull request is still open on the chat's branch.
   bool get _local => widget.openOnBranch.isEmpty;
-  bool get _merged => _pull?.item.state == 'merged';
-  bool get _hasRemote =>
-      _pull != null && (_merged || _pull!.item.state == 'closed');
+  bool get _merged => _pull?.state == 'merged';
+  bool get _hasRemote => _pull != null && (_merged || _pull!.state == 'closed');
 
   @override
   void initState() {
@@ -159,9 +175,7 @@ class _CleanUpDialogState extends State<_CleanUpDialog> {
     final p = _pull;
     // Mid-turn matters only to what's local: the branch on GitHub goes now.
     final busy = chat.busy && _local;
-    final title = p == null
-        ? 'Clean up'
-        : 'Clean up after #${p.item.ref.number}';
+    final title = p == null ? 'Clean up' : 'Clean up after #${p.ref.number}';
     Widget body;
     if (u == null) {
       body = Text(
@@ -229,7 +243,7 @@ class _CleanUpDialogState extends State<_CleanUpDialog> {
                 ? '${wt.base} has its commits.'
                 : _merged
                 ? "Squash-merged, so git can't tell. GitHub says "
-                      '#${p!.item.ref.number} merged it.'
+                      '#${p!.ref.number} merged it.'
                 : st.commits == 1
                 ? "1 commit that ${wt.base} doesn't have would be lost."
                 : "${st.commits} commits that ${wt.base} doesn't have would "
@@ -238,7 +252,7 @@ class _CleanUpDialogState extends State<_CleanUpDialog> {
         if (_hasRemote)
           CleanUpChoice(
             label: 'Delete the branch on GitHub',
-            code: p!.crossRepo ? '${p.headRepo}:${p.head}' : p.head,
+            code: p!.head,
             value: _remote,
             onChanged: (v) => setState(() => _remote = v),
             what: _merged

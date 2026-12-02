@@ -335,16 +335,27 @@ Future<void> _askAndQuit() async {
   }
 }
 
-/// Clean up the worktree…: with the tab's pull request whole, for its
-/// branch on GitHub (read now unless the tab shows it; ADR 0140). Its
-/// dialog opens only if nothing opened while that was read (another Clean
-/// up, the palette): it would sit over it, as no action does
-/// ([routeOver]).
+/// Clean up the worktree…: with the tab's pull request, for its branch on
+/// GitHub, as its row has it (or the tab's whole read), so the dialog
+/// opens at once. Only a pull request whose row hasn't loaded yet is read
+/// first (ADR 0140); its dialog then opens only if nothing opened while
+/// that was read (another Clean up, the palette): it would sit over it,
+/// as no action does ([routeOver]).
 Future<void> _cleanUp(BuildContext context, Daemon d, ChatState chat) async {
   final cp = ChatPull.of(d, chat);
   final l = cp.current;
-  final pull = l == null ? null : await cp.whole(context, l);
-  if (!context.mounted || routeOver(context) != null) return;
+  final CleanUpPull? pull;
+  if (l == null) {
+    pull = null;
+  } else if (cp.held(l) case final p?) {
+    pull = cleanUpOfPull(p);
+  } else if (cp.itemOf(l) case final it?) {
+    pull = cleanUpOfItem(it);
+  } else {
+    final whole = await cp.whole(context, l);
+    if (!context.mounted || routeOver(context) != null) return;
+    pull = whole == null ? null : cleanUpOfPull(whole);
+  }
   await showCleanUp(context, d, chat, pull: pull);
 }
 

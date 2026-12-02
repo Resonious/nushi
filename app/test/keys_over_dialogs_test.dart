@@ -174,10 +174,9 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('Clean Up… opens its dialog only if nothing opened while it '
-      'read the pull request: run twice, one dialog; ⌘K meanwhile, none', (
-    tester,
-  ) async {
+  testWidgets('Clean Up… on a pull request whose row has not loaded opens '
+      'its dialog only if nothing opened while it read the pull request: run '
+      'twice, one dialog; ⌘K meanwhile, none', (tester) async {
     showDetails.value = false;
     final link = GitHubLink(
       host: 'github.com',
@@ -201,6 +200,9 @@ void main() {
     final fake = FakeDaemon([c])
       ..answer = (input) => switch (input) {
         GetGitHubPullRequest() => held.future,
+        // Its row never loads: a loaded row's item opens the dialog with
+        // no read (`cleanup_at_once_test`).
+        GetGitHubItemsRequest() => GetGitHubItemsResponse(),
         GetCleanUpRequest() => GetCleanUpResponse(
           worktree: wt,
           state: WorktreeState(commits: 1),

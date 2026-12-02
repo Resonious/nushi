@@ -275,7 +275,7 @@ void main() {
             tester.state<NavigatorState>(find.byType(Navigator).first).context,
             d,
             d.chats['c']!,
-            pull: pull,
+            pull: cleanUpOfPull(pull),
           ),
         );
         await _pump(tester);

@@ -146,7 +146,7 @@ bool offersCleanUp(ChatPull cp) => !CleanUpJob.of(cp.chat).started;
         words: it.base.isEmpty ? 'merged' : 'merged into ${it.base}',
         color: t.textMuted,
         cleanUp: offersCleanUp(cp)
-            ? () => cleanUpPull(context, cp, link)
+            ? () => cleanUpPull(context, cp, link, it)
             : null,
       );
     case 'closed':
@@ -200,23 +200,26 @@ List<int> openOnBranch(ChatPull cp, GitHubLink link) {
   ];
 }
 
-/// Clean up… on [link]: read whole first, for its branch (ADR 0063).
+/// Clean up… on [link], whose row's item is [it]: its dialog opens at
+/// once, from what the row has (the tab's whole read when it shows this
+/// one, which names a fork's branch with its repository), with no read
+/// of GitHub first.
 Future<void> cleanUpPull(
   BuildContext context,
   ChatPull cp,
   GitHubLink link,
-) async {
-  final whole = await cp.whole(context, link);
-  if (whole == null || !context.mounted) return;
-  await showCleanUp(
-    context,
-    cp.daemon,
-    cp.chat,
-    pull: whole,
-    openOnBranch: openOnBranch(cp, link),
-    branch: chatBranch(cp),
-  );
-}
+  GitHubItem it,
+) => showCleanUp(
+  context,
+  cp.daemon,
+  cp.chat,
+  pull: switch (cp.held(link)) {
+    final p? => cleanUpOfPull(p),
+    null => cleanUpOfItem(it),
+  },
+  openOnBranch: openOnBranch(cp, link),
+  branch: chatBranch(cp),
+);
 
 /// The ⋯ menu of a pull request's row (and the right-click of the
 /// transcript's card): Open on GitHub, Copy link, View changes, Merge…,
@@ -282,7 +285,7 @@ List<MenuEntry> pullRowMenu(
         'Clean up…',
         onPick: CleanUpJob.of(cp.chat).running
             ? null
-            : () => unawaited(cleanUpPull(context, cp, link)),
+            : () => unawaited(cleanUpPull(context, cp, link, it!)),
       ),
     MenuEntry(
       'Unlink',

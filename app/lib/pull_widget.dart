@@ -78,7 +78,7 @@ class _Summary extends StatelessWidget {
     // before them.
     final l = links.single;
     final it = cp.itemOf(l);
-    final offer = it?.state == 'merged' && offersCleanUp(cp);
+    final offer = it != null && it.state == 'merged' && offersCleanUp(cp);
     return pullSummary(
       context,
       theme,
@@ -86,7 +86,7 @@ class _Summary extends StatelessWidget {
       pull: null,
       item: it,
       unread: cp.unreadOf(l),
-      onCleanUp: offer ? () => cleanUpPull(context, cp, l) : null,
+      onCleanUp: offer ? () => cleanUpPull(context, cp, l, it) : null,
     );
   }
 }
