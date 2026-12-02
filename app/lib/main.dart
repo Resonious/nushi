@@ -55,7 +55,7 @@ import 'package:nushi/trust_card.dart';
 import 'package:nushi/type_to_box.dart';
 import 'package:nushi/update_toast.dart';
 import 'package:nushi/view_options.dart';
-import 'package:nushi/widgets.dart' show ToastHost, confirm;
+import 'package:nushi/widgets.dart' show RunningHost, ToastHost, confirm;
 
 void main() => runZonedGuarded(() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -509,8 +509,9 @@ class _NushiAppState extends State<NushiApp> {
       // A kept file that couldn't be read says so there, once. The app's
       // keys, above the Navigator, so a dialog's and a picker's focus
       // reaches them too.
-      builder: (context, child) =>
-          ToastHost(child: KeptNotices(child: _keys(child!))),
+      builder: (context, child) => RunningHost(
+        child: ToastHost(child: KeptNotices(child: _keys(child!))),
+      ),
       // A scope on the first route: a text field a click outside lets go
       // of (the framework's unfocus on the desktop) gives the focus to its
       // scope, which keeps it in the window's views. A character typed with

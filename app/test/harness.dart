@@ -70,7 +70,7 @@ Widget themed(
   return MaterialApp(
     debugShowCheckedModeBanner: banner,
     theme: NushiTheme(tokens).toThemeData(),
-    builder: (context, child) => ToastHost(child: child!),
+    builder: (context, child) => RunningHost(child: ToastHost(child: child!)),
     home: still == null
         ? page
         : Builder(

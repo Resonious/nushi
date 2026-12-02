@@ -130,7 +130,7 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
           child: MediaQuery.withClampedTextScaling(
             minScaleFactor: 1.15,
             // The toasts at the bottom, near the thumb (ADR 0128).
-            child: ToastHost(atBottom: true, child: child!),
+            child: RunningHost(child: ToastHost(atBottom: true, child: child!)),
           ),
         ),
       ),

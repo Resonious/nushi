@@ -86,7 +86,9 @@ Decoration? _ring(
 /// [wrap]: on a phone, a long label wraps to three lines, the button
 /// growing, rather than being cut (a permission's option says what it
 /// allows). [roomFor]: labels it keeps room for, so it is as wide as the
-/// widest of them and its own.
+/// widest of them and its own. A press whose call runs past a moment
+/// shows the app's spinner in its content's place, its size kept
+/// ([Pressable], ADR 0153).
 class Button extends StatelessWidget {
   const new({
     required this.label,
@@ -101,10 +103,16 @@ class Button extends StatelessWidget {
     this.wrap = false,
     this.focusNode,
     this.roomFor = const [],
+    this.guard,
   });
 
   final String label;
-  final VoidCallback? onPressed;
+
+  /// What a press does; a Future it returns is waited on ([Pressable]).
+  final FutureOr<void> Function()? onPressed;
+
+  /// [Pressable.guard]: a key that makes it one press with other controls.
+  final Object? guard;
   final bool wrap;
 
   /// Labels it keeps room for, the widest of them and [label] setting its
@@ -174,6 +182,8 @@ class Button extends StatelessWidget {
       autofocus: autofocus,
       focusNode: focusNode,
       tooltip: tooltip,
+      guard: guard,
+      ownBusy: true,
       builder: (context, look) => _faded(
         look,
         Container(
@@ -190,33 +200,38 @@ class Button extends StatelessWidget {
           foregroundDecoration: _ring(t, kind, look, corners),
           // Centred when its parent stretches it (the sidebar's New chat);
           // a value picker is a MenuField, which keeps its value at the left.
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: size.icon, color: fg),
-                const SizedBox(width: 6),
-              ],
-              Flexible(
-                child: switch (hint) {
-                  // Its key gives way to its label.
-                  final hint? when !touch => GivesWay(
-                    lead: text,
-                    extra: keyHint(
-                      context,
-                      hint,
-                      color: primary ? t.onAccent : t.textMuted,
+          child: busyFace(
+            look,
+            ink: fg,
+            size: size.icon,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: size.icon, color: fg),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: switch (hint) {
+                    // Its key gives way to its label.
+                    final hint? when !touch => GivesWay(
+                      lead: text,
+                      extra: keyHint(
+                        context,
+                        hint,
+                        color: primary ? t.onAccent : t.textMuted,
+                      ),
                     ),
-                  ),
-                  _ => text,
-                },
-              ),
-              if (menu) ...[
-                const SizedBox(width: 3),
-                Icon(Icons.keyboard_arrow_down, size: 15, color: fg),
+                    _ => text,
+                  },
+                ),
+                if (menu) ...[
+                  const SizedBox(width: 3),
+                  Icon(Icons.keyboard_arrow_down, size: 15, color: fg),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -15,19 +15,27 @@ class TouchTargets extends InheritedWidget {
 }
 
 /// Makes every [Pressable] and [Tap] below it look hovered, focused or
-/// pressed as [look] says, whatever the pointer and the keyboard do: for
-/// the component gallery (`app/test/gallery`), which draws each state side
-/// by side. Never in the app.
+/// pressed as [look] says, and busy with [busy] (a press running past
+/// [Waits.loading]), whatever the pointer and the keyboard do: for the
+/// component gallery (`app/test/gallery`), which draws each state side by
+/// side. Never in the app.
 class ShowLook extends InheritedWidget {
-  const new({required this.look, required super.child, super.key});
+  const new({
+    required this.look,
+    required super.child,
+    super.key,
+    this.busy = false,
+  });
 
   final ({bool hover, bool focus, bool pressed}) look;
+  final bool busy;
 
   static ({bool hover, bool focus, bool pressed})? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ShowLook>()?.look;
 
   @override
-  bool updateShouldNotify(ShowLook oldWidget) => oldWidget.look != look;
+  bool updateShouldNotify(ShowLook oldWidget) =>
+      oldWidget.look != look || oldWidget.busy != busy;
 }
 
 /// [child] centred in a target of at least 44 points under [TouchTargets],
@@ -149,7 +157,11 @@ enum PressRole {
 
 /// Hover, keyboard focus and press for a control that [builder] draws:
 /// the pointing hand (or [cursor]), a click or Enter or Space press it,
-/// and a button (or its [role]) to a screen reader. Pressed from the
+/// and a button (or its [role]) to a screen reader. A handler that
+/// returns a Future makes it running until that ends: no second press,
+/// the pressed tint kept, busy past [Waits.loading] (its child at half
+/// strength unless it [ownBusy]), an uncaught error shown; [guard] shares
+/// that with the controls of the same key ([Running]). Pressed from the
 /// pointer's going down, not the tap's win, which can wait on a drag
 /// beside it; hovered from the pointer's being over it, which a touch
 /// highlight mode doesn't hide. Without [onTap] it's disabled: no hand,
@@ -170,9 +182,22 @@ class Pressable extends StatefulWidget {
     this.role = PressRole.button,
     this.selected,
     this.ownTarget = false,
+    this.guard,
+    this.ownBusy = false,
   });
 
-  final VoidCallback? onTap;
+  /// What a press does; a Future it returns is waited on (ADR 0153).
+  final FutureOr<void> Function()? onTap;
+
+  /// A key the press's guard is kept by in the window's [Running], so
+  /// every control with it is one press (an action's link, pill and menu
+  /// row) and a row a lazy list builds anew keeps it; else its own.
+  final Object? guard;
+
+  /// Whether [builder] draws its look's `busy` itself (a spinner in its
+  /// content's place, [busyFace]); else its face is at half strength
+  /// while busy.
+  final bool ownBusy;
 
   /// A right-click on it (a row's menu), whether or not it's enabled.
   final GestureTapUpCallback? onSecondaryTapUp;
@@ -212,7 +237,7 @@ class Pressable extends StatefulWidget {
   State<Pressable> createState() => _PressableState();
 }
 
-class _PressableState extends State<Pressable> {
+class _PressableState extends State<Pressable> with _Presses {
   bool _hover = false;
   bool _focus = false;
   bool _down = false;
@@ -232,19 +257,33 @@ class _PressableState extends State<Pressable> {
     }
   }
 
+  /// A click, Enter or Space, as a callback made once.
+  late final VoidCallback _tap = _pressed;
+
   @override
   Widget build(BuildContext context) {
     final on = widget.onTap != null;
-    final shown = ShowLook.of(context);
+    final shownBy = context.dependOnInheritedWidgetOfExactType<ShowLook>();
+    final shown = shownBy?.look;
     final hover = shown?.hover ?? _hover;
     final focus = shown?.focus ?? _focus;
-    final down = shown?.pressed ?? _down;
-    final look = widget.builder(context, (
+    final (running, busy) = _runLook(
+      context,
+      shownBusy: shownBy?.busy ?? false,
+    );
+    final down = (shown?.pressed ?? _down) || running;
+    final look = (
       hover: (hover || down) && on,
       focus: focus && on,
       pressed: down && on,
       enabled: on,
-    ));
+      running: running && on,
+      busy: busy && on,
+    );
+    final face = widget.builder(context, look);
+    final drawn = look.busy && !widget.ownBusy
+        ? Opacity(opacity: 0.5, alwaysIncludeSemantics: true, child: face)
+        : face;
     final control = MouseRegion(
       cursor:
           widget.cursor ?? (on ? SystemMouseCursors.click : MouseCursor.defer),
@@ -256,13 +295,13 @@ class _PressableState extends State<Pressable> {
         autofocus: widget.autofocus,
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) => widget.onTap?.call(),
+            onInvoke: (_) => _tap(),
           ),
         },
         onShowFocusHighlight: (v) => _set(focus: v),
         child: PressWatch(
           onPress: (down) => _press(down && on),
-          child: _taps(widget.ownTarget ? look : touchTarget(context, look)),
+          child: _taps(widget.ownTarget ? drawn : touchTarget(context, drawn)),
         ),
       ),
     );
@@ -272,6 +311,9 @@ class _PressableState extends State<Pressable> {
       link: widget.role == PressRole.link ? true : null,
       enabled: widget.role == PressRole.none ? null : on,
       selected: widget.selected,
+      // Flutter's semantics have no busy flag: it's said as its value,
+      // and it stays enabled, so its focus stays.
+      value: look.busy ? 'Busy' : null,
       child: widget.tooltip.isEmpty
           ? control
           : tooltip(
@@ -287,7 +329,7 @@ class _PressableState extends State<Pressable> {
   Widget _taps(Widget child) => switch (widget.slop) {
     null => GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: widget.onTap,
+      onTap: widget.onTap == null ? null : _tap,
       onSecondaryTapUp: widget.onSecondaryTapUp,
       child: child,
     ),
@@ -301,7 +343,7 @@ class _PressableState extends State<Pressable> {
                 postAcceptSlopTolerance: slop,
               ),
               (r) => r
-                ..onTap = widget.onTap
+                ..onTap = widget.onTap == null ? null : _tap
                 ..onSecondaryTapUp = widget.onSecondaryTapUp,
             ),
       },

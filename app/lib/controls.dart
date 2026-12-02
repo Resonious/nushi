@@ -1,4 +1,4 @@
-import 'dart:async' show Timer;
+import 'dart:async' show FutureOr, Timer, unawaited;
 import 'dart:math' show max;
 
 import 'package:flutter/gestures.dart';
@@ -8,11 +8,14 @@ import 'package:flutter/rendering.dart';
 import 'package:nushi/line_icons.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/motion.dart';
+import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/widgets.dart' show tryOrShow;
 
 export 'package:nushi/line_icons.dart';
 
 part 'controls_buttons.dart';
+part 'controls_busy.dart';
 part 'controls_gives_way.dart';
 part 'controls_keys.dart';
 part 'controls_menus.dart';
@@ -96,9 +99,19 @@ TextStyle tooltipKeyStyle(NushiTheme theme) => theme
 
 /// How a control is, to draw it: under the pointer, focused from the
 /// keyboard, pressed (the pointer down on it: a click shows at once, before
-/// what it does is done), pressable at all. A pressed control is also
-/// hover, so one drawn only for hover still answers a press.
-typedef ControlLook = ({bool hover, bool focus, bool pressed, bool enabled});
+/// what it does is done), pressable at all, running (a press's call not
+/// ended: pressed too, so its tint stays) and busy (running past
+/// [Waits.loading] while its route is the top one: a spinner in its
+/// content's place, `busyFace`). A pressed control is also hover, so one
+/// drawn only for hover still answers a press.
+typedef ControlLook = ({
+  bool hover,
+  bool focus,
+  bool pressed,
+  bool enabled,
+  bool running,
+  bool busy,
+});
 
 /// The ring a focused control wears, over its border ([radius]: a
 /// control's corners unless given).

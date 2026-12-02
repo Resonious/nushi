@@ -178,8 +178,12 @@ class _RunButtonState extends State<RunButton> {
       hint: widget.hint,
       tooltip: widget.tooltip,
       wrap: widget.wrap,
+      // Off while it runs, its words saying so at once: the call's Future
+      // is its runner's, not the button's, so no spinner doubles them.
       onPressed: switch (widget.run) {
-        final run? when !running => () => _runner.run(context, run),
+        final run? when !running => () {
+          unawaited(_runner.run(context, run));
+        },
         _ => null,
       },
     ),
