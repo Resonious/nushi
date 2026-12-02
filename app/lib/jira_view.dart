@@ -9,6 +9,7 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/jira_issue.dart';
 import 'package:nushi/jira_people.dart';
+import 'package:nushi/jira_place.dart';
 import 'package:nushi/jira_sources.dart';
 import 'package:nushi/jira_tasks.dart';
 import 'package:nushi/jira_view_parts.dart';
@@ -143,6 +144,14 @@ class _JiraViewState extends State<JiraView> {
   @override
   void initState() {
     super.initState();
+    // What showed as the app last quit, once a run (jira_place.dart).
+    if (keptJiraView(_kept) case final kept?) {
+      _all = kept.all;
+      _list = kept.list;
+      _jql = kept.jql;
+      _picked = kept.picked;
+      _details = kept.page;
+    }
     unawaited(_loadSites());
     _poll = viewPoll(
       () => jiraPoll,
@@ -518,8 +527,13 @@ class _JiraViewState extends State<JiraView> {
     return KeyEventResult.handled;
   }
 
+  /// What shows, as `jira_place.dart` keeps it.
+  JiraShown get _kept =>
+      (all: _all, list: _list, jql: _jql, picked: _picked, page: _details);
+
   @override
   Widget build(BuildContext context) {
+    noteJiraView(_kept); // kept across launches
     final theme = NushiTheme.of(context);
     final sites = _sites;
     final site = _siteNow;

@@ -74,7 +74,7 @@ There's no setting for this. A Nushi installed from the beta cask tells you abou
 
 ## Upgrading
 
-Upgrading quits the app and opens the new one. The daemon keeps running, and so do its chats. The new app opens where the old one was: the chat you had open (or GitHub or Jira, and Settings on its page), with Back and Forward as they were. The daemon restarts into the new version by itself once nothing would be lost:
+Upgrading quits the app and opens the new one. The daemon keeps running, and so do its chats. The new app opens where the old one was: the chat you had open (or GitHub or Jira on the page you had open, and Settings on its page), with Back and Forward as they were. The daemon restarts into the new version by itself once nothing would be lost:
 
 - no chat has a turn running or waiting on you, and no agent works on its own;
 - no background task runs (a subagent, a background command or Claude's Monitor watch, a workflow); the bar names the first ("in background: Watch the build");

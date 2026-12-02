@@ -12,6 +12,7 @@ import 'package:nushi/github_filters.dart';
 import 'package:nushi/github_inbox.dart';
 import 'package:nushi/github_issue.dart';
 import 'package:nushi/github_parts.dart';
+import 'package:nushi/github_place.dart';
 import 'package:nushi/github_pull.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/motion.dart';
@@ -131,6 +132,12 @@ class _GitHubViewState extends State<GitHubView> {
   @override
   void initState() {
     super.initState();
+    // What showed as the app last quit, once a run (github_place.dart).
+    if (keptGitHubView(_host, _picked, _details) case final kept?) {
+      _host = kept.host;
+      _picked = kept.picked;
+      _details = kept.page;
+    }
     unawaited(_loadHosts());
     _poll = viewPoll(
       () => githubPoll,
@@ -430,6 +437,7 @@ class _GitHubViewState extends State<GitHubView> {
 
   @override
   Widget build(BuildContext context) {
+    noteGitHubView(_host, _picked, _details); // kept across launches
     final hosts = _hosts;
     final host = _hostNow;
     final details = _details;

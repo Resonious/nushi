@@ -14,6 +14,8 @@ import 'package:nushi/file_places.dart';
 import 'package:nushi/file_tabs.dart' show KeptTabs;
 import 'package:nushi/folds.dart' show foldsKept;
 import 'package:nushi/fonts.dart';
+import 'package:nushi/github_place.dart' show GitHubShown;
+import 'package:nushi/jira_place.dart';
 import 'package:nushi/pull_tabs_kept.dart' show PullFile;
 import 'package:nushi/tile_images.dart';
 import 'package:nushi/tile_look.dart';
@@ -57,7 +59,8 @@ import 'package:nushi/where_you_were.dart';
 /// keys chosen in Settings › Keyboard shortcuts, where the window was (the
 /// chat, view and Settings page, Back and Forward's places), each chat as
 /// it was left (its tab, panes, terminal tab, Changes' place and open
-/// folders) and each pull request's tab and Files changed's file.
+/// folders), each pull request's tab and Files changed's file, and what
+/// the GitHub and Jira views showed.
 /// Each is a [Pref].
 /// Not whether new chats get a worktree, nor whether a subagent's pane
 /// shows wide, nor a beta's `projectRail`: an older `worktrees`,
@@ -653,6 +656,23 @@ final pullFiles = Pref<Map<String, PullFile>>(
   },
 );
 
+/// What the GitHub view showed (`github_place.dart`): the host, the row
+/// picked and the item whose page showed.
+final githubView = Pref<GitHubShown?>(
+  'githubView',
+  GitHubShown.read,
+  write: (v) => v?.json,
+);
+
+/// What the Jira view showed besides its site (`jira_place.dart`): every
+/// site or one, the list, the JQL typed, the row picked and the issue
+/// whose page showed.
+final jiraView = Pref<JiraShown?>(
+  'jiraView',
+  readJiraShown,
+  write: jiraShownJson,
+);
+
 /// Every pref, in the order they're declared: the one list of them, which
 /// tests go through (a new pref goes here too; a test counts the
 /// declarations). Only tests read it: it makes every pref, and a pref made
@@ -746,6 +766,8 @@ List<Pref<Object?>> get allPrefs => [
   chatFolds,
   pullTabs,
   pullFiles,
+  githubView,
+  jiraView,
 ];
 
 /// The prefs kept by chat, which [chatsKept] and [forgetChats] go
