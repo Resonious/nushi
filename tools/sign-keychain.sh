@@ -11,6 +11,13 @@
 #       usable by codesign only and not exportable. Prints sha1=<hex> (the
 #       identity's, which codesign signs with) and sha256=<hex> (the
 #       certificate's), for $GITHUB_OUTPUT. Nothing secret is printed.
+#   tools/sign-keychain.sh check <keychain> <sha1>
+#       says how many code-signing identities the keychain has and how many
+#       macOS counts valid, then signs a copy of /usr/bin/true with the
+#       identity of that SHA-1 as codesign is run to sign the app, and fails
+#       saying why when it can't. import ends with it; the sign step starts
+#       with it, so a keychain locked or out of reach between the steps
+#       shows there.
 #   tools/sign-keychain.sh delete <keychain>
 #       that keychain locked and deleted, if it is there.
 # security import takes a .p12's password only as an argument, where the
@@ -24,8 +31,26 @@
 # job's runner is a fresh one that runs no build.
 set -eu
 fail() { echo "sign-keychain: $*" >&2; exit 1; }
-[ $# = 2 ] || fail "usage: tools/sign-keychain.sh import|delete <keychain>"
+[ $# -ge 2 ] || fail "usage: tools/sign-keychain.sh import|check|delete <keychain> [<sha1>]"
 kc=$2
+
+# check is the check subcommand, for import's end too.
+check() {
+  ids=$(security find-identity -p codesigning "$kc" 2>&1) || true
+  total=$(printf '%s\n' "$ids" | sed -n 's/^ *\([0-9][0-9]*\) identities found.*/\1/p' | head -n 1)
+  valid=$(printf '%s\n' "$ids" | sed -n 's/^ *\([0-9][0-9]*\) valid identities found.*/\1/p' | head -n 1)
+  echo "sign-keychain: code-signing identities in the keychain: ${total:-0}, valid to macOS: ${valid:-0}" >&2
+  printf '%s\n' "$ids" | grep -qi "$1" || fail "the keychain has no identity $1 (no key for the certificate?)"
+  probe=$(mktemp -d)
+  cp /usr/bin/true "$probe/probe"
+  if ! codesign --force --timestamp=none --keychain "$kc" --sign "$1" "$probe/probe" 2>"$probe/err"; then
+    why=$(cat "$probe/err")
+    rm -rf "$probe"
+    fail "codesign can't sign with identity $1 from $kc: $why"
+  fi
+  rm -rf "$probe"
+  echo "sign-keychain: codesign signs with identity $1" >&2
+}
 
 case $1 in
 import)
@@ -63,11 +88,16 @@ import)
   hash() { openssl x509 -in "$tmp/cert.pem" -noout -fingerprint "-$1" | sed 's/.*=//' | tr -d ':' | tr 'A-F' 'a-f'; }
   sha1=$(hash sha1)
   sha256=$(hash sha256)
-  # The certificate must come with its key: an identity codesign can use.
-  security find-identity -p codesigning "$kc" | grep -qi "$sha1" || fail "the .p12 has no key for its certificate"
   echo "sign-keychain: the certificate's SHA-256 is $sha256" >&2
+  # The certificate must come with its key: an identity codesign can use.
+  check "$sha1"
   echo "sha1=$sha1"
   echo "sha256=$sha256"
+  ;;
+check)
+  [ $# = 3 ] || fail "usage: tools/sign-keychain.sh check <keychain> <sha1>"
+  printf '%s' "$3" | grep -Eqx '[0-9a-f]{40}' || fail "$3 isn't a certificate's SHA-1"
+  check "$3"
   ;;
 delete)
   if [ -e "$kc" ]; then
@@ -76,6 +106,6 @@ delete)
   fi
   ;;
 *)
-  fail "usage: tools/sign-keychain.sh import|delete <keychain>"
+  fail "usage: tools/sign-keychain.sh import|check|delete <keychain> [<sha1>]"
   ;;
 esac

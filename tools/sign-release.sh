@@ -37,6 +37,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/in" "$tmp/out"
 ditto -x -k "$dist/$zip" "$tmp/in"
 [ -d "$tmp/in/Nushi.app" ] || fail "$zip holds no Nushi.app"
+"$here/sign-keychain.sh" check "$NUSHI_SIGN_KEYCHAIN" "$NUSHI_SIGN"
 NUSHI_SIGN_SHA256=$NUSHI_SIGN_SHA256 "$here/sign-app.sh" "$tmp/in/Nushi.app" "$NUSHI_SIGN" "$NUSHI_SIGN_KEYCHAIN"
 ditto -c -k --keepParent "$tmp/in/Nushi.app" "$dist/$zip"
 (cd "$dist" && shasum -a 256 "$zip" >"$zip.sha256")
