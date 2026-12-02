@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -25,8 +26,15 @@ var outputFile = regexp.MustCompile(`Output is being written to: (/\S+/tasks/[^\
 // the task's id and the file Claude writes its output to. Only what is
 // structured marks such a call (the task id in its result, or its input
 // asking for the background): its text could be any command's output, a
-// README's say. The text gives only the file, of that task.
+// README's say. The text gives only the file, of that task. A Monitor
+// call's watch is a background command too (Claude's task type for it is
+// local_bash, as for Bash's): its task id is its result's taskId, and its
+// result names no file, so its row follows Claude's word on its task
+// alone (docs/facts/claude.md).
 func (Harness) BackgroundCommand(it model.Item) (id, file string, ok bool) {
+	if it.Tool == "Monitor" && it.TaskID != "" {
+		return it.TaskID, "", true
+	}
 	if it.Tool != "Bash" || it.TaskID == "" && !it.InBackground {
 		return "", "", false
 	}
@@ -208,4 +216,23 @@ func (Harness) Task(meta map[string]any) (model.TaskUpdate, bool) {
 		t.End, t.Summary = "failed", clip(strings.ToValidUTF8(secrets.Mask(summary, "…", nil), "�"), model.WorkflowSummaryText)
 	}
 	return t, true
+}
+
+// taskTitleText is how much of a task's name TaskTitle keeps.
+const taskTitleText = 120
+
+// TaskTitle is what the model called the background task call started:
+// the description its input gave (Bash's and Monitor's "description"),
+// else the call's title (a Bash call's is its command), on one line,
+// secrets masked, at most taskTitleText bytes.
+func (Harness) TaskTitle(call model.Item) string {
+	var in struct {
+		Description string `json:"description"`
+	}
+	text := call.Title
+	if json.Unmarshal([]byte(call.Input), &in) == nil && strings.TrimSpace(in.Description) != "" {
+		text = in.Description
+	}
+	text = strings.Join(strings.Fields(text), " ")
+	return clip(strings.ToValidUTF8(secrets.Mask(text, "…", nil), "�"), taskTitleText)
 }

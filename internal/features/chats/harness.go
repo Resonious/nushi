@@ -153,6 +153,11 @@ type BackgroundTasks interface {
 	// ReadStopTask reads such a prompt back (label is what it names the
 	// task, "" when only its id).
 	ReadStopTask(prompt string) (label, taskID string, ok bool)
+	// TaskTitle is what the agent calls the background task call started,
+	// in a few words on one line (its description, else the call's
+	// title), for what names it: the update restart's wait, the notice of
+	// the tasks a stop of the agent ended.
+	TaskTitle(call model.Item) string
 	// Stopped says a tool call stopped one of the agent's tasks, or found
 	// it already ended: the task's id; unknown when the agent knows no task
 	// of that id, which ends only a command Nushi shows running (a subagent

@@ -77,7 +77,7 @@ There's no setting for this. A Nushi installed from the beta cask tells you abou
 Upgrading quits the app and opens the new one. The daemon keeps running, and so do its chats. The daemon restarts into the new version by itself once nothing would be lost:
 
 - no chat has a turn running or waiting on you, and no agent works on its own;
-- no background task runs (a subagent, a background command, a workflow);
+- no background task runs (a subagent, a background command or Claude's Monitor watch, a workflow); the bar names the first ("in background: Watch the build");
 - no agent is about to answer a background task that just ended by itself: its answer starts a few seconds later, and the restart waits for it, up to 30 seconds when none comes;
 - nothing is queued;
 - no terminal runs a command.

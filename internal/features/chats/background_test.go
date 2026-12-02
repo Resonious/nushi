@@ -68,7 +68,7 @@ func TestOutputAfterTheEndLineEndsTheCommand(t *testing.T) {
 			if sh := commandOf(f.c); sh.State != "running" {
 				t.Fatalf("ended while its shell runs: %+v", sh)
 			}
-			if holds := f.svc.Holding(); len(holds) != 1 || holds[0].Why != "in background" {
+			if holds := f.svc.Holding(); len(holds) != 1 || !strings.HasPrefix(holds[0].Why, "in background: until test -f") {
 				t.Errorf("the restart waits for %+v", holds)
 			}
 			f.procs.set(agentPid)

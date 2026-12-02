@@ -232,7 +232,7 @@ func TestTaskStopEndsABackgroundCommand(t *testing.T) {
 			c.addLocked(model.Item{ID: sleeping, Kind: model.ToolCall, Tool: "Bash", Title: "sleep 600; echo slept", Status: "completed",
 				BackgroundCommand: &model.BackgroundCommand{ID: "bgu2i75cc", State: "running", Started: time.Now()}})
 			c.mu.Unlock()
-			if holds := svc.Holding(); len(holds) != 1 || holds[0].Why != "in background" {
+			if holds := svc.Holding(); len(holds) != 1 || holds[0].Why != "in background: sleep 600; echo slept" {
 				t.Fatalf("the restart waits for %+v", holds)
 			}
 			feed(c, tc.notes)

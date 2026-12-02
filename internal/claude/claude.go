@@ -210,14 +210,15 @@ func (h Harness) ToolCall(it *model.Item, meta map[string]any, input json.RawMes
 		it.MCPServer, it.MCPTool = server, tool
 	}
 	var in struct {
-		Type       string `json:"subagent_type"`
-		Prompt     string `json:"prompt"`
-		Model      string `json:"model"`
-		Effort     string `json:"effort"`
-		Message    string `json:"message"`
-		To         string `json:"to"`
-		TaskID     string `json:"task_id"`
-		Background bool   `json:"run_in_background"`
+		Type        string `json:"subagent_type"`
+		Prompt      string `json:"prompt"`
+		Model       string `json:"model"`
+		Effort      string `json:"effort"`
+		Message     string `json:"message"`
+		To          string `json:"to"`
+		TaskID      string `json:"task_id"`
+		Background  bool   `json:"run_in_background"`
+		Description string `json:"description"`
 	}
 	_ = json.Unmarshal(input, &in)
 	cc, _ := meta["claudeCode"].(map[string]any)
@@ -227,6 +228,13 @@ func (h Harness) ToolCall(it *model.Item, meta map[string]any, input json.RawMes
 		it.InBackground = it.InBackground || in.Background
 		if id, _ := resp["backgroundTaskId"].(string); id != "" {
 			it.TaskID = id
+		}
+	case "Monitor": // a watch in the background, followed as a background command's (BackgroundCommand)
+		if id, _ := resp["taskId"].(string); id != "" {
+			it.TaskID = id
+		}
+		if in.Description != "" && (it.Title == "" || it.Title == "Monitor") {
+			it.Title = "Monitor: " + in.Description
 		}
 	case "Agent", "Task":
 		it.Agent = cmp.Or(in.Type, it.Agent, "Agent")

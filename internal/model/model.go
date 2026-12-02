@@ -318,7 +318,7 @@ const (
 // waits, or (Terminal) a terminal running a command, in a chat.
 type Hold struct {
 	ChatID   string
-	Why      string // "working", "needs you", "a message queued", "in background", a side chat's ("a side chat is working"); a terminal's "running <program>"
+	Why      string // "working", "needs you", "a message queued", "in background" (naming the first of the work after a colon), a side chat's ("a side chat is working"); a terminal's "running <program>"
 	Terminal bool
 }
 

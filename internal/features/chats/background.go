@@ -18,12 +18,14 @@ import (
 // history had no end.
 
 // taskWord is what the agent last said of a task of its: its state, how
-// it ended and a failed workflow's summary, as Task reads them, and the
-// agent that said "running", which counts only while that agent runs.
+// it ended and a failed workflow's summary, as Task reads them, whose
+// task it is, and the agent that said "running", which counts only while
+// that agent runs.
 type taskWord struct {
 	state   model.RunState
 	end     string
 	summary string
+	of      model.TaskOf
 	agent   Agent
 }
 
@@ -66,9 +68,9 @@ func (c *chat) heardTaskLocked(task model.TaskUpdate) taskWord {
 	case was.state.Ended():
 		was.end, was.summary = cmp.Or(was.end, task.End), cmp.Or(was.summary, task.Summary)
 	case task.State == model.RunRunning:
-		was = taskWord{state: task.State, agent: c.agent}
+		was = taskWord{state: task.State, of: task.Of, agent: c.agent}
 	default:
-		was = taskWord{state: task.State, end: task.End, summary: task.Summary}
+		was = taskWord{state: task.State, end: task.End, summary: task.Summary, of: task.Of}
 	}
 	if c.tasks == nil {
 		c.tasks = map[string]taskWord{}

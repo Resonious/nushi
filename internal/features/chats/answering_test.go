@@ -2,6 +2,7 @@ package chats
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -65,7 +66,7 @@ func mustRest(t *testing.T, svc *Service, when string) {
 // rewind wait too.
 func TestATaskEndHoldsUntilTheAgentsAnswer(t *testing.T) {
 	svc, c, q := answerChat(t)
-	if holds := svc.Holding(); len(holds) != 1 || holds[0].Why != "in background" {
+	if holds := svc.Holding(); len(holds) != 1 || !strings.HasPrefix(holds[0].Why, "in background: until test -f") {
 		t.Fatalf("while the command runs the restart waits for %+v", holds)
 	}
 	feed(c, []acp.SessionNotification{taskUpdate(taskCompleted[0]), taskUpdate(taskCompleted[1])})
@@ -147,7 +148,7 @@ func TestABackgroundSubagentsEndHolds(t *testing.T) {
 	if sa := subagentOf(t, c, call); sa.State != model.RunRunning {
 		t.Fatalf("the subagent: %+v", sa)
 	}
-	if holds := svc.Holding(); len(holds) != 1 || holds[0].Why != "in background" {
+	if holds := svc.Holding(); len(holds) != 1 || holds[0].Why != "in background: Tally the files" {
 		t.Errorf("while the subagent runs the restart waits for %+v", holds)
 	}
 	feed(c, updatesOf(t, `{"sessionId":"s1","update":{"sessionUpdate":"subagent_update","sessionId":"child-helper-1","state":{"state":"idle","stopReason":"end_turn"}}}`))

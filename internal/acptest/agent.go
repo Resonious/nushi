@@ -18,6 +18,9 @@
 //     (the prompt run as a command) comes on the parent session, tagged
 //     with its parentToolUseId, then the call ends; the call is "a1", or
 //     the word after "call=" in the prompt;
+//   - containing "monitor": Claude's Monitor call starting a watch in the
+//     background, then a message; the watch ends, and Claude's own turn on
+//     its end follows, at the test's word (monitor.go);
 //   - containing "workflow": a Workflow call that launches a run in the
 //     background, as Claude Code 2.1.331 sent it (the "workflow" parity
 //     recording: run wf_194e61d3-d0e, task wtg819jtp), then a message; the
@@ -471,6 +474,8 @@ func (a *Agent) prompt(session string, blocks []string) string { //nolint:gocogn
 		a.update(session, map[string]any{"sessionUpdate": "tool_call_update", "toolCallId": call, "status": "completed",
 			"_meta": claudeCode(map[string]any{"toolName": "Agent"})})
 		a.say(session, "The subagent is done.")
+	case strings.Contains(text, "monitor"):
+		a.monitor(session)
 	case strings.Contains(text, "workflow"):
 		a.workflow(session)
 	case strings.Contains(text, "screenshot"):

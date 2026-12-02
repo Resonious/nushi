@@ -88,6 +88,6 @@ func (c *chat) holdLocked() (own, side string) {
 	case len(c.queue) > 0:
 		return "a message queued", "a side chat has a message queued"
 	default:
-		return "in background", "a side chat is in background"
+		return c.inBackgroundLocked(), "a side chat is in background"
 	}
 }
