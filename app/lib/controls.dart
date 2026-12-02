@@ -23,6 +23,7 @@ part 'controls_pills.dart';
 part 'controls_press.dart';
 part 'controls_segmented.dart';
 part 'controls_slider.dart';
+part 'controls_split.dart';
 part 'controls_tap.dart';
 part 'controls_small.dart';
 part 'controls_toggle.dart';
@@ -35,7 +36,8 @@ part 'controls_toggle.dart';
 // all of these show the pointing hand. Their parts: `controls_press`
 // (pressing and touch targets), `controls_busy` (a press that waits on
 // its call), `controls_tap` ([Tap] for rows and tabs),
-// `controls_buttons`, `controls_gives_way` ([GivesWay], a key that
+// `controls_buttons`, `controls_split` ([SplitButton]),
+// `controls_gives_way` ([GivesWay], a key that
 // gives way to its label), `controls_menus`, `controls_small` (links, icons,
 // swatches, grips, key hints and caps), `controls_slider` ([LineSlider]),
 // `controls_segmented`
