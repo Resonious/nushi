@@ -25,6 +25,7 @@ import 'package:nushi/pull_live_card.dart';
 import 'package:nushi/rail.dart';
 import 'package:nushi/replies.dart';
 import 'package:nushi/rewind.dart';
+import 'package:nushi/scroll_anchor.dart';
 import 'package:nushi/subagents.dart';
 import 'package:nushi/syntax.dart';
 import 'package:nushi/theme/theme.dart';
@@ -148,6 +149,7 @@ class _TranscriptState extends State<Transcript> {
         // to or a find, which wait for it: more a frame.
         final waits =
             _restore != null ||
+            _anchor != null ||
             _goTo != null ||
             (widget.chat.find.query ?? '').isNotEmpty;
         final more = Transcript.moreEntries * (waits ? 4 : 1);
@@ -523,22 +525,107 @@ class _TranscriptState extends State<Transcript> {
   /// to there (the place the chat was left at, [ChatState.kept]).
   double? _restore;
 
-  /// Opens the chat where it was left, scrolled up, unless it needs you.
+  /// Where the list is to be put back, kept from the last launch (ADR
+  /// 0154), while it fills in and pages to there; and whether a page was
+  /// asked for it.
+  ScrollAnchor? _anchor;
+  bool _anchorPaged = false;
+
+  /// Opens the chat where it was left, scrolled up, unless it needs you:
+  /// in this run by its distance from the bottom, else at the anchor kept
+  /// from the last launch.
   void _openAtKept() {
     final chat = widget.chat;
     if (widget.items != null) return;
+    final anchor = keptAnchor[chat];
     if (chat.kept case final kept? when !chat.waiting) {
       _follower.hold();
       _restore = kept;
+    } else if (anchor != null && !chat.waiting) {
+      _follower.hold();
+      _anchor = anchor;
     } else {
       chat.kept = null;
     }
+    keptAnchor[chat] = null;
+    liveAnchor[chat] = _anchorNow;
+  }
+
+  /// Where the list is read now ([ScrollAnchor]): null at its bottom,
+  /// following it.
+  ScrollAnchor? _anchorNow() {
+    if (_anchor case final a?) return a;
+    final s = _follower.scroll;
+    final column = _column.currentContext?.findRenderObject();
+    if (_restore != null ||
+        _follower.following ||
+        _follower.gliding ||
+        !s.hasClients ||
+        column is! RenderFlex) {
+      return null;
+    }
+    return anchorIn(
+      column,
+      _laidOut,
+      top: s.position.pixels,
+      padTop: _padTop,
+      skip: _hadHeader ? 1 : 0,
+      items: widget.chat.items.length,
+    );
+  }
+
+  /// Puts the list back at [_anchor] once its entry is laid out, unseen
+  /// until then: paging to it if it's above what's loaded, once. Gone
+  /// (the chat was rewound past it), the list opens at its bottom.
+  void _anchorAfterLayout() {
+    if (_anchor == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final a = _anchor;
+      final chat = widget.chat;
+      if (!mounted || a == null || !_follower.scroll.hasClients) return;
+      final column = _column.currentContext?.findRenderObject();
+      if (column is! RenderFlex) return;
+      final to = anchorTo(
+        a,
+        column,
+        _laidOut,
+        padTop: _padTop,
+        skip: _hadHeader ? 1 : 0,
+      );
+      if (to != null) {
+        final p = _follower.scroll.position;
+        setState(() => _anchor = null);
+        _follower.hold(to.clamp(p.minScrollExtent, p.maxScrollExtent));
+        return;
+      }
+      if (!chat.loaded || chat.olderLoad != null) return; // on its way
+      // Above what's built while it fills in: the next frames build it.
+      if (chat.items.any((it) => it.id == a.item)) return;
+      if (!_anchorPaged && chat.older > 0) {
+        _anchorPaged = true;
+        unawaited(
+          widget.daemon
+              .loadOlder(chat, through: [a.item], reach: true)
+              .whenComplete(() {
+                if (mounted) setState(() {});
+              }),
+        );
+        return;
+      }
+      setState(() => _anchor = null);
+      _follower.follow();
+    });
   }
 
   /// Keeps where the chat is left (see [ChatState.kept]); left at its
   /// bottom, a long one goes back to its recent part.
   void _keep(ChatState chat) {
-    if (widget.items != null || _restore != null) return; // not there yet
+    if (widget.items != null) return;
+    // Kept for the next launch ([keptAnchor], saved as the app goes to
+    // the back or quits); in this run, by its distance from the bottom.
+    keptAnchor[chat] = _anchorNow();
+    if (liveAnchor[chat] == _anchorNow) liveAnchor[chat] = null;
+    if (_restore != null || _anchor != null) return; // not there yet
     final s = _follower.scroll;
     chat.kept = _follower.following || _follower.gliding || !s.hasClients
         ? null
@@ -568,7 +655,7 @@ class _TranscriptState extends State<Transcript> {
     // A finished subagent's steps open at the top, at its prompt.
     if (widget.items != null && !widget.live) _follower.following = false;
     _openAtKept();
-    if (_follower.following || _restore != null) {
+    if (_follower.following || _restore != null || _anchor != null) {
       _tail = Transcript.firstEntries;
     }
     if (widget.items == null) _attachFind(widget.chat);
@@ -944,6 +1031,7 @@ class _TranscriptState extends State<Transcript> {
         : entries.length - 1;
     _follower.stick();
     _restoreAfterLayout();
+    _anchorAfterLayout();
     final colors = findColors(NushiTheme.of(context).t);
     // A find looks in all of it, once it's built: while it fills in, what
     // it found stays as it was.
@@ -1002,7 +1090,7 @@ class _TranscriptState extends State<Transcript> {
                   // Unseen while it fills in up to a kept place, rather than
                   // showing each frame what came in above.
                   child: Opacity(
-                    opacity: _restore == null ? 1 : 0,
+                    opacity: _restore == null && _anchor == null ? 1 : 0,
                     child: _ownBar(
                       context,
                       SingleChildScrollView(

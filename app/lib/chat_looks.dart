@@ -6,12 +6,14 @@ import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/folder_tree.dart' show folderTreeMade, folderTreeOf;
 import 'package:nushi/preview_entry.dart' show BrowserTab;
+import 'package:nushi/scroll_anchor.dart';
 import 'package:nushi/settings.dart';
 
 // Each chat as it was left, kept across launches (ADR 0027's amendment of
 // 2026-12-02): an update quits the app and opens the new one at once, and
 // a chat comes back on its tab, with its panes, its terminal tab, the
-// file picked in Changes and the Files tree's open folders.
+// file picked in Changes, the Files tree's open folders and where its
+// transcript was read.
 
 /// What [chatLooks] keeps of a chat that isn't as a chat opens at first.
 /// Every list is bounded, so `app.json` stays small.
@@ -26,6 +28,7 @@ final class ChatLook {
     this.terminal,
     this.changesFile,
     this.folders = const [],
+    this.anchor,
   });
 
   /// Its tab: Chat, Changes or Pull request.
@@ -50,6 +53,10 @@ final class ChatLook {
 
   /// The Files tree's open folders.
   final List<String> folders;
+
+  /// Where its transcript was read, scrolled up (ADR 0154); null at its
+  /// end, following it.
+  final ScrollAnchor? anchor;
 
   /// How many chats' looks are kept, the last changed, and at most how
   /// much of `app.json` they take.
@@ -79,6 +86,7 @@ final class ChatLook {
       terminal: _string(saved['terminal']),
       changesFile: _string(saved['changesFile']),
       folders: _strings(saved['folders'], mostFolders),
+      anchor: ScrollAnchor.read(saved['anchor']),
     );
   }
 
@@ -91,6 +99,7 @@ final class ChatLook {
     'terminal': ?terminal,
     'changesFile': ?changesFile,
     if (folders.isNotEmpty) 'folders': folders,
+    if (anchor case final a?) 'anchor': a.json,
   };
 
   static String? _string(Object? v) =>
@@ -112,7 +121,8 @@ final class ChatLook {
       other.browserAt == browserAt &&
       other.terminal == terminal &&
       other.changesFile == changesFile &&
-      listEquals(other.folders, folders);
+      listEquals(other.folders, folders) &&
+      other.anchor == anchor;
 
   @override
   int get hashCode => Object.hash(
@@ -124,6 +134,7 @@ final class ChatLook {
     terminal,
     changesFile,
     Object.hashAll(folders),
+    anchor,
   );
 }
 
@@ -160,6 +171,11 @@ void putBackLook(Daemon d, ChatState chat) {
   if (look.terminal case final id?) d.terminals.active[chat.id] ??= id;
   if (look.changesFile case final path?) keptChangesFile[chat] ??= path;
   if (look.folders.isNotEmpty) folderTreeOf(chat).open.addAll(look.folders);
+  if (look.anchor case final a?) {
+    keptAnchor[chat] ??= a;
+    // Its first load asks for as many as it had, so the item is there.
+    chat.keptItems = a.items;
+  }
   if (look.pane case final id?) {
     _pendingPane[chat] = id;
     void loaded() {
@@ -197,6 +213,7 @@ ChatLook lookOf(Daemon d, ChatState chat) {
       ...?folderTreeMade(chat)?.open
           .where((f) => f.isNotEmpty && f.length <= ChatLook.longest),
     ].take(ChatLook.mostFolders).toList(),
+    anchor: anchorOf(chat),
   );
 }
 
