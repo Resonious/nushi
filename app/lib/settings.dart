@@ -15,6 +15,7 @@ import 'package:nushi/tile_images.dart';
 import 'package:nushi/tile_look.dart';
 import 'package:nushi/tile_picture.dart';
 import 'package:nushi/usage_range.dart';
+import 'package:nushi/where_you_were.dart';
 
 /// What the app remembers across launches, in `app.json` in the data folder:
 /// whether the details panel shows (its toolbar button), which of its widgets
@@ -581,6 +582,17 @@ final Pref<Map<String, String>> shortcutKeys = Pref(
 /// that name, which replaces it for good (a later Reset is the default).
 Map<String, Object?> _otherShortcuts = const {};
 
+/// Where the window was as the app last quit (`where_you_were.dart`): the
+/// chat picked, the view in its place, the Settings page open, and the
+/// last [Where.most] places visited. A chat deleted leaves it.
+final whereYouWere = Pref<Where?>(
+  'where',
+  Where.read,
+  write: (w) => w?.json,
+  chats: (w) => w?.chats ?? const [],
+  without: (w, gone) => w?.without(gone),
+);
+
 /// Every pref, in the order they're declared: the one list of them, which
 /// tests go through (a new pref goes here too; a test counts the
 /// declarations). Only tests read it: it makes every pref, and a pref made
@@ -668,6 +680,7 @@ List<Pref<Object?>> get allPrefs => [
   dismissedUpdate,
   remoteResetToasted,
   shortcutKeys,
+  whereYouWere,
 ];
 
 /// The prefs kept by chat, which [chatsKept] and [forgetChats] go
@@ -688,6 +701,7 @@ List<Pref<Object?>> get chatPrefs => [
   pullSeenComments,
   checksSeen,
   pickedPulls,
+  whereYouWere,
 ];
 
 /// The chats some pref keeps something for.

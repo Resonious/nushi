@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart' show immutable;
 
 import 'package:nushi/place.dart';
@@ -30,6 +32,29 @@ class Visits {
   final _list = <Visit>[];
   int _at = -1;
 
+  /// Counts each change of the visits or of where they're at: what keeps
+  /// them across launches (`where_you_were.dart`) looks again only then.
+  int get revision => _revision;
+  int _revision = 0;
+
+  /// The visits, the oldest first.
+  List<Visit> get list => List.unmodifiable(_list);
+
+  /// Where they're at in [list]; -1 with none.
+  int get at => _at;
+
+  /// Takes [list] at [at] in place of what it has: the visits kept from
+  /// the last launch, the last [most] of them.
+  void restore(List<Visit> list, int at) {
+    if (list.isEmpty) return;
+    final from = max(0, list.length - most);
+    _list
+      ..clear()
+      ..addAll(list.skip(from));
+    _at = (at - from).clamp(0, _list.length - 1);
+    _revision++;
+  }
+
   /// How many visits it keeps.
   static const most = 100;
 
@@ -42,6 +67,7 @@ class Visits {
       ..add(now);
     if (_list.length > most) _list.removeAt(0);
     _at = _list.length - 1;
+    _revision++;
   }
 
   /// Where a step of [step] (-1 back, 1 forward) lands, passing over the
@@ -63,6 +89,7 @@ class Visits {
     final i = _target(step, live);
     if (i == null) return null;
     _at = i;
+    _revision++;
     return _list[i];
   }
 }

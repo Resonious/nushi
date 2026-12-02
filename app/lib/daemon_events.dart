@@ -158,6 +158,8 @@ extension DaemonEvents on Daemon {
     }
     if (!identical(_events, sub)) return;
     if (!chats.containsKey(selectedId)) selectedId = null;
+    // The first list: where the window was as the app last quit.
+    restoreWhere(this);
     // Side chats load as an opened one does: one the daemon lost (it
     // restarted) ends there, any other failure shows in its box.
     for (final side in [...sides]) {

@@ -29,6 +29,7 @@ import 'package:nushi/sign_in_run.dart';
 import 'package:nushi/terminals.dart';
 import 'package:nushi/trust_ask.dart';
 import 'package:nushi/visits.dart';
+import 'package:nushi/where_you_were.dart';
 
 export 'package:nushi/issue_chat.dart';
 export 'package:nushi/place.dart';
@@ -282,6 +283,7 @@ class Daemon extends ChangeNotifier {
       ChatPlace() => selectedId == null ? null : Visit(place, chat: selectedId),
       final other => Visit(other),
     });
+    noteWhere(this);
     super.notifyListeners();
   }
 

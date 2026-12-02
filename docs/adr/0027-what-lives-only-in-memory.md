@@ -26,3 +26,8 @@ The app also keeps in memory only what's written in a GitHub or Jira comment box
 GitHub's and Jira's drafts and a review's inline comments moved to disk ([ADR 0073](0073-comment-drafts-kept-on-disk.md)); a pull request's tab and Files' file and lines stay in memory.
 
 **Note (ADR [0115](0115-closing-a-side-chat-archives-it.md)):** a side chat with messages closed with its × is kept as an archived chat, on disk like any.
+
+## Amendment (2026-12-02)
+An update quits the app and opens the new one at once, then restarts the daemon once the chats are idle; what lived only in memory read as reset. Moved to disk, in `app.json` through its prefs (bounded, and a chat deleted is pruned from them):
+- `where`: the chat picked, the view in its place (a chat, GitHub, Jira), the Settings page open, and the last 50 places visited for Back and Forward with where they're at. At launch, once the chats are listed and nothing was picked meanwhile, they come back: a chat deleted or archived meanwhile falls back to the nearest place in the visits that still is, else nothing is picked. The chat is picked as by hand, so it shows its copy at once and reopens only as a pick would.
+
