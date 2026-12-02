@@ -14,6 +14,7 @@ import 'package:nushi/file_places.dart';
 import 'package:nushi/file_tabs.dart' show KeptTabs;
 import 'package:nushi/folds.dart' show foldsKept;
 import 'package:nushi/fonts.dart';
+import 'package:nushi/pull_tabs_kept.dart' show PullFile;
 import 'package:nushi/tile_images.dart';
 import 'package:nushi/tile_look.dart';
 import 'package:nushi/tile_picture.dart';
@@ -55,8 +56,8 @@ import 'package:nushi/where_you_were.dart';
 /// was dismissed, the remote access reset last said in a toast, the
 /// keys chosen in Settings › Keyboard shortcuts, where the window was (the
 /// chat, view and Settings page, Back and Forward's places), each chat as
-/// it was left (its tab, panes, terminal tab, Changes' file and open
-/// folders) and each pull request's tab.
+/// it was left (its tab, panes, terminal tab, Changes' place and open
+/// folders) and each pull request's tab and Files changed's file.
 /// Each is a [Pref].
 /// Not whether new chats get a worktree, nor whether a subagent's pane
 /// shows wide, nor a beta's `projectRail`: an older `worktrees`,
@@ -641,6 +642,17 @@ final Pref<Map<String, String>> pullTabs = Pref(
 );
 const pullTabsKept = 50;
 
+/// The file shown under each pull request's Files changed, and where its
+/// diff was read (`pull_tabs_kept.dart`), by `host owner/name number`, for
+/// the last [pullTabsKept] changed.
+final pullFiles = Pref<Map<String, PullFile>>(
+  'pullFiles',
+  (v) => _entries(v, PullFile.read),
+  write: (m) => {
+    for (final MapEntry(:key, :value) in m.entries) key: value.json,
+  },
+);
+
 /// Every pref, in the order they're declared: the one list of them, which
 /// tests go through (a new pref goes here too; a test counts the
 /// declarations). Only tests read it: it makes every pref, and a pref made
@@ -733,6 +745,7 @@ List<Pref<Object?>> get allPrefs => [
   chatLooks,
   chatFolds,
   pullTabs,
+  pullFiles,
 ];
 
 /// The prefs kept by chat, which [chatsKept] and [forgetChats] go

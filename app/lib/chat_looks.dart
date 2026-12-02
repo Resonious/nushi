@@ -7,6 +7,7 @@ import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/folder_tree.dart' show folderTreeMade, folderTreeOf;
 import 'package:nushi/preview_entry.dart' show BrowserTab;
+import 'package:nushi/pull_tabs_kept.dart' show keepPullFiles;
 import 'package:nushi/scroll_anchor.dart';
 import 'package:nushi/settings.dart';
 
@@ -225,6 +226,7 @@ ChatLook lookOf(Daemon d, ChatState chat) {
 /// whose look changed goes last; past [ChatLook.chats] the first go.
 void keepLooks(Daemon d) {
   if (d.remote) return;
+  keepPullFiles(); // and where each pull request's diff was read
   final was = chatLooks.value;
   final changed = <String, ChatLook?>{};
   for (final chat in d.chats.values) {

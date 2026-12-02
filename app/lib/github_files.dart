@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:nushi/comment_box.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/diff_box.dart';
+import 'package:nushi/diff_places.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github_parts.dart';
 import 'package:nushi/github_review.dart';
 import 'package:nushi/github_thread.dart';
 import 'package:nushi/markdown.dart';
+import 'package:nushi/pull_tabs_kept.dart';
 import 'package:nushi/pull_viewed.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/theme/theme.dart';
@@ -83,6 +85,7 @@ class _GitHubFilesState extends State<GitHubFiles> {
       _path = path;
       _writing = writing;
     }
+    _path ??= keptPullFile(_pullKey); // pull_tabs_kept.dart
     draftsChanged.addListener(_redraw);
     _viewed.addListener(_redraw);
     unawaited(_load());
@@ -196,6 +199,7 @@ class _GitHubFilesState extends State<GitHubFiles> {
     }
     final files = _ordered(read);
     final file = files.where((f) => f.path == _path).firstOrNull;
+    notePullFile(_pullKey, file?.path); // kept across launches
     final withThreads = files.where(_open).length;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -403,7 +407,10 @@ class _GitHubFilesState extends State<GitHubFiles> {
           color: t.codeBlock,
           borderRadius: BorderRadius.circular(NushiTheme.control),
         ),
-        child: RoundedScroll(corner: NushiTheme.control, child: diff),
+        child: RoundedScroll(
+          corner: NushiTheme.control,
+          child: DiffPlaceScope(owner: _pullKey, path: f.path, child: diff),
+        ),
       ),
     );
   }
