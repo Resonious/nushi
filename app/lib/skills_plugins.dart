@@ -135,6 +135,8 @@ class _PluginRow extends StatelessWidget {
                   : 'Installed for this project: uninstall it$withIt in a '
                         'terminal there.',
               onPick: plugin.scope == 'user' ? () => _uninstall(context) : null,
+              guard: ('plugin', list.agent, list.folder, plugin.id),
+              running: 'Uninstalling ${plugin.id}',
             ),
           ],
         ),

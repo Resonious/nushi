@@ -54,14 +54,11 @@ Future<List<MenuEntry>> issueMoves(
       if (asked == null) return;
       values = asked;
     }
-    if (!context.mounted) return;
-    await tryOrShow(context, () async {
-      await daemon.client.transitionJiraIssue(
-        TransitionJiraIssueRequest(site: site, key: issue.key, transition: t.id)
-          ..values.addAll(values),
-      );
-      await onMoved();
-    });
+    await daemon.client.transitionJiraIssue(
+      TransitionJiraIssueRequest(site: site, key: issue.key, transition: t.id)
+        ..values.addAll(values),
+    );
+    await onMoved();
   }
 
   return [
@@ -70,7 +67,11 @@ Future<List<MenuEntry>> issueMoves(
         t.name,
         detail: t.to == t.name ? '' : '→ ${t.to}',
         checked: t.to == issue.status,
-        onPick: () => unawaited(move(t)),
+        // Its fields' dialog first, if it has one; then the move and the
+        // issue read again, said past a moment, its error shown.
+        onPick: () => move(t),
+        guard: ('jira move', site, issue.key),
+        running: 'Moving ${issue.key} to ${t.to}',
       ),
   ];
 }
@@ -118,7 +119,8 @@ class _StatusMenuState extends State<StatusMenu> {
     return Menu(
       entries: _entries,
       builder: (context, open) => Pressable(
-        onTap: () => unawaited(_open(open)),
+        // Busy while the moves are read, then the menu opens with them.
+        onTap: () => _open(open),
         tooltip: widget.quiet ? 'Move to another status' : '',
         builder: (context, look) => Container(
           // The issue's header keeps room around it, as before.

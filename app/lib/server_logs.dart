@@ -246,7 +246,8 @@ class _ServerLogsState extends State<ServerLogs> {
             builder: (context, _) => _Bar(
               entry: widget.entry,
               row: _row,
-              onStop: (id) => widget.servers.stop(widget.chat.id, id).ignore(),
+              chatId: widget.chat.id,
+              onStop: (id) => widget.servers.stop(widget.chat.id, id),
               onClose: _close,
             ),
           ),
@@ -306,13 +307,18 @@ class _Bar extends StatelessWidget {
   const new({
     required this.entry,
     required this.row,
+    required this.chatId,
     required this.onStop,
     required this.onClose,
   });
 
   final ServerEntry entry;
   final DevServer? row;
-  final void Function(String serverId) onStop;
+  final String chatId;
+
+  /// Stops the server; its icon is busy, and shares the server's guard
+  /// with its Servers menu row's ■ ([serverGuard]), until it ends.
+  final Future<void> Function(String serverId) onStop;
   final VoidCallback onClose;
 
   @override
@@ -386,6 +392,7 @@ class _Bar extends StatelessWidget {
               padding: 4,
               danger: true,
               onTap: () => onStop(s.serverId),
+              guard: serverGuard(chatId, s.serverId),
             ),
           IconTap.line(
             LineIcon.close,

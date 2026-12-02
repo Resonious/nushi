@@ -197,9 +197,19 @@ class _SharedRow extends StatelessWidget {
           // The daemon says what it would refuse to link or to move to the
           // Trash (a file; for a link, one in a group too).
           if (canLink && !skill.noLink)
-            MenuEntry('Link for $title…', onPick: () => _link(context)),
+            MenuEntry(
+              'Link for $title…',
+              onPick: () => _link(context),
+              guard: ('skill', skill.path),
+              running: 'Linking ${skill.name}',
+            ),
           if (!skill.noTrash)
-            MenuEntry('Delete…', onPick: () => _delete(context)),
+            MenuEntry(
+              'Delete…',
+              onPick: () => _delete(context),
+              guard: ('skill', skill.path),
+              running: 'Deleting ${skill.name}',
+            ),
         ]),
       ],
     );

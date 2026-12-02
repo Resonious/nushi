@@ -113,6 +113,8 @@ class BranchMenu extends StatelessWidget {
                 : working
                 ? null
                 : () => openWorktree(context, chat, daemon, w),
+            guard: ('move', chat.id),
+            running: 'Moving the chat',
           ),
       ];
     }
@@ -132,12 +134,16 @@ class BranchMenu extends StatelessWidget {
               ? () {}
               : working
               ? null
-              : () => unawaited(_pick(context, b)),
+              : () => _pick(context, b),
+          guard: ('branch', chat.id),
+          running: 'Switching to ${b.name}',
         ),
       MenuEntry.divider,
       MenuEntry(
         'New branch…',
-        onPick: working ? null : () => unawaited(_newBranch(context)),
+        onPick: working ? null : () => _newBranch(context),
+        guard: ('branch', chat.id),
+        running: 'Making the branch',
       ),
     ];
   }
@@ -299,7 +305,7 @@ class WorktreeMenu extends StatelessWidget {
   final Daemon daemon;
   final ListBranchesResponse? list;
   final String? error;
-  final VoidCallback? onNew;
+  final FutureOr<void> Function()? onNew;
   final VoidCallback? onOpen;
 
   /// The repository's worktrees but the chat's own folder.
@@ -335,7 +341,12 @@ class WorktreeMenu extends StatelessWidget {
           'Once the agent is done: it’s working in this folder',
         ),
       if (onNew case final add?) ...[
-        MenuEntry('New worktree…', onPick: working ? null : add),
+        MenuEntry(
+          'New worktree…',
+          onPick: working ? null : add,
+          guard: ('move', chat.id),
+          running: 'Moving to a new worktree',
+        ),
         if (list == null || error != null || others.isNotEmpty)
           MenuEntry.divider,
       ],
@@ -351,7 +362,9 @@ class WorktreeMenu extends StatelessWidget {
             tooltip: tildePath(w.path),
             onPick: working
                 ? null
-                : () => unawaited(openWorktree(context, chat, daemon, w)),
+                : () => openWorktree(context, chat, daemon, w),
+            guard: ('move', chat.id),
+            running: 'Moving the chat',
           ),
     ];
   }

@@ -10,7 +10,9 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/jira_issue.dart';
 import 'package:nushi/jira_issue_parts.dart';
+import 'package:nushi/motion.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/toast.dart' show ToastLine;
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -351,6 +353,42 @@ void main() {
     final move = fake.calls.whereType<TransitionJiraIssueRequest>().single;
     expect((move.key, move.transition), ('ACME-12', '31'));
     expect(move.values, {'resolution': '1'});
+    await closeView(tester, d);
+  });
+
+  testWidgets('a move picked from the status menu says it past a moment, '
+      'and a second pick waits for it', (tester) async {
+    final hold = Completer<TransitionJiraIssueResponse>();
+    var moves = 0;
+    final (_, d, _) = await _open(
+      tester,
+      more: (input) => input is TransitionJiraIssueRequest
+          ? (++moves, hold.future).$2
+          : null,
+    );
+    await tester.tap(find.text('In Progress'));
+    await tester.pumpAndSettle();
+    await tester.tap(menuRow('In Progress'));
+    await tester.pump();
+    await tester.pump();
+    // Picked again before it's done: nothing more is sent.
+    await tester.tap(find.text('In Progress').first);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    await tester.tap(menuRow('In Progress'));
+    await tester.pump();
+    await tester.pump();
+    expect(moves, 1);
+    await tester.pump(Waits.slow);
+    await tester.pump();
+    expect(
+      find.widgetWithText(ToastLine, 'Moving ACME-12 to In Progress'),
+      findsOne,
+    );
+    hold.complete(TransitionJiraIssueResponse());
+    await tester.pumpAndSettle();
+    expect(find.byType(ToastLine), findsNothing);
     await closeView(tester, d);
   });
 

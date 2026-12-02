@@ -141,7 +141,9 @@ List<MenuEntry> serverEntries(
     if (running > 1)
       MenuEntry(
         'Stop all servers',
-        onPick: () => servers.stopAll(chat.id).ignore(),
+        onPick: () => servers.stopAll(chat.id),
+        guard: ('stop servers', chat.id),
+        running: 'Stopping all servers',
       ),
     MenuEntry.divider,
     MenuEntry(
@@ -224,8 +226,8 @@ class ServerRow extends StatelessWidget {
 
   /// Runs it; its page opens once it answers (the user started it, so
   /// ADR 0068's "the agent never moves the user" doesn't hold it back).
-  void _run() =>
-      servers.start(chat.id, server, onReady: chat.showServer).ignore();
+  Future<void> _run() =>
+      servers.start(chat.id, server, onReady: chat.showServer);
 
   @override
   Widget build(BuildContext context) {
@@ -374,7 +376,8 @@ class ServerRow extends StatelessWidget {
         size: 18,
         padding: 6,
         color: t.text,
-        onTap: () => servers.stop(chat.id, s.serverId).ignore(),
+        onTap: () => servers.stop(chat.id, s.serverId),
+        guard: serverGuard(chat.id, s.serverId),
       );
     }
     if (_runs) {
@@ -384,7 +387,8 @@ class ServerRow extends StatelessWidget {
         size: 18,
         padding: 6,
         danger: true,
-        onTap: () => servers.stop(chat.id, s.serverId).ignore(),
+        onTap: () => servers.stop(chat.id, s.serverId),
+        guard: serverGuard(chat.id, s.serverId),
       );
     }
     final runnable = s.problem.isEmpty && !s.attach && s.index >= 0;

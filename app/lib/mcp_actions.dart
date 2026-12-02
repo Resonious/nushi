@@ -84,12 +84,19 @@ class _McpActionsState extends State<McpActions> {
           'Edit…',
           onPick: () => mcpForm(context, list, server: server),
         ),
-        MenuEntry('Remove…', onPick: _remove),
+        MenuEntry(
+          'Remove…',
+          onPick: _remove,
+          guard: ('mcp', list.agent, list.folder, server.name),
+          running: 'Removing ${server.name}',
+        ),
       ],
       if (remote)
         MenuEntry(
           'Log out',
           tooltip: 'Forget its sign-in',
+          guard: ('mcp', list.agent, list.folder, server.name),
+          running: 'Logging out of ${server.name}',
           onPick: () => _do(
             () => daemon.client.logoutMcpServer(
               LogoutMcpServerRequest(

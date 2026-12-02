@@ -221,7 +221,13 @@ class _CheckLineState extends State<_CheckLine> {
                         _log ? 'Hide the log' : 'Show the log',
                         onPick: () => setState(() => _log = !_log),
                       ),
-                    if (rerun) MenuEntry('Re-run', onPick: _rerun),
+                    if (rerun)
+                      MenuEntry(
+                        'Re-run',
+                        onPick: _rerun,
+                        guard: ('rerun', widget.pull.item.ref, c.id),
+                        running: 'Re-running $name',
+                      ),
                     MenuEntry(
                       'Open on GitHub',
                       onPick: c.url.isEmpty

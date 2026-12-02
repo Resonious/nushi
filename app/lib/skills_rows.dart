@@ -213,6 +213,8 @@ class _SkillRow extends StatelessWidget {
             MenuEntry(
               'Delete…',
               onPick: () => deleteSkill(context, list, skill),
+              guard: ('skill', skill.path),
+              running: 'Deleting ${skill.name}',
             ),
         ]),
       ],

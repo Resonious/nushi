@@ -172,3 +172,8 @@ class DevServers extends ChangeNotifier {
     _ => false,
   };
 }
+
+/// The guard a server's Stop is kept by (ADR 0153): its Servers menu row's
+/// and its logs bar's are one press, which outlives the menu.
+Object serverGuard(String chatId, String serverId) =>
+    ('server', chatId, serverId);

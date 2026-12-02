@@ -87,11 +87,7 @@ class _Lists extends StatelessWidget {
               label: 'Check again',
               onPressed: checking
                   ? null
-                  : () {
-                      for (final l in lists) {
-                        unawaited(l.refresh());
-                      }
-                    },
+                  : () => Future.wait([for (final l in lists) l.refresh()]),
             ),
             if (lists.length == 1)
               Button(

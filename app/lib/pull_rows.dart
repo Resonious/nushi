@@ -244,13 +244,11 @@ List<MenuEntry> pullRowMenu(
       MenuEntry('Open on GitHub', onPick: () => openWeb(context, url)),
     MenuEntry(
       'Copy link',
-      onPick: () => unawaited(
-        Clipboard.setData(
-          ClipboardData(
-            text: url.isNotEmpty
-                ? url
-                : 'https://${link.host}/${link.repo}/pull/${link.number}',
-          ),
+      onPick: () => Clipboard.setData(
+        ClipboardData(
+          text: url.isNotEmpty
+              ? url
+              : 'https://${link.host}/${link.repo}/pull/${link.number}',
         ),
       ),
     ),
@@ -269,20 +267,25 @@ List<MenuEntry> pullRowMenu(
         tooltip: block == null
             ? 'Asks you first'
             : blockSentence([blockWords(block, base: it.base)]),
-        onPick: block == null
-            ? () => unawaited(_merge(context, cp, link))
-            : null,
+        // Its read decides what opens (ADR 0153): busy, then it opens.
+        onPick: block == null ? () => _merge(context, cp, link) : null,
+        guard: ('merge', cp.chat.id, link.repo, link.number),
+        running: 'Reading pull request #${link.number}',
       ),
     if (open && (it?.unresolved ?? 0) > 0) ...[
       MenuEntry(
         'Send open threads to agent',
-        onPick: () => unawaited(_address(context, cp, link, it!, .chat)),
+        onPick: () => _address(context, cp, link, it!, .chat),
+        guard: ('threads', cp.chat.id, link.repo, link.number),
+        running: 'Sending open threads to agent',
       ),
       // A row of its own, while the chat has a side chat.
       if (cp.chat.side.value != null)
         MenuEntry(
           'Send open threads to side chat',
-          onPick: () => unawaited(_address(context, cp, link, it!, .side)),
+          onPick: () => _address(context, cp, link, it!, .side),
+          guard: ('threads', cp.chat.id, link.repo, link.number),
+          running: 'Sending open threads to side chat',
         ),
     ],
     if (open && (it?.draft ?? false) && url.isNotEmpty)
@@ -295,12 +298,13 @@ List<MenuEntry> pullRowMenu(
         'Clean up…',
         onPick: CleanUpJob.of(cp.chat).running
             ? null
-            : () => unawaited(cleanUpPull(context, cp, link, it!)),
+            : () => cleanUpPull(context, cp, link, it!),
       ),
     MenuEntry(
       'Unlink',
       tooltip: "It isn't found or opened again for this chat",
-      onPick: () => tryOrShow(context, () => cp.unlink(link)),
+      onPick: () => cp.unlink(link),
+      running: 'Unlinking pull request #${link.number}',
     ),
   ];
 }
@@ -412,7 +416,9 @@ class ChecksBadge extends StatelessWidget {
           MenuEntry(
             'Fix checks',
             tooltip: "Each failed check as a reply card in the chat's box",
-            onPick: () => unawaited(_fix(context)),
+            onPick: () => _fix(context),
+            guard: ('fix checks', cp.chat.id, link.repo, link.number),
+            running: 'Reading the failed checks',
           ),
         MenuEntry(
           'Show checks',

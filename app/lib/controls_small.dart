@@ -98,6 +98,7 @@ class IconTap extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     super.key,
+    this.guard,
     this.size = 16,
     this.color,
     this.padding = 5,
@@ -114,6 +115,7 @@ class IconTap extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     super.key,
+    this.guard,
     this.size = 16,
     this.color,
     this.padding = 5,
@@ -131,6 +133,7 @@ class IconTap extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     super.key,
+    this.guard,
     this.size = 16,
     this.color,
     this.padding = 5,
@@ -149,6 +152,7 @@ class IconTap extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     super.key,
+    this.guard,
     this.size = 16,
     this.color,
     this.padding = 5,
@@ -169,6 +173,9 @@ class IconTap extends StatelessWidget {
 
   /// What a press does; a Future it returns is waited on ([Pressable]).
   final FutureOr<void> Function()? onTap;
+
+  /// [Pressable.guard].
+  final Object? guard;
   final double size;
   final Color? color;
 
@@ -197,6 +204,7 @@ class IconTap extends StatelessWidget {
     final t = NushiTheme.of(context).t;
     return Pressable(
       onTap: onTap,
+      guard: guard,
       tooltip: tooltip,
       // A working one's spinner is its own already.
       ownBusy: true,

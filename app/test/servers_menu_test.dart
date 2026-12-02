@@ -10,6 +10,7 @@ import 'package:nushi/preview_entry.dart';
 import 'package:nushi/servers_menu.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/widgets.dart' show RunningHost, ToastHost;
 
 import 'browser_fixture.dart';
 import 'fake_daemon.dart';
@@ -73,7 +74,7 @@ class _Servers {
       files: files,
     ),
     StartServerRequest() => _start(input),
-    StopServerRequest() => _record(stops, input),
+    StopServerRequest() => _stop(input),
     StopAllServersRequest() => _record(stopAlls, input),
     _ => null,
   };
@@ -86,6 +87,17 @@ class _Servers {
 
   /// Why StartServer refuses, when it does.
   String? refuse;
+
+  /// Why StopServer fails, when it does.
+  String? stopFails;
+
+  Object? _stop(StopServerRequest r) {
+    stops.add(r);
+    if (stopFails case final why?) {
+      throw ConnectException(Code.internal, why);
+    }
+    return null;
+  }
 
   StartServerResponse _start(StartServerRequest r) {
     starts.add(r);
@@ -121,7 +133,7 @@ Future<(FakeDaemon, ChatState)> _pane(
       theme: NushiTheme(tokens).toThemeData(),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: true),
-        child: child!,
+        child: RunningHost(child: ToastHost(child: child!)),
       ),
       home: Scaffold(
         body: ValueListenableBuilder(
@@ -400,6 +412,28 @@ void main() {
     await tester.tap(find.text('Stop all servers'));
     await tester.pumpAndSettle();
     expect(s.stopAlls.single.chatId, 'c');
+    await _close(tester);
+  }, variant: onMac);
+
+  testWidgets("a server's Stop that fails says why, where it was dropped", (
+    tester,
+  ) async {
+    final s = _Servers()
+      ..stopFails = 'the process would not end'
+      ..rows = [
+        _server(
+          'api',
+          state: DevServerState.DEV_SERVER_STATE_RUNNING,
+          id: 'a',
+          port: 8080,
+        ),
+      ];
+    await _pane(tester, s);
+    await _openMenu(tester);
+    await tester.tap(find.byTooltip('Stop'));
+    await tester.pumpAndSettle();
+    expect(s.stops.single.serverId, 'a');
+    expect(find.textContaining('the process would not end'), findsOne);
     await _close(tester);
   }, variant: onMac);
 
