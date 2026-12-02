@@ -5,6 +5,7 @@ import 'package:nushi/changes_view.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_column.dart';
 import 'package:nushi/chat_header.dart';
+import 'package:nushi/chat_looks.dart' show keptCover;
 import 'package:nushi/chat_panes.dart';
 import 'package:nushi/chat_view.dart';
 import 'package:nushi/daemon.dart';
@@ -80,6 +81,8 @@ class _ChatAreaState extends State<ChatArea> {
   void initState() {
     super.initState();
     _cover.addListener(_covered);
+    // Expanded as the app last quit (chat_looks.dart).
+    _cover.value = keptCover(widget.chat, _coverable);
     // A chat opens on the tab it was left on (ChatState.tab), but on its
     // transcript when it needs you: what it asks is there.
     if (widget.chat.phase == ChatPhase.waiting) _tab.value = ChatTab.chat;

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/chat_files.dart' show folderThere;
 import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
@@ -155,4 +156,21 @@ void main() {
     expect(Where.read('wrong'), isNull);
     expect(Where.read({'visits': 3, 'at': 'x', 'view': 7})!.visits, isEmpty);
   });
+
+  testWidgets('Settings’ folders come back while they are there', (
+    tester,
+  ) async {
+    var d = await _launch(tester, FakeDaemon(_chats()));
+    d
+      ..showSkills('/Users/me/herbs', agent: 'codex')
+      ..showMcp('/Users/me/gone');
+    await tester.pumpAndSettle();
+    folderThere = (f) => f != '/Users/me/gone';
+    d = await _relaunch(tester, d, FakeDaemon(_chats()));
+    expect(d.settingsOpen?.section, SettingsSection.mcp);
+    expect(d.mcpFolder, isNull, reason: 'gone: the chat’s, as at first');
+    expect(d.skillsFolder, '/Users/me/herbs');
+    expect(d.skillsAgent, 'codex');
+    await closeView(tester, d);
+  }, variant: onMac);
 }

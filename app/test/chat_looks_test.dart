@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes_place.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_looks.dart';
+import 'package:nushi/chat_panes.dart' show ChatPanes;
 import 'package:nushi/daemon.dart';
 import 'package:nushi/diff_places.dart';
 import 'package:nushi/folder_tree.dart';
@@ -14,6 +15,7 @@ import 'package:nushi/github_pull.dart';
 import 'package:nushi/pull_lights.dart' show PullSection;
 import 'package:nushi/settings.dart';
 
+import 'fake_web_views.dart';
 import 'harness.dart';
 import 'panes_app.dart';
 
@@ -111,6 +113,23 @@ void main() {
 
     d = await _relaunch(tester, d, withSubagent: false);
     expect(d.chats['c']!.pane.value, isNull);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('a side pane expanded over the chat comes back expanded', (
+    tester,
+  ) async {
+    fakeWebViews().embedded = false; // no web view in a test
+    var (d, _) = await panesApp(tester, width: 1700);
+    d.chats['c']!.openBrowserTab('http://localhost:3000/garden');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Expand'));
+    await tester.pumpAndSettle();
+    expect(d.chats['c']!.covered, ChatPanes.browser.name);
+    await _toTheBack(tester);
+
+    d = await _relaunch(tester, d);
+    expect(d.chats['c']!.covered, ChatPanes.browser.name);
     await closeView(tester, d);
   }, variant: onMac);
 

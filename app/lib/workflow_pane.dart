@@ -4,6 +4,7 @@ import 'package:connectrpc/connect.dart';
 import 'package:flutter/material.dart';
 
 import 'package:nushi/chat.dart';
+import 'package:nushi/chat_looks.dart' show keptStep, noteStep;
 import 'package:nushi/daemon.dart';
 import 'package:nushi/drawn.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -52,8 +53,11 @@ class _WorkflowPaneState extends State<WorkflowPane> {
   Workflow? _seen;
   Timer? _wait;
 
-  /// The agent whose steps show, if one's do.
-  final _agent = ValueNotifier<String?>(null);
+  /// The agent whose steps show, if one's do: kept across launches
+  /// (chat_looks.dart).
+  late final ValueNotifier<String?> _agent = ValueNotifier(
+    keptStep(widget.chat, widget.id),
+  )..addListener(() => noteStep(widget.chat, widget.id, _agent.value));
 
   /// The phases folded, by title.
   final _folded = <String>{};

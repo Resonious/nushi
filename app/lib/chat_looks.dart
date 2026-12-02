@@ -15,7 +15,8 @@ import 'package:nushi/settings.dart';
 // 2026-12-02): an update quits the app and opens the new one at once, and
 // a chat comes back on its tab, with its panes, its terminal tab, the
 // Changes view (its part in `changes_place.dart`), the Files tree's open
-// folders and where its transcript was read.
+// folders, the side pane expanded over it and where its transcript was
+// read.
 
 /// What [chatLooks] keeps of a chat that isn't as a chat opens at first.
 /// Every list is bounded, so `app.json` stays small.
@@ -31,6 +32,8 @@ final class ChatLook {
     this.changes,
     this.folders = const [],
     this.anchor,
+    this.cover,
+    this.step,
   });
 
   /// Its tab: Chat, Changes or Pull request.
@@ -60,6 +63,13 @@ final class ChatLook {
   /// Where its transcript was read, scrolled up (ADR 0154); null at its
   /// end, following it.
   final ScrollAnchor? anchor;
+
+  /// The side pane expanded over the chat (ADR 0094): `filesPane` or
+  /// `browser`.
+  final String? cover;
+
+  /// The agent whose steps its workflow's pane showed, by id.
+  final String? step;
 
   /// How many chats' looks are kept, the last changed, and at most how
   /// much of `app.json` they take.
@@ -96,6 +106,11 @@ final class ChatLook {
           },
       folders: _strings(saved['folders'], mostFolders),
       anchor: ScrollAnchor.read(saved['anchor']),
+      cover: switch (saved['cover']) {
+        final String c when c == 'filesPane' || c == 'browser' => c,
+        _ => null,
+      },
+      step: _string(saved['step']),
     );
   }
 
@@ -109,6 +124,8 @@ final class ChatLook {
     if (changes case final c?) 'changes': c.json,
     if (folders.isNotEmpty) 'folders': folders,
     if (anchor case final a?) 'anchor': a.json,
+    'cover': ?cover,
+    'step': ?step,
   };
 
   static String? _string(Object? v) =>
@@ -131,7 +148,9 @@ final class ChatLook {
       other.terminal == terminal &&
       other.changes == changes &&
       listEquals(other.folders, folders) &&
-      other.anchor == anchor;
+      other.anchor == anchor &&
+      other.cover == cover &&
+      other.step == step;
 
   @override
   int get hashCode => Object.hash(
@@ -144,12 +163,40 @@ final class ChatLook {
     changes,
     Object.hashAll(folders),
     anchor,
+    cover,
+    step,
   );
 }
 
 /// The chats whose look was put back ([putBackLook]): only those are kept
 /// from then on, so one not listed yet keeps what was kept for it.
 final _back = Expando<bool>('look put back');
+
+/// The side pane each chat's area expanded as the app last quit, until its
+/// area takes it ([keptCover]).
+final _cover = Expando<String>('cover to put back');
+
+/// The side pane [chat]'s area opens expanded over it: the one kept from
+/// the last launch, once, while [shows] says it shows beside the chat.
+String? keptCover(ChatState chat, bool Function(String) shows) {
+  final name = _cover[chat];
+  _cover[chat] = null;
+  return name != null && shows(name) ? name : null;
+}
+
+/// The agent whose steps each chat's workflow pane shows, with the pane's
+/// call id: the pane notes it ([noteStep]) and opens on it ([keptStep]).
+final _step = Expando<(String, String)>('workflow step');
+
+/// The agent whose steps the workflow pane of call [pane] opens on.
+String? keptStep(ChatState chat, String pane) => switch (_step[chat]) {
+  (final p, final agent) when p == pane => agent,
+  _ => null,
+};
+
+/// The workflow pane of call [pane] shows [agent]'s steps, or its tree.
+void noteStep(ChatState chat, String pane, String? agent) =>
+    _step[chat] = agent == null ? null : (pane, agent);
 
 /// A task's pane waiting for its chat to load, to open if its call is
 /// there.
@@ -175,6 +222,8 @@ void putBackLook(Daemon d, ChatState chat) {
   if (look.terminal case final id?) d.terminals.active[chat.id] ??= id;
   if (look.changes case final c?) putBackChanges(chat, c);
   if (look.folders.isNotEmpty) folderTreeOf(chat).open.addAll(look.folders);
+  _cover[chat] = look.cover;
+  if ((look.pane, look.step) case (final p?, final s?)) _step[chat] = (p, s);
   if (look.anchor case final a?) {
     keptAnchor[chat] ??= a;
     // Its first load asks for as many as it had, so the item is there.
@@ -218,6 +267,11 @@ ChatLook lookOf(Daemon d, ChatState chat) {
           .where((f) => f.isNotEmpty && f.length <= ChatLook.longest),
     ].take(ChatLook.mostFolders).toList(),
     anchor: anchorOf(chat),
+    cover: chat.covered ?? _cover[chat],
+    step: switch (chat.pane.value ?? _pendingPane[chat]) {
+      final pane? => keptStep(chat, pane),
+      null => null,
+    },
   );
 }
 
