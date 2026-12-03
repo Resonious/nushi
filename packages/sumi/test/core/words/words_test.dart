@@ -2,8 +2,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (f)';
-
 /// [text] cut into the runs ScriptWords finds, walking wordAt from 0.
 List<String> _runs(String text) {
   const words = ScriptWords();
@@ -23,7 +21,7 @@ void main() {
 
   // WB1. Cocoa's dictionary splits (research-unicode-cjk §2) are recorded
   // differences, not asserted.
-  test('script runs', skip: _lane, () {
+  test('script runs', () {
     expect(_runs('日本語の文章です。次の文'), ['日本語', 'の', '文章', 'です', '。', '次', 'の', '文']);
     expect(_runs('これはtestです'), ['これは', 'test', 'です']);
     expect(_runs('書き込み処理'), ['書', 'き', '込', 'み', '処理']);
@@ -38,7 +36,7 @@ void main() {
   });
 
   // WB2.
-  test('option-arrow stops', skip: _lane, () {
+  test('option-arrow stops', () {
     const words = ScriptWords();
     const text = 'foo.bar(baz_qux)';
     final forward = <int>[];
@@ -54,7 +52,7 @@ void main() {
   });
 
   // WB3.
-  test('runs of space and punctuation, clusters whole', skip: _lane, () {
+  test('runs of space and punctuation, clusters whole', () {
     const words = ScriptWords();
     expect(words.wordAt('a   b', 2), const CodeRange(1, 4));
     expect(words.wordAt('あ　　い', 1), const CodeRange(1, 3));
