@@ -105,6 +105,29 @@ void main() {
       expect(ranges, 0);
     });
 
+    // What a fold command would do, for a host's enabled rows: Fold
+    // only inside an unfolded range, Unfold only on a fold's row, Fold
+    // all only while a range is left unfolded.
+    testWidgets('what a fold command can do', (t) async {
+      final c = await pumpScanned(t, goFolds);
+      expect(
+        (c.canFold(0), c.canFold(3), c.canUnfold(2)),
+        (false, true, false),
+      );
+      expect(c.canFoldAll, isTrue);
+      c.fold(2);
+      expect(
+        (c.canFold(2), c.canUnfold(2), c.canUnfold(0)),
+        (false, true, false),
+      );
+      expect(c.canFoldAll, isTrue);
+      c.foldAll();
+      expect(c.canFoldAll, isFalse);
+      expect(c.canFold(9), isFalse, reason: 'its range is folded');
+      c.unfoldAll();
+      expect((c.canFoldAll, c.canUnfold(8)), (true, false));
+    });
+
     // A scan landing that changes no fold: `foldRangesListenable` once,
     // nothing else.
     testWidgets('a fold scan landing', (t) async {

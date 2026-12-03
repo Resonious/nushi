@@ -95,6 +95,9 @@ final class FoldState {
   /// Whether [line] is hidden by a fold.
   bool isHidden(int line) => hiding(line) != null;
 
+  /// How many blocks are folded, nested ones included. O(1).
+  int get count => _spans.length;
+
   /// The outermost folded block hiding [line], or null. Read from the
   /// blocks, so a new state answers without building [outermost].
   FoldedBlock? hiding(int line) {

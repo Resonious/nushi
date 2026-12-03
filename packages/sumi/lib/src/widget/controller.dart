@@ -321,6 +321,18 @@ class CodeTextController extends ChangeNotifier {
     return true;
   }
 
+  /// Whether [fold] at [line] would fold something: a range holding it
+  /// is not folded yet. For a command's enabled state. O(log Rf + log F)
+  /// a range it steps out of.
+  bool canFold(int line) => _model.foldTarget(line) != null;
+
+  /// Whether [unfold] at [line] would open something. O(log F).
+  bool canUnfold(int line) => _model.unfoldTarget(line) != null;
+
+  /// Whether [foldAll] has something left to fold: fewer blocks folded
+  /// than there are ranges. O(1).
+  bool get canFoldAll => _model.folds.count < _model.foldRanges.length;
+
   /// Folds every range, nested ones too.
   void foldAll() => _model.foldAll();
 
