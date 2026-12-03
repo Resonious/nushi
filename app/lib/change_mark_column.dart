@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart' show kPrimaryButton;
+
 import 'package:nushi/change_marks.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/hover_card.dart';
@@ -247,8 +249,13 @@ class _MarkTarget extends StatelessWidget {
     );
     // A Listener on every row, so the target keeps its state (its card)
     // as its row unfolds and its press goes.
+    // A primary press only: a right-click is the menu's, not an unfold.
     return Listener(
-      onPointerDown: press == null ? null : (_) => press(),
+      onPointerDown: press == null
+          ? null
+          : (e) {
+              if (e.buttons == kPrimaryButton) press();
+            },
       child: card,
     );
   }

@@ -532,6 +532,15 @@ void main() {
       expect(find.byType(ChangeCard), findsOneWidget);
     }, variant: codeViews);
 
+    // A right-click on its mark is no press: the fold stays.
+    testWidgets('a right-click on its mark keeps the fold', (tester) async {
+      if (!codeTextReadOnly) return;
+      final (_, c) = await folded(tester);
+      await tester.tap(_marks.at(3), buttons: kSecondaryButton);
+      await tester.pump();
+      expect(c.folds.at(9), isNotNull);
+    }, variant: codeViews);
+
     // A header with no mark of its own: its folded row shows the hidden
     // change; pressed, the fold opens and the card tells what was folded
     // away, from the header's row, until it closes.
