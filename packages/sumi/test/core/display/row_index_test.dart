@@ -26,6 +26,14 @@ void main() {
     var folds = FoldState.empty;
     final widths = <int, double>{};
 
+    // A fold change leaves a chip row only on a folded header (B.8.2,
+    // B-FOLD-3): the view sets one on nothing else.
+    void dropChips() {
+      for (var l = 0; l < chip.length; l++) {
+        if (folds.at(l) == null) chip[l] = 0;
+      }
+    }
+
     void check(String what) {
       var row = 0;
       for (var l = 0; l < doc.lineCount; l++) {
@@ -77,6 +85,7 @@ void main() {
           folds = foldsAfter;
           own = _carryOwn(own, splices, doc);
           chip = _mapChips(chip, splices, doc.lineCount);
+          dropChips();
           widths.clear();
         case 3:
           final l = r.nextInt(max(1, n - 3));
@@ -86,15 +95,17 @@ void main() {
           );
           index.applyFolds(folds, next);
           folds = next;
+          dropChips();
         case 4:
           final blocks = folds.blocks.toList();
           if (blocks.isEmpty) continue;
           final next = folds.unfold(blocks[r.nextInt(blocks.length)].header);
           index.applyFolds(folds, next);
           folds = next;
+          dropChips();
         default:
           final l = r.nextInt(n);
-          final c = r.nextInt(2);
+          final c = folds.at(l) == null ? 0 : r.nextInt(2);
           index.setChipRow(l, c);
           chip[l] = c;
       }
