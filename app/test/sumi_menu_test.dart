@@ -178,9 +178,9 @@ void main() {
     expect(_on(tester, 'Copy'), isTrue);
   });
 
-  testWidgets('the view keeps the focus with the menu open; Esc closes it', (
-    tester,
-  ) async {
+  testWidgets('the view keeps the focus with the menu open, so ⌘C copies; '
+      'Esc closes it', (tester) async {
+    final copied = _clipboard(tester);
     final c = CodeTextController(_text, readOnly: true);
     addTearDown(c.dispose);
     final m = _Menu(c);
@@ -188,11 +188,16 @@ void main() {
     final focus = m.focus..requestFocus();
     addTearDown(focus.dispose);
     await tester.pump();
+    c.selection = const CodeSelection.single(SelectionRange(0, 7));
+    await tester.pump();
     await m.press(tester, 1);
     expect(find.text('Copy path'), findsOne);
     expect(focus.hasFocus, isTrue);
+    await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
+    expect(copied, ['package']);
+    expect(find.text('Copy path'), findsOne);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Copy path'), findsNothing);
-  });
+  }, variant: onMac);
 }
