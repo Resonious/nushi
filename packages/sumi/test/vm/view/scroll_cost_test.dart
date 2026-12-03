@@ -75,5 +75,5 @@ void main() {
       expect(CodeTextStats.paragraphsBuilt, 0);
       expect(CodeTextStats.inkParagraphsBuilt, 0);
     });
-  }, skip: 'lane (b)');
+  });
 }

@@ -27,5 +27,5 @@ void main() {
       expect(CodeTextStats.paragraphsBuilt, lessThanOrEqualTo(1));
       expect(c.place.topLine, 80000);
     });
-  }, skip: 'lane (b)');
+  });
 }

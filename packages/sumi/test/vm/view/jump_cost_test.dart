@@ -69,5 +69,5 @@ void main() {
       expect(small, lessThanOrEqualTo(10 * surfaceBudget));
       expect(big, small);
     });
-  }, skip: 'lane (b)');
+  });
 }

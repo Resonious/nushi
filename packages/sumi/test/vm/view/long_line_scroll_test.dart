@@ -39,5 +39,5 @@ void main() {
           .firstWhere((p) => p.chunk == anchor.chunk);
       expect(codeBox(t).geometry!.textLeft + after.left, x);
     });
-  }, skip: 'lane (b)');
+  });
 }

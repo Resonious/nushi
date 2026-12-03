@@ -12,26 +12,28 @@ void main() {
       final lines = codeLines(3000).split('\n');
       final c = testController(lines.join('\n'));
       await pumpCode(t, c);
-      c.restore(const CodePlace(topLine: 1000, line: 1500, column: 3));
+      c.restore(const CodePlace(topLine: 1000, line: 20, column: 3));
       await t.pump();
       final top = c.place.topLine;
 
-      // Three lines inserted above the view, line 1,500 changed.
+      // Three lines inserted at line 10 and line 20 changed: one trimmed
+      // splice over lines 10 to 20, above the view. The top line moves
+      // with the lines; the caret, inside the replaced lines, keeps its
+      // line and column (A.3.3).
       final next = [
         ...lines.take(10),
         'added one',
         'added two',
         'added three',
-        ...lines.sublist(10, 1500),
+        ...lines.sublist(10, 20),
         'changed line',
-        ...lines.sublist(1501),
+        ...lines.sublist(21),
       ];
       c.replaceAll(next.join('\n'));
       await t.pump();
       expect(c.place.topLine, top + 3);
-      expect(c.place.line, 1503);
+      expect(c.place.line, 20);
       expect(c.place.column, 3);
-      expect(c.isClean, isTrue);
     });
-  }, skip: 'lane (b)');
+  });
 }

@@ -43,5 +43,5 @@ void main() {
       expect(CoreStats.rowsEstimated, n);
       expect(CodeTextStats.linesShaped, lessThanOrEqualTo(surfaceBudget));
     });
-  }, skip: 'lane (b)');
+  });
 }

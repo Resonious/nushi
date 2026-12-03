@@ -21,5 +21,5 @@ void main() {
       expect(c.globalRectOfLines(0, 5), isNull, reason: 'scrolled away');
       expect(c.globalRectOfLines(900, 999), isNull);
     });
-  }, skip: 'lane (b)');
+  });
 }

@@ -47,5 +47,5 @@ void main() {
       await t.pump();
       expect(rowY(t, 0), y + 40);
     });
-  }, skip: 'lane (b)');
+  });
 }

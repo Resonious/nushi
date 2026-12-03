@@ -30,5 +30,5 @@ void main() {
       expect(v.pixels, 0);
       expect(codeBox(t).rowsInView.firstLine, 0);
     });
-  }, skip: 'lane (b)');
+  });
 }

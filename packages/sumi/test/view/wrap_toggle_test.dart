@@ -27,5 +27,5 @@ void main() {
       expect(c.place.topLine, top);
       expect(rowY(t, top), y);
     });
-  }, skip: 'lane (b)');
+  });
 }

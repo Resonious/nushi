@@ -21,5 +21,5 @@ void main() {
       expect(c.place.column, 2);
       expect(CodeTextStats.layoutCycles, lessThanOrEqualTo(2));
     });
-  }, skip: 'lane (b)');
+  });
 }

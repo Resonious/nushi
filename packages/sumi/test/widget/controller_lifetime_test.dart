@@ -61,5 +61,5 @@ void main() {
       c.dispose();
       expect(c.dispose, returnsNormally);
     });
-  }, skip: 'lane (b)');
+  });
 }
