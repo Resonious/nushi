@@ -233,14 +233,14 @@ void main() {
     }, variant: onMac);
   });
 
-  // Typed through the input client, which lane (a) builds.
+  // Typed through the input client.
   group('new editor saves, typed', () {
     // R6, R10, W1: a file with both CRLF and LF lines is editable, and a
     // save writes every untouched line's bytes as they were.
     testWidgets('mixed endings are kept byte for byte', (tester) async {
       final bytes = utf8.encode('one\r\ntwo\nthree\r\nfour');
       final (d, fake) = await openSumiEditor(tester, {'main.go': bytes});
-      final c = await focusSumi(tester, offset: 7);
+      final c = await focusSumi(tester, offset: 6);
       await typeDeltas(tester, 'X');
       expect(editOf(d).unsaved, isTrue);
       await press(tester, LogicalKeyboardKey.keyS, cmd: true);
@@ -307,7 +307,7 @@ void main() {
     // K12: a save of a document near 1 MiB joins no string of the whole
     // text: the codec encodes its chunks.
     testWidgets('a save joins nothing', (tester) async {
-      final text = _numbered(45000);
+      final text = _numbered(42000);
       expect(text.length, lessThan(1 << 20));
       final (d, fake) = await openSumiEditor(tester, {
         'main.go': utf8.encode(text),
@@ -321,7 +321,7 @@ void main() {
       expect(utf8.decode(fake.writes.single.data), '// top\n$text');
       await endEditor(tester, d);
     }, variant: onMac);
-  }, skip: 'lane (a)');
+  });
 
   // The save session over sumi's engine without its view: a FileEdit the
   // test makes, the watch's messages handed to it. Where a test needs
