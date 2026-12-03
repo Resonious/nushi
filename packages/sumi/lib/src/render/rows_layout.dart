@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/render/scroll/anchors.dart';
 import 'package:sumi/src/render/scroll/row_walk.dart';
@@ -111,7 +112,8 @@ bool clampOffsets(LayoutInputs inputs) {
 /// `padding.bottom`, or with scroll past end the room that brings the last
 /// row to `padding.top` when larger (the read-only source's rule,
 /// `pastEndPadding`); horizontally the widest line with its end caret and
-/// two columns, less the text width (0 while wrapping).
+/// two columns, and while anything is folded room for a chip after it
+/// (B.8.2), less the text width (0 while wrapping).
 ({double maxY, double maxX}) scrollExtents(LayoutInputs inputs) {
   final g = inputs.geometry;
   final lh = g.lineHeight;
@@ -121,11 +123,13 @@ bool clampOffsets(LayoutInputs inputs) {
   final height = inputs.model.rows.totalRows * lh + g.padding.top + below;
   // Unwrapped, the widest line's end caret shows with two columns to
   // spare, as a reveal leaves it (B.5.3).
+  final chip = inputs.model.folds.isEmpty
+      ? 0.0
+      : chipGap + chipWidth(inputs.metrics);
   final width = inputs.wrap
       ? 0.0
       : inputs.model.rows.maxLinePx +
-            g.caretWidth +
-            2 * inputs.metrics.narrowAdvance;
+            math.max(g.caretWidth + 2 * inputs.metrics.narrowAdvance, chip);
   return (
     maxY: math.max(0, height - g.size.height),
     maxX: math.max(0, width - g.textWidth),

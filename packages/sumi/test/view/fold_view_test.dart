@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/sumi.dart';
 
 import '../support/widget/fakes.dart';
@@ -143,6 +144,30 @@ void main() {
         verticalOf(t).jumpTo(0);
         await t.pump();
       }
+    });
+  });
+
+  group('B-FOLD-4 (unwrapped)', () {
+    // Scrolled fully right, unwrapped, the widest line's chip shows whole
+    // inside the text area.
+    testWidgets('chip of the widest line at the full scroll', (t) async {
+      final raw = 'func wide() { // ${'x' * 160}\n\tgo()\n}\nvar tail = 1';
+      final c = await pumpScanned(t, raw, wrap: false);
+      c.fold(0);
+      await t.pump();
+      final h = horizontalOf(t)..jumpTo(horizontalOf(t).maxScrollExtent);
+      await t.pump();
+      expect(h.pixels, greaterThan(0));
+      final box = codeBox(t);
+      final chip = chipBoxOf(
+        pieceOf(t, 0)!,
+        modelOf(c),
+        box.geometry!,
+        box.metrics!,
+        wrap: false,
+      )!;
+      expect(chip.right, lessThanOrEqualTo(box.geometry!.textArea.right));
+      expect(_chipsOn(t, 0, testTheme().foldChip), hasLength(1));
     });
   });
 
