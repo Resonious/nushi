@@ -21,6 +21,8 @@ import 'package:nushi/settings.dart';
 import 'package:nushi/theme_files.dart';
 import 'package:nushi/tile_mark.dart';
 import 'package:re_editor/re_editor.dart' show kIsAndroid, kIsIOS, kIsMacOS;
+import 'package:sumi/sumi.dart'
+    show CodeText, CodeTextStats, SyncExecutor, debugDefaultExecutor;
 
 import 'config_home_linux.dart';
 import 'fake_app_install.dart';
@@ -42,7 +44,8 @@ import 'harness.dart';
 /// memory while it runs (`run_state.dart`'s: agents, caches, drafts,
 /// groups opened…), no pull request read, review comments, clones or
 /// theme files known, no file in the data folder but app.json, no image
-/// decoded, the shared
+/// decoded, the code view's counters at 0, its caret still and a fresh
+/// executor (sumi's `SyncExecutor`), the shared
 /// clock of what loops at its start; the Mac's native edge (on every
 /// host), no speller, a fake install, so nothing starts or stops a
 /// daemon, a fake file manager, so nothing opens on the desktop, and a
@@ -126,6 +129,13 @@ void startAfresh() {
   // A mark's ink is measured by the engine, on the real clock: a
   // test that looks at where it lands turns it on and waits.
   centreMarksByInk = false;
+  // The code view's counters at 0, its caret held still (so
+  // pumpAndSettle settles beside a focused view) and a fresh executor
+  // that runs nothing until a test flushes it: no view's background work
+  // reaches an isolate or another test (spec C.4.4).
+  CodeTextStats.reset();
+  CodeText.debugDeterministicCaret = true;
+  debugDefaultExecutor = SyncExecutor();
   // And what's kept beside it: pull requests read (on disk too),
   // review comments (read from disk at first), the Jira and GitHub
   // views' places, theme files.
