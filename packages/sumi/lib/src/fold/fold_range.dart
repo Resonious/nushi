@@ -101,8 +101,10 @@ final class FoldRanges {
   int get length => _spans.length;
 
   /// The [i]th range by header.
-  FoldRange operator [](int i) =>
-      FoldRange(_spans.header(i), _spans.last(i), _spans.data(i));
+  FoldRange operator [](int i) {
+    final s = _spans.at(i);
+    return FoldRange(s.header, s.last, s.data);
+  }
 
   /// The range whose header is [line], or null. O(log Rf).
   FoldRange? startingAt(int line) {
@@ -114,7 +116,9 @@ final class FoldRanges {
   /// O(log Rf + depth).
   FoldRange? innermostHolding(int line) {
     final found = _spans.holding(line, hidden: false, all: false);
-    return found.isEmpty ? null : this[found.first];
+    if (found.isEmpty) return null;
+    final s = found.first.span;
+    return FoldRange(s.header, s.last, s.data);
   }
 
   /// Shifted through [splices]; ranges a splice touches are dropped until

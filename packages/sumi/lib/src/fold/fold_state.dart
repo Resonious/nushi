@@ -116,21 +116,13 @@ final class FoldState {
   /// blocks, so a new state answers without building [outermost].
   FoldedBlock? hiding(int line) {
     final found = _spans.holding(line, hidden: true);
-    if (found.isEmpty) return null;
-    final i = found.last;
-    return _block((
-      header: _spans.header(i),
-      last: _spans.last(i),
-      data: _spans.data(i),
-    ));
+    return found.isEmpty ? null : _block(found.last.span);
   }
 
   /// The folded block whose header is [header], or null.
   FoldedBlock? at(int header) {
     final i = _spans.indexOfHeader(header);
-    return i < 0
-        ? null
-        : _block((header: header, last: _spans.last(i), data: _spans.data(i)));
+    return i < 0 ? null : _block(_spans.at(i));
   }
 
   /// [range] folded, its hashes read from [doc].
@@ -158,7 +150,7 @@ final class FoldState {
   /// Opens every fold hiding [line].
   FoldState unfoldHolding(int line) {
     final found = _spans.holding(line, hidden: true);
-    return found.isEmpty ? this : _without(found.toSet());
+    return found.isEmpty ? this : _without({for (final h in found) h.index});
   }
 
   /// Opens every fold hiding any end of [selection] (decision 6: a caret

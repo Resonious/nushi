@@ -2,16 +2,12 @@ import 'dart:math';
 
 import 'package:sumi/core.dart';
 import 'package:sumi/src/change/line_table.dart';
-import 'package:sumi/src/fold/scan.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-int _log2(int x) => (log(x + 1) / ln2).ceil();
+import 'fold_fixture.dart';
 
-FoldRanges _scan(CodeDocument doc) {
-  final s = FoldScan(doc, LanguageProfile.forLanguage('go'), tabSize: 4).run();
-  return FoldRanges.fromArrays(0, s.headers, s.lastHidden, s.kinds);
-}
+int _log2(int x) => (log(x + 1) / ln2).ceil();
 
 void main() {
   late SyncExecutor executor;
@@ -24,7 +20,7 @@ void main() {
   // FD6.
   test('fold all is linear in ranges', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
-    final ranges = _scan(doc);
+    final ranges = scanGo(doc);
     expect(ranges.length, greaterThan(30000));
     CoreStats.reset();
     final all = FoldState.empty.foldAll(ranges, doc);
@@ -58,7 +54,7 @@ void main() {
   // FD9.
   test('mapping folds is local', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
-    final ranges = _scan(doc);
+    final ranges = scanGo(doc);
     final all = FoldState.empty.foldAll(ranges, doc);
     final enter = ChangeSet(const [Change(0, 0, '\n')], doc.length);
     final after = enter.apply(doc);
@@ -70,6 +66,46 @@ void main() {
       CoreStats.foldBlocksMapped,
       lessThanOrEqualTo(2 * (_log2(rf ~/ 64) + 2)),
     );
+  });
+
+  // FD9 at two sizes: after Fold all, mapping the folds through a key and
+  // asking whether a line is hidden reads the blocks the key touches and
+  // a path down the tree, never every block (A.8.1, A.8.4).
+  test('mapping folds does not grow with folds', () {
+    ({int entries, int mapped}) perKey(int f) {
+      var doc = CodeDocument.fromRaw(foldBlocks(f));
+      var ranges = scanGo(doc);
+      expect(ranges.length, f);
+      var folds = FoldState.empty.foldAll(ranges, doc);
+      var entries = 0;
+      var mapped = 0;
+      for (var i = 0; i < 100; i++) {
+        // Enter at the top, then a character on the last header's line.
+        final last = doc.lineCount - 3;
+        final change = i.isEven
+            ? const Change(0, 0, '\n')
+            : Change(doc.lineEnd(last), doc.lineEnd(last), 'x');
+        final set = ChangeSet([change], doc.length);
+        final after = set.apply(doc);
+        CoreStats.reset();
+        ranges = ranges.map(set.splices(doc), i + 1);
+        folds = folds.map(set, doc, after, external: false);
+        expect(folds.isHidden(after.lineCount - 2), isTrue);
+        expect(folds.isHidden(last), isFalse);
+        entries = max(entries, CoreStats.foldEntriesTouched);
+        mapped = max(mapped, CoreStats.foldBlocksMapped);
+        doc = after;
+      }
+      return (entries: entries, mapped: mapped);
+    }
+
+    final small = perKey(1000);
+    final big = perKey(100000);
+    // Each extra level of blocks may add a node's slots to each of the
+    // few paths a key walks or copies.
+    final extra = _log2(100000 ~/ 64) - _log2(1000 ~/ 64);
+    expect(big.entries - small.entries, lessThanOrEqualTo(64 * extra));
+    expect(big.mapped - small.mapped, lessThanOrEqualTo(2 * extra));
   });
 
   // K23, the S1 part.

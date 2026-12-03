@@ -54,6 +54,11 @@ abstract final class CoreStats {
   /// Fold blocks mapped through a splice.
   static int foldBlocksMapped = 0;
 
+  /// Fold spans and tree slots that fold updates and lookups read or
+  /// wrote (`FoldRanges`, `FoldState` and the row index's fold work): the
+  /// work [foldBlocksMapped] counts in blocks, counted per entry.
+  static int foldEntriesTouched = 0;
+
   /// Lines hashed while re-anchoring folds.
   static int linesHashed = 0;
 
@@ -103,6 +108,7 @@ abstract final class CoreStats {
     leafVisits = linesCompared = 0;
     indexWrites = indexReads = rowsEstimated = sideTableWrites = 0;
     foldScanUnits = foldBlocksBuilt = foldBlocksMapped = 0;
+    foldEntriesTouched = 0;
     linesHashed = cellScanUnits = 0;
     workerMessages = workerUnitsSent = workerFullTexts = 0;
     workerSteps = workerUnitsPerStepMax = 0;
