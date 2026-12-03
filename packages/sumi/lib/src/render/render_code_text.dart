@@ -75,6 +75,15 @@ class RenderCodeText extends RenderBox with OverlayChildren {
   /// The rows the last layout laid out.
   RowsInView get rowsInView => _rows;
 
+  /// Tests: paints every layer of the last layout, the caret last, onto
+  /// [canvas], so a recording canvas sees what a frame draws (B-PAINT-4).
+  @visibleForTesting
+  void debugPaintAll(Canvas canvas) {
+    final geometry = _geometry;
+    if (geometry == null) return;
+    ContentPicture.debugPaintAll(canvas, _rows, _paintContext(geometry));
+  }
+
   /// Tests: the measurer, once a layout made it.
   @visibleForTesting
   LineMeasurer? get debugMeasurer => _measurer;

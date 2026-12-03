@@ -4,6 +4,7 @@
 
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/render/painters/background_painter.dart';
@@ -65,25 +66,45 @@ final class ContentPicture {
     if (dirty || _layer.layer == null) {
       paint.resources.newFrame();
       final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder, Offset.zero & g.size);
-      for (final (painter, area) in _layers) {
-        canvas
-          ..save()
-          ..clipRect(_clip(area, g));
-        painter.paint(canvas, rows, paint);
-        canvas.restore();
-      }
+      _record(Canvas(recorder, Offset.zero & g.size), rows, paint);
       _layer.layer = PictureLayer(Offset.zero & g.size)
         ..picture = recorder.endRecording();
       dirty = false;
       CodeTextStats.contentRecords++;
     }
     context.addLayer(_layer.layer!);
-    context.canvas
+    _paintCaret(context.canvas, rows, paint);
+  }
+
+  static void _record(Canvas canvas, RowsInView rows, PaintContext paint) {
+    for (final (painter, area) in _layers) {
+      canvas
+        ..save()
+        ..clipRect(_clip(area, paint.geometry));
+      painter.paint(canvas, rows, paint);
+      canvas.restore();
+    }
+  }
+
+  static void _paintCaret(Canvas canvas, RowsInView rows, PaintContext paint) {
+    canvas
       ..save()
-      ..clipRect(g.textArea);
-    _caret.paint(context.canvas, rows, paint);
-    context.canvas.restore();
+      ..clipRect(paint.geometry.textArea);
+    _caret.paint(canvas, rows, paint);
+    canvas.restore();
+  }
+
+  /// Tests: every layer, the caret last, onto [canvas] (a recording one),
+  /// as a frame draws them; counts no record.
+  @visibleForTesting
+  static void debugPaintAll(
+    Canvas canvas,
+    RowsInView rows,
+    PaintContext paint,
+  ) {
+    paint.resources.newFrame();
+    _record(canvas, rows, paint);
+    _paintCaret(canvas, rows, paint);
   }
 
   /// Drops the recorded picture (detach, dispose).
