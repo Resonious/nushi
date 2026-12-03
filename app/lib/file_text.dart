@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -24,6 +25,21 @@ class FileCodec {
       ..setRange(3, body.length + 3, body);
   }
 
+  /// The text in [chunks] (in order; a chunk may end inside a surrogate
+  /// pair) as this file's bytes, encoded chunk by chunk with no string of
+  /// the whole built (W1, K12): the new editor's lines keep their own
+  /// endings, so [crlf] is false there.
+  Uint8List encodeChunks(Iterable<String> chunks) {
+    final out = BytesBuilder(copy: false);
+    if (bom) out.add(_bom);
+    final sink = utf8.encoder.startChunkedConversion(_Bytes(out));
+    for (final chunk in chunks) {
+      sink.add(crlf ? chunk.replaceAll('\n', '\r\n') : chunk);
+    }
+    sink.close();
+    return out.takeBytes();
+  }
+
   @override
   bool operator ==(Object other) =>
       other is FileCodec && other.bom == bom && other.crlf == crlf;
@@ -33,6 +49,19 @@ class FileCodec {
 }
 
 const _bom = [0xEF, 0xBB, 0xBF];
+
+/// Encoded bytes collected as they come.
+final class _Bytes implements Sink<List<int>> {
+  const new(this.out);
+
+  final BytesBuilder out;
+
+  @override
+  void add(List<int> data) => out.add(data);
+
+  @override
+  void close() {}
+}
 
 /// A file's text for the editor, or why it can't be edited.
 typedef FileText = ({String text, FileCodec codec});

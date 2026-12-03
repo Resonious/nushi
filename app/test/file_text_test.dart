@@ -39,6 +39,22 @@ void main() {
     }
   });
 
+  // W1, K12: the new editor's text is encoded chunk by chunk, a BOM first,
+  // a surrogate pair split between two chunks kept whole.
+  test('chunks encode as the whole text does', () {
+    const codec = FileCodec(bom: true);
+    final chunks = ['a\r\n😀'.substring(0, 4), '😀'.substring(1), '\nb'];
+    expect(codec.encodeChunks(chunks), [
+      0xEF,
+      0xBB,
+      0xBF,
+      ...utf8.encode('a\r\n😀\nb'),
+    ]);
+    const crlf = FileCodec(crlf: true);
+    expect(crlf.encodeChunks(['a\n', 'b']), crlf.encode('a\nb'));
+    expect(const FileCodec().encodeChunks(const []), isEmpty);
+  });
+
   group('mergeLines', () {
     const base = 'one\ntwo\nthree\nfour\nfive\n';
     test('changes apart merge', () {

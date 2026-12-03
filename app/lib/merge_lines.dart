@@ -165,6 +165,18 @@ LineMerge? mergeLineEdits(
   return (intoMine: _joined(intoMine), intoBase: _joined(intoBase));
 }
 
+/// [text]'s lines, each with its terminator, the last (perhaps empty)
+/// without one, as a sumi document's `rawLines` gives them.
+List<String> rawLinesOf(String text) {
+  final out = <String>[];
+  var at = 0;
+  for (var i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', at)) {
+    out.add(text.substring(at, i + 1));
+    at = i + 1;
+  }
+  return out..add(text.substring(at));
+}
+
 /// A line's key for the diff: its text without its terminator; one with
 /// none (the file's last, no final newline) only matches another with
 /// none. Decoded text never holds a NUL (`decodeFile`).
