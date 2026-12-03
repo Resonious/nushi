@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 
 // A file's bytes as the editor's text and back (ADR 0096): the text has
 // `\n` line ends only, and what made the bytes (a BOM, LF or CRLF) is kept
@@ -115,4 +116,21 @@ typedef FileText = ({String text, FileCodec codec});
     return (null, 'it wouldn’t be saved as it is.');
   }
   return ((text: text, codec: codec), null);
+}
+
+/// Why the watch's [f] can't be edited, or null when it can: one past
+/// what the watch sends (5 MiB, no data and no sum) is over the 1 MiB an
+/// edit may be (Go's `filesave.MaxSize`), as one between them is; one
+/// with no sum (the daemon sent no data) can't, and says nothing.
+/// [perLineEndings] as the edit's engine decodes (R6, C-D18).
+String? notEditable(WatchChatFileResponse f, {bool perLineEndings = false}) {
+  if (f.tooLarge) return 'it’s over 1 MiB.';
+  if (f.sha256.isEmpty) return '';
+  if (!f.editable) {
+    if (f.size > 1 << 20) return 'it’s over 1 MiB.';
+    if (f.readOnly) return 'its permissions don’t let you write it.';
+    return 'it has more than one hard link.';
+  }
+  final (_, why) = decodeFile(f.data, perLineEndings: perLineEndings);
+  return why;
 }

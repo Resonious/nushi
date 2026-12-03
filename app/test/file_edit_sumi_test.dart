@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:connectrpc/connect.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/file_edit.dart';
+import 'package:nushi/file_text.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/merge_lines.dart';
 import 'package:sumi/sumi.dart';
@@ -161,4 +163,142 @@ void main() {
       await endEditor(tester, d);
     }, variant: onMac);
   }, skip: 'lane (d)');
+
+  // The save session over sumi's engine without its view: a FileEdit the
+  // test makes, the watch's messages handed to it. Where a test needs
+  // unsaved text it changes the controller's text outside the session
+  // (applyExternal leaves the saved snapshot as it was), so the merge and
+  // save paths are tested before typing lands.
+  group('new engine session', () {
+    Future<(FileEdit, FakeDaemon)> session(
+      WidgetTester tester,
+      String raw,
+    ) async {
+      final fake = FakeDaemon([])..files['main.go'] = utf8.encode(raw);
+      final d = await fake.connect(tester);
+      addTearDown(d.dispose);
+      final (file, _) = decodeFile(utf8.encode(raw), perLineEndings: true);
+      final e = FileEdit(
+        d,
+        'c',
+        'main.go',
+        file!,
+        sumOf(utf8.encode(raw)),
+        newEditor: true,
+      );
+      addTearDown(e.dispose);
+      return (e, fake);
+    }
+
+    void disk(FileEdit e, FakeDaemon fake, String raw) {
+      fake.files['main.go'] = utf8.encode(raw);
+      e.receive(fake.fileNow('main.go'));
+    }
+
+    final mixed = [
+      for (var i = 0; i < 20; i++) 'line $i${i.isEven ? '\r\n' : '\n'}',
+    ];
+
+    // R6: lines ended both ways are editable; C4 and K22: a clean change
+    // keeps the caret's line and runs no diff.
+    testWidgets('a clean change lands with no diff, endings kept', (
+      tester,
+    ) async {
+      final (e, fake) = await session(tester, mixed.join());
+      final c = e.code!;
+      expect(e.buffer.perLineEndings, isTrue);
+      c.selection = CodeSelection.caret(c.document.lineStart(12) + 3);
+      final runs = mergeRuns;
+      final theirs = [...mixed]..[12] = 'line twelve\r\n';
+      disk(e, fake, theirs.join());
+      expect(mergeRuns, runs);
+      expect(c.document.toRawString(), theirs.join());
+      expect(c.document.lineAt(c.selection.primary.head), 12);
+      expect(e.unsaved, isFalse);
+      expect(e.merged, isFalse);
+      // A disk change with both endings never makes it read-only.
+      expect(e.readOnly, isNull);
+    });
+
+    // C5, C13, C9: unsaved text and a change apart on disk merge as line
+    // edits; the base moves to the disk's, and a save writes every
+    // untouched line's bytes as they were.
+    testWidgets('a change apart merges, and a save keeps every byte', (
+      tester,
+    ) async {
+      final (e, fake) = await session(tester, mixed.join());
+      final c = e.code!
+        ..applyExternal([
+          (fromLine: 1, toLine: 2, rawLines: ['mine 1\n']),
+        ]);
+      expect(e.unsaved, isTrue);
+      final runs = mergeRuns;
+      final theirs = [...mixed]..[10] = 'theirs 10\r\n';
+      disk(e, fake, theirs.join());
+      expect(mergeRuns, runs + 1);
+      expect(e.merged, isTrue);
+      expect(e.theirs, isNull);
+      final merged = [...theirs]..[1] = 'mine 1\n';
+      expect(c.document.toRawString(), merged.join());
+      expect(e.baseText, theirs.join().replaceAll('\r\n', '\n'));
+      expect(e.unsaved, isTrue);
+      CoreStats.unitsJoined = 0;
+      expect(await e.save(), isTrue);
+      expect(CoreStats.unitsJoined, 0);
+      expect(utf8.decode(fake.writes.single.data), merged.join());
+      expect(fake.writes.single.baseSha256, sumOf(utf8.encode(theirs.join())));
+      expect(e.unsaved, isFalse);
+      expect(e.merged, isFalse);
+    });
+
+    // C6, C7: a change on the same line is a conflict; Use theirs takes
+    // the disk's text with no undo back, and writes nothing.
+    testWidgets('a conflict, then Use theirs', (tester) async {
+      final (e, fake) = await session(tester, mixed.join());
+      final c = e.code!
+        ..applyExternal([
+          (fromLine: 4, toLine: 5, rawLines: ['mine 4\r\n']),
+        ]);
+      final theirs = [...mixed]..[4] = 'theirs 4\r\n';
+      disk(e, fake, theirs.join());
+      expect(e.theirs?.text, theirs.join());
+      expect(e.canSave, isFalse);
+      expect(c.document.lineText(4), 'mine 4');
+      e.useTheirs();
+      expect(e.theirs, isNull);
+      expect(c.document.toRawString(), theirs.join());
+      expect(e.unsaved, isFalse);
+      expect(c.canUndo, isFalse);
+      expect(fake.writes, isEmpty);
+    });
+
+    // D5: the disk taking the editor's own text is a new base, clean.
+    testWidgets('the disk with the editor’s text is clean', (tester) async {
+      final (e, fake) = await session(tester, 'a\r\nb\n');
+      e.code!.applyExternal([
+        (fromLine: 1, toLine: 2, rawLines: ['B\n']),
+      ]);
+      expect(e.unsaved, isTrue);
+      disk(e, fake, 'a\r\nB\n');
+      expect(e.unsaved, isFalse);
+      expect(e.merged, isFalse);
+    });
+
+    // R2, R7: past 1 MiB on disk the edit turns read-only, its unsaved
+    // text kept; the controller refuses edits until it can be edited
+    // again.
+    testWidgets('read-only keeps the text and refuses edits', (tester) async {
+      final (e, _) = await session(tester, 'a\n');
+      final c = e.code!
+        ..applyExternal([
+          (fromLine: 0, toLine: 1, rawLines: ['edited\n']),
+        ]);
+      e.receive(WatchChatFileResponse(path: '/x/main.go', tooLarge: true));
+      expect(e.readOnly, 'it’s over 1 MiB.');
+      expect(c.readOnly, isTrue);
+      expect(e.unsaved, isTrue);
+      expect(c.document.toRawString(), 'edited\n');
+      expect(await e.save(), isFalse);
+    });
+  });
 }

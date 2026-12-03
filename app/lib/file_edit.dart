@@ -1,63 +1,79 @@
-import 'dart:async';
-import 'dart:math';
-import 'dart:typed_data';
-
+import 'package:nushi/code_edit_buffer.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/edit_buffer.dart';
 import 'package:nushi/errors.dart';
 import 'package:nushi/file_text.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/indent_guides.dart' show indents;
 import 'package:nushi/merge_lines.dart';
-import 'package:nushi/motion.dart';
+import 'package:nushi/re_edit_buffer.dart';
 import 'package:nushi/settings.dart' show tabSize;
-import 'package:nushi/source_spans.dart';
-import 'package:nushi/syntax.dart';
 import 'package:nushi/tab_indent.dart';
-import 'package:nushi/theme/theme.dart';
 import 'package:re_editor/re_editor.dart';
+import 'package:sumi/sumi.dart';
 
 /// A file's text being edited in the preview (ADR 0096): the editor's
 /// buffer, and the version on disk it was read from (its base), as the
 /// daemon's watch and saves tell of it. It outlives the file's view (a
 /// tab shown again, another chat picked), as its chat keeps it
-/// (`ChatState.edits`), until its tab closes.
+/// (`ChatState.edits`), until its tab closes. Its engine is picked as it
+/// is made and kept until then (spec C.1.6): re_editor's, or sumi's with
+/// the new code editor on, which keeps each line's own ending (R6).
 class FileEdit extends ChangeNotifier {
-  new(this.daemon, this.chatId, this.path, FileText file, String sha)
-    : codec = file.codec,
-      _baseText = file.text,
-      _baseSha = sha,
-      tabs = indentsWithTabs(path, file.text) {
-    controller = CodeLineEditingController(
-      codeLines: CodeLines.fromText(file.text),
-      // In a file indenting with spaces, re_editor's Tab and ⇧Tab step
-      // what it indents by, as its guides do ([indents]); Tab size where
-      // nothing tells.
-      options: CodeLineOptions(
-        indentSize: indents(file.text.split(_lineBreak), tabSize.value).unit,
-      ),
-      spanBuilder: _span,
-    );
-    _lines = controller.codeLines;
-    controller.addListener(_changed);
-    _highlight();
+  /// [file], version [sha] on disk, in re_editor's engine, or in sumi's
+  /// with [newEditor], there opening at [place] with [folds] (C.1.4).
+  new(
+    this.daemon,
+    this.chatId,
+    this.path,
+    FileText file,
+    String sha, {
+    bool newEditor = false,
+    CodePlace? place,
+    List<KeptFold> folds = const [],
+  }) : codec = file.codec,
+       _baseSha = sha,
+       tabs = !newEditor && indentsWithTabs(path, file.text) {
+    buffer = newEditor
+        ? CodeEditBuffer.forFile(
+            path,
+            file.text,
+            tabs: indentsWithTabs(path, ''),
+            place: place,
+            folds: folds,
+          )
+        : ReEditBuffer.forFile(path, file.text, tabs: tabs);
+    _base = buffer.text;
+    buffer.clean.addListener(_cleanFlipped);
+    buffer.composingListenable.addListener(_composingChanged);
   }
 
   final Daemon daemon;
   final String chatId;
   final String path; // as its tab names it
 
-  /// The editor's text and undo history.
-  late final CodeLineEditingController controller;
+  /// The editing engine: the text, its history and its clean flag.
+  late final EditBuffer buffer;
+
+  /// re_editor's controller, on its engine (its editor's views read it).
+  CodeLineEditingController get controller =>
+      (buffer as ReEditBuffer).controller;
+
+  /// sumi's controller, on the new engine; null on re_editor's.
+  CodeTextController? get code => switch (buffer) {
+    final CodeEditBuffer b => b.controller,
+    _ => null,
+  };
 
   /// How the disk's version is written: a save writes it so.
   FileCodec codec;
 
-  String _baseText;
+  late EditText _base;
   String _baseSha;
 
   /// The file indents with tabs (its base, as `indentsWithTabs` tells):
-  /// the editor's Tab, ⇧Tab and Return indent with them.
+  /// re_editor's Tab, ⇧Tab and Return indent with them. sumi's engine
+  /// takes its indent from the buffer's.
   bool tabs;
 
   /// The disk's version that overlaps the edits (a conflict), while it's
@@ -71,27 +87,36 @@ class FileEdit extends ChangeNotifier {
   /// dismissed or the file's saved.
   bool merged = false;
 
+  String? _readOnly;
+
   /// Why the disk's version can't be edited now, while it can't ("it's
-  /// over 1 MiB."): the edits are kept, but can't be saved.
-  String? readOnly;
+  /// over 1 MiB."): the edits are kept, but can't be saved, and the
+  /// buffer refuses edits (R7).
+  String? get readOnly => _readOnly;
+
+  set readOnly(String? why) {
+    _readOnly = why;
+    buffer.readOnly = why != null;
+  }
 
   /// Why the last save failed, until one works.
   String? error;
 
-  bool _unsaved = false;
-
   /// The text differs from the disk's version it was read from.
-  bool get unsaved => _unsaved;
+  bool get unsaved => !buffer.isClean;
 
   /// The text as the editor has it, `\n` line ends.
-  String get text => controller.codeLines.asString(TextLineBreak.lf);
+  String get text => _plain(buffer.text);
 
-  /// The base: the disk's text the edits started from.
-  String get baseText => _baseText;
+  /// The base: the disk's text the edits started from, `\n` line ends.
+  String get baseText => _plain(_base);
 
   /// Whether a save would write now.
-  bool get canSave =>
-      _unsaved && theirs == null && !deleted && readOnly == null;
+  bool get canSave => unsaved && theirs == null && !deleted && readOnly == null;
+
+  /// Whether each line keeps its own ending (the new engine's), passed to
+  /// every decoding of the file's versions (C-D18).
+  bool get _perLine => buffer.perLineEndings;
 
   /// The sum of the version a save before this one replaced: watch
   /// messages still carrying it are older than the save, until one with
@@ -103,26 +128,34 @@ class FileEdit extends ChangeNotifier {
   int _heard = 0;
   String _heardSum = '';
 
-  /// A change from disk held while an input method composes.
+  /// A change from disk held while an input method composes (C8).
   (String, FileText)? _held;
 
   Future<bool>? _saving;
-  CodeLines? _lines;
 
-  void _changed() {
-    if (!identical(controller.codeLines, _lines)) {
-      _lines = controller.codeLines;
-      final unsaved = text != _baseText;
-      if (unsaved != _unsaved) {
-        _unsaved = unsaved;
-        notifyListeners();
-      }
-      _soon?.cancel();
-      _soon = Timer(Waits.typing, _highlight);
-    }
-    if (_held case (final sha, final file) when !controller.isComposing) {
+  /// While a change from disk lands, the clean flag may flip on its way
+  /// (the buffer's new text against the old base): listeners hear only
+  /// where it ends.
+  bool _landing = false;
+
+  void _cleanFlipped() {
+    if (!_landing) notifyListeners();
+  }
+
+  void _composingChanged() {
+    if (_held case (final sha, final file) when !buffer.isComposing) {
       _held = null;
       _fromDisk(sha, file);
+    }
+  }
+
+  /// [land] with listeners told of the clean flag only after it.
+  void _land(void Function() land) {
+    _landing = true;
+    try {
+      land();
+    } finally {
+      _landing = false;
     }
   }
 
@@ -137,13 +170,13 @@ class FileEdit extends ChangeNotifier {
       _ignore = null;
     }
     if (f.missing) {
-      if (_unsaved && !deleted) {
+      if (unsaved && !deleted) {
         deleted = true;
         notifyListeners();
       }
       return;
     }
-    final why = notEditable(f);
+    final why = notEditable(f, perLineEndings: _perLine);
     if (why != null) {
       if (readOnly != why) {
         readOnly = why;
@@ -151,13 +184,13 @@ class FileEdit extends ChangeNotifier {
       }
       return;
     }
-    final (file, _) = decodeFile(f.data);
+    final (file, _) = decodeFile(f.data, perLineEndings: _perLine);
     readOnly = null;
     _fromDisk(f.sha256, file!);
   }
 
   void _fromDisk(String sha, FileText file) {
-    if (controller.isComposing) {
+    if (buffer.isComposing) {
       _held = (sha, file);
       return;
     }
@@ -170,51 +203,70 @@ class FileEdit extends ChangeNotifier {
       return;
     }
     if (theirs?.sha == sha && !wasDeleted) return;
-    final mine = text;
+    final mine = buffer.text;
     // The disk has the editor's text already (a save's own version, seen
     // before its reply): nothing changed here.
-    if (file.text == mine) {
-      _setBase(file.text, sha, file.codec);
-      _unsaved = false;
+    if (mine.sameRaw(file.text)) {
+      _setBase(mine, sha, file.codec);
       notifyListeners();
       return;
     }
-    final merged = mine == _baseText
-        ? file.text
-        : mergeLines(_baseText, mine, file.text);
-    if (merged == null) {
-      theirs = (text: file.text, sha: sha, codec: file.codec);
+    if (buffer.isClean) {
+      // No line diff on the clean path (C4, K22): the disk's text in
+      // place, the caret kept on its line.
+      _land(() => buffer.replaceAll(file.text));
+      _setBase(_taken(file.text), sha, file.codec);
+    } else if (_merge(mine, file) case final base?) {
+      merged = true;
+      _setBase(base, sha, file.codec);
     } else {
-      this.merged = this.merged || mine != _baseText;
-      _setBase(file.text, sha, file.codec);
-      _take(merged);
+      theirs = (text: file.text, sha: sha, codec: file.codec);
     }
     notifyListeners();
   }
 
-  void _setBase(String text, String sha, FileCodec codec) {
-    _baseText = text;
-    _baseSha = sha;
-    this.codec = codec;
-    tabs = indentsWithTabs(path, text);
-    theirs = null;
+  /// The disk's [file] merged into the edits [mine], by lines (C5): the
+  /// new base, or null for a conflict. re_editor's engine takes the
+  /// merged text whole, its history going; sumi's takes theirs' hunks
+  /// mine lacks, older undo steps kept (C9, C13).
+  EditText? _merge(EditText mine, FileText file) {
+    if (_base case final ReText base) {
+      final merged = mergeLines(base.value, (mine as ReText).value, file.text);
+      if (merged == null) return null;
+      _land(() => buffer.replaceAll(merged));
+      return ReText(file.text);
+    }
+    final base = _base as DocText;
+    final merge = mergeLineEdits(
+      base.rawLines(),
+      mine.rawLines(),
+      rawLinesOf(file.text),
+    );
+    if (merge == null) return null;
+    _land(() => buffer.applyExternal(merge.intoMine));
+    return base.withEdits(merge.intoBase);
   }
 
-  /// Puts [text] in the editor as a change from outside: the cursor on its
-  /// line and column as near as there are, and no undo past it, so ⌘Z
-  /// can't take the disk's change back unseen.
-  void _take(String text) {
-    final at = controller.selection;
-    final lines = CodeLines.fromText(text);
-    final line = min(at.extentIndex, lines.length - 1);
-    final column = min(at.extentOffset, lines[line].length);
-    controller
-      ..value = CodeLineEditingValue(
-        codeLines: lines,
-        selection: CodeLineSelection.collapsed(index: line, offset: column),
-      )
-      ..clearHistory();
-    _changed();
+  /// [raw], the disk's text the buffer was just given, as a base: sumi's
+  /// own snapshot, sharing its leaves (K28), or re_editor's text.
+  EditText _taken(String raw) =>
+      buffer is CodeEditBuffer ? buffer.text : ReText(raw);
+
+  /// The disk now holds [base] as version [sha]: the buffer's saved text
+  /// (D4, D5), and what indents it on re_editor's engine (T1, T2).
+  void _setBase(EditText base, String sha, FileCodec codec) {
+    _base = base;
+    _baseSha = sha;
+    this.codec = codec;
+    theirs = null;
+    _land(() => buffer.markSaved(base));
+    switch (base) {
+      case ReText(:final value):
+        tabs = indentsWithTabs(path, value);
+      case DocText(:final document) when !indentsWithTabs(path, ''):
+        buffer.indent = IndentUnit.detect(document, tabSize: tabSize.value);
+      default:
+    }
   }
 
   /// Saves the edits over the base (⌘S, the focus leaving): true once the
@@ -222,7 +274,7 @@ class FileEdit extends ChangeNotifier {
   /// save merges the disk's change in, or turns into a conflict.
   Future<bool> save() async {
     if (_saving case final running?) await running;
-    if (!_unsaved) return theirs == null && !deleted;
+    if (!unsaved) return theirs == null && !deleted;
     if (!canSave) return false;
     return await _write(_baseSha, codec);
   }
@@ -244,13 +296,19 @@ class FileEdit extends ChangeNotifier {
     return await _write('', codec, gone: true);
   }
 
-  /// Use theirs: the disk's version in place of the edits.
+  /// Use theirs: the disk's version in place of the edits, with no undo
+  /// back (C7). An open composition is committed first (C8, C-D19), which
+  /// may land a change from disk held for it; the base moves only once
+  /// the buffer took the text.
   void useTheirs() {
+    if (theirs == null) return;
+    buffer.commitComposing();
     final t = theirs;
-    if (t == null) return;
-    _setBase(t.text, t.sha, t.codec);
-    merged = false;
-    _take(t.text);
+    if (t != null) {
+      _land(() => buffer.replaceAll(t.text, history: ExternalHistory.clear));
+      _setBase(_taken(t.text), t.sha, t.codec);
+      merged = false;
+    }
     notifyListeners();
   }
 
@@ -267,7 +325,7 @@ class FileEdit extends ChangeNotifier {
   }
 
   Future<bool> _writeNow(String base, FileCodec codec, bool gone) async {
-    final mine = text;
+    final mine = buffer.text;
     final heard = _heard;
     final (baseBefore, theirsBefore) = (_baseSha, theirs);
     final WriteChatFileResponse r;
@@ -276,7 +334,10 @@ class FileEdit extends ChangeNotifier {
         WriteChatFileRequest(
           chatId: chatId,
           path: path,
-          data: codec.encode(mine),
+          data: switch (mine) {
+            ReText(:final value) => codec.encode(value),
+            _ => codec.encodeChunks(mine.rawChunks()),
+          },
           baseSha256: base,
           mustNotExist: gone,
         ),
@@ -305,9 +366,8 @@ class FileEdit extends ChangeNotifier {
       deleted = false;
       merged = false;
       _setBase(mine, saved, codec);
-      _unsaved = text != mine;
       notifyListeners();
-      return !_unsaved;
+      return !unsaved;
     }
     final stale = r.stale;
     _ignore = null;
@@ -316,7 +376,7 @@ class FileEdit extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    final (file, why) = decodeFile(stale.data);
+    final (file, why) = decodeFile(stale.data, perLineEndings: _perLine);
     if (file == null) {
       readOnly = why;
       notifyListeners();
@@ -332,98 +392,32 @@ class FileEdit extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The syntax's spans, as the preview's source has them (SourceView):
-  // the whole text highlighted off the UI thread a moment after it
-  // changes; until then a line keeps its spans while its text is as it
-  // was, at its index or as far from the end.
-  Timer? _soon;
-  int _reads = 0;
-  List<String> _hlLines = const [];
-  List<Uint32List?> _hlSpans = const [];
-
-  void _highlight() {
-    final text = this.text;
-    final language = sourceLanguage(path, text);
-    if (language == null) return;
-    final read = ++_reads;
-    highlightSides(language, '', text).then((s) {
-      if (read != _reads || _disposed || s[1] == null) return;
-      _hlLines = text.split('\n');
-      _hlSpans = s[1]!;
-      controller.forceRepaint();
-    }).ignore();
-  }
-
-  /// Whether the syntax's spans came (tests wait for them).
+  /// Whether the syntax's spans came, on re_editor's engine (tests wait
+  /// for them).
   @visibleForTesting
-  bool get highlighted => _hlLines.isNotEmpty;
-
-  Uint32List? _spansAt(int i, String line) {
-    if (i < _hlLines.length && _hlLines[i] == line) {
-      return _hlSpans.elementAtOrNull(i);
-    }
-    final j = i + _hlLines.length - controller.codeLines.length;
-    if (j >= 0 && j < _hlLines.length && _hlLines[j] == line) {
-      return _hlSpans.elementAtOrNull(j);
-    }
-    return null;
-  }
-
-  TextSpan _span({
-    required BuildContext context,
-    required int index,
-    required CodeLine codeLine,
-    required TextSpan textSpan,
-    required TextStyle style,
-  }) {
-    final t = NushiTheme.of(context).t;
-    final line = codeLine.text;
-    return TextSpan(
-      style: style.copyWith(fontFeatures: _noLigatures),
-      // re_editor draws with no text scaling.
-      children: tabStops(
-        spansOf(t, line, _spansAt(index, line)),
-        fontSize: style.fontSize!,
-        column: columnWidth(style, TextScaler.noScaling),
-        tabSize: tabSize.value,
-        spacing: style.letterSpacing ?? 0,
-      ),
-    );
-  }
-
-  bool _disposed = false;
+  bool get highlighted =>
+      buffer is ReEditBuffer &&
+      ((buffer as ReEditBuffer).spans?.highlighted ?? false);
 
   @override
   void dispose() {
-    _disposed = true;
-    _soon?.cancel();
-    controller
-      ..removeListener(_changed)
-      ..dispose();
+    buffer.clean.removeListener(_cleanFlipped);
+    buffer.composingListenable.removeListener(_composingChanged);
+    buffer.dispose();
     super.dispose();
   }
 }
 
-const _noLigatures = [FontFeature.disable('liga'), FontFeature.disable('calt')];
+/// [t] with `\n` line ends: re_editor's text as it is, sumi's document's
+/// lines joined (once, for a compare or the marks, never per keystroke).
+String _plain(EditText t) => switch (t) {
+  ReText(:final value) => value,
+  DocText(:final document) => document.text,
+  _ => throw ArgumentError.value(t, 't', "not an engine's text"),
+};
 
 /// A version of the file on disk: its text, sum and codec.
 typedef FileVersion = ({String text, String sha, FileCodec codec});
-
-/// Why the watch's [f] can't be edited, or null when it can: one past
-/// what the watch sends (5 MiB, no data and no sum) is over the 1 MiB an
-/// edit may be (Go's `filesave.MaxSize`), as one between them is; one
-/// with no sum (the daemon sent no data) can't, and says nothing.
-String? notEditable(WatchChatFileResponse f) {
-  if (f.tooLarge) return 'it’s over 1 MiB.';
-  if (f.sha256.isEmpty) return '';
-  if (!f.editable) {
-    if (f.size > 1 << 20) return 'it’s over 1 MiB.';
-    if (f.readOnly) return 'its permissions don’t let you write it.';
-    return 'it has more than one hard link.';
-  }
-  final (_, why) = decodeFile(f.data);
-  return why;
-}
 
 /// Saves every edit that can be saved, in every chat (the window going to
 /// the back, quitting); gives those left unsaved.
@@ -437,6 +431,3 @@ Future<List<FileEdit>> saveEdits(Daemon d) async {
       if (e.unsaved) e,
   ];
 }
-
-/// A line's end, LF or CRLF.
-final _lineBreak = RegExp(r'\r?\n');

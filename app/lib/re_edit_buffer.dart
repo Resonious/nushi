@@ -2,6 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:nushi/edit_buffer.dart';
+import 'package:nushi/indent_guides.dart' show indents;
+import 'package:nushi/re_edit_spans.dart';
+import 'package:nushi/settings.dart' show tabSize;
 import 'package:re_editor/re_editor.dart';
 import 'package:sumi/core.dart' show ExternalHistory, IndentUnit, LineEdit;
 
@@ -13,13 +16,44 @@ import 'package:sumi/core.dart' show ExternalHistory, IndentUnit, LineEdit;
 final class ReEditBuffer implements EditBuffer {
   /// The buffer of [controller], whose text the disk had ([saved],
   /// `\n`-ended), indenting by [indentBy].
-  new(this.controller, {required String saved, required IndentUnit indentBy})
-    : _base = saved,
-      _indent = indentBy,
-      _lines = controller.codeLines {
+  new(
+    this.controller, {
+    required String saved,
+    required IndentUnit indentBy,
+    this.spans,
+  }) : _base = saved,
+       _indent = indentBy,
+       _lines = controller.codeLines {
     _clean.value = _now == _base;
     controller.addListener(_changed);
   }
+
+  /// The buffer of [path]'s [text] (`\n`-ended), as `FileEdit` made its
+  /// editor before the seam: coloured by its syntax ([spans]), indenting
+  /// with tabs by [tabs], else by the step its lines indent by ([indents];
+  /// Tab size where nothing tells).
+  factory forFile(String path, String text, {required bool tabs}) {
+    final spans = ReEditSpans(path);
+    final controller = spans.controller = CodeLineEditingController(
+      codeLines: CodeLines.fromText(text),
+      options: CodeLineOptions(
+        indentSize: indents(text.split(_lineBreak), tabSize.value).unit,
+      ),
+      spanBuilder: spans.span,
+    );
+    spans.highlight();
+    return ReEditBuffer(
+      controller,
+      saved: text,
+      indentBy: tabs
+          ? const IndentUnit.tabs()
+          : IndentUnit.spaces(controller.options.indentSize),
+      spans: spans,
+    );
+  }
+
+  /// Its syntax colours, highlighted again after each change; null: none.
+  final ReEditSpans? spans;
 
   /// re_editor's controller: the text, the selection and the history.
   final CodeLineEditingController controller;
@@ -37,12 +71,13 @@ final class ReEditBuffer implements EditBuffer {
     if (!identical(controller.codeLines, _lines)) {
       _lines = controller.codeLines;
       _clean.value = _now == _base;
+      spans?.changed();
     }
     _composing.value = controller.isComposing;
   }
 
   @override
-  EditText get text => _ReText(_now);
+  EditText get text => ReText(_now);
 
   @override
   bool get isClean => _clean.value;
@@ -52,7 +87,7 @@ final class ReEditBuffer implements EditBuffer {
 
   @override
   void markSaved(EditText written) {
-    _base = (written as _ReText).value;
+    _base = (written as ReText).value;
     _clean.value = _now == _base;
   }
 
@@ -129,6 +164,7 @@ final class ReEditBuffer implements EditBuffer {
 
   @override
   void dispose() {
+    spans?.dispose();
     controller
       ..removeListener(_changed)
       ..dispose();
@@ -137,10 +173,13 @@ final class ReEditBuffer implements EditBuffer {
   }
 }
 
-/// A `\n`-ended text as re_editor's engine has it.
-final class _ReText implements EditText {
+/// A `\n`-ended text as re_editor's engine has it: what its buffer gives
+/// and takes as a snapshot, or a version from disk as a base.
+final class ReText implements EditText {
+  /// [value] as a snapshot.
   const new(this.value);
 
+  /// The text, `\n` line ends.
   final String value;
 
   @override
@@ -156,3 +195,6 @@ final class _ReText implements EditText {
   @override
   bool sameRaw(String raw) => raw == value;
 }
+
+/// A line's end, LF or CRLF.
+final _lineBreak = RegExp(r'\r?\n');
