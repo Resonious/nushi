@@ -211,7 +211,7 @@ do {
 // tools/webbuild/fonts.lock (make web stops until make web-fonts writes the
 // new one after a Flutter upgrade), and so does the Flutter on PATH, when
 // there is one.
-let mirrors = "deb287481e3ce9468f3434937ced4240a70539ca"
+let mirrors = "4d35714800b9266b6693a58e1225ecd7e9e45ed7"
 
 func engines() -> [(String, String)] {
   var found: [(String, String)] = []
