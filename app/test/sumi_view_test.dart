@@ -4,10 +4,12 @@ import 'package:nushi/blame.dart';
 import 'package:nushi/blame_column.dart';
 import 'package:nushi/blame_gutter.dart';
 import 'package:nushi/change_mark_column.dart';
+import 'package:nushi/change_marks.dart' show ChangeCard;
 import 'package:nushi/chat.dart';
 import 'package:nushi/file_places.dart';
 import 'package:nushi/find_marks.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/hover_card.dart';
 import 'package:nushi/preview_find.dart' show FindSlot, FindSlotScope;
 import 'package:nushi/settings.dart' show showWhitespace;
 import 'package:nushi/sumi_view.dart';
@@ -123,6 +125,25 @@ void main() {
     expect(marks.cells[6], isNotNull, reason: 'the changed line');
     expect(marks.cells[5], isNull);
     expect((gutters[0] as BlameColumn).cells, hasLength(greaterThan(0)));
+    // In the view: the run's Blame entry, and the changed line's target,
+    // which opens its card.
+    expect(
+      find.descendant(
+        of: find.byType(CodeText),
+        matching: find.byType(BlameEntry),
+      ),
+      findsOne,
+    );
+    final target = find.descendant(
+      of: find.byType(CodeText),
+      matching: find.byType(HoverCard),
+    );
+    expect(target, findsOne);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChangeCard), findsOne);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
     await _show(tester, view(base));
     expect(identical(_view(tester).gutters, gutters), isTrue);
     // Another base: the same columns, new marks.
