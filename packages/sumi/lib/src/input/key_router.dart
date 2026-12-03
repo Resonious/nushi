@@ -65,13 +65,16 @@ KeyEventResult? hostKeys(KeyInputs inputs, KeyEvent event) =>
 /// Step 3: the editor's own commands (B.9.3's `CodeKey`s with the host's
 /// overrides; in read-only mode the "RO" ones, and Tab moving focus);
 /// editable on macOS also ⌥⇥, ⌥⏎, ⌃⏎, ⌃O, ⌃K, ⌃Y, ⌘⌦ and ⌥↑ ⌥↓ by key
-/// (B-D21), so AppKit's own action of those never doubles them.
+/// (B-D21), so AppKit's own action of those never doubles them, and
+/// Home, End, ⇧Home and ⇧End as line moves (`macEditableLineKeys`).
 KeyEventResult? ownCommands(KeyInputs inputs, KeyEvent event) {
   if (inputs.readOnly) {
     return readOnlyCommand(inputs, event) ?? tabMovesFocus(event);
   }
   return _editableCommand(inputs, event) ??
-      (isMacKeys ? _macOwnKey(inputs, event) : null);
+      (isMacKeys
+          ? _macOwnKey(inputs, event) ?? _macLineKey(inputs, event)
+          : null);
 }
 
 /// Step 4: the app's keys pass: ⌃Tab, ⌃⇧Tab, and every ⌘ key (Ctrl on
@@ -110,11 +113,12 @@ KeyEventResult? escapeKey(KeyInputs inputs, KeyEvent event) {
 
 /// Step 6: text keys. macOS editable: skip, to AppKit (the Dict's keys,
 /// printable keys and their repeats, Enter, Tab, Space, arrows with any
-/// modifiers, Backspace, Delete, Home, End, Page keys, every ⌃ key step 3
-/// did not take). Linux and Windows editable: the navigation and editing
-/// rows of their table in Dart, Ctrl rows included; Enter, Space and
-/// printable keys skip (text comes through the input method). Read-only
-/// (any OS, the web): the table's moves, by key.
+/// modifiers, Backspace, Delete, Home and End with ⌥ or ⌃, Page keys,
+/// every ⌃ key step 3 did not take). Linux and Windows editable: the
+/// navigation and editing rows of their table in Dart, Ctrl rows
+/// included; Enter, Space and printable keys skip (text comes through
+/// the input method). Read-only (any OS, the web): the table's moves, by
+/// key.
 KeyEventResult? textKeys(KeyInputs inputs, KeyEvent event) {
   if (inputs.readOnly) return tableMove(inputs, event);
   if (isMacKeys) {
@@ -137,6 +141,10 @@ bool performCodeSelector(KeyInputs inputs, String name) {
       : name;
   final c = inputs.controller;
   if (c.isComposing) return false;
+  if (_echo[c]?.selectors.contains(selector) ?? false) {
+    _echo[c] = null;
+    return true;
+  }
   // ⌃O's Dict pair, `insertNewlineIgnoringFieldEditor:` then
   // `moveBackward:`, opens a line (B.9.3); one selector batch arrives
   // synchronously, so the newline waits for the end of the batch.
@@ -189,8 +197,14 @@ void runEscape(KeyInputs inputs) {
 }
 
 /// What AppKit's echo of a key the editor took by key would insert, and
-/// where: set from that key-down until its key-up or the next delta.
-typedef _Echo = ({LogicalKeyboardKey key, Set<String> texts, Set<int> at});
+/// where, or the Dict's selectors for it (Home and End): set from that
+/// key-down until its key-up, the next delta or that selector.
+typedef _Echo = ({
+  LogicalKeyboardKey key,
+  Set<String> texts,
+  Set<int> at,
+  Set<String> selectors,
+});
 
 final Expando<_Echo> _echo = Expando('key echo');
 
@@ -231,8 +245,36 @@ KeyEventResult? _macOwnKey(KeyInputs inputs, KeyEvent event) {
     runEdit(inputs, command);
     if (echoTexts(command) case final texts?) {
       final after = c.selection.primary.start;
-      _echo[c] = (key: event.logicalKey, texts: texts, at: {before, after});
+      _echo[c] = (
+        key: event.logicalKey,
+        texts: texts,
+        at: {before, after},
+        selectors: const {},
+      );
     }
+    return KeyEventResult.handled;
+  }
+  return null;
+}
+
+/// macOS editable Home and End, ⇧ extending: the row's line move by key.
+/// Should AppKit still send the Dict's selectors for the same key-down
+/// (its scroll, its document extend), they are dropped (B-D21).
+KeyEventResult? _macLineKey(KeyInputs inputs, KeyEvent event) {
+  final keyboard = HardwareKeyboard.instance;
+  for (final (key, moves) in macEditableLineKeys) {
+    if (!key.accepts(event, keyboard)) continue;
+    final c = inputs.controller;
+    moves.forEach(CaretMoves(modelOf(c), inputs.box()).run);
+    _echo[c] = (
+      key: event.logicalKey,
+      texts: const {},
+      at: const {},
+      selectors: {
+        for (final (k, dict) in macKeys)
+          if (k.accepts(event, keyboard)) ...dict,
+      },
+    );
     return KeyEventResult.handled;
   }
   return null;

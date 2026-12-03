@@ -17,12 +17,20 @@ import '../support/widget/surface.dart';
 // give the same caret and selection when they arrive as selectors.
 
 /// Whether [row] is a move both modes share: ⌥↑ and ⌥↓ are the editor's
-/// line move while editable (P1, keys_mac_edits_test).
-bool _shared((SingleActivator, List<String>) row) =>
-    !(row.$1.alt &&
-        !row.$1.shift &&
-        (row.$1.trigger == LogicalKeyboardKey.arrowUp ||
-            row.$1.trigger == LogicalKeyboardKey.arrowDown));
+/// line move while editable (P1, keys_mac_edits_test), and Home and End
+/// (with ⇧) its line edges (the C.4.5 group below).
+bool _shared((SingleActivator, List<String>) row) {
+  final k = row.$1;
+  final lineMove =
+      k.alt &&
+      !k.shift &&
+      (k.trigger == LogicalKeyboardKey.arrowUp ||
+          k.trigger == LogicalKeyboardKey.arrowDown);
+  final homeEnd =
+      k.trigger == LogicalKeyboardKey.home ||
+      k.trigger == LogicalKeyboardKey.end;
+  return !lineMove && !homeEnd;
+}
 
 String _name((SingleActivator, List<String>) row) {
   final k = row.$1;
@@ -79,18 +87,136 @@ void main() {
   });
 
   group('C.4.5, Home and End', () {
-    // A known difference from re_editor, whose Mac map moved the caret to
-    // the line's start and end: Home and End scroll only, as in a Mac text
-    // field and the read-only view (B.9.3); the caret stays.
-    testWidgets('Home and End scroll only', (t) async {
+    // As re_editor and JetBrains: in an editable view Home and End move
+    // the caret to the line's start and end, the moves of ⌘← and ⌘→, and
+    // ⇧Home ⇧End extend to them; the view scrolls only to follow the
+    // caret. Read-only views keep the Dict's scroll (B.9.3).
+    const source = 'first line\n    second line here\nthird';
+
+    testWidgets('Home and End move to the line edges', (t) async {
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, source, caret: 18);
+      final doc = c.document;
+      await press(t, LogicalKeyboardKey.end);
+      expect(c.selection.primary.isEmpty, isTrue);
+      expect(caretOf(c), doc.lineEnd(1));
+      await press(t, LogicalKeyboardKey.home);
+      expect(c.selection.primary.isEmpty, isTrue);
+      expect(caretOf(c), doc.lineStart(1));
+      expect(c.document, same(doc));
+    }, variant: onMac);
+
+    testWidgets('⇧Home and ⇧End extend to the line edges', (t) async {
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, source, caret: 18);
+      await press(t, LogicalKeyboardKey.end, shift: true);
+      var got = c.selection.primary;
+      expect((got.anchor, got.head), (18, c.document.lineEnd(1)));
+      await press(t, LogicalKeyboardKey.home, shift: true);
+      got = c.selection.primary;
+      expect((got.anchor, got.head), (18, c.document.lineStart(1)));
+    }, variant: onMac);
+
+    // On a wrapped line each lands where ⌘← and ⌘→ (with ⇧) do: the
+    // visual row's edges, a wrap edge drawn upstream.
+    for (final (name, key, shift, cmd) in [
+      ('Home', LogicalKeyboardKey.home, false, LogicalKeyboardKey.arrowLeft),
+      ('End', LogicalKeyboardKey.end, false, LogicalKeyboardKey.arrowRight),
+      ('⇧Home', LogicalKeyboardKey.home, true, LogicalKeyboardKey.arrowLeft),
+      ('⇧End', LogicalKeyboardKey.end, true, LogicalKeyboardKey.arrowRight),
+    ]) {
+      testWidgets('$name on a wrapped row is ⌘ with the arrow', (t) async {
+        if (kIsWeb) return;
+        final long = List.filled(60, 'word').join(' ');
+        const size = Size(400, 300);
+        final byArrow = await pumpEditable(t, '$long\nnext', size: size);
+        // A caret on the first line's second row.
+        caretAt(byArrow, 2);
+        await t.pump();
+        await press(t, LogicalKeyboardKey.arrowDown);
+        final from = caretOf(byArrow);
+        await press(t, cmd, meta: true, shift: shift);
+        final want = byArrow.selection.primary;
+
+        await t.pumpWidget(const SizedBox());
+        final c = await pumpEditable(t, '$long\nnext', size: size);
+        caretAt(c, 2);
+        await t.pump();
+        await press(t, LogicalKeyboardKey.arrowDown);
+        expect(caretOf(c), from);
+        await press(t, key, shift: shift);
+        final got = c.selection.primary;
+        expect(
+          (got.anchor, got.head, got.bias),
+          (want.anchor, want.head, want.bias),
+        );
+        // A row's edge, not the line's.
+        expect(got.head, inExclusiveRange(0, c.document.lineEnd(0)));
+      }, variant: onMac);
+    }
+
+    // End far down a long file moves the caret only: the Dict's
+    // scrollToEndOfDocument: never runs for it, not even when AppKit
+    // sends it for the same key-down; after the key-up it is a scroll
+    // again.
+    testWidgets('the Dict’s scroll stays out', (t) async {
       if (kIsWeb) return;
       final c = await pumpEditable(t, codeLines(400), caret: 6);
+      await press(t, LogicalKeyboardKey.end);
+      expect(caretOf(c), c.document.lineEnd(0));
+      expect(verticalOf(t).pixels, 0);
+
+      caretAt(c, 6);
+      await t.pump();
+      await t.sendKeyDownEvent(LogicalKeyboardKey.end);
+      // The move's own reveal lands first, so it cannot hide a scroll.
+      await t.pump();
+      await selectors(t, ['scrollToEndOfDocument:']);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.end);
+      await t.pump();
+      expect(caretOf(c), c.document.lineEnd(0));
+      expect(verticalOf(t).pixels, 0);
+
+      await selectors(t, ['scrollToEndOfDocument:']);
+      expect(caretOf(c), c.document.lineEnd(0));
+      expect(verticalOf(t).pixels, greaterThan(0));
+    }, variant: onMac);
+
+    testWidgets('read-only Home and End scroll only', (t) async {
+      if (kIsWeb) return;
+      final c = testController(codeLines(400));
+      await pumpFocused(t, c);
+      caretAt(c, 6);
+      await t.pump();
       await press(t, LogicalKeyboardKey.end);
       expect(caretOf(c), 6);
       expect(verticalOf(t).pixels, greaterThan(0));
       await press(t, LogicalKeyboardKey.home);
       expect(caretOf(c), 6);
       expect(verticalOf(t).pixels, 0);
+    }, variant: onMac);
+
+    // While an input method composes, Home and End are its keys: the
+    // marked text, caret and scroll stay.
+    testWidgets('composing leaves them alone', (t) async {
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, source, caret: 18);
+      await compose(t, 'にほ');
+      expect(c.isComposing, isTrue);
+      final doc = c.document;
+      final selection = c.selection;
+      for (final (key, shift) in [
+        (LogicalKeyboardKey.home, false),
+        (LogicalKeyboardKey.end, false),
+        (LogicalKeyboardKey.home, true),
+        (LogicalKeyboardKey.end, true),
+      ]) {
+        await press(t, key, shift: shift);
+        expect(c.document, same(doc));
+        expect(c.selection, selection);
+        expect(c.isComposing, isTrue);
+        expect(verticalOf(t).pixels, 0);
+      }
     }, variant: onMac);
   });
 

@@ -108,6 +108,15 @@ final List<KeyRow> linuxKeys = _pcKeys(linux: true);
 /// Windows' table.
 final List<KeyRow> windowsKeys = _pcKeys(linux: false);
 
+/// macOS editable: Home and End move to the row's start and end, the
+/// same moves as ⌘← and ⌘→, and with ⇧ extend to them, as re_editor and
+/// JetBrains do; taken by key in step 3 of B.9.2, in place of the Dict's
+/// scroll and document extend, which read-only views keep.
+final List<KeyRow> macEditableLineKeys = [
+  ..._both(_K.home, 'moveToLeftEndOfLine'),
+  ..._both(_K.end, 'moveToRightEndOfLine'),
+];
+
 /// A key and the editing command it runs.
 typedef EditRow = (SingleActivator key, EditCommand command);
 
