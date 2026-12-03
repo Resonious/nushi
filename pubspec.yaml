@@ -16,3 +16,4 @@ workspace:
   - packages/noise
   - packages/daemon_transport
   - packages/find
+  - packages/sumi

@@ -1,0 +1,20 @@
+name: sumi
+description: The code view and editor of Nushi's app; its pure-Dart core reads, edits and folds text without Flutter.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.5
+resolution: workspace
+
+dependencies:
+  characters: ^1.4.1
+  flutter:
+    sdk: flutter
+  meta: ^1.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.26.0
+  very_good_analysis: ^11.0.0

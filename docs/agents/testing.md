@@ -41,7 +41,7 @@ They are `internal/testcheck`'s: `NoErr`, `JSON` (a value marshalled, or the tes
 `make check` runs them all.
 
 - `make test-go`: Go with `-race` and `-timeout 5m` (CI adds `GOTESTFLAGS=-shuffle=on`; a failure's log has the seed for `-shuffle=<seed>`). CI runs `make test-go` on Linux too; how to run it on a Linux machine: [`docs/development.md`](../development.md)'s CI.
-- `make test-packages`: each Dart package. `make test-web`: the web app in Chrome (skipped without one).
+- `make test-packages`: each Dart package, in random order within each file for `sumi`; where Chrome is found, `noise`, `daemon_transport` and `sumi` also run in it (`sumi`'s web-safe folders by path, and its core tests compiled once with dart2js through the generated `test/core_web.dart`; `test/vm` never). `make test-web`: the web app in Chrome (skipped without one).
 - The app: `make test-app SET=macos SHARD=1/3` runs the first of three shards of the files with goldens, `SET=linux` the rest, split by `app/test/timings.tsv`, slowest first; `make test-timings RUN=<id>` rewrites the table from a CI run's app shards; `FLUTTER_TEST_FLAGS=--concurrency 3`; CI adds `--test-randomize-ordering-seed=random`, each file's tests in a random order, and a failure's log has the seed to pass in its place.
 - `make test-window`: the Mac window's placement maths (swiftc, no window).
 
