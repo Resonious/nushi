@@ -45,6 +45,12 @@ List<String> _viewMenu(WidgetTester tester, {String? pick}) {
   return [for (final m in all) m.label];
 }
 
+/// Whether the editor marks whitespace: re_editor's overlay shown, or
+/// the code view painting it itself (the package's whitespace_test).
+bool _editorMarks(WidgetTester tester) => onNewEngine
+    ? tester.widget<CodeText>(editableCode).whitespace
+    : find.byType(WhitespaceOverlay).evaluate().isNotEmpty;
+
 /// The source view's lines whose whitespace is marked.
 int _marked(WidgetTester tester) => tester
     .widgetList<WhitespaceMarks>(find.byType(WhitespaceMarks))
@@ -110,16 +116,16 @@ void main() {
   ) async {
     const text = 'package main\n\nfunc main() {\n\tx := 1  \n}\n';
     final (d, fake) = await openEditor(tester, {'main.go': utf8.encode(text)});
-    expect(find.byType(WhitespaceOverlay), findsNothing);
+    expect(_editorMarks(tester), isFalse);
     expect(_viewMenu(tester), contains('Show Whitespace'));
 
     _viewMenu(tester, pick: 'Show Whitespace');
     await tester.pumpAndSettle();
     expect(showWhitespace.value, isTrue);
     expect(readSaved()['whitespace'], isTrue);
-    expect(find.byType(WhitespaceOverlay), findsOneWidget);
+    expect(_editorMarks(tester), isTrue);
     expect(_viewMenu(tester), contains('Hide Whitespace'));
-    final context = tester.element(find.byType(SourceEditor));
+    final context = tester.element(editorView);
     expect(
       appActions(context, d).firstWhere((a) => a.act == Act.whitespace).title,
       'Hide whitespace in Files',
@@ -127,10 +133,7 @@ void main() {
 
     // The editor keeps its text: an edit and ⌘S save only what's typed.
     final e = editOf(d);
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 3,
-      offset: 9,
-    );
+    placeCaret(e, 3, 9);
     await typeIn(tester, e, '\t// one');
     await press(tester, LogicalKeyboardKey.keyS, cmd: true);
     expect(
@@ -146,10 +149,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(showWhitespace.value, isFalse);
     expect(readSaved()['whitespace'], isFalse);
-    expect(find.byType(WhitespaceOverlay), findsNothing);
+    expect(_editorMarks(tester), isFalse);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
+  // re_editor's overlay (whitespace_marks.dart, which goes with it); the
+  // code view paints whitespace itself (the package's whitespace_test).
   testWidgets('the overlay marks where re_editor laid the line out', (
     tester,
   ) async {
@@ -279,19 +284,20 @@ void main() {
       final (d, _) = await openEditor(tester, {
         'main.go': utf8.encode(tabbed),
       }, brightness: brightness);
-      await untilReal(tester, () => editOf(d).highlighted);
+      await highlightedIn(tester, editOf(d));
+      final sumi = onNewEngine ? 'sumi_' : '';
       for (final width in [1700.0, 720.0]) {
         viewport(tester, Size(width, 900), brightness: brightness);
         await tester.pumpAndSettle();
         expectTextInside(tester, width);
-        expect(find.byType(WhitespaceOverlay), findsOneWidget);
+        expect(_editorMarks(tester), isTrue);
         await render(
           tester,
           find.byType(NushiApp),
-          'whitespace_${width.toInt()}_${brightness.name}',
+          'whitespace_$sumi${width.toInt()}_${brightness.name}',
         );
       }
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
   }
 }
