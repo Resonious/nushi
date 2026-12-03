@@ -1,5 +1,7 @@
 import 'dart:async' show FutureOr;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nushi/chat_keys.dart';
@@ -366,8 +368,10 @@ const paletteKeyToo = Cmd(
 /// Whether [act]'s key is the focused text field's or code view's own,
 /// which keeps it: Alt+Left and Alt+Right, Linux's Back and Forward by
 /// default, move along its line there (ADR 0119; a code view's line start
-/// and end, read-only or edited, spec B.9.3); a key chosen in their place
-/// is no field's. The Mac's ⌘[ and ⌘] are no field's.
+/// and end, read-only or edited, on Linux only, spec B.9.3: the code view
+/// binds them by the platform, so on Windows Back and Forward keep them);
+/// a key chosen in their place is no field's. The Mac's ⌘[ and ⌘] are no
+/// field's.
 bool actKeyTaken(Act act) {
   final key = act.key?.single;
   if (key == null ||
@@ -378,7 +382,8 @@ bool actKeyTaken(Act act) {
   final at = FocusManager.instance.primaryFocus?.context;
   return at != null &&
       (at.findAncestorStateOfType<EditableTextState>() != null ||
-          CodeText.readOnlyAt(at) != null);
+          (CodeText.readOnlyAt(at) != null &&
+              defaultTargetPlatform == TargetPlatform.linux));
 }
 
 /// Alt+Left and Alt+Right, which a text field moves by where the command

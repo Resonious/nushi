@@ -283,6 +283,15 @@ void main() {
       expect(actKeyTaken(Act.forward), isTrue);
     }, variant: onLinux);
 
+    // On Windows the code view binds no Alt+arrows (spec B.9.3, Linux
+    // only), so Back and Forward keep them from a focused code view.
+    testWidgets('Windows’ Alt+arrows stay Back and Forward', (tester) async {
+      native.conventions = windowsConventions;
+      await _focused(tester);
+      expect(actKeyTaken(Act.back), isFalse);
+      expect(actKeyTaken(Act.forward), isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
     // ⌘G opens GitHub from a focused code view.
     testWidgets('⌘G opens GitHub from it', (tester) async {
       if (!codeTextReadOnly) return;
