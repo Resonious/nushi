@@ -1,3 +1,4 @@
+import 'package:characters/characters.dart';
 import 'package:sumi/src/state/indent.dart';
 import 'package:sumi/src/testing/ops.dart';
 
@@ -16,8 +17,8 @@ import 'package:sumi/src/testing/ops.dart';
 ///   the split line's ending.
 /// - Insert, Delete, Replace: one `api` transaction; the selection is mapped
 ///   (a caret at an insertion stays before it; a range's start maps after,
-///   its end before, and it collapses to its mapped head when the change
-///   removed it).
+///   its end before, and it collapses to its mapped end when the change
+///   removed it, as `SelectionRange.map` does).
 /// - TypeGrapheme (`type`), Newline (T5, `newline`), Indent (T3, `type`
 ///   for one caret or `indent`), Outdent (T4, `outdent`), Paste (`paste`)
 ///   act on the selection as the commands of A.13.1 do, with [indent] and
@@ -146,12 +147,43 @@ final class TextModel {
 
   int _map(int pos, int from, int to, int len, {required bool after}) {
     if (pos < from) return pos;
-    if (pos > to) return pos - (to - from) + len;
-    if (pos == from && pos == to) return after ? from + len : from;
+    // At a replaced range's end the position follows the new text.
+    if (pos > from && pos >= to) return pos - (to - from) + len;
     return after ? from + len : from;
   }
 
   void _mapSelection(int from, int to, int len) {
+    _mapSelectionUnsnapped(from, to, len);
+    _snapSelection();
+  }
+
+  /// Moves each selection end to a grapheme cluster boundary, as
+  /// `CodeSelection.snapped` does: a caret to the nearer one (ties back),
+  /// a range's start back and its end forward.
+  void _snapSelection() {
+    final (a, h) = selection;
+    if (a == h) {
+      final c = _snap(a, 0);
+      selection = (c, c);
+      return;
+    }
+    final s = _snap(a < h ? a : h, -1);
+    final e = _snap(a < h ? h : a, 1);
+    selection = a < h ? (s, e) : (e, s);
+  }
+
+  int _snap(int p, int toward) {
+    if (p == 0 || p >= text.length) return p;
+    final cluster = CharacterRange.at(text, p, p);
+    final back = cluster.stringBeforeLength;
+    if (back == p) return p;
+    final forward = back + cluster.current.length;
+    if (toward < 0) return back;
+    if (toward > 0) return forward;
+    return p - back <= forward - p ? back : forward;
+  }
+
+  void _mapSelectionUnsnapped(int from, int to, int len) {
     final (a, h) = selection;
     if (a == h) {
       final c = _map(a, from, to, len, after: false);
@@ -163,8 +195,7 @@ final class TextModel {
     final ns = _map(s, from, to, len, after: true);
     final ne = _map(e, from, to, len, after: false);
     if (ne <= ns) {
-      final c = _map(h, from, to, len, after: false);
-      selection = (c, c);
+      selection = (ne, ne);
     } else {
       selection = a < h ? (ns, ne) : (ne, ns);
     }
@@ -434,11 +465,23 @@ final class TextModel {
     _setRaw(newRaw);
     final newCount = text.split('\n').length - (lineCount - (oldTo - oldFrom));
     final delta = text.length - oldLength;
-    bool inside((int, int) lc) =>
-        oldFrom < oldTo && lc.$1 >= oldFrom && lc.$1 < oldTo;
+    // An edit running over an empty last line, its new text ending in a
+    // break (or empty), leaves that line as it was: the text is the same
+    // as the edit stopping above it, which is all the model's offsets
+    // show. Replacing only that line inserts at the caret, which the
+    // arriving text then lands before (A-D14).
+    final keepsLast =
+        oldTo == lineCount &&
+        lines.last.isEmpty &&
+        (edit.rawLines.isEmpty || edit.rawLines.last.endsWith('\n'));
+    final to = keepsLast ? oldTo - 1 : oldTo;
+    bool inside((int, int) lc) => lc.$1 >= oldFrom && lc.$1 < to;
+    // The splice's new lines: the edit's, and the line after it, whose
+    // start the change ends at (`ChangeSet.splices`).
+    final spliced = newCount - (keepsLast ? 1 : 0) + (to < lineCount ? 1 : 0);
     int keep((int, int) lc) {
       final lines = text.split('\n');
-      var line = lc.$1 < oldFrom + newCount ? lc.$1 : oldFrom + newCount - 1;
+      var line = lc.$1 < oldFrom + spliced ? lc.$1 : oldFrom + spliced - 1;
       if (line < oldFrom) line = oldFrom;
       if (line >= lines.length) line = lines.length - 1;
       final col = lc.$2 < lines[line].length ? lc.$2 : lines[line].length;
@@ -470,6 +513,7 @@ final class TextModel {
       final ne = ordinary(first ? h : a, after: false);
       selection = first ? (ns, ne) : (ne, ns);
     }
+    _snapSelection();
     undo.clear();
     redo.clear();
     _breakGroup();
