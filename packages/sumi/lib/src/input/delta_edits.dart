@@ -149,7 +149,7 @@ ImeWindow? applyDelta(
       );
     }
   }
-  model.dispatch(tr);
+  _dispatch(model, tr);
   return _windowOf(w, next);
 }
 
@@ -201,7 +201,8 @@ void typeAt(CodeTextController controller, int from, int to, String text) {
   final caret = CodeSelection.caret(from + first.length);
   if (changes != null || state.isComposing || state.selection != caret) {
     _composeStart[model] = null;
-    model.dispatch(
+    _dispatch(
+      model,
       state.update(
         changes: changes,
         selection: caret,
@@ -215,13 +216,13 @@ void typeAt(CodeTextController controller, int from, int to, String text) {
   }
   for (final part in parts.skip(1)) {
     _newline(controller);
-    if (part.isNotEmpty) model.run((s) => insertText(s, part));
+    if (part.isNotEmpty) _run(model, (s) => insertText(s, part));
   }
 }
 
 void _newline(CodeTextController controller) {
   final model = modelOf(controller);
-  model.run((s) => insertNewlineAndIndent(s, indent: model.indent));
+  _run(model, (s) => insertNewlineAndIndent(s, indent: model.indent));
 }
 
 /// Ends [model]'s open composition where it stands: its text kept as
@@ -229,7 +230,26 @@ void _newline(CodeTextController controller) {
 void endCompositionHere(CodeModel model) {
   _composeStart[model] = null;
   if (!model.isComposing) return;
-  model.dispatch(
+  _dispatch(
+    model,
     model.state.update(clearComposing: true, event: EditEvent.compose),
   );
+}
+
+/// How many transactions the input client's own paths dispatched on each
+/// model, so the client tells its own update from one a listener made in
+/// the middle of it (a host's re-read when a composition ends).
+final Expando<int> _own = Expando('own dispatches');
+
+/// The input client's own dispatches on [model] so far.
+int ownDispatches(CodeModel model) => _own[model] ?? 0;
+
+bool _dispatch(CodeModel model, Transaction tr) {
+  _own[model] = ownDispatches(model) + 1;
+  return model.dispatch(tr);
+}
+
+bool _run(CodeModel model, Command command) {
+  final tr = command(model.state);
+  return tr != null && _dispatch(model, tr);
 }

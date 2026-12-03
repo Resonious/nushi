@@ -92,6 +92,32 @@ void main() {
     }, variant: macAndLinux);
   });
 
+  group('B.9.1, a re-read on commit', () {
+    // A host's held re-read lands while the commit is dispatched (its
+    // composingListenable fires inside the dispatch): the engine is sent
+    // the window again, so the next delta applies to text it saw.
+    testWidgets('the window goes again after the batch', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, 'ab\ncd', caret: 4);
+      void reread() {
+        if (!c.isComposing) c.replaceAll('ab\nX日d');
+      }
+
+      await compose(t, 'に');
+      c.composingListenable.addListener(reread);
+      addTearDown(() => c.composingListenable.removeListener(reread));
+      final from = t.testTextInput.log.length;
+      await commit(t, '日');
+      expect(c.document.text, 'ab\nX日d');
+      final sent = sentStates(t, from: from);
+      expect(sent, hasLength(1));
+      expect(sent.single.text, 'X日d');
+      await typeText(t, 'y');
+      expect(c.document.text, 'ab\nX日yd');
+    }, variant: macAndLinux);
+  });
+
   group('B-IME-8', () {
     // The accent popup's shape: a replacement of the character before the
     // caret while nothing composes replaces it.

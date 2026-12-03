@@ -95,6 +95,14 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
   /// The window agreed before [_window]: a key's echo may come on it.
   ImeWindow? _previous;
   bool _applying = false;
+
+  /// [ownDispatches] at the last update of the client's own seen.
+  int _ownSeen = 0;
+
+  /// Set when a change the input method did not make landed while a
+  /// batch was applied (a host's re-read on a commit): the window goes
+  /// again once nothing composes (B.9.1).
+  bool _foreign = false;
   bool _framesWatched = false;
   bool _disposed = false;
 
@@ -164,7 +172,14 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
   /// window goes again, never while composing.
   void _changed() {
     final u = controller.updates.value;
-    if (_applying || !attached || u == null || _model.isComposing) return;
+    if (_applying) {
+      // The first update of each own dispatch is the client's; another
+      // before the next own dispatch came from a listener of it.
+      final own = ownDispatches(_model);
+      own == _ownSeen ? _foreign = true : _ownSeen = own;
+      return;
+    }
+    if (!attached || u == null || _model.isComposing) return;
     if (!u.docChanged &&
         !u.selectionChanged &&
         u.before.composing == u.after.composing) {
@@ -181,6 +196,7 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     final state = _model.state;
     final next = imeWindow(state.doc, state.selection, state.composing);
     if (!force && next == _window) return;
+    _foreign = false;
     _previous = _window;
     _window = next;
     CodeTextStats.platformTextSent = math.max(
@@ -253,6 +269,7 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     var exact = true;
     var echoed = false;
     _applying = true;
+    _ownSeen = ownDispatches(_model);
     try {
       for (final d in textEditingDeltas) {
         final w = _window!;
@@ -262,7 +279,9 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
           echoed = true;
           continue;
         }
-        stale = stale || d.oldText != w.text;
+        // After a change from elsewhere the engine's text is not the
+        // document's at the window's place either.
+        stale = stale || _foreign || d.oldText != w.text;
         if (stale) {
           // Not the window the engine was sent: an insertion lands at the
           // selection, anything else is dropped (B.9.1).
@@ -284,7 +303,7 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     if (stale) {
       CodeTextStats.imeResyncs++;
       _sendWindow(force: true);
-    } else if (echoed) {
+    } else if (echoed || (_foreign && !_model.isComposing)) {
       _sendWindow(force: true);
     } else if (!_model.isComposing && (!exact || _nearEdge())) {
       _sendWindow();
@@ -328,11 +347,13 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
   void performAction(TextInputAction action) {
     if (action != TextInputAction.newline || !_model.isComposing) return;
     _applying = true;
+    _ownSeen = ownDispatches(_model);
     try {
       endCompositionHere(_model);
     } finally {
       _applying = false;
     }
+    if (_foreign) _sendWindow(force: true);
   }
 
   /// A macOS key-binding selector, to the routing's table; none while an
