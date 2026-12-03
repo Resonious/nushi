@@ -46,7 +46,7 @@ void main() {
       );
       await pumpCode(t, c);
       final bidi = _line(t, 0).display;
-      expect(bidi.text, 'a bcd x');
+      expect(bidi.text, 'a\u00A0bcd\u00A0x');
       expect(bidi.specials.map((s) => s.kind), [
         SpecialKind.bidi,
         SpecialKind.bidi,
@@ -58,11 +58,11 @@ void main() {
 
     // B-DISP-4: rows come from wrapping only.
     testWidgets('no hard breaks', (t) async {
-      final c = testController('one two three');
+      final c = testController('one\u2028two\u2029three');
       await pumpCode(t, c, wrap: false);
       final line = _line(t, 0);
       expect(line.rows, 1);
-      expect(line.display.text.contains(' '), isFalse);
+      expect(line.display.text.contains('\u2028'), isFalse);
       expect(modelOf(c).rows.totalRows, 1);
     });
   }, skip: 'lane (a)');
