@@ -196,6 +196,9 @@ final class History {
     _composed = null;
     _composeStart = null;
     if (net == null || start == null || net.isEmpty) return;
+    // A composition cancelled back to the text it started on records
+    // nothing and leaves the stacks as they were (A.7.1).
+    if (!tr.addToHistory && tr.after.doc.sameText(start.doc)) return;
     if (tr.addToHistory) {
       _push(start, net, tr.selection, EditEvent.compose);
     } else {
