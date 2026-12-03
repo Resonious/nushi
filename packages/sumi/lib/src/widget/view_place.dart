@@ -123,6 +123,31 @@ final class ViewPlace {
     _box?.markNeedsLayout();
   }
 
+  /// The next layout keeps [line]'s first row in view where the last
+  /// layout put it, whatever the anchor rule picks (B.8.4: a chevron or
+  /// chip press keeps the header's screen y and moves the content below);
+  /// nothing when its first row is not in the viewport, where the anchor
+  /// rule keeps what is in view still (B.5.1).
+  void holdRow(int line) {
+    final g = _geometry;
+    if (_box == null || g == null) return;
+    for (final p in _rows.pieces) {
+      if (p.line != line) continue;
+      if (p.top < 0 || p.top >= g.size.height) return;
+      _state.pending = HoldRequest(
+        KeptAnchor(
+          line: line,
+          column: p.layout.start,
+          dy: p.top,
+          span: p.rows * g.lineHeight,
+          at: g.scrollY,
+        ),
+      );
+      _box?.markNeedsLayout();
+      return;
+    }
+  }
+
   /// The rows of lines [first] to [last] in view, in global coordinates;
   /// null when none is in view or no box is attached.
   Rect? globalRectOfLines(int first, int last) {

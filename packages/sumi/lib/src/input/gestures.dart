@@ -115,11 +115,7 @@ class _CodeGesturesState extends State<CodeGestures>
     final chip = fold == null ? box.foldChipAt(local) : null;
     if (fold != null || chip != null) {
       _origin = null;
-      if (fold != null) {
-        widget.controller.toggleFold(fold);
-      } else {
-        widget.controller.unfold(chip!);
-      }
+      widget.controller.toggleFold(fold ?? chip!);
       _hoverAt(box, local);
       return;
     }

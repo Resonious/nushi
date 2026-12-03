@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
 import '../support/widget/folds.dart';
+import '../support/widget/keys.dart';
 import '../support/widget/rows.dart';
 import '../support/widget/surface.dart';
 
@@ -77,6 +78,41 @@ void main() {
         RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
         SystemMouseCursors.click,
       );
+    });
+
+    // With the view focused, scrolled, and the caret on a line below in
+    // view (the row the anchor rule holds), a chevron or chip press still
+    // keeps the header's screen y; the rows below it move (B.8.4).
+    testWidgets('press holds the header, not the caret', (t) async {
+      final raw = [
+        for (var i = 0; i < 8; i++) ...[
+          'func step$i() {',
+          for (var j = 0; j < 6; j++) '\tstep$i$j()',
+          '}',
+          '',
+        ],
+        for (var i = 0; i < 100; i++) 'var tail$i = $i',
+      ].join('\n');
+      final c = testController(raw, language: 'go');
+      await pumpFocused(t, c);
+      await settleWork(t);
+      verticalOf(t).jumpTo(9 * 17);
+      await t.pump();
+      const header = 18;
+      const below = 27;
+      caretAt(c, c.document.lineStart(below));
+      await t.pump();
+      final y = rowY(t, header);
+      final caretY = rowY(t, below);
+      await click(t, chevronPoint(t, header));
+      expect(c.folds.at(header), isNotNull);
+      expect(rowY(t, header), y, reason: 'the header holds');
+      expect(rowY(t, below), lessThan(caretY), reason: 'the rows below move');
+      final end = c.document.lineText(header).length;
+      await click(t, globalAt(t, header, end, dx: 4 + 6));
+      expect(c.folds.at(header), isNull, reason: 'the chip unfolds');
+      expect(rowY(t, header), y, reason: 'the header holds');
+      expect(rowY(t, below), caretY);
     });
 
     // A click on a folded header's chip unfolds it; the pointer is

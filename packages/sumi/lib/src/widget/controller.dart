@@ -306,10 +306,21 @@ class CodeTextController extends ChangeNotifier {
   /// Unfolds the fold at header [line], else the innermost holding it,
   /// else the first fold inside the innermost range holding it; again,
   /// the next one in.
-  bool unfold(int line) => _model.unfold(line);
+  /// The header's row keeps its screen y (B.8.4).
+  bool unfold(int line) {
+    final header = _model.unfoldTarget(line);
+    if (header == null || !_model.unfold(line)) return false;
+    _place.holdRow(header);
+    return true;
+  }
 
-  /// A chevron or chip press on [header].
-  bool toggleFold(int header) => _model.toggleFold(header);
+  /// A chevron or chip press on [header]: the header's row keeps its
+  /// screen y and the content below moves (B.8.4), wherever the caret is.
+  bool toggleFold(int header) {
+    if (!_model.toggleFold(header)) return false;
+    _place.holdRow(header);
+    return true;
+  }
 
   /// Folds every range, nested ones too.
   void foldAll() => _model.foldAll();

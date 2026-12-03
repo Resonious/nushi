@@ -17,7 +17,7 @@ import 'package:sumi/src/state/commands.dart';
 import 'package:sumi/src/state/disk_change.dart';
 import 'package:sumi/src/state/history.dart';
 import 'package:sumi/src/state/indent.dart';
-import 'package:sumi/src/state/model_folds.dart';
+import 'package:sumi/src/state/model_folds.dart' as folding;
 import 'package:sumi/src/state/model_results.dart';
 import 'package:sumi/src/state/model_types.dart';
 import 'package:sumi/src/state/selection.dart';
@@ -304,7 +304,7 @@ final class CodeModel {
   /// Folds the innermost range holding [line] not folded yet (again: the
   /// next one out).
   bool fold(int line) {
-    final r = foldTarget(_ranges.ranges, _folds, line);
+    final r = foldTarget(line);
     return r != null && _setFolds(_folds.fold(r, doc));
   }
 
@@ -312,9 +312,19 @@ final class CodeModel {
   /// block holding it, else the first folded block inside the innermost
   /// range holding it (again: the next one in).
   bool unfold(int line) {
-    final header = unfoldTarget(_ranges.ranges, _folds, line);
+    final header = unfoldTarget(line);
     return header != null && _setFolds(_folds.unfold(header));
   }
+
+  /// The range [fold] folds for [line], or null when it does nothing.
+  /// O(log Rf + log F) a range it steps out of.
+  FoldRange? foldTarget(int line) =>
+      folding.foldTarget(_ranges.ranges, _folds, line);
+
+  /// The header [unfold] opens for [line], or null when it does nothing.
+  /// O(log F).
+  int? unfoldTarget(int line) =>
+      folding.unfoldTarget(_ranges.ranges, _folds, line);
 
   /// A chevron or chip press: unfolds a folded header, else folds the
   /// range starting at [header].
@@ -596,7 +606,7 @@ final class CodeModel {
                   return unseen;
                 },
         );
-        if (!sameFolds(next, _folds)) _setFolds(next);
+        if (!folding.sameFolds(next, _folds)) _setFolds(next);
         if (rescan) scanFolds();
         onLanded?.call();
       case CellsResult():
