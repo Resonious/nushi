@@ -151,6 +151,17 @@ void main() {
   // PK5.
   test("the export lists are the spec's", () {
     expect(_shown('lib/core.dart'), _coreNames);
+    // Every export of core.dart has a show list (A.1.1): one without
+    // would export a whole file.
+    final core = File('lib/core.dart').readAsStringSync();
+    final exports = RegExp(
+      r'^export\s[^;]*;',
+      multiLine: true,
+    ).allMatches(core).map((m) => m.group(0)!).toList();
+    expect(exports, isNotEmpty);
+    for (final e in exports) {
+      expect(e, matches(RegExp(r'\sshow\s')), reason: e);
+    }
     final sumi = File('lib/sumi.dart').readAsStringSync();
     expect(sumi, contains("export 'core.dart';"));
     expect(_shown('lib/sumi.dart'), isEmpty);
