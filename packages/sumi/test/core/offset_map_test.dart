@@ -98,8 +98,7 @@ void main() {
   });
 
   // OM7.
-  // Waits on CodeDocument.lineChunks.
-  test('chunk displays join', skip: 'lane (a)', () {
+  test('chunk displays join', () {
     final doc = CodeDocument.fromRaw(
       List.generate(3000, (i) => i.isEven ? 'ab\t日本' : 'x\t👩‍💻;').join(),
     );
