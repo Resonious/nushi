@@ -90,6 +90,7 @@ class _CodeTextViewState extends State<CodeTextView>
   late final ChatState? _chat = filesChatAt(context);
   late CodeTextController _controller;
   late String _shown; // the text shown: the file's, or JSON pretty-printed
+  late bool _own; // whether _shown's lines are the file's own
   late final ChangeMarkColumn _marks = ChangeMarkColumn(
     controller: _controller,
     tokens: NushiTheme.of(context).t,
@@ -106,18 +107,23 @@ class _CodeTextViewState extends State<CodeTextView>
   @override
   CodeTextController get findIn => _controller;
 
-  /// Whether the lines shown are the file's own (not reformatted JSON).
-  bool get _own => _shown.trimRight() == widget.text.trimRight();
-
   @override
   void initState() {
     super.initState();
-    _shown = _shownOf(widget);
+    _show(widget);
     _controller = _open();
   }
 
-  String _shownOf(CodeTextView w) =>
-      w.path.toLowerCase().endsWith('.json') ? prettyJson(w.text) : w.text;
+  /// Takes [w]'s text: the text shown, and whether its lines are the
+  /// file's own (not reformatted JSON), worked out once a text, not on
+  /// every read of the marks and columns.
+  void _show(CodeTextView w) {
+    _shown = w.path.toLowerCase().endsWith('.json')
+        ? prettyJson(w.text)
+        : w.text;
+    _own =
+        identical(_shown, w.text) || _shown.trimRight() == w.text.trimRight();
+  }
 
   CodeTextController _open() {
     final c = CodeTextController(
@@ -156,13 +162,13 @@ class _CodeTextViewState extends State<CodeTextView>
     if (old.path != widget.path) {
       // Another file: a view of its own, at its own place.
       _close(_controller, old.path);
-      _shown = _shownOf(widget);
+      _show(widget);
       _controller = _open();
       _marks.controller = _controller;
       findTextChanged(null);
     } else if (old.text != widget.text) {
       // The file changed: read again, the place and selection mapped.
-      _shown = _shownOf(widget);
+      _show(widget);
       _controller.replaceAll(_shown);
     }
     _controller.tabSize = widget.tabSize;
