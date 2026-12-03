@@ -3,14 +3,6 @@ part of 'daemon.dart';
 /// What the daemon says keeping [Daemon.chats] current: its events, and the
 /// list of chats they bring up to date.
 extension DaemonEvents on Daemon {
-  /// Says the app has shown [removedChats]: the daemon forgets them.
-  void dismissRemoved() {
-    final ids = [for (final r in removedChats) r.id];
-    removedChats = [];
-    _changed();
-    client.dismissRemovedChats(DismissRemovedChatsRequest(ids: ids)).ignore();
-  }
-
   /// Subscribes to the daemon's events. The subscription's first message
   /// starts its own list of the chats; what comes while that list is on
   /// its way is held for it, as this subscription's alone, so a list from
@@ -69,9 +61,6 @@ extension DaemonEvents on Daemon {
       remoteState.value = e.remote;
     } else if (e.hasUpdate()) {
       if (!remote) _sawUpdate(e.update);
-    } else if (e.hasRemovedChats()) {
-      removedChats = e.removedChats.chats;
-      _changed();
     } else if (e.hasTerminals()) {
       terminals.apply(e.chatId, e.terminals.terminals);
     } else if (e.hasRelatedWorktrees()) {
@@ -136,7 +125,6 @@ extension DaemonEvents on Daemon {
     try {
       final resp = await client.listChats(ListChatsRequest());
       if (!identical(_events, sub)) return;
-      removedChats = resp.removed;
       final listed = resp.chats..forEach(_chat);
       // Chats deleted meanwhile go; side chats the daemon lost (it
       // restarted) end, the others catch up. A chat whose record the

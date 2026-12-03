@@ -445,7 +445,7 @@ void main() {
       (720.0, Brightness.dark),
       if (rendering) (720.0, Brightness.light),
     ]) {
-      testWidgets('the update’s, removed chats’ and a notice’s bars take a row '
+      testWidgets('the update’s and a notice’s bars take a row '
           'under the header, $width wide, ${b.name}', (tester) async {
         viewport(tester, Size(width, 700), brightness: b);
         sidebarHidden.value = true;
@@ -460,29 +460,13 @@ void main() {
         final d = Daemon(transport: fake)..bundled = '7-2000';
         await tester.pumpWidget(NushiApp(daemon: d));
         await tester.pumpAndSettle();
-        d.select('a');
-        fake.emit(
-          EventsResponse(
-            removedChats: RemovedChats(
-              chats: [
-                RemovedChat(
-                  id: 'k',
-                  agent: 'claude',
-                  title: 'Old',
-                  folder: '/x',
-                ),
-              ],
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
         d
+          ..select('a')
           ..notice = 'Didn’t start Claude in site'
           ..listChanged();
         await tester.pumpAndSettle();
 
         final update = find.textContaining('Nushi will update its daemon');
-        final removed = find.textContaining('Removed “Old”');
         final notice = find.text('Didn’t start Claude in site');
         Finder bar(Finder text) =>
             find.ancestor(of: text, matching: find.byType(TopBar));
@@ -492,7 +476,7 @@ void main() {
           tester.getRect(find.byType(ChatHeader)).top,
           NushiTheme.windowPad,
         );
-        for (final text in [update, removed, notice]) {
+        for (final text in [update, notice]) {
           row(tester, bar(text));
         }
         await render(

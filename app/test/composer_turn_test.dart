@@ -1,13 +1,12 @@
 import 'dart:async';
 
-import 'package:connectrpc/connect.dart';
-import 'package:fixnum/fixnum.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/errors.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/theme/theme.dart';
@@ -20,10 +19,8 @@ import 'harness.dart';
 // can be sent now.
 
 /// A box for a chat whose turn runs, with one message queued.
-/// With [sendFails], the daemon refuses every send.
 Future<(FakeDaemon, Daemon, ChatState)> _box(
   WidgetTester tester, {
-  bool sendFails = false,
   Future<UnqueueResponse>? unqueue,
 }) async {
   final fake = FakeDaemon([])
@@ -31,10 +28,6 @@ Future<(FakeDaemon, Daemon, ChatState)> _box(
       UnqueueRequest() when unqueue != null => unqueue,
       UnqueueRequest() => UnqueueResponse(
         message: QueuedMessage(id: 'q1', text: 'Then docs'),
-      ),
-      SendPromptRequest() when sendFails => throw ConnectException(
-        Code.internal,
-        'the agent is gone',
       ),
       _ => null,
     };
@@ -135,34 +128,20 @@ void main() {
     d.dispose();
   }, variant: onMac);
 
-  testWidgets('a queued message sent now by a daemon before sendNowApi: out '
-      'of the queue, then in place of the turn', (tester) async {
-    final (fake, d, chat) = await _box(tester);
-    d.daemonApi = sendNowApi - 1;
-    await tester.tap(find.byTooltip('Send now: stop the turn and send it'));
-    await tester.pump();
-    expect(fake.calls.whereType<UnqueueRequest>().single.id, 'q1');
-    final sent = fake.calls.whereType<SendPromptRequest>().single;
-    expect((sent.text, sent.now), ('Then docs', true));
-    // No turn: nothing to send it in place of.
-    chat.apply(EventsResponse(seq: Int64(1), status: ChatStatus()));
-    await tester.pump();
-    expect(find.byTooltip('Send now: stop the turn and send it'), findsNothing);
-    d.dispose();
-  }, variant: onMac);
-
-  testWidgets('a queued message sent now that fails to send is back in the '
-      'box, after what was written, by a daemon before sendNowApi', (
-    tester,
-  ) async {
-    final (fake, d, chat) = await _box(tester, sendFails: true);
-    d.daemonApi = sendNowApi - 1;
-    await tester.enterText(find.byType(TextField), 'Also the README');
+  testWidgets('a queued message sent now on a daemon before send_now (API '
+      '147) says to update it, and stays queued', (tester) async {
+    // The phone, never blocked below the floor, may meet one; past 147
+    // the floor's daemons send it as the app's own.
+    final (fake, d, _) = await _box(tester);
+    d.daemonApi = 146;
     await tester.tap(find.byTooltip('Send now: stop the turn and send it'));
     await tester.pumpAndSettle();
-    expect(fake.calls.whereType<UnqueueRequest>().single.id, 'q1');
-    expect(chat.draft.text.text, 'Also the README\n\nThen docs');
-    expect(find.textContaining('the agent is gone'), findsOne);
+    expect(fake.calls.whereType<UnqueueRequest>(), isEmpty);
+    expect(find.text(updateOnMac), findsOne);
+    d.daemonApi = apiFloor - 1;
+    await tester.tap(find.byTooltip('Send now: stop the turn and send it'));
+    await tester.pumpAndSettle();
+    expect(fake.calls.whereType<UnqueueRequest>().single.sendNow, isTrue);
     d.dispose();
   }, variant: onMac);
 }

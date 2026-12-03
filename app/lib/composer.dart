@@ -364,37 +364,19 @@ class _ComposerState extends State<Composer> {
 
   /// Sends a queued message now, in place of the running turn (Stop and
   /// send), in one call: should the send fail, it stays in the queue. A
-  /// daemon older than [sendNowApi] takes it out of the queue, then sends
-  /// it, and should that fail it's back in the box.
-  Future<void> _sendNow(QueuedMessage m) => tryOrShow(context, () async {
-    if (widget.daemon.daemonApi >= sendNowApi) {
-      await widget.daemon.client.unqueue(
+  /// daemon before API 147 would drop the call's send_now unsaid and only
+  /// take the message out of the queue, so the phone, never blocked below
+  /// the floor (ADR 0004), says to update it instead. The API send_now
+  /// came at, not the floor: the Mac's daemon is always past it.
+  Future<void> _sendNow(QueuedMessage m) async {
+    if (widget.daemon.daemonApi < 147) return showError(context, updateOnMac);
+    await tryOrShow(
+      context,
+      () => widget.daemon.client.unqueue(
         UnqueueRequest(chatId: widget.chat.id, id: m.id, sendNow: true),
-      );
-      return;
-    }
-    final r = await widget.daemon.client.unqueue(
-      UnqueueRequest(chatId: widget.chat.id, id: m.id),
+      ),
     );
-    final q = r.message;
-    try {
-      await widget.daemon.sendPrompt(
-        SendPromptRequest(
-          chatId: widget.chat.id,
-          text: q.text,
-          files: q.files,
-          images: q.images,
-          queue: widget.chat.busy,
-          now: widget.chat.started != null,
-          toSubagent: q.toSubagent,
-        ),
-      );
-    } on Object {
-      unawaited(widget.chat.outbox.release(q.images));
-      _restoreMessage(q);
-      rethrow;
-    }
-  });
+  }
 
   /// Sends the box's message; while the agent works it waits in the
   /// chat's queue, or with [now] stops the turn and goes at once.

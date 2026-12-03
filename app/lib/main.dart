@@ -42,7 +42,6 @@ import 'package:nushi/panes.dart';
 import 'package:nushi/preview.dart' show baseName;
 import 'package:nushi/remote.dart';
 import 'package:nushi/remote_reset.dart';
-import 'package:nushi/removed_chats.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/settings_modal.dart';
 import 'package:nushi/sidebar.dart';
@@ -650,11 +649,6 @@ class _Shell extends StatelessWidget {
         BarSlide(
           child: daemon.connected && daemon.updatesWhenIdle
               ? DaemonUpdateBar(daemon)
-              : null,
-        ),
-        BarSlide(
-          child: daemon.connected && daemon.removedChats.isNotEmpty
-              ? RemovedChatsBar(daemon)
               : null,
         ),
         BarSlide(child: daemon.notice != null ? NoticeBar(daemon) : null),

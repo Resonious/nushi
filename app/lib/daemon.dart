@@ -90,28 +90,12 @@ const apiVersion = 161;
 /// The API of the newest stable release at least 7 days old, raised in
 /// the commit that cuts each stable release (`docs/development.md`'s
 /// Releases); a gate at or below it goes (`api_floor_test.dart`).
-const apiFloor = 145;
+const apiFloor = 152;
 
 // The gates above the floor (ADR 0004), oldest first: each guards a call
 // or a request field a daemon between the floor and the app's API lacks
 // (a field an older daemon would drop unsaid most of all), and each goes
 // with the floor once the floor reaches it (`api_floor_test.dart`).
-
-/// The API from which the daemon wakes a sleeping chat without a message
-/// (WakeChat): an older one has no Wake. Goes with the floor.
-const wakeApi = 146;
-
-/// The API from which Unqueue sends a queued message now in one call
-/// (UnqueueRequest.send_now), keeping it queued should the send fail; an
-/// older daemon takes it out, then has it sent. Goes with the floor.
-const sendNowApi = 147;
-
-/// The API from which the daemon never removes a chat because its agent
-/// no longer has its session (ADR 0015's amendment of 2026-11-25): a
-/// daemon at 150 or below may, and says so in ListChats' `removed` and the
-/// `removedChats` event, which the removed chats' bar shows. The bar, its
-/// [Daemon.removedChats] and DismissRemovedChats go with the floor.
-const keepsGoneChatsApi = 151;
 
 /// The API from which GetChat's recent part says what the items before it
 /// wrote (GetChatResponse.older_written, issue #62): with an older daemon
@@ -250,11 +234,6 @@ class Daemon extends ChangeNotifier {
 
   /// Whether [chats] has been listed once: a chat not in it is gone.
   bool chatsListed = false;
-
-  /// The chats the daemon removed because their agent no longer had their
-  /// sessions, until [dismissRemoved]: only a daemon before
-  /// [keepsGoneChatsApi] removes any.
-  List<RemovedChat> removedChats = [];
 
   /// What the Mac's window shows, told to the daemon (not the phone's).
   late final macView = MacView(this);

@@ -14,26 +14,19 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 
 /// A chat's Wake: in Sleep's place in its ⋯ while it sleeps, in the menu
-/// bar's Chat menu and the palette, and only with a daemon that has
-/// WakeChat (`wakeApi`).
+/// bar's Chat menu and the palette.
 
 /// The app on chat `c`, asleep or awake ([status]), its agents with MCP
-/// servers so ⋯ has MCP servers…; [api] the daemon's API: an older one is
-/// behind the bundled daemon, which it restarts into once idle, so the app
-/// works with it meanwhile (ADR 0056).
+/// servers so ⋯ has MCP servers….
 Future<(Daemon, FakeDaemon)> _app(
   WidgetTester tester,
-  ChatStatus status, {
-  int api = apiVersion,
-}) async {
+  ChatStatus status,
+) async {
   showDetails.value = false;
   viewport(tester, const Size(1700, 900));
-  final fake =
-      FakeDaemon([chat('c', 'claude', 'Wire the parcel', status: status)])
-        ..agents = [for (final a in readyAgents()) a..mcp = true]
-        ..answer = (input) => input is PingRequest && api != apiVersion
-            ? PingResponse(apiVersion: api, build: '7-1000')
-            : null;
+  final fake = FakeDaemon([
+    chat('c', 'claude', 'Wire the parcel', status: status),
+  ])..agents = [for (final a in readyAgents()) a..mcp = true];
   final d = await fake.connect(tester)
     ..bundled = '7-2000'
     ..select('c');
@@ -137,26 +130,6 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(fake.calls.whereType<WakeChatRequest>(), hasLength(2));
-    await closeView(tester, d);
-  }, variant: onMac);
-
-  testWidgets('a daemon without WakeChat (API 145) offers no Wake', (
-    tester,
-  ) async {
-    final (d, fake) = await _app(
-      tester,
-      ChatStatus(asleep: true),
-      api: wakeApi - 1,
-    );
-    expect(d.daemonApi, 145);
-    expect(await _palette(tester), findsNothing);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    await _openMenu(tester);
-    expect(_row('Pin'), findsOne);
-    expect(_row('Wake'), findsNothing);
-    expect(_row('Sleep'), findsNothing);
-    expect(fake.calls.whereType<WakeChatRequest>(), isEmpty);
     await closeView(tester, d);
   }, variant: onMac);
 

@@ -49,7 +49,6 @@ const answersEmpty = <Type>{
   CloseSideChatRequest,
   DeleteChatBranchRequest,
   DeleteChatRequest,
-  DismissRemovedChatsRequest,
   MoveChatRequest,
   PinChatsRequest,
   PinMessageRequest,
