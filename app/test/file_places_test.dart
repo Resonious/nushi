@@ -10,10 +10,9 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/settings.dart';
-import 'package:nushi/source_editor.dart';
-import 'package:re_editor/re_editor.dart';
 
 import 'fake_daemon.dart';
+import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'shown_source.dart';
 
@@ -113,9 +112,8 @@ void main() {
     await tester.pumpAndSettle();
     d.chats['c']!.openInFiles(_editable);
     await tester.pumpAndSettle();
-    _down(tester, find.byType(SourceEditor)).jumpTo(900);
-    d.chats['c']!.edits[_editable]!.controller.selection =
-        const CodeLineSelection.collapsed(index: 61, offset: 4);
+    _down(tester, editorView).jumpTo(900);
+    placeCaret(d.chats['c']!.edits[_editable]!, 61, 4);
     await tester.pumpAndSettle();
     final was = placeOf(d.chats['c']!, _editable)!;
     expect(was.top, greaterThan(5));
@@ -126,19 +124,16 @@ void main() {
     });
 
     d = await _launch(tester);
-    final editor = find.byType(SourceEditor);
+    final editor = editorView;
     await _until(tester, editor);
     final c = d.chats['c']!;
     expect(placeOf(c, _editable), was, reason: 'from its first frame');
     expect(_down(tester, editor).pixels, greaterThan(0));
     await tester.pumpAndSettle();
     expect(placeOf(c, _editable), was);
-    expect(
-      c.edits[_editable]!.controller.selection,
-      const CodeLineSelection.collapsed(index: 61, offset: 4),
-    );
+    expect(selectionOf(c.edits[_editable]!), (anchor: (61, 4), head: (61, 4)));
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   for (final wrap in [true, false]) {
     testWidgets('the read-only view opens at its top line after a relaunch, '
@@ -172,8 +167,9 @@ void main() {
     }, variant: macCodeViews);
   }
 
-  testWidgets('a file shorter since opens at its end, its caret on its '
-      'last line', (tester) async {
+  /// Two tabs kept, the editable file's shown, at places past the end of
+  /// the 40 lines each has now.
+  Future<Daemon> shorter(WidgetTester tester) {
     fileTabsKept.value = {
       'c': const KeptTabs([_editable, _readOnly], shown: _editable),
     };
@@ -183,16 +179,31 @@ void main() {
         _readOnly: FilePlace(top: 250),
       },
     };
-    final d = await _launch(tester, lines: 40);
-    await _until(tester, find.byType(SourceEditor));
+    return _launch(tester, lines: 40);
+  }
+
+  testWidgets('an edited file shorter since opens at its end, its caret on '
+      'its last line', (tester) async {
+    final d = await shorter(tester);
+    await _until(tester, editorView);
     await tester.pumpAndSettle();
     final c = d.chats['c']!;
-    final down = _down(tester, find.byType(SourceEditor));
+    final down = _down(tester, editorView);
     expect(down.pixels, down.maxScrollExtent);
-    expect(
-      c.edits[_editable]!.controller.selection,
-      const CodeLineSelection.collapsed(index: 39, offset: 14),
-    );
+    expect(selectionOf(c.edits[_editable]!), (
+      anchor: (39, 14),
+      head: (39, 14),
+    ));
+    await closeView(tester, d);
+  }, variant: onMacEngines);
+
+  testWidgets('a read-only file shorter since opens at its end', (
+    tester,
+  ) async {
+    final d = await shorter(tester);
+    await _until(tester, editorView);
+    await tester.pumpAndSettle();
+    final c = d.chats['c']!;
     c.files.show(c.files.tabs.value.last);
     await _until(tester, shownView);
     await tester.pumpAndSettle();
@@ -206,7 +217,7 @@ void main() {
     await tester.pumpAndSettle();
     final c = d.chats['c']!..openInFiles(_editable);
     await tester.pumpAndSettle();
-    _down(tester, find.byType(SourceEditor)).jumpTo(900);
+    _down(tester, editorView).jumpTo(900);
     await tester.pumpAndSettle();
     c.openInFiles(_readOnly);
     await tester.pumpAndSettle();
@@ -221,7 +232,7 @@ void main() {
     keepFilePlaces(d);
     expect(readSaved()['filePlaces'], isEmpty);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   test('saved without places (an older app), the tabs still read', () {
     fileTabsKept.readFrom({
