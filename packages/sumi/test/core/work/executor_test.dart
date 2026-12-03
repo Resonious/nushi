@@ -103,13 +103,13 @@ void main() {
   });
 
   // EX3, the web half (Chrome only).
-  test('the web gets slices', skip: _lane, testOn: 'browser', () {
+  test('the web gets slices', testOn: 'browser', () {
     debugDefaultExecutor = null;
     expect(platformExecutor(), isA<SlicedExecutor>());
   });
 
   // EX8.
-  test('a throwing job stops alone', skip: _lane, () {
+  test('a throwing job stops alone', () {
     final sync = SyncExecutor();
     final errors = <Object>[];
     final good = <Object>[];
