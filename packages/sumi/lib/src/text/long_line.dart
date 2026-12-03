@@ -221,6 +221,7 @@ List<String> _cutAll(String text) {
 int _cutPoint(String text, int at) {
   final end = at + chunkTarget;
   for (var i = end; i > at + chunkTarget ~/ 2; i--) {
+    CoreStats.unitsScanned++;
     if (_cutsAfter(text.codeUnitAt(i - 1)) && isClusterBoundary(text, i)) {
       return i;
     }

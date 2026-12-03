@@ -37,16 +37,18 @@ final class CodeDocument {
     for (;;) {
       final nl = raw.indexOf('\n', at);
       if (nl < 0) {
+        CoreStats.unitsScanned += raw.length - at;
         entries.add(storeLine(at == 0 ? raw : raw.substring(at)));
         endings.add(lfCode);
         break;
       }
+      // indexOf read the line and its `\n`.
+      CoreStats.unitsScanned += nl - at + 1;
       final crlf = nl > at && raw.codeUnitAt(nl - 1) == 0x0D;
       entries.add(storeLine(raw.substring(at, crlf ? nl - 1 : nl)));
       endings.add(crlf ? crlfCode : lfCode);
       at = nl + 1;
     }
-    CoreStats.unitsScanned += raw.length;
     return CodeDocument._(buildTree(entries, endings));
   }
 
