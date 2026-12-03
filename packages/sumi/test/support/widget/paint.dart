@@ -31,10 +31,15 @@ SeenPaint? paintOf(RecordedInvocation call) {
   return null;
 }
 
+/// Whether [call] draws in [color]. A paint keeps its colour as 32-bit
+/// floats, so colours compare by their 8-bit channels.
+bool drawsIn(RecordedInvocation call, Color color) =>
+    paintOf(call)?.color.toARGB32() == color.toARGB32();
+
 /// The rects drawn (or rounded rects' outer rects) in [color].
 List<Rect> rectsIn(List<RecordedInvocation> calls, Color color) => [
   for (final c in calls)
-    if (paintOf(c)?.color == color)
+    if (drawsIn(c, color))
       if (c.invocation.positionalArguments.first case final Rect r)
         r
       else if (c.invocation.positionalArguments.first case final RRect r)
