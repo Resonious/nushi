@@ -79,10 +79,12 @@ List<TextEditingValue> sentStates(WidgetTester t, {int from = 0}) => [
 /// The last value the client sent the engine.
 TextEditingValue lastSent(WidgetTester t) => sentStates(t).last;
 
-/// Types [text] at the window's selection as one insertion (or a
-/// replacement of a selection), as an input method commits a key's text.
+/// Types [text] at the engine's selection as one insertion (or a
+/// replacement of a selection), as an input method commits a key's text:
+/// on the value the engine holds, which the client does not echo after a
+/// delta.
 Future<void> typeText(WidgetTester t, String text) {
-  final v = lastSent(t);
+  final v = agreedValue(t);
   final s = v.selection;
   final delta = s.isCollapsed
       ? TextEditingDeltaInsertion(

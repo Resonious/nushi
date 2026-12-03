@@ -27,20 +27,30 @@ TextEditingValue _window(WidgetTester t) {
   );
 }
 
-/// The value after the deltas this file sent, per tester, with the log's
-/// length then: the client does not echo a delta back, so it stands until
-/// the client sends a window of its own.
-final Expando<(TextEditingValue, int)> _agreed = Expando('agreed window');
+/// The client's last `setEditingState` in the log, or null.
+MethodCall? _lastSend(WidgetTester t) {
+  for (final c in t.testTextInput.log.reversed) {
+    if (c.method == 'TextInput.setEditingState') return c;
+  }
+  return null;
+}
 
-TextEditingValue _current(WidgetTester t) {
+/// The value after the deltas this file sent, per tester, with the send
+/// they were made on: the client does not echo a delta back, so it stands
+/// until the client sends a window of its own (another send object, also
+/// after the log was cleared between tests).
+final Expando<(TextEditingValue, MethodCall?)> _agreed = Expando(
+  'agreed window',
+);
+
+/// The value the engine holds now: what the deltas sent since the
+/// client's last `setEditingState` made of it, as a real engine keeps its
+/// own text between sends.
+TextEditingValue agreedValue(WidgetTester t) {
   final agreed = _agreed[t];
   if (agreed == null) return _window(t);
-  final (value, at) = agreed;
-  final log = t.testTextInput.log;
-  final resent = log
-      .skip(at)
-      .any((c) => c.method == 'TextInput.setEditingState');
-  return resent ? _window(t) : value;
+  final (value, on) = agreed;
+  return identical(_lastSend(t), on) ? value : _window(t);
 }
 
 Future<void> _call(WidgetTester t, String method, List<Object?> args) =>
@@ -89,6 +99,11 @@ Map<String, Object?> _json(TextEditingDelta d) {
 /// Sends [d] through `TextInputClient.updateEditingStateWithDeltas`, as
 /// the engine does, and pumps a frame.
 Future<void> sendDeltas(WidgetTester t, List<TextEditingDelta> d) async {
+  // The value before the call, and the log's length then: a window the
+  // client sends while taking the deltas (a resync, a newline's indent)
+  // replaces what they make.
+  var value = agreedValue(t);
+  final on = _lastSend(t);
   await _call(t, 'TextInputClient.updateEditingStateWithDeltas', [
     _client(t),
     {
@@ -96,11 +111,10 @@ Future<void> sendDeltas(WidgetTester t, List<TextEditingDelta> d) async {
     },
   ]);
   if (d.isNotEmpty) {
-    var value = _current(t);
     for (final delta in d) {
-      value = delta.apply(value);
+      value = delta.oldText == value.text ? delta.apply(value) : value;
     }
-    _agreed[t] = (value, t.testTextInput.log.length);
+    _agreed[t] = (value, on);
   }
   await t.pump();
 }
@@ -108,7 +122,7 @@ Future<void> sendDeltas(WidgetTester t, List<TextEditingDelta> d) async {
 /// Marks [text] as composing at the selection, or in place of the text
 /// composing now (one step of an input method).
 Future<void> compose(WidgetTester t, String text) {
-  final v = _current(t);
+  final v = agreedValue(t);
   final range = v.composing.isValid ? v.composing : v.selection;
   final end = range.start + text.length;
   return sendDeltas(t, [
@@ -125,7 +139,7 @@ Future<void> compose(WidgetTester t, String text) {
 /// Commits [text] in place of the composing text and ends the
 /// composition.
 Future<void> commit(WidgetTester t, String text) {
-  final v = _current(t);
+  final v = agreedValue(t);
   final range = v.composing.isValid ? v.composing : v.selection;
   return sendDeltas(t, [
     TextEditingDeltaReplacement(
@@ -140,7 +154,7 @@ Future<void> commit(WidgetTester t, String text) {
 
 /// Cancels the composition: its text goes and nothing is committed.
 Future<void> cancelCompose(WidgetTester t) {
-  final v = _current(t);
+  final v = agreedValue(t);
   if (!v.composing.isValid) return t.pump();
   return sendDeltas(t, [
     TextEditingDeltaDeletion(
