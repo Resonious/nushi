@@ -7,7 +7,8 @@ import 'package:sumi/src/fold/scan.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (c)';
+/// Waits on FoldState and the fold scanner (lane (d)).
+const _folds = 'lane (c2)';
 
 const _wrap = WrapMetrics(
   wrap: true,
@@ -22,7 +23,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // RW2.
-  test('one measured line is log blocks', skip: _lane, () {
+  test('one measured line is log blocks', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
     final index = RowIndex(doc, _wrap);
     final b = _log2(index.debugBlockCount);
@@ -34,7 +35,7 @@ void main() {
   });
 
   // RW3.
-  test('Enter at the top is local', skip: _lane, () {
+  test('Enter at the top is local', () {
     var doc = CodeDocument.fromRaw(codeLines(300000));
     final index = RowIndex(doc, _wrap);
     final blocks = index.debugBlockCount;
@@ -55,7 +56,7 @@ void main() {
   });
 
   // RW4.
-  test('a resize re-estimates once', skip: _lane, () {
+  test('a resize re-estimates once', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
     final index = RowIndex(doc, _wrap);
     CoreStats.reset();
@@ -75,7 +76,7 @@ void main() {
   });
 
   // RW5.
-  test('fold all writes each hidden line once', skip: _lane, () {
+  test('fold all writes each hidden line once', skip: _folds, () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
     final index = RowIndex(doc, _wrap);
     final scan = FoldRangesFixture.of(doc);
@@ -113,7 +114,7 @@ void main() {
   });
 
   // RW6.
-  test('a half-file merge is linear in the lines it replaces', skip: _lane, () {
+  test('a half-file merge is linear in the lines it replaces', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
     final index = RowIndex(doc, _wrap);
     final from = doc.lineStart(75000);
@@ -131,7 +132,7 @@ void main() {
   });
 
   // RW9.
-  test('per-frame index work does not grow with the file', skip: _lane, () {
+  test('per-frame index work does not grow with the file', () {
     (int, int) frames(int lines) {
       final index = RowIndex(CodeDocument.fromRaw(codeLines(lines)), _wrap);
       CoreStats.reset();
@@ -153,7 +154,7 @@ void main() {
   });
 
   // RW10.
-  test('twelve bytes a line', skip: _lane, () {
+  test('twelve bytes a line', () {
     final index = RowIndex(CodeDocument.fromRaw(codeLines(300000)), _wrap);
     // Twelve bytes a line, plus at most one block's spare room.
     expect(index.debugLineBytes, greaterThanOrEqualTo(12 * 300000));

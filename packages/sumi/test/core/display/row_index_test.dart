@@ -1,12 +1,14 @@
 import 'dart:math';
 
 import 'package:sumi/core.dart';
+import 'package:sumi/src/display/hidden_spans.dart';
 import 'package:sumi/src/display/row_index.dart';
 import 'package:sumi/src/display/wrap_metrics.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (c)';
+/// Waits on FoldState and the fold scanner (lane (d)).
+const _folds = 'lane (c2)';
 
 const _wrap = WrapMetrics(
   wrap: true,
@@ -19,7 +21,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // RW1.
-  test('index equals the naive model', skip: _lane, () {
+  test('index equals the naive model', skip: _folds, () {
     final r = Random(1);
     var doc = CodeDocument.fromRaw(codeLines(3000));
     final index = RowIndex(doc, _wrap);
@@ -78,7 +80,7 @@ void main() {
           doc = after;
           folds = foldsAfter;
           own = [for (var x = 0; x < doc.lineCount; x++) index.ownRows(x)];
-          chip = [for (var x = 0; x < doc.lineCount; x++) 0];
+          chip = _mapChips(chip, splices, doc.lineCount);
           widths.clear();
         case 3:
           final l = r.nextInt(max(1, n - 3));
@@ -104,8 +106,100 @@ void main() {
     }
   });
 
+  // RW1 without folds, until lane (d) lands, and the hidden-line spans
+  // the fold path maps and compares.
+  test('splices, measures and chips equal the naive model', () {
+    final r = Random(101);
+    var doc = CodeDocument.fromRaw(codeLines(1200));
+    final index = RowIndex(doc, _wrap);
+    var own = [for (var l = 0; l < doc.lineCount; l++) index.ownRows(l)];
+    var chip = List.filled(doc.lineCount, 0);
+    for (var i = 0; i < 600; i++) {
+      final n = doc.lineCount;
+      final l = r.nextInt(n);
+      switch (r.nextInt(4)) {
+        case 0:
+          final rows = 1 + r.nextInt(4);
+          index.setMeasured(l, rows, widthPx: r.nextDouble() * 900);
+          own[l] = rows;
+        case 1:
+          chip[l] = r.nextInt(2);
+          index.setChipRow(l, chip[l]);
+        default:
+          final del = min(n - l, r.nextInt(r.nextBool() ? 6 : 300));
+          final at = doc.lineStart(l);
+          final to = l + del < n ? doc.lineStart(l + del) : doc.length;
+          final set = ChangeSet([
+            Change(at, to, 'これは追加の行です\tx\n' * r.nextInt(150)),
+          ], doc.length);
+          final after = set.apply(doc);
+          final splices = set.splices(doc);
+          index.applySplices(splices, after);
+          chip = _mapChips(chip, splices, after.lineCount);
+          doc = after;
+          own = [for (var x = 0; x < doc.lineCount; x++) index.ownRows(x)];
+      }
+      var row = 0;
+      for (var x = 0; x < doc.lineCount; x++) {
+        final shown = own[x] + chip[x];
+        expect(index.rowOfLine(x), row, reason: 'op $i line $x');
+        expect(index.lineAtRow(row + shown - 1), (
+          line: x,
+          rowInLine: shown - 1,
+        ));
+        row += shown;
+      }
+      expect(index.totalRows, row, reason: 'op $i');
+      expect(index.lineCount, doc.lineCount, reason: 'op $i');
+      expect(index.debugShapeError(), isNull, reason: 'op $i');
+    }
+  });
+
+  test('hidden spans map and compare like line sets', () {
+    final r = Random(102);
+    Set<int> lines(List<int> spans) => {
+      for (var i = 0; i < spans.length; i += 2)
+        for (var l = spans[i]; l <= spans[i + 1]; l++) l,
+    };
+    List<int> spans(int n) {
+      final out = <int>[];
+      var at = r.nextInt(5);
+      while (at < n) {
+        final last = min(n - 1, at + r.nextInt(6));
+        out.addAll([at, last]);
+        at = last + 2 + r.nextInt(6);
+      }
+      return out;
+    }
+
+    for (var i = 0; i < 500; i++) {
+      final a = spans(80);
+      final b = spans(80);
+      final only = <int>[];
+      eachOnlyIn(a, b, (x, y) => only.addAll([x, y]));
+      expect(lines(only), lines(a).difference(lines(b)), reason: '$i');
+      final list = <LineSplice>[];
+      var at = r.nextInt(8);
+      while (at < 80) {
+        final old = 1 + r.nextInt(4);
+        list.add(LineSplice(at, old, r.nextInt(5)));
+        at += old + 1 + r.nextInt(10);
+      }
+      final splices = LineSplices(list);
+      final mapped = mapHidden(a, splices);
+      final want = {
+        for (final l in lines(a))
+          if (splices.mapLine(l) >= 0) splices.mapLine(l),
+      };
+      expect(lines(mapped), want, reason: '$i');
+      for (var k = 2; k < mapped.length; k += 2) {
+        expect(mapped[k], greaterThan(mapped[k - 1] + 1), reason: '$i');
+      }
+    }
+  });
+
   // RW7.
-  test('rows are 32-bit', skip: _lane, () {
+  test('rows are 32-bit', () {
     final doc = CodeDocument.fromRaw(oneLine(5 << 20));
     final index = RowIndex(
       doc,
@@ -143,7 +237,7 @@ void main() {
   });
 
   // RW11.
-  test('widest line is a tree root', skip: _lane, () {
+  test('widest line is a tree root', () {
     final doc = CodeDocument.fromRaw(codeLines(5000));
     final index = RowIndex(doc, _wrap);
     final r = Random(11);
@@ -168,7 +262,7 @@ void main() {
   });
 
   // RW12.
-  test('tab cells compose across chunks', skip: _lane, () {
+  test('tab cells compose across chunks', () {
     final r = Random(12);
     for (final tabSize in [2, 4, 8]) {
       final b = StringBuffer();
@@ -203,4 +297,15 @@ void main() {
       expect(CoreStats.cellScanUnits, lessThanOrEqualTo(4096));
     }
   });
+}
+
+/// [chips] of the old lines carried to their new lines through [splices];
+/// lines a splice replaced start without one.
+List<int> _mapChips(List<int> chips, LineSplices splices, int lineCount) {
+  final out = List.filled(lineCount, 0);
+  for (var x = 0; x < chips.length; x++) {
+    final to = splices.mapLine(x);
+    if (to >= 0) out[to] = chips[x];
+  }
+  return out;
 }
