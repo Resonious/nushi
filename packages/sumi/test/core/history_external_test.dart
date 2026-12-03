@@ -2,8 +2,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (b)';
-
 /// Twelve short lines, `line 0` to `line 11`.
 String _lines() => [for (var i = 0; i < 12; i++) 'line $i'].join('\n');
 
@@ -46,31 +44,27 @@ void main() {
   }
 
   // HI5.
-  test(
-    'a merge keeps untouched steps and cuts at the first touched',
-    skip: _lane,
-    () {
-      final h = History();
-      var s = CodeState(doc: CodeDocument.fromRaw(_lines()));
-      s = typeAt(h, s, 1, ' typed');
-      s = external(h, s, 10, 'from disk');
-      final undo = h.undo(s)!;
-      s = run(h, undo);
-      expect(s.doc.lineText(1), 'line 1');
-      expect(s.doc.lineText(10), 'from disk');
+  test('a merge keeps untouched steps and cuts at the first touched', () {
+    final h = History();
+    var s = CodeState(doc: CodeDocument.fromRaw(_lines()));
+    s = typeAt(h, s, 1, ' typed');
+    s = external(h, s, 10, 'from disk');
+    final undo = h.undo(s)!;
+    s = run(h, undo);
+    expect(s.doc.lineText(1), 'line 1');
+    expect(s.doc.lineText(10), 'from disk');
 
-      final h2 = History();
-      var s2 = CodeState(doc: CodeDocument.fromRaw(_lines()));
-      s2 = typeAt(h2, s2, 10, ' typed');
-      h2.breakGroup();
-      s2 = external(h2, s2, 10, 'from disk');
-      expect(h2.undo(s2), isNull);
-      expect(h2.canUndo, isFalse);
-    },
-  );
+    final h2 = History();
+    var s2 = CodeState(doc: CodeDocument.fromRaw(_lines()));
+    s2 = typeAt(h2, s2, 10, ' typed');
+    h2.breakGroup();
+    s2 = external(h2, s2, 10, 'from disk');
+    expect(h2.undo(s2), isNull);
+    expect(h2.canUndo, isFalse);
+  });
 
   // HI6.
-  test('use theirs clears history', skip: _lane, () {
+  test('use theirs clears history', () {
     final h = History();
     var s = CodeState(doc: CodeDocument.fromRaw(_lines()));
     s = typeAt(h, s, 1, 'a');
@@ -87,7 +81,7 @@ void main() {
   });
 
   // HI9.
-  test('an endings-only change keeps history', skip: _lane, () {
+  test('an endings-only change keeps history', () {
     final h = History();
     var s = CodeState(doc: CodeDocument.fromRaw(_lines()));
     s = typeAt(h, s, 3, ' typed');

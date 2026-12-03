@@ -2,8 +2,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (b)';
-
 /// A history and a state the test edits through transactions, as
 /// CodeModel.dispatch does.
 final class _Editor {
@@ -64,7 +62,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // HI2.
-  test('typing groups as a Mac field does', skip: _lane, () {
+  test('typing groups as a Mac field does', () {
     final e = _Editor('');
     ['a', 'b', 'c'].forEach(e.type);
     e
@@ -102,7 +100,7 @@ void main() {
   });
 
   // HI3.
-  test('a composition records once, at commit', skip: _lane, () {
+  test('a composition records once, at commit', () {
     final e = _Editor('')..type('x');
     var s = e.state;
     for (final marked in ['に', 'にほ']) {
@@ -149,7 +147,7 @@ void main() {
   });
 
   // HI4.
-  test('block commands are one step', skip: _lane, () {
+  test('block commands are one step', () {
     for (final event in [
       EditEvent.indent,
       EditEvent.outdent,
