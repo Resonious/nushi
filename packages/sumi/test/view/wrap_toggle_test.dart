@@ -18,7 +18,12 @@ void main() {
       await pumpCode(t, c);
       verticalOf(t).jumpTo(2000);
       await t.pump();
+      // The top line's first row at the viewport's top, so it stays the
+      // top line when it takes fewer rows.
       final top = c.place.topLine;
+      verticalOf(t).jumpTo(verticalOf(t).pixels + rowY(t, top));
+      await t.pump();
+      expect(c.place.topLine, top);
       final y = rowY(t, top);
       await pumpCode(t, c, wrap: false);
       expect(c.place.topLine, top);

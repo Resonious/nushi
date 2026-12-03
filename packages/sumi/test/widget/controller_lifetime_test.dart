@@ -39,7 +39,11 @@ void main() {
       await pumpCode(t, c);
       expect(pieceOf(t, 1500), isNotNull, reason: 'the reveal landed');
       expect(c.document, same(text));
-      expect(c.debugSpansSettled, isTrue);
+      expect(
+        c.highlights.spansAt(1500, 0),
+        isNotNull,
+        reason: 'spans kept, none asked for again',
+      );
 
       // A second CodeText on the same controller asserts.
       await pumpOnSurface(

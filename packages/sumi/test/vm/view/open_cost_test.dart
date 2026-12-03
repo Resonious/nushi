@@ -18,7 +18,12 @@ void main() {
       testExecutor.flush();
       await t.pump();
       expect(CodeTextStats.linesShaped, lessThanOrEqualTo(surfaceBudget));
-      expect(CodeTextStats.paragraphsBuilt, lessThanOrEqualTo(surfaceBudget));
+      // The number digits count too: 10 single-glyph paragraphs for each
+      // of the two number styles (B.2.7, B.15).
+      expect(
+        CodeTextStats.paragraphsBuilt,
+        lessThanOrEqualTo(surfaceBudget + 20),
+      );
       expect(CoreStats.unitsJoined, 0);
       expect(CoreStats.workerFullTexts, 1);
       expect(CodeTextStats.platformTextSent, 0);

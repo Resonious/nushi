@@ -5,12 +5,18 @@ import 'package:sumi/testing.dart';
 import '../../support/widget/rows.dart';
 import '../../support/widget/surface.dart';
 
-/// [n] lines that each wrap over two or three rows at the surface's
-/// width, so measured rows differ from the estimate.
-String _wrapping(int n) => [
-  for (var i = 0; i < n; i++)
-    'final item$i = ${List.filled(18 + i % 5, 'part$i').join(' + ')};',
-].join('\n');
+/// [n] lines that each wrap over two rows at the surface's width, so
+/// measured rows differ from the estimate, all of one length, so a screen
+/// holds as many lines anywhere in any file.
+String _wrapping(int n) =>
+    [for (var i = 0; i < n; i++) _wrappingLine(_three(i))].join('\n');
+
+/// One line of [_wrapping], numbered [k].
+String _wrappingLine(String k) =>
+    'final item$k = ${List.filled(20, 'part$k').join(' + ')};';
+
+/// [i]'s last three digits.
+String _three(int i) => (i % 1000).toString().padLeft(3, '0');
 
 /// One screen of scrolling from the middle of [raw]; the counters of the
 /// scroll and whether the anchor held.
@@ -59,7 +65,9 @@ void main() {
       final small = await _screen(t, _wrapping(3000));
       final big = await _screen(t, _wrapping(300000));
       expect(big.shaped, small.shaped);
-      expect(big.writes - small.writes, lessThanOrEqualTo(big.shaped * 2 * 2));
+      // The b term: a measured line's 2b writes (RW2), b = 13 at 300,000
+      // lines' blocks against 6 at 3,000.
+      expect(big.writes - small.writes, lessThanOrEqualTo(big.shaped * 2 * 13));
       expect(big.reads - small.reads, lessThanOrEqualTo(4 * 2 * 4));
     });
 
