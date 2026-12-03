@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/settings.dart' show newCodeEditor;
 import 'package:nushi/sumi_view.dart';
 import 'package:nushi/syntax.dart';
 import 'package:nushi/syntax_spans.dart';
@@ -9,6 +13,7 @@ import 'package:nushi/theme/theme.dart';
 import 'package:sumi/core.dart';
 import 'package:sumi/sumi.dart' show CodePlace;
 
+import 'file_edit_helpers.dart';
 import 'fill_pixels.dart';
 import 'harness.dart';
 import 'shown_source.dart';
@@ -183,4 +188,57 @@ void main() {
     expect(inComment, greaterThan(500));
     expect(inPlain, 0);
   }, variant: onMac);
+
+  // C.2 row 2.2b: today's editor leaves a file over 200,000 characters
+  // plain; the new one colours the lines in view, its end after ⌘↓.
+  testWidgets('a 1 MiB file is coloured at its end after ⌘↓', (tester) async {
+    final text = [
+      'package big',
+      for (var i = 0; i < 26000; i++) 'var value$i = $i // a plain line',
+      '/* a closing note',
+      for (var i = 0; i < 40; i++) '   inside the note, line $i',
+      '*/',
+    ].join('\n');
+    expect(utf8.encode(text).length, inExclusiveRange(200000, 1 << 20));
+    newCodeEditor.value = true;
+    final (d, _) = await openEditor(
+      tester,
+      {'big.go': utf8.encode(text)},
+      open: const ['big.go'],
+      brightness: Brightness.dark,
+    );
+    final e = editOf(d, 'big.go');
+    await tapEditor(tester);
+    await press(tester, LogicalKeyboardKey.arrowDown, cmd: true);
+    await highlightedIn(tester, e);
+    await tester.pump();
+    final c = sumiController(tester);
+    expect(c.selection.primary.head, c.document.length);
+    final comment = Tokens.dark.ink(Capture.comment).color.toARGB32();
+    final (pixels, width) = await _editorPixels(tester);
+    var inComment = 0;
+    for (var i = 0; i < pixels.lengthInBytes ~/ 4; i++) {
+      if (_near(pixelAt(pixels, i), comment)) inComment++;
+    }
+    expect(inComment, greaterThan(500), reason: '$width wide');
+    await endEditor(tester, d);
+  }, variant: onMac);
+}
+
+/// What the editable code view shows, at twice its size: the nearest
+/// repaint boundary above its text.
+Future<(ByteData, int)> _editorPixels(WidgetTester tester) async {
+  var at = tester.renderObject(editableCode);
+  while (at is! RenderRepaintBoundary) {
+    at = at.parent!;
+  }
+  final boundary = at;
+  return (await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 2);
+    try {
+      return ((await image.toByteData())!, image.width);
+    } finally {
+      image.dispose();
+    }
+  }))!;
 }
