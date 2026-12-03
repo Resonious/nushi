@@ -6,11 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart' show ChatTab;
 import 'package:nushi/files_pane.dart' show FilesPane;
 import 'package:nushi/key_rules.dart' show refusal;
+import 'package:nushi/palette.dart' show Palette;
+import 'package:nushi/place.dart' show GitHubPlace;
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'ime_helpers.dart';
+import 'shown_source.dart' show flushWork;
 import 'sumi_edit_helpers.dart';
 
 // The new editor's keys the app owns (spec C.1.5, S4): the comment key
@@ -49,6 +52,26 @@ void main() {
       await press(tester, LogicalKeyboardKey.tab, ctrl: true);
       expect(chatC(d).tab.value, isNot(tab));
       expect(chatC(d).tab.value, isA<ChatTab>());
+      await endEditor(tester, d);
+    }, variant: onMac);
+
+    // ⌘K opens the palette and ⌘G GitHub from the editor; ⌥⌘[ folds in
+    // it, as in a read-only file.
+    testWidgets('⌘K, ⌘G and ⌥⌘[ from the editor', (tester) async {
+      final (d, _) = await openSumiEditor(tester, {
+        'main.go': utf8.encode(goSource),
+      });
+      final c = await focusSumi(tester, offset: goSource.indexOf('print'));
+      await flushWork(tester); // the fold scan
+      await press(tester, LogicalKeyboardKey.bracketLeft, cmd: true, alt: true);
+      expect([for (final b in c.folds.blocks) b.header], [2]);
+      await press(tester, LogicalKeyboardKey.keyK, cmd: true);
+      expect(find.byType(Palette), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(Palette), findsNothing);
+      await focusSumi(tester);
+      await press(tester, LogicalKeyboardKey.keyG, cmd: true);
+      expect(d.place, isA<GitHubPlace>());
       await endEditor(tester, d);
     }, variant: onMac);
 
