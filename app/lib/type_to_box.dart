@@ -6,6 +6,7 @@ import 'package:nushi/conventions.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/menu.dart' show openMenus;
 import 'package:nushi/run_state.dart';
+import 'package:sumi/sumi.dart' show CodeText;
 
 // Type to write (ADR 0121): with the chat in sight and nothing that takes
 // text focused, a character typed goes into the chat's box, which takes
@@ -30,13 +31,17 @@ final Set<FocusNode> typesThrough = runSet();
 /// tab, where alone a character goes on.
 final Set<FocusNode> typesThroughWithin = runSet();
 
-/// Whether a character typed with [focus] focused goes on to the box.
+/// Whether a character typed with [focus] focused goes on to the box: a
+/// text field or a code editor in it keeps it (a read-only code view
+/// doesn't, as a diff's panes don't).
 bool _passes(FocusNode focus) {
   if (typesThrough.contains(focus)) return true;
   final up = focus.ancestors;
+  final at = focus.context;
   return up.any(typesThroughWithin.contains) &&
       up.any(typesThrough.contains) &&
-      focus.context?.findAncestorWidgetOfExactType<EditableText>() == null;
+      at?.findAncestorWidgetOfExactType<EditableText>() == null &&
+      (at == null || (CodeText.readOnlyAt(at) ?? true));
 }
 
 /// Puts [e], a key the window's own focus ([root]) got unhandled, in the

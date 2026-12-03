@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/acts.dart' show AppAction;
+import 'package:nushi/acts.dart' show Act, AppAction, actKeyTaken;
 import 'package:nushi/chat.dart' show ChatTab;
 import 'package:nushi/chat_keys.dart' show nextChatKey;
 import 'package:nushi/conventions.dart';
@@ -185,6 +185,116 @@ void main() {
       final c = await _focused(tester);
       await press(tester, LogicalKeyboardKey.keyF, cmd: true, alt: true);
       expect(c.folds.at(1), isNotNull);
+    }, variant: macCodeViews);
+  });
+
+  group('comment and go to line keys', () {
+    // ⌘/ and ⌃G as the app's settable keys; on Linux and Windows Ctrl+/
+    // and Ctrl+Shift+G (Ctrl+G is GitHub's there).
+    testWidgets('the code view takes their keys', (tester) async {
+      final mac = defaultTargetPlatform == TargetPlatform.macOS;
+      if (!mac) native.conventions = linuxConventions;
+      final keys = codeTextKeys();
+      SingleActivator one(CodeKey key) =>
+          keys.overrides[key]!.single as SingleActivator;
+      final comment = one(CodeKey.toggleComment);
+      final go = one(CodeKey.goToLine);
+      expect(comment.trigger, LogicalKeyboardKey.slash);
+      expect((comment.meta, comment.control), (mac, !mac));
+      expect(go.trigger, LogicalKeyboardKey.keyG);
+      expect((go.meta, go.control, go.shift), (false, true, !mac));
+      shortcutKeys.value = {'comment': 'Alt+Cmd+C', 'goToLine': ''};
+      final chosen = codeTextKeys();
+      final c = chosen.overrides[CodeKey.toggleComment]!.single;
+      expect((c as SingleActivator).trigger, LogicalKeyboardKey.keyC);
+      expect(
+        chosen.overrides[CodeKey.goToLine],
+        isNull,
+        reason: 'no key: unbound',
+      );
+    }, variant: const TargetPlatformVariant({.macOS, .linux}));
+
+    // Settings lists both in the View group, by name.
+    testWidgets('Settings lists them', (tester) async {
+      expect(Act.comment.keyName, 'Toggle line comment');
+      expect(Act.goToLine.keyName, 'Go to line');
+      expect(Act.comment.shortcut, '⌘/');
+      expect(Act.goToLine.shortcut, '⌃G');
+    }, variant: onMac);
+  });
+
+  group('the app’s keys from a code view', () {
+    // A code view passes the app's keys on before its own (spec B.9.2
+    // step 2): ⌘S, ⌘K, ⌃Tab and ⌥⌘↑ go; its own (⌘/, ⌘A) and the
+    // default ⌥Z, which types in an editor, stay; a chosen wrap key goes.
+    testWidgets('which keys it passes on', (tester) async {
+      await _focused(tester);
+      Future<bool> passes(
+        LogicalKeyboardKey key, {
+        bool meta = false,
+        bool ctrl = false,
+        bool alt = false,
+      }) async {
+        final held = [
+          if (meta) LogicalKeyboardKey.metaLeft,
+          if (ctrl) LogicalKeyboardKey.controlLeft,
+          if (alt) LogicalKeyboardKey.altLeft,
+        ];
+        for (final k in held) {
+          await tester.sendKeyDownEvent(k);
+        }
+        final passed = codeTextKeys().passThrough!(
+          KeyDownEvent(
+            physicalKey: PhysicalKeyboardKey.keyA,
+            logicalKey: key,
+            timeStamp: Duration.zero,
+          ),
+        );
+        for (final k in held.reversed) {
+          await tester.sendKeyUpEvent(k);
+        }
+        return passed;
+      }
+
+      expect(await passes(LogicalKeyboardKey.keyS, meta: true), isTrue);
+      expect(await passes(LogicalKeyboardKey.keyK, meta: true), isTrue);
+      expect(await passes(LogicalKeyboardKey.tab, ctrl: true), isTrue);
+      expect(
+        await passes(LogicalKeyboardKey.arrowUp, meta: true, alt: true),
+        isTrue,
+      );
+      expect(await passes(LogicalKeyboardKey.slash, meta: true), isFalse);
+      expect(await passes(LogicalKeyboardKey.keyA, meta: true), isFalse);
+      expect(await passes(LogicalKeyboardKey.keyZ, alt: true), isFalse);
+      shortcutKeys.value = {'wrap': 'Alt+Cmd+W'};
+      expect(
+        await passes(LogicalKeyboardKey.keyW, meta: true, alt: true),
+        isTrue,
+      );
+    }, variant: onMac);
+
+    // On Linux Alt+Left and Alt+Right are a focused code view's line
+    // start and end, never Back and Forward.
+    testWidgets('Linux’s Alt+arrows stay with it', (tester) async {
+      native.conventions = linuxConventions;
+      expect(actKeyTaken(Act.back), isFalse, reason: 'nothing focused');
+      await _focused(tester);
+      expect(actKeyTaken(Act.back), isTrue);
+      expect(actKeyTaken(Act.forward), isTrue);
+    }, variant: onLinux);
+
+    // ⌘G opens GitHub from a focused code view.
+    testWidgets('⌘G opens GitHub from it', (tester) async {
+      if (!codeTextReadOnly) return;
+      final d = await _launch(tester);
+      d.chats['c']!.openInFiles('src/reader.go');
+      await tester.pumpAndSettle();
+      await flushWork(tester);
+      await tester.tap(find.byType(CodeText), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      await press(tester, LogicalKeyboardKey.keyG, cmd: true);
+      expect(d.place, isA<GitHubPlace>());
+      await closeView(tester, d);
     }, variant: macCodeViews);
   });
 

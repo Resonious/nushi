@@ -14,6 +14,7 @@ import 'package:nushi/preview_marks.dart';
 import 'package:nushi/settings_view.dart';
 import 'package:nushi/sumi_keys.dart';
 import 'package:nushi/terminal_panel.dart';
+import 'package:sumi/sumi.dart' show CodeText;
 
 // The app's actions in one place: each is a row of the ⌘K palette, its
 // key (bound at the app's root, and passed on by a terminal) and, when it
@@ -193,6 +194,12 @@ enum Act {
   unfold(shows: unfoldKey, keysIn: ActMenu.view, keyName: 'Unfold'),
   foldAll,
   unfoldAll,
+  comment(
+    shows: commentKey,
+    keysIn: ActMenu.view,
+    keyName: 'Toggle line comment',
+  ),
+  goToLine(shows: goToLineKey, keysIn: ActMenu.view, keyName: 'Go to line'),
   // View › Tab Size's submenu, its values' rows.
   tabSize2(menu: ActMenu.view, menuLabel: 'Tab Size'),
   tabSize4,
@@ -356,18 +363,22 @@ const paletteKeyToo = Cmd(
   aliasOf: 'palette',
 );
 
-/// Whether [act]'s key is the focused text field's own, which keeps it:
-/// Alt+Left and Alt+Right, Linux's Back and Forward by default, move along
-/// its line there (ADR 0119); a key chosen in their place is no field's.
-/// The Mac's ⌘[ and ⌘] are no field's.
+/// Whether [act]'s key is the focused text field's or code view's own,
+/// which keeps it: Alt+Left and Alt+Right, Linux's Back and Forward by
+/// default, move along its line there (ADR 0119; a code view's line start
+/// and end, read-only or edited, spec B.9.3); a key chosen in their place
+/// is no field's. The Mac's ⌘[ and ⌘] are no field's.
 bool actKeyTaken(Act act) {
   final key = act.key?.single;
-  return key != null &&
-      commandKey == CommandKey.control &&
-      _fieldMoves.any((k) => sameKey(k, key)) &&
-      FocusManager.instance.primaryFocus?.context
-              ?.findAncestorStateOfType<EditableTextState>() !=
-          null;
+  if (key == null ||
+      commandKey != CommandKey.control ||
+      !_fieldMoves.any((k) => sameKey(k, key))) {
+    return false;
+  }
+  final at = FocusManager.instance.primaryFocus?.context;
+  return at != null &&
+      (at.findAncestorStateOfType<EditableTextState>() != null ||
+          CodeText.readOnlyAt(at) != null);
 }
 
 /// Alt+Left and Alt+Right, which a text field moves by where the command

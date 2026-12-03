@@ -52,6 +52,8 @@ void main() {
         'Wrap lines',
         'Fold',
         'Unfold',
+        'Toggle line comment',
+        'Go to line',
         'Jira',
         'GitHub',
         'Back',
