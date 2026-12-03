@@ -730,6 +730,7 @@ List<Pref<Object?>> get allPrefs => [
   filesIgnored,
   fileTabsKept,
   filePlacesKept,
+  fileFoldsKept,
   filesTree,
   previewTabs,
   indentGuides,
