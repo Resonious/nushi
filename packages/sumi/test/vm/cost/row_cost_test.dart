@@ -52,6 +52,31 @@ void main() {
     );
   });
 
+  // RW3 at two sizes: a key that splits no block writes the blocks it
+  // touches and a path of each tree, never the list of every block.
+  test('Enter at the top does not grow with the file', () {
+    int perKey(int lines) {
+      var doc = CodeDocument.fromRaw(codeLines(lines));
+      final index = RowIndex(doc, _wrap);
+      var most = 0;
+      for (var i = 0; i < 200; i++) {
+        final set = ChangeSet(const [Change(0, 0, '\n')], doc.length);
+        final after = set.apply(doc);
+        final blocks = index.debugBlockCount;
+        CoreStats.reset();
+        index.applySplices(set.splices(doc), after);
+        if (index.debugBlockCount == blocks) {
+          most = max(most, CoreStats.indexWrites);
+        }
+        doc = after;
+      }
+      return most;
+    }
+
+    final extraB = _log2(300000 ~/ 32) - _log2(3000 ~/ 64);
+    expect(perKey(300000) - perKey(3000), lessThanOrEqualTo(2 * extraB));
+  });
+
   // RW4.
   test('a resize re-estimates once', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));

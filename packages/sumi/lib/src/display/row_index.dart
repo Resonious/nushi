@@ -432,7 +432,15 @@ final class RowIndex {
     final rebuilt = fillBlocks(lines(), blockSizes(size), _metrics);
     final oldRows = [for (var b = from; b <= to; b++) _blocks[b].rows];
     final oldLines = [for (var b = from; b <= to; b++) _blocks[b].length];
-    _blocks = [..._blocks.take(from), ...rebuilt, ..._blocks.skip(to + 1)];
+    // Same count: the slots are written in place. Otherwise the blocks
+    // after them move, a split's or merge's 2B (RW3).
+    if (rebuilt.length == to - from + 1) {
+      _blocks.setRange(from, to + 1, rebuilt);
+      CoreStats.indexWrites += rebuilt.length;
+    } else {
+      _blocks.replaceRange(from, to + 1, rebuilt);
+      CoreStats.indexWrites += _blocks.length - from;
+    }
     _lineCount += s.newCount - s.oldCount;
     _totalRows -= oldRows.fold(0, (a, b) => a + b);
     for (final b in rebuilt) {
