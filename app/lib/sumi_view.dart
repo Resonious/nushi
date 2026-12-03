@@ -4,6 +4,7 @@ import 'package:nushi/blame_column.dart';
 import 'package:nushi/blame_gutter.dart';
 import 'package:nushi/change_mark_column.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/file_folds.dart';
 import 'package:nushi/file_places.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/line_changes.dart';
@@ -14,6 +15,7 @@ import 'package:nushi/settings.dart' show showWhitespace;
 import 'package:nushi/source_menu.dart';
 import 'package:nushi/source_spans.dart' show defaultTabSize;
 import 'package:nushi/sumi_find.dart';
+import 'package:nushi/sumi_keys.dart';
 import 'package:nushi/sumi_menu.dart';
 import 'package:nushi/sumi_theme.dart';
 import 'package:nushi/syntax.dart' show sourceLanguage;
@@ -34,7 +36,8 @@ import 'package:sumi/sumi.dart';
 /// pretty-printed JSON's lines aren't the file's, so it has neither.
 /// With [menu] a right-click opens its menu; under a [FindSlot] ⌘F finds
 /// in every line. In the Files pane it opens at the file's kept place
-/// (`file_places.dart`).
+/// (`file_places.dart`) with its folds (`file_folds.dart`; not for
+/// pretty-printed JSON, whose lines aren't the file's).
 class CodeTextView extends StatefulWidget {
   const new(
     this.text, {
@@ -130,12 +133,14 @@ class _CodeTextViewState extends State<CodeTextView>
       _shown,
       readOnly: true,
       place: placeOpening(_chat, widget.path),
+      folds: _own ? foldsOpening(_chat, widget.path) : const [],
       tabSize: widget.tabSize,
       language: sourceLanguage(widget.path, _shown),
       syntax: nushiSyntax,
     );
     c.updates.addListener(_updated);
     followPlace(_chat, widget.path, c);
+    if (_own) followFolds(_chat, widget.path, c);
     return c;
   }
 
@@ -278,6 +283,7 @@ class _CodeTextViewState extends State<CodeTextView>
             : pad,
         marks: findMarks,
         gutters: _gutters,
+        keys: codeTextKeys(),
         onSecondaryTap: onSecondaryTap,
         scrollbarBuilder: _scrollbar,
         semanticsLabel: baseName(widget.path),

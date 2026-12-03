@@ -7,6 +7,7 @@ import 'package:nushi/app_log.dart';
 import 'package:nushi/arrangement.dart';
 import 'package:nushi/chat_looks.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/file_folds.dart';
 import 'package:nushi/file_mode.dart';
 import 'package:nushi/file_places.dart';
 import 'package:nushi/file_tabs.dart' show KeptTabs;
@@ -22,6 +23,7 @@ import 'package:nushi/tile_look.dart';
 import 'package:nushi/tile_picture.dart';
 import 'package:nushi/usage_range.dart';
 import 'package:nushi/where_you_were.dart';
+import 'package:sumi/sumi.dart' show KeptFold;
 
 /// What the app remembers across launches, in `app.json` in the data folder:
 /// whether the details panel shows (its toolbar button), which of its widgets
@@ -118,6 +120,15 @@ final Pref<Map<String, Map<String, FilePlace>>> filePlacesKept = Pref(
   'filePlaces',
   readFilePlaces,
   write: writeFilePlaces,
+  chats: (m) => m.keys,
+  without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
+);
+
+/// Each file's folds in each chat's Files pane (`file_folds.dart`).
+final Pref<Map<String, Map<String, List<KeptFold>>>> fileFoldsKept = Pref(
+  'fileFolds',
+  readFileFolds,
+  write: writeFileFolds,
   chats: (m) => m.keys,
   without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
 );
@@ -811,6 +822,7 @@ List<Pref<Object?>> get chatPrefs => [
   filesChats,
   fileTabsKept,
   filePlacesKept,
+  fileFoldsKept,
   sidebarChats,
   sidebarSections,
   chatOpened,
