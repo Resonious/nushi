@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'package:nushi/kept_scrolls.dart';
 import 'package:nushi/settings_scroll.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
@@ -132,19 +133,25 @@ class SettingsPage extends StatelessWidget {
               children: [
                 ?pinned,
                 Expanded(
-                  child: CustomScrollView(
-                    slivers: [
-                      SliverPadding(
-                        padding: pad.copyWith(top: pinned == null ? 18 : 0),
-                        sliver: SliverList.list(
-                          children: [if (pinned == null) heading, ...children],
+                  child: keptScroll(
+                    'settings $title', // kept across launches
+                    CustomScrollView(
+                      slivers: [
+                        SliverPadding(
+                          padding: pad.copyWith(top: pinned == null ? 18 : 0),
+                          sliver: SliverList.list(
+                            children: [
+                              if (pinned == null) heading,
+                              ...children,
+                            ],
+                          ),
                         ),
-                      ),
-                      for (final s in slivers)
-                        SliverPadding(padding: pad, sliver: s),
-                      const SliverToBoxAdapter(child: SizedBox(height: 28)),
-                      room,
-                    ],
+                        for (final s in slivers)
+                          SliverPadding(padding: pad, sliver: s),
+                        const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                        room,
+                      ],
+                    ),
                   ),
                 ),
                 if (bottom case final b?) Padding(padding: pad, child: b),

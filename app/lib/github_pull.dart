@@ -11,6 +11,7 @@ import 'package:nushi/github_files.dart';
 import 'package:nushi/github_parts.dart';
 import 'package:nushi/github_review.dart';
 import 'package:nushi/item_chats.dart';
+import 'package:nushi/kept_scrolls.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/plain_tabs.dart';
@@ -112,7 +113,7 @@ class _GitHubPullPaneState extends State<GitHubPullPane> {
   late PullSection _tab = _tabOf(_refKey) ?? PullSection.overview;
   String get _refKey =>
       '${widget.ref.host} ${widget.ref.repo} ${widget.ref.number}';
-  final _scroll = ScrollController();
+  late final _scroll = KeptScroll('pull $_refKey'); // kept across launches
   final GlobalKey _tabs = GlobalKey();
   final _mergeKey = GlobalKey<MergeCardState>();
   final _threadKeys = <String, GlobalKey<PullThreadState>>{};

@@ -16,6 +16,7 @@ import 'package:nushi/folds.dart' show foldsKept;
 import 'package:nushi/fonts.dart';
 import 'package:nushi/github_place.dart' show GitHubShown;
 import 'package:nushi/jira_place.dart';
+import 'package:nushi/kept_scrolls.dart' show scrollFarthest, scrollsMost;
 import 'package:nushi/pull_tabs_kept.dart' show PullFile, PullFolds;
 import 'package:nushi/tile_images.dart';
 import 'package:nushi/tile_look.dart';
@@ -684,6 +685,22 @@ final jiraView = Pref<JiraShown?>(
   write: jiraShownJson,
 );
 
+/// Where the pages showing as the app last quit were scrolled
+/// (`kept_scrolls.dart`), by page, in pixels: the last [scrollsMost], each
+/// past 0 and at most [scrollFarthest].
+final scrollsKept = Pref<Map<String, double>>('scrolls', (v) {
+  final read = [
+    for (final e in _entries(
+      v,
+      (o) => o is num && o > 0 && o <= scrollFarthest ? o.toDouble() : null,
+    ).entries)
+      if (e.key.length <= 1024) e,
+  ];
+  return Map.fromEntries(
+    read.skip(read.length > scrollsMost ? read.length - scrollsMost : 0),
+  );
+});
+
 /// Every pref, in the order they're declared: the one list of them, which
 /// tests go through (a new pref goes here too; a test counts the
 /// declarations). Only tests read it: it makes every pref, and a pref made
@@ -780,6 +797,7 @@ List<Pref<Object?>> get allPrefs => [
   pullFolds,
   githubView,
   jiraView,
+  scrollsKept,
 ];
 
 /// The prefs kept by chat, which [chatsKept] and [forgetChats] go

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import 'package:nushi/disclosure.dart';
+import 'package:nushi/kept_scrolls.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -23,7 +24,7 @@ class CardList extends StatelessWidget {
 
   /// A name, unique among the window's lists, to keep its scroll by while
   /// the app runs: the list comes back where it was (the inbox, after an
-  /// item's details took its place).
+  /// item's details took its place); and across launches.
   final String? keepScrollAs;
 
   final List<Widget> children;
@@ -33,15 +34,18 @@ class CardList extends StatelessWidget {
   final EdgeInsets padding;
 
   @override
-  Widget build(BuildContext context) => ReorderableListView(
-    key: keepScrollAs == null ? null : PageStorageKey(keepScrollAs),
-    padding: padding,
-    buildDefaultDragHandles: false,
-    // The card being dragged keeps its grip and the closed hand.
-    proxyDecorator: (child, _, _) => DraggedCard(child: child),
-    onReorderItem: onReorder,
-    scrollCacheExtent: const ScrollCacheExtent.pixels(1e6),
-    children: children,
+  Widget build(BuildContext context) => keptScroll(
+    keepScrollAs, // and across launches (kept_scrolls.dart)
+    ReorderableListView(
+      key: keepScrollAs == null ? null : PageStorageKey(keepScrollAs),
+      padding: padding,
+      buildDefaultDragHandles: false,
+      // The card being dragged keeps its grip and the closed hand.
+      proxyDecorator: (child, _, _) => DraggedCard(child: child),
+      onReorderItem: onReorder,
+      scrollCacheExtent: const ScrollCacheExtent.pixels(1e6),
+      children: children,
+    ),
   );
 }
 

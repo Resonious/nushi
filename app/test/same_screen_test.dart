@@ -11,6 +11,7 @@ import 'package:nushi/github_pull.dart';
 import 'package:nushi/github_view.dart' show forgetGitHubView, showItem;
 import 'package:nushi/jira_issue.dart';
 import 'package:nushi/jira_view.dart' show forgetJiraView, showIssue;
+import 'package:nushi/kept_scrolls.dart' show KeptScroll, scrollsMost;
 import 'package:nushi/main.dart';
 import 'package:nushi/mcp.dart';
 import 'package:nushi/pull_lights.dart' show PullSection;
@@ -20,7 +21,7 @@ import 'package:nushi/settings.dart';
 import 'package:nushi/workflow_pane.dart';
 
 import 'fake_daemon.dart';
-import 'github_fixture.dart' show pull, pullCommits, ref;
+import 'github_fixture.dart' show item, pull, pullCommits, ref;
 import 'harness.dart';
 import 'jira_fixture.dart' show issue, testSite;
 
@@ -49,6 +50,10 @@ List<RelatedWorktree> _related = const [];
 /// The files of pull request 1 GitHub says are viewed, none but in their
 /// test.
 List<String> _viewed = const [];
+
+/// How many rows GitHub's inbox and Jira's list have past their own: a
+/// long list, in the tests of where they were scrolled.
+int _more = 0;
 
 /// A related worktree of chat c's, [name] its branch.
 RelatedWorktree _worktree(String name) => RelatedWorktree(
@@ -148,7 +153,10 @@ FakeDaemon _fake() =>
             GitHubHost(host: 'github.com', login: 'afrase', source: 'gh'),
           ],
         ),
-        ListGitHubInboxRequest() => ListGitHubInboxResponse(),
+        ListGitHubInboxRequest() => ListGitHubInboxResponse(
+          mine: [for (var n = 1; n <= _more; n++) item(100 + n, 'Bed $n')],
+          mineTotal: _more,
+        ),
         GetGitHubPullRequest() => GetGitHubPullResponse(pull: pull()),
         GetGitHubCommitsRequest() => pullCommits(),
         GetGitHubViewedRequest() => GetGitHubViewedResponse(viewed: _viewed),
@@ -163,6 +171,8 @@ FakeDaemon _fake() =>
           issues: [
             issue('ACME-12', 'Log in with a passkey', 'In Progress', 'new'),
             issue('ACME-9', 'The sidebar flickers', 'To Do', 'new'),
+            for (var n = 1; n <= _more; n++)
+              issue('ACME-${100 + n}', 'Weed bed $n', 'To Do', 'new'),
           ],
         ),
         GetJiraIssueRequest(:final key) => GetJiraIssueResponse(
@@ -183,14 +193,19 @@ Future<Daemon> _launch(WidgetTester tester) async {
 
 /// Quits [d] as an update does (the app goes to the back, then away) and
 /// launches again: nothing in memory, the prefs read from `app.json` as a
-/// new launch reads them, a new daemon.
-Future<Daemon> _relaunch(WidgetTester tester, Daemon d) async {
+/// new launch reads them ([edit] changes it first), a new daemon.
+Future<Daemon> _relaunch(
+  WidgetTester tester,
+  Daemon d, {
+  void Function(Map<String, Object?> saved)? edit,
+}) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
   await tester.pump();
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   await tester.pumpAndSettle();
   await closeView(tester, d);
-  final saved = readSaved();
+  final saved = {...readSaved()};
+  edit?.call(saved);
   forgetRunState();
   forgetGitHubView();
   forgetJiraView();
@@ -511,6 +526,112 @@ void main() {
     expect(find.byType(FoldedDiff), findsNothing);
     await closeView(tester, d);
   }, variant: onMac);
+
+  // Where a plain list or page was scrolled comes back, by its pixels
+  // (kept_scrolls.dart).
+  group('where it was scrolled', () {
+    setUp(() {
+      _more = 60;
+      addTearDown(() => _more = 0);
+    });
+
+    /// The page's scroll, kept across launches.
+    ScrollPosition at(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find.byWidgetPredicate(
+            (w) => w is Scrollable && w.controller is KeptScroll,
+          ),
+        )
+        .position;
+
+    /// Scrolls the page [by] pixels down with the mouse's wheel; where it
+    /// ended.
+    Future<double> scroll(WidgetTester tester, double by) async {
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      final box = tester.getRect(
+        find.byWidgetPredicate(
+          (w) => w is Scrollable && w.controller is KeptScroll,
+        ),
+      );
+      await tester.sendEventToBinding(pointer.hover(box.center));
+      await tester.sendEventToBinding(pointer.scroll(Offset(0, by)));
+      await tester.pumpAndSettle();
+      final pixels = at(tester).pixels;
+      expect(pixels, greaterThan(0));
+      return pixels;
+    }
+
+    /// Launches onto what [open] shows, scrolls it down and relaunches;
+    /// checks it comes back there.
+    Future<void> comesBack(
+      WidgetTester tester,
+      void Function(Daemon d) open,
+    ) async {
+      var d = await _launch(tester);
+      open(d);
+      await tester.pumpAndSettle();
+      final was = await scroll(tester, 500);
+      d = await _relaunch(tester, d);
+      expect(at(tester).pixels, closeTo(was, 1));
+      await closeView(tester, d);
+    }
+
+    testWidgets('a Settings page', (tester) async {
+      await comesBack(
+        tester,
+        (d) => d.openSettings(section: SettingsSection.shortcuts),
+      );
+    }, variant: onMac);
+
+    testWidgets('a pull request’s Overview', (tester) async {
+      await comesBack(tester, (d) => showItem(d, ref(1), pull: true));
+    }, variant: onMac);
+
+    testWidgets('GitHub’s inbox', (tester) async {
+      await comesBack(tester, (d) => d.go(const GitHubPlace()));
+    }, variant: onMac);
+
+    testWidgets('Jira’s list', (tester) async {
+      await comesBack(tester, (d) => d.go(const JiraPlace()));
+    }, variant: onMac);
+
+    testWidgets('kept past its end: at its end; a wrong one: at its top', (
+      tester,
+    ) async {
+      var d = await _launch(tester);
+      d.openSettings(section: SettingsSection.shortcuts);
+      await tester.pumpAndSettle();
+      await scroll(tester, 500);
+      const page = 'settings Keyboard shortcuts';
+      d = await _relaunch(
+        tester,
+        d,
+        edit: (saved) => saved['scrolls'] = {page: 5e5},
+      );
+      expect(at(tester).pixels, at(tester).maxScrollExtent);
+      expect(at(tester).outOfRange, isFalse);
+      for (final wrong in [-40, 'far', 2e6, null]) {
+        d = await _relaunch(
+          tester,
+          d,
+          edit: (saved) => saved['scrolls'] = {page: wrong},
+        );
+        expect(at(tester).pixels, 0, reason: '$wrong');
+      }
+      await closeView(tester, d);
+    }, variant: onMac);
+
+    test('the last 20 pages kept, each a long name at most', () {
+      scrollsKept.readFrom({
+        'scrolls': {
+          for (var i = 0; i < 30; i++) 'page $i': 10.0,
+          'x' * 2000: 10.0,
+        },
+      });
+      expect(scrollsKept.value, hasLength(scrollsMost));
+      expect(scrollsKept.value.keys.last, 'page 29');
+    });
+  });
 
   testWidgets('the same screen in Settings › MCP servers, on its folder', (
     tester,

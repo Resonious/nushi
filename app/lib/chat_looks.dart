@@ -7,6 +7,7 @@ import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/folder_tree.dart'
     show folderTreeMade, folderTreeOf, foldersOf;
+import 'package:nushi/kept_scrolls.dart' show keepScrolls;
 import 'package:nushi/preview_entry.dart' show BrowserTab;
 import 'package:nushi/pull_tabs_kept.dart' show keepPullFiles;
 import 'package:nushi/scroll_anchor.dart';
@@ -304,6 +305,7 @@ ChatLook lookOf(Daemon d, ChatState chat) {
 void keepLooks(Daemon d) {
   if (d.remote) return;
   keepPullFiles(); // and where each pull request's diff was read
+  keepScrolls(); // and where the pages showing were scrolled
   final was = chatLooks.value;
   final changed = <String, ChatLook?>{};
   for (final chat in d.chats.values) {
