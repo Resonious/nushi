@@ -8,12 +8,13 @@ import 'package:nushi/keys.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/new_chat.dart';
 import 'package:nushi/preview_marks.dart';
+import 'package:nushi/sumi_keys.dart';
 import 'package:nushi/terminal_panel.dart';
 
 // The app's keys on each platform (ADR 0104): the same values held with ⌘
 // on the Mac and Control on Linux, written as each platform writes them,
-// none taken twice, and in a focused terminal on Linux only the listed ones
-// passed on.
+// none taken twice (a code view's fold keys among them), and in a
+// focused terminal on Linux only the listed ones passed on.
 
 /// Every key the app binds wherever the focus is, and the preview's.
 List<ShortcutActivator> get _appKeys => {
@@ -22,6 +23,8 @@ List<ShortcutActivator> get _appKeys => {
   paletteKey,
   paletteKeyToo,
   wrapKey,
+  foldKey,
+  unfoldKey,
   quitKey,
 }.toList();
 
@@ -63,8 +66,23 @@ void main() {
         keyLabel(nextTabKey),
         keyLabel(toggleTerminalKey),
         keyLabel(wrapKey),
+        keyLabel(foldKey),
+        keyLabel(unfoldKey),
       ],
-      ['⇧⌘E', '⇧⌘Y', '⌃⌘1', '⌘;', '⌥⌘↑', '⌘3', '⌥⌘1', '⌃⇥', '⌃`', '⌥Z'],
+      [
+        '⇧⌘E',
+        '⇧⌘Y',
+        '⌃⌘1',
+        '⌘;',
+        '⌥⌘↑',
+        '⌘3',
+        '⌥⌘1',
+        '⌃⇥',
+        '⌃`',
+        '⌥Z',
+        '⌥⌘[',
+        '⌥⌘]',
+      ],
     );
     expect(filesKey.single!.meta, isTrue);
     expect(filesKey.single!.control, isFalse);
@@ -87,6 +105,8 @@ void main() {
         keyLabel(previousTabKey),
         keyLabel(toggleTerminalKey),
         keyLabel(wrapKey),
+        keyLabel(foldKey),
+        keyLabel(unfoldKey),
       ],
       [
         'Ctrl+Shift+E',
@@ -100,6 +120,8 @@ void main() {
         'Ctrl+Shift+Tab',
         'Ctrl+`',
         'Alt+Z',
+        'Ctrl+-',
+        'Ctrl+=',
       ],
     );
     expect(filesKey.single!.meta, isFalse);

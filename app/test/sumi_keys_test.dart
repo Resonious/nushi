@@ -87,7 +87,7 @@ void main() {
         (LogicalKeyboardKey.keyF, true, true),
       );
     }, variant: onMac);
-  }, skip: 'lane (c)');
+  });
 
   group('fold keys', () {
     // ⌥⌘[ folds the innermost range at the caret, again the next out;

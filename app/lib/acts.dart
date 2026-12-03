@@ -12,6 +12,7 @@ import 'package:nushi/new_chat.dart';
 import 'package:nushi/open_file.dart';
 import 'package:nushi/preview_marks.dart';
 import 'package:nushi/settings_view.dart';
+import 'package:nushi/sumi_keys.dart';
 import 'package:nushi/terminal_panel.dart';
 
 // The app's actions in one place: each is a row of the ⌘K palette, its
@@ -186,6 +187,12 @@ enum Act {
   indentGuides(menu: ActMenu.view, menuLabel: 'Show Indent Guides'),
   whitespace(menu: ActMenu.view, menuLabel: 'Show Whitespace'),
   scrollPastEnd(menu: ActMenu.view, menuLabel: 'Scroll Past End'),
+  // A focused code view's own keys (`sumi_keys.dart`), and its right-click
+  // menu's Fold all and Unfold all, which the palette has too.
+  fold(shows: foldKey, keysIn: ActMenu.view, keyName: 'Fold'),
+  unfold(shows: unfoldKey, keysIn: ActMenu.view, keyName: 'Unfold'),
+  foldAll,
+  unfoldAll,
   // View › Tab Size's submenu, its values' rows.
   tabSize2(menu: ActMenu.view, menuLabel: 'Tab Size'),
   tabSize4,

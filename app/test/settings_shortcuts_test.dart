@@ -50,6 +50,8 @@ void main() {
         'Files pane',
         'File tree',
         'Wrap lines',
+        'Fold',
+        'Unfold',
         'Jira',
         'GitHub',
         'Back',
