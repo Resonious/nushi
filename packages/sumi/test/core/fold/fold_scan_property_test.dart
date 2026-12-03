@@ -19,7 +19,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // FS3.
-  test('ranges never cross', skip: 'lane (d)', () {
+  test('ranges never cross', () {
     for (var seed = 1; seed <= 200; seed++) {
       final r = Random(seed);
       final lines = [

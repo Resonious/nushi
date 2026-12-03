@@ -3,8 +3,6 @@ import 'package:sumi/src/fold/scan.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (d)';
-
 /// The ranges the scanner finds in [lines] for language [id], as
 /// `header→lastHidden kind`.
 List<String> _scan(String? id, List<String> lines) {
@@ -28,20 +26,20 @@ void main() {
   setUp(CoreStats.reset);
 
   // FS1: one test per row of A.8.3.5.
-  test('Go', skip: _lane, () {
+  test('Go', () {
     expect(_scan('go', _go), [
       '1→3 bracket', '5→10 bracket', '6→7 bracket', '8→9 bracket', //
     ]);
   });
 
-  test('Go with a brace in a string', skip: _lane, () {
+  test('Go with a brace in a string', () {
     final lines = [..._go]..insert(6, 's := "}"');
     expect(_scan('go', lines), [
       '1→3 bracket', '5→11 bracket', '7→8 bracket', '9→10 bracket', //
     ]);
   });
 
-  test('Python', skip: _lane, () {
+  test('Python', () {
     expect(
       _scan('python', [
         'import os', 'import sys', '', 'class A:', '    def f(self):', //
@@ -52,7 +50,7 @@ void main() {
     );
   });
 
-  test('YAML', skip: _lane, () {
+  test('YAML', () {
     expect(
       _scan('yaml', [
         'root:', '  list:', '  - a: 1', '    b: 2', '  map: {x: 1}', //
@@ -61,7 +59,7 @@ void main() {
     );
   });
 
-  test('JSON', skip: _lane, () {
+  test('JSON', () {
     expect(
       _scan('json', [
         '{', '  "a": [', '    1,', '    2', '  ],', '  "e": {}', '}', //
@@ -70,7 +68,7 @@ void main() {
     );
   });
 
-  test('Markdown', skip: _lane, () {
+  test('Markdown', () {
     expect(
       _scan('markdown', [
         '# Title', 'text', '## Part', '```go', '# not', '```', '', //
@@ -80,14 +78,14 @@ void main() {
     );
   });
 
-  test('Ruby', skip: _lane, () {
+  test('Ruby', () {
     expect(_scan('ruby', ['class Foo', '  def bar', '    1', '  end', 'end']), [
       '0→3 indent',
       '1→2 indent',
     ]);
   });
 
-  test('Dart', skip: _lane, () {
+  test('Dart', () {
     expect(
       _scan('dart', [
         '/* outer', '/* nested */', '{ */', 'class A {', '  int x;', '}', //
@@ -96,17 +94,17 @@ void main() {
     );
   });
 
-  test('a call over two lines', skip: _lane, () {
+  test('a call over two lines', () {
     expect(_scan('go', ['foo(a,', ' b)']), isEmpty);
   });
 
-  test('one 2 MB line', skip: _lane, () {
+  test('one 2 MB line', () {
     expect(_scan('javascript', [oneLine(2000000)]), isEmpty);
   });
 
   // FS2: research-folding 4.6's shapes; a bracket inside a string,
   // comment or block scalar makes no bracket range.
-  test('brackets in strings and comments are skipped', skip: _lane, () {
+  test('brackets in strings and comments are skipped', () {
     List<String> brackets(String id, List<String> lines) =>
         _scan(id, lines).where((r) => r.endsWith('bracket')).toList();
 
@@ -124,7 +122,7 @@ void main() {
   });
 
   // FS5.
-  test('sliced scan equals one pass', skip: _lane, () {
+  test('sliced scan equals one pass', () {
     final doc = CodeDocument.fromRaw(codeLines(3000));
     final whole = FoldScan(
       doc,

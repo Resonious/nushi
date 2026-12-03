@@ -18,7 +18,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // FS4.
-  test('the scan reads the text at most twice', skip: 'lane (d)', () {
+  test('the scan reads the text at most twice', () {
     final sources = {
       'go': codeLines(300000),
       'json': _fill('{\n  "k": [1, 2, {"n": "v"}],\n  "s": "x"\n},'),
