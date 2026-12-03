@@ -20,8 +20,12 @@ void main() {
       await t.pump();
       final calls = recordPaint(t);
       final gutter = codeBox(t).geometry!.gutterArea;
+      // The text scrolled under the gutter: paragraphs drawn left of the
+      // box's edge (line numbers are drawn inside the gutter).
       final lastText = calls.lastIndexWhere(
-        (c) => c.invocation.memberName == #drawParagraph,
+        (c) =>
+            c.invocation.memberName == #drawParagraph &&
+            (c.invocation.positionalArguments[1] as Offset).dx < 0,
       );
       final cover = calls.indexWhere(
         (c) =>
@@ -99,5 +103,5 @@ void main() {
       expect(CodeTextStats.layoutCycles, cycles + 1);
       expect(codeBox(t).geometry!.textLeft, x + 14);
     });
-  }, skip: 'lane (d)');
+  });
 }

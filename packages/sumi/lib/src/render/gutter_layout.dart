@@ -7,7 +7,7 @@ import 'package:sumi/src/widget/theme.dart';
 
 // The gutter's half of RenderCodeText.performLayout (B.4): its columns'
 // x, and the host overlays built for the rows in view in the same layout.
-// Lane (d) fills the bodies; the signatures are frozen at S2.
+// The signatures are frozen at S2.
 
 /// A host overlay to build over `row`'s cell of `column`: `key` is stable
 /// for the same column and line across frames.
@@ -57,10 +57,59 @@ GutterLayout layOutGutter({
 }
 
 /// The host columns' rows for [rows] (a line's rows together, its number
-/// on the first).
-List<GutterRow> gutterRows(RowsInView rows, PaintContext context) => const [];
+/// on the first): one per line laid out, its cell from its first row down
+/// all its rows, a folded header's carrying its last hidden line.
+List<GutterRow> gutterRows(RowsInView rows, PaintContext context) {
+  if (rows.isEmpty) return const [];
+  final model = context.model;
+  final lh = context.geometry.lineHeight;
+  final caretLine = model.doc.lineAt(model.selection.primary.head);
+  final out = <GutterRow>[];
+  var i = 0;
+  final pieces = rows.pieces;
+  while (i < pieces.length) {
+    final line = pieces[i].line;
+    final top = pieces[i].top;
+    var count = 0;
+    for (; i < pieces.length && pieces[i].line == line; i++) {
+      count += pieces[i].rows;
+    }
+    out.add(
+      GutterRow(
+        line: line,
+        lastLine: model.folds.at(line)?.lastHidden ?? line,
+        top: top,
+        height: count * lh,
+        lineHeight: lh,
+        hasCaret: line == caretLine,
+      ),
+    );
+  }
+  return out;
+}
 
 /// The overlays `context.gutters` want over [rows], built by the box's
-/// element in this layout (B-GUT-2).
-List<GutterOverlay> gutterOverlays(RowsInView rows, PaintContext context) =>
-    const [];
+/// element in this layout (B-GUT-2): one per column and row, keyed by the
+/// column and the line; a column whose `cellOverlay` gives null builds
+/// nothing there.
+List<GutterOverlay> gutterOverlays(RowsInView rows, PaintContext context) {
+  final gutters = context.gutters;
+  if (gutters.isEmpty) return const [];
+  final columns = context.geometry.gutter.columns;
+  final cells = gutterRows(rows, context);
+  return [
+    for (final (i, column) in gutters.indexed)
+      for (final row in cells)
+        (
+          key: (column, row.line),
+          column: column,
+          row: row,
+          cell: Rect.fromLTWH(
+            columns[i].left,
+            row.top,
+            columns[i].width,
+            row.height,
+          ),
+        ),
+  ];
+}

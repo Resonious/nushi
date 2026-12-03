@@ -32,5 +32,5 @@ void main() {
       expect(CodeTextStats.layoutCycles, cycles);
       expect(CodeTextStats.contentRecords, records);
     });
-  }, skip: 'lane (d)');
+  });
 }
