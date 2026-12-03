@@ -16,8 +16,11 @@ typedef CaretAt = ({int offset, CaretBias bias});
 
 /// The visual rows of the box's lines, for the moves and hits that think
 /// in rows (B.6.2, B.9.3): which row a caret is on, its x, and what lies
-/// at an x on a row. Lines in view come from the last layout; a line out
-/// of view is laid out once by a spare measurer, dropped by [dispose].
+/// at an x on a row. A piece in view comes from the last layout; one out
+/// of view is laid out by a spare measurer, dropped by [dispose]. A long
+/// line's chunks take their row in the line (wrapped) or their x
+/// (unwrapped) from the row index, so only the chunk a question lands in
+/// is laid out (B.2.6).
 final class TextRows {
   /// The rows of [box], which has laid out at least once.
   new(this.box);
@@ -26,63 +29,38 @@ final class TextRows {
   final RenderCodeText box;
 
   LineMeasurer? _spare;
-  final Map<int, List<LinePiece>> _pieces = {};
 
   CodeModel get _model => box.controller.model;
 
   /// `lh`.
   double get lineHeight => box.geometry!.lineHeight;
 
-  /// [line]'s pieces, in order.
-  List<LinePiece> piecesOf(int line) =>
-      _pieces[line] ??= _laidOut(line) ?? _measure(line);
-
-  List<LinePiece>? _laidOut(int line) {
-    final mine = [
-      for (final p in box.rowsInView.pieces)
-        if (p.line == line) p,
-    ];
-    if (mine.isEmpty) return null;
-    final top = mine.first.top;
-    return [
-      for (final p in mine)
-        (
-          layout: p.layout,
-          row: ((p.top - top) / lineHeight).round(),
-          left: p.left,
-        ),
-    ];
-  }
-
-  List<LinePiece> _measure(int line) {
-    final metrics = box.metrics!;
-    final spare = _spare ??= newLineMeasurer(_model, box.controller.highlights)
-      ..configure(theme: box.theme, metrics: metrics, tabSize: _model.tabSize);
-    final doc = _model.doc;
-    final count = doc.isLongLine(line) ? doc.lineChunks(line).length : 1;
-    final width = box.wrap ? box.geometry!.textWidth : null;
-    final out = <LinePiece>[];
-    var row = 0;
-    var left = 0.0;
-    for (var c = 0; c < count; c++) {
-      final layout = spare.layout(line, chunk: c, width: width);
-      out.add((layout: layout, row: box.wrap ? row : 0, left: left));
-      if (box.wrap) {
-        row += layout.rows;
-      } else {
-        left += layout.widthPx;
+  /// Piece [chunk] of [line] (0 for a line that is not long).
+  LinePiece pieceOf(int line, int chunk) {
+    final long = _model.rows.longLine(line);
+    final row = long != null && box.wrap ? long.rowOfChunk(chunk) : 0;
+    for (final p in box.rowsInView.pieces) {
+      if (p.line == line && p.chunk == chunk) {
+        return (layout: p.layout, row: row, left: p.left);
       }
     }
-    return out;
+    final left = long != null && !box.wrap ? long.chunkLeft(chunk) : 0.0;
+    final spare = _spare ??= newLineMeasurer(_model, box.controller.highlights)
+      ..configure(
+        theme: box.theme,
+        metrics: box.metrics!,
+        tabSize: _model.tabSize,
+      );
+    final width = box.wrap ? box.geometry!.textWidth : null;
+    final layout = spare.layout(line, chunk: chunk, width: width);
+    return (layout: layout, row: row, left: left);
   }
 
   /// The rows [line] takes.
   int rowsOf(int line) {
-    var rows = 0;
-    for (final p in piecesOf(line)) {
-      rows = math.max(rows, p.row + p.layout.rows);
-    }
-    return math.max(rows, 1);
+    final long = _model.rows.longLine(line);
+    if (long != null) return box.wrap ? math.max(long.rows, 1) : 1;
+    return math.max(pieceOf(line, 0).layout.rows, 1);
   }
 
   /// The line, the row within it and the x of the caret at [offset].
@@ -90,14 +68,13 @@ final class TextRows {
     final doc = _model.doc;
     final line = doc.lineAt(offset);
     final column = offset - doc.lineStart(line);
-    final pieces = piecesOf(line);
-    var at = pieces.first;
-    for (final p in pieces) {
-      final l = p.layout;
-      if (column < l.start || column > l.start + l.length) continue;
-      at = p;
-      if (column < l.start + l.length || bias == CaretBias.upstream) break;
+    var chunk = doc.chunkAt(line, column);
+    if (chunk > 0 &&
+        bias == CaretBias.upstream &&
+        column == doc.chunkStart(line, chunk)) {
+      chunk--;
     }
+    final at = pieceOf(line, chunk);
     final rect = at.layout.caretRect(column, bias);
     return (
       line: line,
@@ -109,21 +86,25 @@ final class TextRows {
   /// The caret position nearest [x] on row [row] of [line]; a row end
   /// that is a wrap edge takes `upstream` (B.6.2).
   CaretAt at(int line, int row, double x) {
-    final pieces = piecesOf(line);
-    final onRow = [
-      for (final p in pieces)
-        if (row >= p.row && row < p.row + p.layout.rows) p,
-    ];
-    var piece = onRow.isEmpty ? pieces.last : onRow.first;
-    for (final p in onRow) {
-      if (x >= p.left) piece = p;
+    final long = _model.rows.longLine(line);
+    var chunk = 0;
+    var inPiece = row;
+    if (long != null && box.wrap) {
+      final found = long.chunkAtRow(row.clamp(0, math.max(long.rows, 1) - 1));
+      chunk = found.chunk;
+      inPiece = found.rowInChunk;
+    } else if (long != null) {
+      chunk = long.chunkAtX(x);
+      inPiece = 0;
     }
-    final inPiece = row - piece.row;
+    final piece = pieceOf(line, chunk);
+    final rows = piece.layout.rows;
+    inPiece = inPiece.clamp(0, rows - 1);
     final y = (inPiece + 0.5) * lineHeight;
     final hit = piece.layout.offsetAt(Offset(x - piece.left, y));
     final lineStart = _model.doc.lineStart(line);
-    final last =
-        inPiece >= piece.layout.rows - 1 && identical(piece, pieces.last);
+    final lastChunk = long == null || chunk == long.chunkCount - 1;
+    final last = !box.wrap || (inPiece >= rows - 1 && lastChunk);
     var bias = hit.bias;
     if (!last && bias == CaretBias.downstream) {
       final end = piece.layout.offsetAt(Offset(1e9, y));
@@ -146,6 +127,5 @@ final class TextRows {
   void dispose() {
     _spare?.dispose();
     _spare = null;
-    _pieces.clear();
   }
 }
