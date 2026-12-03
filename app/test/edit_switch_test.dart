@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/place.dart' show SettingsSection;
@@ -17,8 +18,74 @@ import 'settings_harness.dart';
 // its line-ending rule (R6), until its tab closes; null in app.json (or
 // not there) until the switch is pressed.
 
+/// The files of the round trip, by name: its text on disk, and the bytes
+/// a save writes after the edit the test types.
+const _endings = {
+  'LF': ('a\nb\nc\n', 'a\nbx\nc\nd\n'),
+  'CRLF': ('a\r\nb\r\nc\r\n', 'a\r\nbx\r\nc\r\nd\r\n'),
+  'no final newline': ('a\nb\nc', 'a\nbx\nc\nd'),
+  'mixed endings': ('a\r\nb\nc\r\n', 'a\r\nbx\nc\r\nd\r\n'),
+};
+
 void main() {
   setUpAll(loadFonts);
+
+  // Type, undo, save, open again, on each engine: the bytes written are
+  // exactly the edit, every line's ending as it was (R8 to R12), and a
+  // file opened again and not edited is not written. Mixed endings are
+  // read-only on re_editor's engine, as today.
+  group('round trip', () {
+    for (final MapEntry(key: name, value: (disk, saved)) in _endings.entries) {
+      testWidgets(name, (tester) async {
+        final (d, fake) = await openEditor(tester, {
+          'main.go': utf8.encode(disk),
+        });
+        if (name == 'mixed endings' && !onNewEngine) {
+          expect(chatC(d).edits['main.go'], isNull);
+          expect(find.textContaining('both in CRLF and LF'), findsOneWidget);
+          await endEditor(tester, d);
+          return;
+        }
+        final e = editOf(d);
+        await tapEditor(tester);
+        placeCaret(e, 1, 1);
+        await typeIn(tester, e, 'x');
+        placeCaret(e, 0, 0);
+        await typeIn(tester, e, 'gone');
+        await press(tester, LogicalKeyboardKey.keyZ, cmd: true);
+        expect(e.text, saved.replaceAll('\r\n', '\n').replaceFirst('\nd', ''));
+        placeCaret(e, 2, 1);
+        await tester.pump();
+        await press(tester, LogicalKeyboardKey.enter);
+        await typeIn(tester, e, 'd');
+        expect(e.unsaved, isTrue);
+        await press(tester, LogicalKeyboardKey.keyS, cmd: true);
+        await tester.pumpAndSettle();
+        expect(fake.writes, hasLength(1));
+        expect(fake.writes.single.data, utf8.encode(saved));
+        expect(fake.files['main.go'], utf8.encode(saved));
+        expect(e.unsaved, isFalse);
+
+        await press(tester, LogicalKeyboardKey.keyW, cmd: true);
+        await tester.pumpAndSettle();
+        expect(chatC(d).edits.containsKey('main.go'), isFalse);
+        chatC(d).openInFiles('main.go');
+        await tester.pumpAndSettle();
+        final again = editOf(d);
+        expect(again, isNot(same(e)));
+        expect(again.unsaved, isFalse);
+        if (onNewEngine) {
+          expect(sumiText(tester), saved);
+        } else {
+          expect(again.text, saved.replaceAll('\r\n', '\n'));
+        }
+        await press(tester, LogicalKeyboardKey.keyS, cmd: true);
+        await tester.pumpAndSettle();
+        expect(fake.writes, hasLength(1), reason: 'not edited, not written');
+        await endEditor(tester, d);
+      }, variant: onMacEngines);
+    }
+  });
 
   group('the switch', () {
     // Off by default, nothing stored: today's editor.
