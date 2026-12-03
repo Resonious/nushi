@@ -6,12 +6,15 @@ import 'package:nushi/blame_column.dart';
 import 'package:nushi/blame_gutter.dart';
 import 'package:nushi/change_mark_column.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/file_edit.dart';
 import 'package:nushi/file_folds.dart';
 import 'package:nushi/file_places.dart';
+import 'package:nushi/files_pane.dart' show collapseFilesPane;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/go_to_line.dart';
 import 'package:nushi/line_changes.dart';
 import 'package:nushi/menu.dart' show Menu;
+import 'package:nushi/motion.dart' show Waits;
 import 'package:nushi/preview.dart' show baseName;
 import 'package:nushi/preview_find.dart' show FindInSlot, FindSlot;
 import 'package:nushi/preview_text.dart';
@@ -43,8 +46,15 @@ part 'sumi_view_save.dart';
 /// With [menu] a right-click opens its menu; under a [FindSlot] ⌘F finds
 /// in every line. In the Files pane it opens at the file's kept place
 /// (`file_places.dart`) with its folds (`file_folds.dart`; not for
-/// pretty-printed JSON, whose lines aren't the file's). With the new
-/// editor switched on, ⌃G (Ctrl+Shift+G) asks for a line to go to.
+/// pretty-printed JSON, whose lines aren't the file's).
+///
+/// [CodeTextView.editing] is the same view of a file being edited (ADR
+/// 0096, spec C.1.3, the new editor's switch on): its text in the
+/// edit's controller, its marks and Blame worked out again as typing
+/// pauses. It saves when the focus leaves for somewhere that takes the
+/// keys and when it goes, not for what only passes ([passing]); Esc on
+/// the Mac collapses an expanded Files pane, as the pane's own Esc does
+/// elsewhere, and ⌃G (Ctrl+Shift+G) asks for a line to go to.
 class CodeTextView extends StatefulWidget {
   const new(
     this.text, {
@@ -58,10 +68,34 @@ class CodeTextView extends StatefulWidget {
     this.base,
     this.menu,
     this.blame,
-  });
+  }) : edit = null,
+       controller = null;
 
-  /// The file's text, its own line endings kept.
+  /// [edit]'s file, its text in [controller], which the edit owns.
+  const new editing({
+    required FileEdit this.edit,
+    required CodeTextController this.controller,
+    required this.path,
+    super.key,
+    this.padding,
+    this.wrap = true,
+    this.tabSize = defaultTabSize,
+    this.guides = false,
+    this.pastEnd = false,
+    this.base,
+    this.menu,
+    this.blame,
+  }) : text = '';
+
+  /// The file's text, its own line endings kept; empty while editing,
+  /// where the [controller] holds it.
   final String text;
+
+  /// The edit it shows, saved when the focus leaves it; null: read-only.
+  final FileEdit? edit;
+
+  /// The edit's controller; null: the view makes its own, read-only.
+  final CodeTextController? controller;
 
   /// The file's path, as its tab names it.
   final String path;
@@ -95,7 +129,7 @@ class CodeTextView extends StatefulWidget {
 }
 
 class _CodeTextViewState extends State<CodeTextView>
-    with FindInSlot<CodeTextView>, CodeFind<CodeTextView> {
+    with FindInSlot<CodeTextView>, CodeFind<CodeTextView>, _SaveOnLeave {
   /// The Files pane's chat it shows a file of, whose places it keeps.
   late final ChatState? _chat = filesChatAt(context);
   late CodeTextController _controller;
@@ -113,6 +147,9 @@ class _CodeTextViewState extends State<CodeTextView>
   bool _read = false; // its marks and Blame worked out once
   int _markings = 0; // marks land only for the latest base and text
   int _blamings = 0; // blame lands only for the latest answer and text
+  Timer? _typing; // marks and Blame again once typing pauses
+
+  bool get _editing => widget.edit != null;
 
   @override
   CodeTextController get findIn => _controller;
@@ -126,8 +163,13 @@ class _CodeTextViewState extends State<CodeTextView>
 
   /// Takes [w]'s text: the text shown, and whether its lines are the
   /// file's own (not reformatted JSON), worked out once a text, not on
-  /// every read of the marks and columns.
+  /// every read of the marks and columns. An edit's are its own.
   void _show(CodeTextView w) {
+    if (w.edit != null) {
+      _shown = '';
+      _own = true;
+      return;
+    }
     _shown = w.path.toLowerCase().endsWith('.json')
         ? prettyJson(w.text)
         : w.text;
@@ -136,6 +178,17 @@ class _CodeTextViewState extends State<CodeTextView>
   }
 
   CodeTextController _open() {
+    if (widget.controller case final c?) {
+      c
+        ..tabSize = widget.tabSize
+        ..updates.addListener(_updated);
+      followPlace(_chat, widget.path, c);
+      if (_foldsFollowed[c] == null) {
+        _foldsFollowed[c] = true;
+        followFolds(_chat, widget.path, c);
+      }
+      return c;
+    }
     final c = CodeTextController(
       _shown,
       readOnly: true,
@@ -154,10 +207,12 @@ class _CodeTextViewState extends State<CodeTextView>
     return c;
   }
 
-  void _close(CodeTextController c, String path) {
+  /// Lets go of [c], the view of [path]: disposed when the view made it,
+  /// an edit's left to its edit.
+  void _close(CodeTextController c, String path, {required bool own}) {
     leavePlace(_chat, path, c);
     c.updates.removeListener(_updated);
-    c.dispose();
+    if (own) c.dispose();
   }
 
   @override
@@ -174,15 +229,16 @@ class _CodeTextViewState extends State<CodeTextView>
   @override
   void didUpdateWidget(CodeTextView old) {
     super.didUpdateWidget(old);
-    if (old.path != widget.path) {
+    if (old.path != widget.path ||
+        !identical(old.controller, widget.controller)) {
       // Another file: a view of its own, at its own place.
-      _close(_controller, old.path);
+      _close(_controller, old.path, own: old.controller == null);
       _show(widget);
       _controller = _open();
       _marks.controller = _controller;
       _blameColumn.controller = _controller;
       findTextChanged(null);
-    } else if (old.text != widget.text) {
+    } else if (!_editing && old.text != widget.text) {
       // The file changed: read again, the place and selection mapped.
       _show(widget);
       _controller.replaceAll(_shown);
@@ -202,7 +258,8 @@ class _CodeTextViewState extends State<CodeTextView>
 
   @override
   void dispose() {
-    _close(_controller, widget.path);
+    _typing?.cancel();
+    _close(_controller, widget.path, own: widget.controller == null);
     _marks.dispose();
     _blameColumn.dispose();
     super.dispose();
@@ -210,8 +267,19 @@ class _CodeTextViewState extends State<CodeTextView>
 
   void _updated() {
     final u = _controller.updates.value;
-    if (u != null && u.docChanged) findTextChanged(u.firstLine);
+    if (u == null || !u.docChanged) return;
+    findTextChanged(u.firstLine);
+    if (!_editing) return;
+    _typing?.cancel();
+    _typing = Timer(Waits.typing, () {
+      if (!mounted) return;
+      _mark();
+      _blame();
+    });
   }
+
+  /// The text the marks and Blame read: the shown text, or the edit's now.
+  String get _marked => _editing ? _controller.document.text : _shown;
 
   /// The gutter's columns: Blame while on, the change marks with a base;
   /// a new list only when which ones changes, so a rebuild relays out
@@ -238,13 +306,14 @@ class _CodeTextViewState extends State<CodeTextView>
     // The lines the marks count, as `textLines` does: a last break ends
     // the last line, so a removal at the end marks its foot, not the
     // empty row the document has after it.
-    final lines = textLines(_shown).length;
+    final text = _marked;
+    final lines = textLines(text).length;
     void take(List<LineMark> marks) {
       if (!mounted || marked != _markings) return;
       _marks.cells = marks.isEmpty ? const [] : markCells(marks, lines);
     }
 
-    switch (lineMarksSoon(base, _shown)) {
+    switch (lineMarksSoon(base, text)) {
       case final List<LineMark> marks:
         take(marks);
       case final Future<List<LineMark>> later:
@@ -267,7 +336,7 @@ class _CodeTextViewState extends State<CodeTextView>
       if (mounted && blamings == _blamings) column.cells = cells;
     }
 
-    switch (blameCells(shown.blamed, _shown)) {
+    switch (blameCells(shown.blamed, _marked)) {
       case final List<BlameCell> cells:
         take(cells);
       case final Future<List<BlameCell>> later:
@@ -294,8 +363,10 @@ class _CodeTextViewState extends State<CodeTextView>
             : pad,
         marks: findMarks,
         gutters: _gutters,
+        focusNode: editorFocus,
         keys: codeTextKeys(),
-        onGoToLine: newEditorOn ? _goToLine : null,
+        onEscape: _editing ? () => collapseFilesPane(context) : null,
+        onGoToLine: _editing || newEditorOn ? _goToLine : null,
         onSecondaryTap: onSecondaryTap,
         scrollbarBuilder: _scrollbar,
         semanticsLabel: baseName(widget.path),
@@ -331,3 +402,7 @@ class _CodeTextViewState extends State<CodeTextView>
     );
   }
 }
+
+/// The edits' controllers whose folds are followed already: a controller
+/// outlives its views, and each view of it would otherwise follow again.
+final Expando<bool> _foldsFollowed = Expando('folds followed');
