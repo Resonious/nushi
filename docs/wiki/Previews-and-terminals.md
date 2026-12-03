@@ -82,7 +82,7 @@ In a file that shows read-only (it says **Read-only** above its text), you can f
 2. Click the arrow to fold the block. Its first line stays, with **…** after its text, and the arrow turns to point right, in the accent.
 3. Click the arrow again, or the **…**, to unfold it.
 
-With the keyboard, click in the file and press ⌥⌘[ to fold the block the cursor is in; press it again to fold the block around that one. ⌥⌘] unfolds. On Linux and Windows the keys are Ctrl+- and Ctrl+=. You can change them in **Settings › Keyboard shortcuts** (**Fold** and **Unfold**). **Fold all** and **Unfold all** are in the right-click menu and the palette (⌘K).
+With the keyboard, click in the file and press ⌥⌘[ to fold the block the cursor is in; press it again to fold the block around that one. ⌥⌘] unfolds. On Linux and Windows the keys are Ctrl+- and Ctrl+= (Ctrl+Shift+[ goes to the previous tab in Nushi). You can change them in **Settings › Keyboard shortcuts** (**Fold** and **Unfold**). **Fold all** and **Unfold all** are in the right-click menu and the palette (⌘K).
 
 A folded block still tells you what's inside it:
 
