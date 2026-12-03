@@ -9,8 +9,8 @@ import 'package:sumi/sumi.dart';
 /// [controller], each line keeping its own ending, clean by content
 /// against the saved snapshot with no whole-text join (D1, D2), changes
 /// from disk mapped through the text with older undo steps kept (C4, C9).
-/// Frozen at S4 as signatures; S4's lane (d) puts `FileEdit` on it. Goes
-/// at S6, where `FileEdit` holds the controller itself.
+/// A `FileEdit` made with the new code editor on holds one. Goes at S6,
+/// where `FileEdit` holds the controller itself.
 final class CodeEditBuffer implements EditBuffer {
   /// The buffer of [controller], editable from the start.
   new(this.controller);
