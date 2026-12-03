@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/blame.dart';
+import 'package:nushi/blame_column.dart' show BlameColumn;
 import 'package:nushi/blame_gutter.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/controls.dart';
@@ -16,6 +17,7 @@ import 'package:nushi/motion.dart';
 import 'package:nushi/preview_path.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:re_editor/re_editor.dart';
+import 'package:sumi/sumi.dart' show CodeText;
 
 import 'blame_cells_test.dart';
 import 'change_marks_test.dart' show changeBase, changeShown;
@@ -124,6 +126,32 @@ Future<void> _turnOn(WidgetTester tester) async {
   await tester.tap(_button);
   await tester.pumpAndSettle();
 }
+
+/// Whether the editor shows its Blame column: re_editor's gutter, or the
+/// editable code view's column.
+bool _editorBlames(WidgetTester tester) => onNewEngine
+    ? tester
+          .widget<CodeText>(editableCode)
+          .gutters
+          .whereType<BlameColumn>()
+          .isNotEmpty
+    : find.byType(EditorBlame).evaluate().isNotEmpty;
+
+/// The editor's Blame cells, a line each.
+List<BlameCell> _editorBlameCells(WidgetTester tester) => onNewEngine
+    ? tester
+          .widget<CodeText>(editableCode)
+          .gutters
+          .whereType<BlameColumn>()
+          .single
+          .cells
+    : tester.widget<EditorBlame>(find.byType(EditorBlame)).cells.value;
+
+/// Where the editor's code starts across: re_editor's line numbers, or the
+/// code view's first line; a Blame column moves both.
+double _editorLeft(WidgetTester tester) => onNewEngine
+    ? sumiController(tester).globalRectOfLines(0, 0)!.left
+    : tester.getTopLeft(find.byType(DefaultCodeLineNumber)).dx;
 
 /// The goldens' infix for the code view: its images are its own.
 String get _sumi => codeTextReadOnly ? 'sumi_' : '';
@@ -308,43 +336,37 @@ void main() {
         'the editor; off again, gone', (tester) async {
       final (d, fake) = await _open(tester);
       expect(_asked(fake), isEmpty);
-      expect(find.byType(EditorBlame), findsNothing);
-      final x = tester.getTopLeft(find.byType(DefaultCodeLineNumber)).dx;
+      expect(_editorBlames(tester), isFalse);
+      final x = _editorLeft(tester);
       final button = tester.getCenter(_button);
 
       await _turnOn(tester);
       expect(_asked(fake).single.folder, '/Users/me/nushi');
       expect(_asked(fake).single.path, 'main.go');
-      expect(find.byType(EditorBlame), findsOneWidget);
+      expect(_editorBlames(tester), isTrue);
       expect(find.byType(BlameEntry), findsNWidgets(6));
-      expect(
-        tester.getTopLeft(find.byType(DefaultCodeLineNumber)).dx - x,
-        blameRoom + blameGap,
-      );
+      expect(_editorLeft(tester) - x, blameRoom + blameGap);
       // The button stays where it was, lit.
       expect(tester.getCenter(_hide), button);
       expect(chatC(d).files.blamed.value, {'main.go'});
 
       await tester.tap(_hide);
       await tester.pumpAndSettle();
-      expect(find.byType(EditorBlame), findsNothing);
-      expect(tester.getTopLeft(find.byType(DefaultCodeLineNumber)).dx, x);
+      expect(_editorBlames(tester), isFalse);
+      expect(_editorLeft(tester), x);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets("a narrow window: the editor's gutter shows ages alone", (
       tester,
     ) async {
       final (d, _) = await _open(tester, width: 720);
-      final x = tester.getTopLeft(find.byType(DefaultCodeLineNumber)).dx;
+      final x = _editorLeft(tester);
       await _turnOn(tester);
       expect(find.byType(BlameEntry), findsNWidgets(6));
-      expect(
-        tester.getTopLeft(find.byType(DefaultCodeLineNumber)).dx - x,
-        blameAgeRoom + blameGap,
-      );
+      expect(_editorLeft(tester) - x, blameAgeRoom + blameGap);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets('asked again as the file changes or the chat commits, '
         'never while off', (tester) async {
@@ -363,26 +385,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(_asked(fake), hasLength(3));
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets('an unsaved line reads as not committed once typing '
         'pauses', (tester) async {
       final (d, _) = await _open(tester);
       await _turnOn(tester);
       final e = editOf(d);
-      e.controller.selection = const CodeLineSelection.collapsed(
-        index: 0,
-        offset: 0,
-      );
+      placeCaret(e, 0, 0);
       await typeIn(tester, e, '// top\n');
       await tester.pump(Waits.typing);
       await tester.pump();
       await tester.pump();
-      final blame = tester.widget<EditorBlame>(find.byType(EditorBlame));
-      expect(blame.cells.value.first.run, isNull);
-      expect(blame.cells.value[1].commit, blameStart);
+      final cells = _editorBlameCells(tester);
+      expect(cells.first.run, isNull);
+      expect(cells[1].commit, blameStart);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets('a rendered file: Blame shows its source, and going back '
         'to the rendering turns Blame off', (tester) async {
@@ -453,7 +472,7 @@ void main() {
       expect(find.text('Blaming…'), findsNothing);
       expect(find.byType(BlameEntry), findsNWidgets(6));
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets('no blame says why, in the path row', (tester) async {
       final (d, _) = await _open(
@@ -470,7 +489,7 @@ void main() {
       );
       expect(find.byType(BlameEntry), findsNothing);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets('a daemon without GetBlame: no Blame', (tester) async {
       final (d, _) = await _open(tester);
@@ -482,7 +501,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_button, findsNothing);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets("a press opens the commit in Changes' Commits", (tester) async {
       final (d, _) = await _open(
@@ -508,7 +527,7 @@ void main() {
       expect(c.scope, 'commits');
       expect(c.openCommit, isNull); // Changes took it
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets("one Commits doesn't list: its id copied, and said", (
       tester,
@@ -526,7 +545,7 @@ void main() {
       expect(chatC(d).tab.value, ChatTab.chat);
       await tester.pump(const Duration(seconds: 5));
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets("Changes' file menu: Blame opens the file with Blame on", (
       tester,
@@ -567,24 +586,23 @@ void main() {
       expect(c.tab.value, ChatTab.chat);
       expect(c.files.blamed.value, {'main.go'});
       expect(_asked(fake), hasLength(1));
-      expect(find.byType(EditorBlame), findsOneWidget);
+      expect(_editorBlames(tester), isTrue);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
   });
 
   for (final brightness in Brightness.values) {
     final theme = brightness.name;
     for (final width in [1700.0, 720.0]) {
-      final w = width.toInt();
-      renderTest('renders: Blame off and on, its hover, $w, $theme', (
-        tester,
-      ) async {
+      renderTest('renders: Blame off and on, its hover, ${width.toInt()}, '
+          '$theme', (tester) async {
         final (d, _) = await _open(
           tester,
           width: width,
           brightness: brightness,
         );
         final app = find.byType(NushiApp);
+        final w = '${onNewEngine ? 'sumi_' : ''}${width.toInt()}';
         await render(tester, app, 'blame_${w}_off_$theme');
         await _turnOn(tester);
         expectTextInside(tester, width);
@@ -600,7 +618,7 @@ void main() {
         await tester.pumpAndSettle();
         await mouse.removePointer();
         await endEditor(tester, d);
-      }, variant: onMac);
+      }, variant: onMacEngines);
     }
   }
 }
