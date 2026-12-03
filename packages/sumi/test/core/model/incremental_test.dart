@@ -17,7 +17,8 @@ void main() {
   // the line index, the rows line by line, and the fold ranges. Between
   // scans the ranges are the last scan's, each carried by line through
   // every splice since and dropped once a splice meets its lines or the
-  // line after (A.8.5); a rescan every ten ops must equal a fresh scan.
+  // line after (A.8.5); a rescan every ten ops, outside a composition,
+  // must equal a fresh scan.
   test('incremental equals from scratch', () {
     for (var seed = 1; seed <= 20; seed++) {
       final d = Driver(codeLines(80));
@@ -69,7 +70,9 @@ void main() {
           reason: why,
         );
 
-        if (i % 10 == 9) {
+        // A scan waits while an input method composes (B-D14): the worker
+        // gets the composition as one change at its end.
+        if (i % 10 == 9 && !m.isComposing) {
           rescan();
           final scan = FoldScan(
             doc,

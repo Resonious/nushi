@@ -48,6 +48,11 @@ export 'package:sumi/src/state/model_types.dart';
 /// through the change log, or dropped and asked for again when the log no
 /// longer reaches it (A.11.3).
 ///
+/// While an input method composes, nothing goes to the worker: the
+/// composition's changes are composed and sent as one `DocChange` by the
+/// transaction that ends it, and a fold scan asked meanwhile waits for it
+/// (B.7.2, B-D14).
+///
 /// A fold change never leaves the caret hidden: a fold that would hide a
 /// selection end moves the caret to its header's end, in the fold's one
 /// update (then `selectionChanged` and `before` differs from `after`).
@@ -125,6 +130,13 @@ final class CodeModel {
   bool _disposed = false;
   CodeDocument? _cleanDoc;
   bool _clean = true;
+
+  /// An open composition's changes, not yet sent to the worker: it gets
+  /// the composition as one change at its end (B.7.2, B-D14).
+  ChangeSet? _held;
+
+  /// Whether a fold scan was asked while composing.
+  bool _scanHeld = false;
 
   DocSettings get _settings =>
       DocSettings(tabSize: _tabSize, language: _language, syntax: _syntax);
@@ -393,9 +405,14 @@ final class CodeModel {
   @internal
   int indentColumn(int line) => _columns[line];
 
-  /// Asks the worker for a fold scan of the current version.
+  /// Asks the worker for a fold scan of the current version; while
+  /// composing, once the composition ends.
   void scanFolds() {
     if (_disposed) return;
+    if (isComposing) {
+      _scanHeld = true;
+      return;
+    }
     _worker.send(DocScanNow(version));
     _askHosts();
   }
@@ -500,8 +517,8 @@ final class CodeModel {
       if (splices != null) {
         _changes.add(after.version, tr.changes);
         _splices.add(after.version, splices);
-        _worker.send(DocChange(after.version, tr.changes));
       }
+      _toWorker(splices == null ? null : tr.changes, after);
       _notify(
         CodeUpdate(
           before: before,
@@ -528,6 +545,28 @@ final class CodeModel {
     final headers = folding.headersUnderBreaks(_folds, doc, tr.changes);
     for (final header in headers.toList()) {
       _setFolds(_folds.unfold(header));
+    }
+  }
+
+  /// Sends [changes] (null: none) taking the worker to [after], or holds
+  /// them while [after] composes; the transaction that ends a composition
+  /// sends what was held as one change, then a fold scan asked meanwhile
+  /// unless that transaction changed the text (whose typing pause asks
+  /// again).
+  void _toWorker(ChangeSet? changes, CodeState after) {
+    if (changes != null) {
+      final held = _held;
+      _held = held == null ? changes : held.compose(changes);
+    }
+    if (after.isComposing) return;
+    final pending = _held;
+    if (pending != null) {
+      _held = null;
+      _worker.send(DocChange(after.version, pending));
+    }
+    if (_scanHeld) {
+      _scanHeld = false;
+      if (changes == null) scanFolds();
     }
   }
 
