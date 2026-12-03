@@ -735,8 +735,26 @@ void main() {
       // the edit is unsaved.
       final e = editOf(d);
       placeCaret(e, 0, 0);
+      final firstBefore = onNewEngine
+          ? editorCells(tester).indexWhere((c) => c != null)
+          : -1;
       await typeIn(tester, e, '// top\n');
       expect(marked(tester), 7);
+      if (onNewEngine) {
+        // Before the pause the marks follow the edit (spec L2): each one
+        // a line further down, none on the line typed.
+        final column = tester
+            .widget<CodeText>(editableCode)
+            .gutters
+            .whereType<ChangeMarkColumn>()
+            .single;
+        expect(column.cellAt(0), isNull);
+        expect(column.cellAt(firstBefore + 1), isNotNull);
+        expect(
+          column.cellAt(firstBefore + 1),
+          same(editorCells(tester)[firstBefore]),
+        );
+      }
       await tester.pump(Waits.typing);
       await tester.pump();
       expect(marked(tester), 8);

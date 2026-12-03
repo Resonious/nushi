@@ -6,6 +6,7 @@ import 'package:nushi/change_marks.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/hover_card.dart';
 import 'package:nushi/line_changes.dart';
+import 'package:nushi/line_follow.dart';
 import 'package:nushi/marks_base.dart' show MarksFrom;
 import 'package:nushi/theme/theme.dart';
 import 'package:sumi/sumi.dart';
@@ -60,10 +61,33 @@ final class ChangeMarkColumn extends ChangeNotifier with GutterColumn {
   /// what was folded away, until the card goes.
   ({int line, MarkCell cell})? _opened;
 
+  /// The edits since [cells] were worked out, which the cells follow
+  /// until they are again (spec L2); null: none.
+  LineFollow? get follow => _follow;
+  LineFollow? _follow;
+  set follow(LineFollow? value) {
+    _follow = value;
+    notifyListeners();
+  }
+
+  /// Tells the column its [follow] took another edit.
+  void followed() => notifyListeners();
+
+  /// [line]'s mark as the text stands now: its cell's line, followed
+  /// through the edits since; null for a line an edit made.
+  MarkCell? cellAt(int line) {
+    final old = _follow?.oldLine(line) ?? line;
+    return old < 0 ? null : _cells.elementAtOrNull(old);
+  }
+
   /// [row]'s mark: its line's, or a folded header's strongest.
-  MarkCell? _markOf(GutterRow row) => row.lastLine > row.line
-      ? (_spans ??= _Spans(_cells)).strongest(row.line, row.lastLine)
-      : _cells.elementAtOrNull(row.line);
+  MarkCell? _markOf(GutterRow row) {
+    if (row.lastLine <= row.line) return cellAt(row.line);
+    final first = _follow?.oldLine(row.line) ?? row.line;
+    final last = _follow?.oldLine(row.lastLine) ?? row.lastLine;
+    if (first < 0 || last < first) return null;
+    return (_spans ??= _Spans(_cells)).strongest(first, last);
+  }
 
   void _unfold(int line, MarkCell cell) {
     _opened = (line: line, cell: cell);

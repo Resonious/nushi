@@ -3,6 +3,7 @@ import 'dart:async' show FutureOr;
 import 'package:nushi/blame.dart';
 import 'package:nushi/blame_gutter.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/line_follow.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:sumi/sumi.dart';
 
@@ -35,6 +36,24 @@ final class BlameColumn extends ChangeNotifier with GutterColumn {
     _cells = value;
     _look = null; // the ages count to now again
     notifyListeners();
+  }
+
+  /// The edits since [cells] were worked out, which the cells follow
+  /// until they are again (spec L2); null: none.
+  LineFollow? get follow => _follow;
+  LineFollow? _follow;
+  set follow(LineFollow? value) {
+    _follow = value;
+    notifyListeners();
+  }
+
+  /// Tells the column its [follow] took another edit.
+  void followed() => notifyListeners();
+
+  /// [line]'s cell as the text stands now; null for a line an edit made.
+  BlameCell? _cellAt(int line) {
+    final old = _follow?.oldLine(line) ?? line;
+    return old < 0 ? null : _cells.elementAtOrNull(old);
   }
 
   /// The theme it draws in.
@@ -121,11 +140,11 @@ final class BlameColumn extends ChangeNotifier with GutterColumn {
   /// line of a run whose first lines a fold hides, which names its run
   /// again (the row above stands for another run). O(log folds).
   BlameCell? _shown(GutterRow row) {
-    final cell = _cells.elementAtOrNull(row.line);
+    final cell = _cellAt(row.line);
     if (cell == null || cell.first || row.line == 0) return cell;
     final above = controller?.folds.hiding(row.line - 1);
     if (above == null) return cell;
-    final over = _cells.elementAtOrNull(above.header);
+    final over = _cellAt(above.header);
     if (identical(over?.run, cell.run)) return cell;
     return BlameCell(cell.run, first: true);
   }

@@ -13,6 +13,7 @@ import 'package:nushi/files_pane.dart' show collapseFilesPane;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/go_to_line.dart';
 import 'package:nushi/line_changes.dart';
+import 'package:nushi/line_follow.dart';
 import 'package:nushi/menu.dart' show Menu;
 import 'package:nushi/motion.dart' show Waits;
 import 'package:nushi/preview.dart' show baseName;
@@ -138,11 +139,11 @@ class _CodeTextViewState extends State<CodeTextView>
   late final ChangeMarkColumn _marks = ChangeMarkColumn(
     controller: _controller,
     tokens: NushiTheme.of(context).t,
-  );
-  late final BlameColumn _blameColumn = BlameColumn(
-    theme: NushiTheme.of(context),
-    onOpen: (_) {},
-  )..controller = _controller;
+  )..follow = LineFollow();
+  late final BlameColumn _blameColumn =
+      BlameColumn(theme: NushiTheme.of(context), onOpen: (_) {})
+        ..controller = _controller
+        ..follow = LineFollow();
   List<GutterColumn> _gutters = const [];
   bool _read = false; // its marks and Blame worked out once
   int _markings = 0; // marks land only for the latest base and text
@@ -270,6 +271,13 @@ class _CodeTextViewState extends State<CodeTextView>
     if (u == null || !u.docChanged) return;
     findTextChanged(u.firstLine);
     if (!_editing) return;
+    // Until the pause works them out again, the cells follow the edit.
+    _marks
+      ..follow?.follow(u.changes)
+      ..followed();
+    _blameColumn
+      ..follow?.follow(u.changes)
+      ..followed();
     _typing?.cancel();
     _typing = Timer(Waits.typing, () {
       if (!mounted) return;
@@ -307,10 +315,13 @@ class _CodeTextViewState extends State<CodeTextView>
     // the last line, so a removal at the end marks its foot, not the
     // empty row the document has after it.
     final text = _marked;
+    final (doc, version) = (_controller.document, _controller.version);
     final lines = textLines(text).length;
     void take(List<LineMark> marks) {
       if (!mounted || marked != _markings) return;
+      _marks.follow?.start(_controller, doc, version);
       _marks.cells = marks.isEmpty ? const [] : markCells(marks, lines);
+      _marks.followed();
     }
 
     switch (lineMarksSoon(base, text)) {
@@ -332,8 +343,13 @@ class _CodeTextViewState extends State<CodeTextView>
       return;
     }
     final column = _blameColumn..onOpen = shown.onOpen;
+    final (doc, version) = (_controller.document, _controller.version);
     void take(List<BlameCell> cells) {
-      if (mounted && blamings == _blamings) column.cells = cells;
+      if (!mounted || blamings != _blamings) return;
+      column.follow?.start(_controller, doc, version);
+      column
+        ..cells = cells
+        ..followed();
     }
 
     switch (blameCells(shown.blamed, _marked)) {
