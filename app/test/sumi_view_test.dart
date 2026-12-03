@@ -13,6 +13,7 @@ import 'package:nushi/hover_card.dart';
 import 'package:nushi/preview_find.dart' show FindSlot, FindSlotScope;
 import 'package:nushi/settings.dart' show showWhitespace;
 import 'package:nushi/sumi_view.dart';
+import 'package:nushi/syntax_spans.dart';
 import 'package:sumi/sumi.dart';
 
 import 'blame_cells_test.dart' show blameRun;
@@ -69,6 +70,7 @@ void main() {
     final c = view.controller;
     expect(c.readOnly, isTrue);
     expect(c.language, 'go');
+    expect(c.syntax, same(nushiSyntax));
     expect(c.tabSize, 2);
     expect(view.wrap, isFalse);
     expect(view.indentGuides, isTrue);

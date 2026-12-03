@@ -17,21 +17,24 @@ import 'package:nushi/sumi_find.dart';
 import 'package:nushi/sumi_menu.dart';
 import 'package:nushi/sumi_theme.dart';
 import 'package:nushi/syntax.dart' show sourceLanguage;
+import 'package:nushi/syntax_spans.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_find.dart' show FindBar;
 import 'package:sumi/sumi.dart';
 
 /// A file's text in sumi's code view (ADR 0156): what the read-only
 /// `SourceView` shows on the desktop, with a caret the keys move, laid
-/// out only where it shows. Its language by [path]'s name or a `#!` line
-/// ([sourceLanguage]); JSON pretty-printed. With [wrap] off a long line
-/// runs on and scrolls sideways under the line numbers; a switch keeps
-/// the top line. With a [base] the lines that differ from it have change
-/// marks in the gutter (ADR 0131), with [blame] a Blame column left of
-/// the numbers (issue #78); pretty-printed JSON's lines aren't the
-/// file's, so it has neither. With [menu] a right-click opens its menu;
-/// under a [FindSlot] ⌘F finds in every line. In the Files pane it opens
-/// at the file's kept place (`file_places.dart`).
+/// out only where it shows. Highlighted for its language, by [path]'s
+/// name or a `#!` line ([sourceLanguage], [nushiSyntax]), in the
+/// document's worker, plain until then. JSON shows pretty-printed.
+/// With [wrap] off a long line runs on and scrolls sideways under the
+/// line numbers; a switch keeps the top line. With a [base] the lines
+/// that differ from it have change marks in the gutter (ADR 0131), with
+/// [blame] a Blame column left of the numbers (issue #78);
+/// pretty-printed JSON's lines aren't the file's, so it has neither.
+/// With [menu] a right-click opens its menu; under a [FindSlot] ⌘F finds
+/// in every line. In the Files pane it opens at the file's kept place
+/// (`file_places.dart`).
 class CodeTextView extends StatefulWidget {
   const new(
     this.text, {
@@ -123,6 +126,7 @@ class _CodeTextViewState extends State<CodeTextView>
       place: placeOpening(_chat, widget.path),
       tabSize: widget.tabSize,
       language: sourceLanguage(widget.path, _shown),
+      syntax: nushiSyntax,
     );
     c.updates.addListener(_updated);
     followPlace(_chat, widget.path, c);
