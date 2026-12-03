@@ -10,6 +10,8 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/diagram_page.dart';
 import 'package:nushi/edit_bars.dart';
 import 'package:nushi/file_edit.dart';
+import 'package:nushi/file_folds.dart' show foldsOpening;
+import 'package:nushi/file_places.dart' show placeOpening;
 import 'package:nushi/file_text.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/line_base.dart';
@@ -18,9 +20,11 @@ import 'package:nushi/preview.dart';
 import 'package:nushi/preview_find.dart';
 import 'package:nushi/preview_marks.dart';
 import 'package:nushi/preview_text.dart' show prettyJson;
-import 'package:nushi/settings.dart' show indentGuides, scrollPastEnd, tabSize;
+import 'package:nushi/settings.dart'
+    show indentGuides, newEditorOn, scrollPastEnd, tabSize;
 import 'package:nushi/source_editor.dart';
 import 'package:nushi/source_menu.dart';
+import 'package:nushi/sumi_view.dart' show CodeTextView;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/web_find.dart';
 import 'package:nushi/web_page.dart';
@@ -103,9 +107,24 @@ final class ShownFile {
       return;
     }
     if (kind == PreviewKind.image || kind == PreviewKind.pdf) return;
-    if (f.missing || notEditable(f) != null) return;
-    final (file, _) = decodeFile(f.data);
-    chat.edit(path, () => FileEdit(daemon, chat.id, path, file!, f.sha256));
+    // The engine is picked here, as the edit is made, and kept with its
+    // ending rule until its tab closes (spec C.1.6, R6).
+    final newEditor = newEditorOn;
+    if (f.missing || notEditable(f, perLineEndings: newEditor) != null) return;
+    final (file, _) = decodeFile(f.data, perLineEndings: newEditor);
+    chat.edit(
+      path,
+      () => FileEdit(
+        daemon,
+        chat.id,
+        path,
+        file!,
+        f.sha256,
+        newEditor: newEditor,
+        place: newEditor ? placeOpening(chat, path) : null,
+        folds: newEditor ? foldsOpening(chat, path) : const [],
+      ),
+    );
   }
 
   /// Why the file shows read-only, when it can't be edited (an edit's
@@ -113,7 +132,7 @@ final class ShownFile {
   String? readOnly() {
     final f = watch.file;
     if (f == null || f.missing || edit != null || watch.notText) return null;
-    return notEditable(f);
+    return notEditable(f, perLineEndings: newEditorOn);
   }
 
   /// Its absolute path, as the daemon found it once it has.
@@ -230,8 +249,23 @@ class _FileViewState extends State<FileView> {
     super.dispose();
   }
 
-  /// The editor in the source's place, while the file is being edited.
+  /// The editor in the source's place, while the file is being edited:
+  /// sumi's code view on the new engine, else re_editor's.
   Widget? _editor({required bool wrap}) => switch (_shown.edit) {
+    final FileEdit edit && FileEdit(code: final code?) => CodeTextView.editing(
+      key: ObjectKey(edit),
+      edit: edit,
+      controller: code,
+      path: _shown.path,
+      wrap: wrap,
+      padding: const EdgeInsets.fromLTRB(28, 22, 28, 28),
+      tabSize: tabSize.value,
+      guides: indentGuides.value,
+      pastEnd: scrollPastEnd.value,
+      base: _shown.lines.value,
+      menu: _shown.menu,
+      blame: _shown.blameShown(context),
+    ),
     final edit? => SourceEditor(
       key: ObjectKey(edit),
       edit: edit,

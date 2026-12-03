@@ -10,14 +10,15 @@ import 'package:nushi/view_options.dart';
 
 /// Settings › Appearance: the theme first (Mode, then a card for each
 /// theme; ADR 0086), then the layout (the chat's width, the project rail,
-/// Pinned, whitespace in Files) and every font in one group (ADR 0114).
+/// Pinned, whitespace in Files), every font in one group (ADR 0114), and
+/// the Files pane's editor.
 class AppearanceSection extends StatelessWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context) => const SettingsPage(
     title: 'Appearance',
-    children: [ThemeGroup(), _Layout(), FontsGroup()],
+    children: [ThemeGroup(), _Layout(), FontsGroup(), _Files()],
   );
 }
 
@@ -100,6 +101,36 @@ class _Layout extends StatelessWidget {
           control: SettingsSwitch(
             value: on,
             onChanged: (v) => whitespaceOption.pref.value = v,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Whether a file opened for editing in the Files pane gets Nushi's own
+/// code editor (spec C.1.6, ADR 0096): off at first, and nothing is stored
+/// until the switch is pressed, so a later default reaches everyone who
+/// never pressed it. A file already open keeps its editor until its tab
+/// closes.
+class _Files extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => SettingsGroup(
+    title: 'Files',
+    children: [
+      ValueListenableBuilder(
+        valueListenable: newCodeEditor,
+        builder: (context, on, _) => SettingsRow(
+          'New code editor',
+          description:
+              'Edit files in Nushi’s own editor. Files opened after a change '
+              'use it.',
+          control: SettingsSwitch(
+            key: const ValueKey('new-code-editor'),
+            value: on ?? newEditorDefault,
+            onChanged: (v) => newCodeEditor.value = v,
           ),
         ),
       ),
