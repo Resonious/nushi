@@ -107,6 +107,43 @@ void main() {
       await t.pump();
       expect(rows.displayRows(0), rows.ownRows(0));
     });
+
+    // B-FOLD-3: a header's chip row goes with its fold even when the
+    // header is out of view, by Unfold all or by an unfold, so the rows
+    // stay the naive sum.
+    testWidgets('chip row out of view', (t) async {
+      // As many lines as below, so the number column is as wide.
+      final probe = testController('a${'\n' * 205}');
+      await pumpCode(t, probe);
+      final advance = pieceOf(t, 0)!.layout.widthPx;
+      final fill = (codeBox(t).geometry!.wrapWidth / advance).floor();
+      final full = '${'a' * (fill - 2)} {';
+      final raw = [
+        for (var i = 0; i < 2; i++) ...[full, '\tvalue()', '}'],
+        for (var i = 0; i < 200; i++) 'var tail$i = $i',
+      ].join('\n');
+      final c = await pumpScanned(t, raw);
+      final rows = modelOf(c).rows;
+      for (final unfold in [c.unfoldAll, () => c.unfold(3)]) {
+        c
+          ..fold(0)
+          ..fold(3);
+        await t.pump();
+        expect(rows.displayRows(0), rows.ownRows(0) + 1, reason: 'own row');
+        verticalOf(t).jumpTo(150 * 17);
+        await t.pump();
+        expect(pieceOf(t, 0), isNull, reason: 'the header is out of view');
+        unfold();
+        await t.pump();
+        if (c.folds.at(0) != null) c.unfold(0);
+        await t.pump();
+        expect(rows.displayRows(3), rows.ownRows(3));
+        expect(rows.displayRows(0), rows.ownRows(0));
+        expect(rows.totalRows, 206);
+        verticalOf(t).jumpTo(0);
+        await t.pump();
+      }
+    });
   });
 
   group('B-FOLD-7', () {

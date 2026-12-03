@@ -293,9 +293,24 @@ final class RowIndex {
         final last = regions[i + 1] < _lineCount
             ? regions[i + 1]
             : _lineCount - 1;
+        // A region's line before is the header of a fold that left, or a
+        // line no fold changed: either keeps a chip row only if folded.
+        if (first > 0 && first <= last && after.at(first - 1) == null) {
+          _dropChip(first - 1, touched);
+        }
         _refold(after, first, last, touched);
       }
     } else {
+      // Few lines hold a chip row (the folded headers laid out), so the
+      // walk reads every line and asks the folds only for those.
+      var line = 0;
+      for (final b in _blocks) {
+        for (var slot = 0; slot < b.length; slot++, line++) {
+          if (b.own[slot] & chipBit != 0 && after.at(line) == null) {
+            _dropChip(line, touched);
+          }
+        }
+      }
       _refold(after, 0, _lineCount - 1, touched);
     }
     _settle(touched, widths: false);
@@ -380,6 +395,17 @@ final class RowIndex {
     if (px <= b.widest) return;
     b.widest = px;
     if (tree && !_widestStale) _widest.set(b.index, px);
+  }
+
+  /// Clears the chip row of [line], no longer a folded header (B.8.2):
+  /// its rows are its own again (B-FOLD-3).
+  void _dropChip(int line, Map<RowBlock, int> touched) {
+    final (:block, :slot) = _locate(line);
+    final b = _blocks[block];
+    final own = b.own[slot];
+    if (own & chipBit == 0) return;
+    touched.putIfAbsent(b, () => b.rows);
+    _writeOwn(b, slot, own & ~chipBit);
   }
 
   /// Lines [first] to [last] shown or hidden as [folds] has them.
