@@ -1,9 +1,17 @@
+import 'dart:convert';
+
 import 'package:find/find.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/find_marks.dart';
 import 'package:nushi/later_find.dart';
+import 'package:nushi/transcript_find.dart' show FindBar;
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart' show codeLines;
+
+import 'fake_daemon.dart' show loadFonts;
+import 'file_edit_helpers.dart';
+import 'harness.dart';
 
 /// What a view is given for one line.
 final class _Sink implements MarkSink {
@@ -58,6 +66,8 @@ Future<void> _counted(WidgetTester tester, LaterFind f) async {
 String _oneCharLines(int n) => List.filled(n, 'a').join('\n');
 
 void main() {
+  setUpAll(loadFonts);
+
   setUp(() {
     DocHaystack.read = 0;
     FindMarks.comparisons = 0;
@@ -217,4 +227,38 @@ void main() {
     expect(DocHaystack.read, c.document.lineCount - at);
     expect(f.find.hits.length, before - 1);
   });
+
+  // K16 in the editor (editor_find_cost_test's bound on the new engine):
+  // a line typed near the end of 300,000 lines while the bar is open.
+  testWidgets('K16: an edit typed in the editor looks again from its line, '
+      'the hits above it kept, the selection where it typed', (tester) async {
+    // 300,000 short lines under the editor's 1 MiB, every 40th a "sel".
+    final text = [
+      for (var i = 0; i < 300000; i++)
+        if (i % 40 == 0) 'sel${i % 10}' else 's${i % 10}',
+    ].join('\n');
+    final (d, _) = await openSumiEditor(
+      tester,
+      {'lines.txt': utf8.encode(text)},
+      open: const ['lines.txt'],
+    );
+    final e = editOf(d, 'lines.txt');
+    await tapEditor(tester);
+    placeCaret(e, 0, 0);
+    await press(tester, LogicalKeyboardKey.keyF, cmd: true);
+    final f = tester.widget<FindBar>(find.byType(FindBar)).find as LaterFind;
+    tester.testTextInput.enterText('sel');
+    await _counted(tester, f);
+    expect(f.count, '1 of 7500');
+    placeCaret(e, 299990, 0);
+    DocHaystack.read = 0;
+    await typeIn(tester, e, 'sel');
+    await _counted(tester, f);
+    expect(f.hits, hasLength(7501));
+    expect(f.hits.last, '299990:0');
+    // From the edit's line to the end, each line once.
+    expect(DocHaystack.read, 300000 - 299990);
+    expect(selectionOf(e), (anchor: (299990, 3), head: (299990, 3)));
+    await endEditor(tester, d);
+  }, variant: onMac);
 }
