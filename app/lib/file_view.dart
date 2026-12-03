@@ -87,6 +87,11 @@ final class ShownFile {
   /// Whether its watch has sent a message yet.
   bool _heard = false;
 
+  /// Whether it edits in the new editor: the switch as the file first
+  /// came (spec C.1.6), so its read-only reason and an edit made later
+  /// both follow the engine it was shown with.
+  bool? _newEditor;
+
   /// The file's edits, while it's being edited (ADR 0096).
   FileEdit? get edit => chat.edits[path];
 
@@ -99,6 +104,7 @@ final class ShownFile {
     if (f == null) return;
     final first = !_heard;
     _heard = true;
+    _newEditor ??= newEditorOn;
     if (edit case final edit?) {
       edit.receive(f, first: first);
       if (!edit.unsaved && (f.missing || edit.readOnly != null)) {
@@ -107,9 +113,9 @@ final class ShownFile {
       return;
     }
     if (kind == PreviewKind.image || kind == PreviewKind.pdf) return;
-    // The engine is picked here, as the edit is made, and kept with its
-    // ending rule until its tab closes (spec C.1.6, R6).
-    final newEditor = newEditorOn;
+    // The engine is picked as the file first came, and the edit keeps it
+    // with its ending rule until its tab closes (spec C.1.6, R6).
+    final newEditor = _newEditor!;
     if (f.missing || notEditable(f, perLineEndings: newEditor) != null) return;
     final (file, _) = decodeFile(f.data, perLineEndings: newEditor);
     chat.edit(
@@ -132,7 +138,7 @@ final class ShownFile {
   String? readOnly() {
     final f = watch.file;
     if (f == null || f.missing || edit != null || watch.notText) return null;
-    return notEditable(f, perLineEndings: newEditorOn);
+    return notEditable(f, perLineEndings: _newEditor ?? newEditorOn);
   }
 
   /// Its absolute path, as the daemon found it once it has.

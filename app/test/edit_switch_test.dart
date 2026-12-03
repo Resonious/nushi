@@ -147,6 +147,25 @@ void main() {
       await endEditor(tester, d);
     }, variant: onMac);
 
+    // A file shown read-only for its mixed endings, with the switch off,
+    // keeps its reason when the switch turns on: the engine was picked as
+    // the file came, and the view stays read-only with its reason shown.
+    testWidgets('a read-only reason stays when the switch turns on', (
+      tester,
+    ) async {
+      final (d, _) = await openEditor(tester, {
+        'main.go': utf8.encode('a\r\nb\n'),
+      });
+      expect(chatC(d).edits['main.go'], isNull);
+      expect(find.textContaining('both in CRLF and LF'), findsOneWidget);
+      newCodeEditor.value = true;
+      wrapLines.value = !wrapLines.value;
+      await tester.pumpAndSettle();
+      expect(chatC(d).edits['main.go'], isNull);
+      expect(find.textContaining('both in CRLF and LF'), findsOneWidget);
+      await endEditor(tester, d);
+    }, variant: onMac);
+
     // Pressed, the switch is stored; its row is in Appearance's Files
     // group.
     testWidgets('stored once pressed', (tester) async {
