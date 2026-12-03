@@ -304,8 +304,14 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     }
   }
 
+  /// A macOS key-binding selector, to the routing's table; none while an
+  /// input method composes, whose keys (Enter, Esc, Tab, the arrows,
+  /// Backspace) act on the marked text only, never on the document or
+  /// the app (the composing guard, B.9.2).
   @override
-  void performSelector(String selectorName) => onSelector(selectorName);
+  void performSelector(String selectorName) {
+    if (!_model.isComposing) onSelector(selectorName);
+  }
 
   @override
   void performPrivateCommand(String action, Map<String, dynamic> data) {}

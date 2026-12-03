@@ -177,4 +177,28 @@ void main() {
       expect(rectsIn(recordPaint(t), ink), isEmpty);
     }, variant: macAndLinux);
   });
+
+  group('composing guard', () {
+    // While marked text is open, a selector AppKit forwards acts on
+    // nothing: Return, Escape, Backspace and the arrows are the input
+    // method's (ruling 2026-12-03).
+    testWidgets('selectors act on nothing while composing', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, 'ab\ncd', caret: 1);
+      await compose(t, 'にほ');
+      final text = c.document.text;
+      final selection = c.selection;
+      await selectors(t, [
+        'insertNewline:',
+        'cancelOperation:',
+        'deleteBackward:',
+        'moveLeft:',
+        'moveDown:',
+      ]);
+      expect(c.document.text, text);
+      expect(c.selection, selection);
+      expect(c.isComposing, isTrue);
+    }, variant: onMac);
+  });
 }
