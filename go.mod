@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	connectrpc.com/connect v1.21.1
 	github.com/BurntSushi/toml v1.6.0
-	github.com/afrase/acp-go v0.5.0
+	github.com/afrase/acp-go v0.6.0
 	github.com/afrase/claude-acp-go v0.8.3
 	github.com/afrase/codex-acp-go v0.3.4
 	github.com/andybalholm/brotli v1.3.0
