@@ -8,6 +8,7 @@ import 'package:nushi/file_folds.dart';
 import 'package:nushi/file_places.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/line_changes.dart';
+import 'package:nushi/menu.dart' show Menu;
 import 'package:nushi/preview.dart' show baseName;
 import 'package:nushi/preview_find.dart' show FindInSlot, FindSlot;
 import 'package:nushi/preview_text.dart';
@@ -23,6 +24,8 @@ import 'package:nushi/syntax_spans.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_find.dart' show FindBar;
 import 'package:sumi/sumi.dart';
+
+part 'sumi_view_save.dart';
 
 /// A file's text in sumi's code view (ADR 0156): what the read-only
 /// `SourceView` shows on the desktop, with a caret the keys move, laid

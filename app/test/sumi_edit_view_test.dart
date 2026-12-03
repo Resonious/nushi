@@ -63,7 +63,9 @@ void main() {
       expect(passing(a, route), isTrue);
       expect(passing(b, route), isFalse);
     }, variant: onMac);
+  });
 
+  group('editable code view in the pane', () {
     // K19: a keystroke rebuilds at most one element outside the render
     // box, the tab's dot, and only when clean flips.
     testWidgets('a keystroke rebuilds nothing around the view', (tester) async {

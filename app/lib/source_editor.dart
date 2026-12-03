@@ -17,16 +17,20 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/indent_guides.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/line_changes.dart';
-import 'package:nushi/menu.dart' show Menu, MenuEntry;
+import 'package:nushi/menu.dart' show MenuEntry;
 import 'package:nushi/motion.dart' show Waits;
 import 'package:nushi/settings.dart';
 import 'package:nushi/source_menu.dart';
 import 'package:nushi/source_spans.dart';
+import 'package:nushi/sumi_view.dart' show passing;
 import 'package:nushi/tab_indent.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_find.dart' show FindBar, findColors;
 import 'package:nushi/whitespace_marks.dart';
 import 'package:re_editor/re_editor.dart';
+
+// The focus check moved with the new editor (spec C-D3); here until S6.
+export 'package:nushi/sumi_view.dart' show passing;
 
 /// A file's text as an editor (ADR 0096), as the preview's source shows
 /// it (`SourceView`: the code face, its highlighting, numbered lines
@@ -592,24 +596,6 @@ class _EditorMarkPainter extends CustomPainter {
       old.t != t ||
       !identical(old.lines, lines) ||
       !identical(old.cells, cells);
-}
-
-/// Whether the focus at [focus] only passes on its way somewhere (an
-/// editor whose page is [route] waits to see where): nothing, a scope
-/// (after a click on what takes no focus), another page (a dialog, the
-/// palette), a menu, find, or a selection in a transcript or preview.
-bool passing(FocusNode? focus, ModalRoute<Object?>? route) {
-  if (focus == null || focus is FocusScopeNode) return true;
-  final at = focus.context;
-  if (at == null) return true;
-  if (ModalRoute.of(at) != route) return true;
-  if (at.findAncestorWidgetOfExactType<Menu>() != null ||
-      at.findAncestorWidgetOfExactType<MenuAnchor>() != null ||
-      at.findAncestorWidgetOfExactType<FindBar>() != null) {
-    return true;
-  }
-  return at.findAncestorStateOfType<EditableTextState>() == null &&
-      at.findAncestorStateOfType<SelectableRegionState>() != null;
 }
 
 /// re_editor's keys (the Mac's, or Control's on Linux), less those the app
