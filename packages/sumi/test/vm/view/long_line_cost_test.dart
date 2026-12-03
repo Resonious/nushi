@@ -53,5 +53,5 @@ void main() {
       expect(index.totalRows, greaterThan(65535));
       expect(index.totalRows, index.longLine(0)!.rows);
     });
-  }, skip: 'lane (a)');
+  });
 }

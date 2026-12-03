@@ -53,23 +53,43 @@ RowsInView layOutRows(LayoutInputs inputs, ScrollAnchor anchor) {
       line++;
       continue;
     }
-    final chunks = model.doc.isLongLine(line)
-        ? model.doc.lineChunks(line).length
-        : 1;
+    final long = model.doc.isLongLine(line) ? index.longLine(line) : null;
     final pieces = <RowInView>[];
     var rows = 0;
     var width = 0.0;
-    for (var c = 0; c < chunks; c++) {
-      final layout = inputs.measurer.layout(
-        line,
-        chunk: c,
-        width: inputs.wrapWidth,
-      );
-      pieces.add(RowInView(layout: layout, row: rows, top: 0));
-      rows += layout.rows;
-      width = math.max(width, layout.widthPx);
+    if (long == null) {
+      final layout = inputs.measurer.layout(line, width: inputs.wrapWidth);
+      pieces.add(RowInView(layout: layout, row: 0, top: 0));
+      rows = layout.rows;
+      width = layout.widthPx;
+    } else if (inputs.wrap) {
+      // A long line's chunks stack; only those meeting the window are
+      // laid out (B.2.6).
+      final lineRow = index.rowOfLine(line);
+      var c = first > lineRow
+          ? long.chunkAtRow(math.min(first - lineRow, long.rows - 1)).chunk
+          : 0;
+      for (; c < long.chunkCount && covered + rows < budget; c++) {
+        final layout = inputs.measurer.layout(
+          line,
+          chunk: c,
+          width: inputs.wrapWidth,
+        );
+        pieces.add(RowInView(layout: layout, row: long.rowOfChunk(c), top: 0));
+        rows += layout.rows;
+      }
+    } else {
+      // Unwrapped, chunks sit side by side; those from the left edge of
+      // the line to the viewport's right edge are laid out (B.2.6).
+      final right = g.scrollX + g.textWidth;
+      for (var c = 0; c < long.chunkCount && width <= right; c++) {
+        final layout = inputs.measurer.layout(line, chunk: c);
+        pieces.add(RowInView(layout: layout, row: 0, top: 0, left: width));
+        width += layout.widthPx;
+      }
+      rows = 1;
     }
-    if (chunks == 1 &&
+    if (long == null &&
         (!index.isMeasured(line) || index.ownRows(line) != rows)) {
       index.setMeasured(line, rows, widthPx: inputs.wrap ? null : width);
     }
@@ -84,6 +104,7 @@ RowsInView layOutRows(LayoutInputs inputs, ScrollAnchor anchor) {
           layout: p.layout,
           row: index.rowOfLine(l.line) + p.row,
           top: g.rowTop(index.rowOfLine(l.line) + p.row),
+          left: p.left,
         ),
   ]);
 }
