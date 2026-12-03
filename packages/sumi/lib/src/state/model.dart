@@ -48,8 +48,8 @@ export 'package:sumi/src/state/model_types.dart';
 /// longer reaches it (A.11.3).
 ///
 /// A fold change never leaves the caret hidden: a fold that would hide a
-/// selection end first moves the caret to its header's end, as a
-/// selection-only transaction of its own.
+/// selection end moves the caret to its header's end, in the fold's one
+/// update (then `selectionChanged` and `before` differs from `after`).
 final class CodeModel {
   /// A model of [raw] with [options]; [executor] null takes
   /// `platformExecutor()` (`debugDefaultExecutor` in tests); the caret at
@@ -66,12 +66,14 @@ final class CodeModel {
        _autoIndent = options.indent == null,
        _history = History(capBytes: options.historyCapBytes),
        _sources = List.unmodifiable(options.foldSources),
-       _ranges = ModelRanges(options.foldSources.length),
-       _held = options.folds.isEmpty ? null : options.folds {
+       _ranges = ModelRanges(options.foldSources.length) {
     final doc = CodeDocument.fromRaw(raw);
     final at = caret == null ? 0 : doc.offsetAt(caret);
     _state = CodeState(doc: doc, selection: CodeSelection.caret(at));
     _saved = doc;
+    if (options.folds.isNotEmpty) {
+      _folds = _folds.restore(options.folds, doc, FoldRanges.none);
+    }
     indent = options.indent ?? IndentUnit.detect(doc, tabSize: _tabSize);
     _rows = RowIndex(doc, WrapMetrics.unmeasured, tabSize: _tabSize);
     _columns = LineTable(doc.lineCount, _continuation);
@@ -105,7 +107,6 @@ final class CodeModel {
   FoldState _folds = FoldState.empty;
   List<FoldSource> _sources;
   final ModelRanges _ranges;
-  List<KeptFold>? _held;
   int _generation = 0;
   int _hostsAsked = -1;
   int _depth = 0;
@@ -300,7 +301,8 @@ final class CodeModel {
     if (_ranges.scannedVersion == version) {
       _setFolds(_folds.restore(kept, doc, _ranges.ranges));
     } else {
-      _held = kept;
+      // Pending: nothing shows until a scan applies it, so no update.
+      _folds = _folds.restore(kept, doc, FoldRanges.none);
     }
   }
 
@@ -445,20 +447,22 @@ final class CodeModel {
     _drain();
   }
 
-  /// Takes [next] as the folds, first moving a caret it would hide to the
-  /// hiding header's end; one fold-only update. False when unchanged.
+  /// Takes [next] as the folds, moving a caret it would hide to the
+  /// hiding header's end in the same update; notifies once. False when
+  /// unchanged.
   bool _setFolds(FoldState next) {
     if (identical(next, _folds)) return false;
+    final before = _state;
     final r = selection.primary;
     final block =
         next.hiding(doc.lineAt(r.head)) ?? next.hiding(doc.lineAt(r.anchor));
     if (block != null) {
-      _apply(
-        _state.update(
-          selection: CodeSelection.caret(doc.lineEnd(block.header)),
-          event: EditEvent.select,
-        ),
+      final tr = _state.update(
+        selection: CodeSelection.caret(doc.lineEnd(block.header)),
+        event: EditEvent.select,
       );
+      _history.record(tr);
+      _state = tr.after;
     }
     _depth++;
     try {
@@ -466,12 +470,12 @@ final class CodeModel {
       _folds = next;
       _notify(
         CodeUpdate(
-          before: _state,
+          before: before,
           after: _state,
           changes: ChangeSet.empty(doc.length),
           splices: LineSplices.none,
           event: EditEvent.api,
-          selectionChanged: false,
+          selectionChanged: block != null,
           foldsChanged: true,
         ),
       );
@@ -515,13 +519,23 @@ final class CodeModel {
         _columns.replaceAll(result.indentColumns);
         hops.forEach(_columns.applySplices);
         _ranges.scanned(rangesOfScan(result, hops), result.version);
-        var next = _folds.check(_ranges.ranges, doc);
-        final held = _held;
-        if (held != null) {
-          _held = null;
-          next = next.restore(held, doc, _ranges.ranges);
-        }
+        // A header an edit since the scan replaced is not the scan's to
+        // open (A.8.5: typing on a folded header keeps it); a scan of the
+        // current version decides it.
+        var rescan = false;
+        final next = _folds.check(
+          _ranges.ranges,
+          doc,
+          unseen: hops.isEmpty
+              ? null
+              : (header) {
+                  final unseen = unmapLineThrough(hops, header) < 0;
+                  rescan |= unseen;
+                  return unseen;
+                },
+        );
         if (!sameFolds(next, _folds)) _setFolds(next);
+        if (rescan) scanFolds();
       case CellsResult():
         final hops = _splices.since(result.version);
         if (hops != null) setCellsThrough(_rows, result, hops);

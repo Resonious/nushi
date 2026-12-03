@@ -45,3 +45,20 @@ int mapLineThrough(List<LineSplices> hops, int line) {
   }
   return at;
 }
+
+/// The line of the version before [hops] that became [line] of the
+/// version after them; -1 when one of them replaced it.
+int unmapLineThrough(List<LineSplices> hops, int line) {
+  var at = line;
+  for (final hop in hops.reversed) {
+    var delta = 0;
+    for (final s in hop.list) {
+      final start = s.fromLine + delta;
+      if (at < start) break;
+      if (at < start + s.newCount) return -1;
+      delta += s.newCount - s.oldCount;
+    }
+    at -= delta;
+  }
+  return at;
+}

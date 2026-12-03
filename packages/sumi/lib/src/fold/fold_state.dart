@@ -215,7 +215,7 @@ final class FoldState {
       splices,
       reach: 0,
       decide: (h, l, mark) {
-        if (external && splices.mapLine(h) < 0) {
+        if (external && _replacesLine(changes.textChanges, before, h)) {
           moved.add(
             _loose(
               KeptFold(h, l, mark.headHash, mark.bodyHash),
@@ -252,12 +252,23 @@ final class FoldState {
   /// Against a new scan of [doc]: a block whose header starts no range
   /// opens; one whose range's end moved takes the new end; every pending
   /// fold is re-anchored (A.8.6) and leaves [pending].
-  FoldState check(FoldRanges ranges, CodeDocument doc) {
+  ///
+  /// [unseen] is for a scan of an older version mapped to [doc]: a block
+  /// whose header line it says the scan never saw (an edit since replaced
+  /// it) is kept as it is, for a scan of the current version to decide.
+  FoldState check(
+    FoldRanges ranges,
+    CodeDocument doc, {
+    bool Function(int header)? unseen,
+  }) {
     if (identical(ranges, FoldRanges.none)) return this;
     final kept = <Span<FoldMark>>[];
     for (final s in _spans.spans) {
       final r = ranges.startingAt(s.header);
-      if (r == null) continue;
+      if (r == null) {
+        if (unseen != null && unseen(s.header)) kept.add(s);
+        continue;
+      }
       kept.add((
         header: s.header,
         last: r.lastHidden,
@@ -275,7 +286,7 @@ final class FoldState {
   }
 
   /// For the app's kept file: outermost blocks first, then nested, each by
-  /// line.
+  /// line, then [pending], so a save before the next scan keeps those.
   List<KeptFold> get kept {
     final outer = {for (final b in _outer) b.header};
     KeptFold keep(Span<FoldMark> s) =>
@@ -285,6 +296,7 @@ final class FoldState {
         if (outer.contains(s.header)) keep(s),
       for (final s in _spans.spans)
         if (!outer.contains(s.header)) keep(s),
+      ...pending,
     ];
   }
 
@@ -293,12 +305,11 @@ final class FoldState {
   /// each line hashed once (CoreStats.linesHashed); each fold takes the
   /// matching line nearest its old header within 200 lines, bodyHash
   /// breaking ties, which must start a range in [ranges]; unmatched ones
-  /// are dropped. With `FoldRanges.none` (no scan yet) every entry goes to
-  /// [pending] and the first [check] applies them.
+  /// are dropped. With `FoldRanges.none` (no scan yet) [kept] becomes
+  /// [pending], replacing what was there (A.13: a later restore replaces a
+  /// pending list), and the first [check] applies it.
   FoldState restore(List<KeptFold> kept, CodeDocument doc, FoldRanges ranges) {
-    if (identical(ranges, FoldRanges.none)) {
-      return FoldState._(_spans, [...pending, ...kept]);
-    }
+    if (identical(ranges, FoldRanges.none)) return FoldState._(_spans, kept);
     return FoldState._with(
       _merged(_spans.spans, reanchor(kept, doc, ranges)),
       pending,
@@ -372,6 +383,12 @@ final class FoldState {
       k.bodyHash,
     );
   }
+
+  /// Whether [changes] (sorted) remove or replace units of line [line] of
+  /// [doc], its break included: a pure insertion at its start only pushes
+  /// it down (A.8.5).
+  static bool _replacesLine(List<Change> changes, CodeDocument doc, int line) =>
+      _meets(changes, doc.lineStart(line) + 1, doc.lineEnd(line));
 
   /// Whether any of [changes] (sorted) meets offsets [from]..[to].
   static bool _meets(List<Change> changes, int from, int to) {
