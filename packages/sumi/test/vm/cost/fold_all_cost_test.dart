@@ -90,4 +90,23 @@ void main() {
 
     expectFlat(keys(1000), keys(100000));
   });
+
+  // RW5, K10: one fold toggled after Fold all costs its own lines and a
+  // path down each tree, not a rebuild of every fold.
+  test('a fold toggle after fold all does not grow with folds', () {
+    _Most toggles(int f) {
+      final m = foldedAll(f);
+      final b = _log2(m.rows.debugBlockCount);
+      return most(m, 40, (i) {
+        // Headers spread over the file, each unfolded then folded again.
+        final header = 3 * ((i ~/ 2) * (f ~/ 20));
+        expect(m.toggleFold(header), isTrue);
+        expect(m.folds.at(header) == null, i.isEven);
+        // One hidden line, one block: RW5's bound for one fold.
+        expect(CoreStats.indexWrites, lessThanOrEqualTo(1 + 2 * b));
+      });
+    }
+
+    expectFlat(toggles(1000), toggles(100000));
+  });
 }

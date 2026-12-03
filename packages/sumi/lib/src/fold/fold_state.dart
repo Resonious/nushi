@@ -145,49 +145,64 @@ final class FoldState {
         bodyHash: hashes.bodyHash,
       ),
     );
-    return FoldState._with(
-      mergedSpans(_spans.spans, [span]),
-      pending,
-      from: this,
-    );
+    // As the nesting pass over every span would (A.8.3.4), but local: the
+    // fold replaces one on its header, is dropped when it crosses the
+    // innermost fold holding its header, and drops the folds it crosses,
+    // those starting inside it and ending past it.
+    final gone = <Span<FoldMark>>[];
+    final same = _spans.indexOfHeader(range.header);
+    if (same >= 0) gone.add(_spans.at(same));
+    final inner = _spans.holding(range.header, hidden: true, all: false);
+    final crossed =
+        inner.isNotEmpty && inner.first.span.last < range.lastHidden;
+    if (!crossed) {
+      for (final h in _spans.holding(range.lastHidden + 1, hidden: true)) {
+        if (h.span.header > range.header) gone.add(h.span);
+      }
+    }
+    final regions = [range.header + 1, range.lastHidden];
+    final dropped = _drop(gone, regions);
+    return crossed
+        ? dropped
+        : FoldState._(
+            dropped._spans.withSpan(span),
+            pending,
+            change: (from: id, regions: regions),
+          );
   }
 
   /// The fold at [header] opened.
   FoldState unfold(int header) {
     final i = _spans.indexOfHeader(header);
-    if (i < 0) return this;
-    final s = _spans.at(i);
-    return _without({i}, [s.header + 1, s.last]);
+    return i < 0 ? this : _drop([_spans.at(i)], []);
   }
 
   /// Opens every fold hiding [line].
   FoldState unfoldHolding(int line) {
     final found = _spans.holding(line, hidden: true);
-    if (found.isEmpty) return this;
-    final outer = found.last.span;
-    return _without(
-      {for (final h in found) h.index},
-      [outer.header + 1, outer.last],
-    );
+    return found.isEmpty ? this : _drop([for (final h in found) h.span], []);
+  }
+
+  /// The innermost folded block hiding [line], or null.
+  @internal
+  FoldedBlock? innermostHiding(int line) {
+    final found = _spans.holding(line, hidden: true, all: false);
+    return found.isEmpty ? null : _block(found.first.span);
   }
 
   /// Opens every fold hiding any end of [selection] (decision 6: a caret
   /// move, a jump or a find hit that lands inside a fold opens it).
   FoldState revealing(CodeSelection selection, CodeDocument doc) {
     if (_spans.length == 0) return this;
-    final gone = <int>{};
-    final regions = <int>[];
+    final gone = <int, Span<FoldMark>>{};
     for (final r in selection.ranges) {
       for (final offset in [r.anchor, r.head]) {
-        final found = _spans.holding(doc.lineAt(offset), hidden: true);
-        if (found.isEmpty) continue;
-        for (final h in found) {
-          gone.add(h.index);
+        for (final h in _spans.holding(doc.lineAt(offset), hidden: true)) {
+          gone[h.span.header] = h.span;
         }
-        regions.addAll([found.last.span.header + 1, found.last.span.last]);
       }
     }
-    return gone.isEmpty ? this : _without(gone, regions);
+    return gone.isEmpty ? this : _drop(gone.values.toList(), []);
   }
 
   /// Folds every range in [ranges] (nested ones too). O(Rf)
@@ -354,16 +369,20 @@ final class FoldState {
     );
   }
 
-  /// This without the spans at [indices], [regions] being the lines they
-  /// hid.
-  FoldState _without(Set<int> indices, List<int> regions) {
-    var i = 0;
-    final left = [
-      for (final s in _spans.spans)
-        if (!indices.contains(i++)) s,
-    ];
+  /// This without [spans] (each one of this state's), their hidden lines
+  /// added to [regions] once (a span inside another adds nothing): their
+  /// paths copied, O(log F) each.
+  FoldState _drop(List<Span<FoldMark>> spans, List<int> regions) {
+    spans.sort((a, b) => a.header.compareTo(b.header));
+    var end = -1;
+    for (final s in spans) {
+      if (s.last <= end) continue;
+      regions.addAll([s.header + 1, s.last]);
+      end = s.last;
+    }
+    final headers = [for (final s in spans) s.header];
     return FoldState._(
-      SpanBlocks.fromSorted(left),
+      _spans.without(headers),
       pending,
       change: (from: id, regions: regions),
     );

@@ -26,12 +26,7 @@ FoldRange? _before(FoldRanges ranges, int header) =>
 /// the innermost folded block hiding it; null when none.
 int? unfoldTarget(FoldState folds, int line) {
   if (folds.at(line) != null) return line;
-  int? found;
-  for (final b in folds.blocks) {
-    if (b.header >= line) break;
-    if (line <= b.lastHidden) found = b.header;
-  }
-  return found;
+  return folds.innermostHiding(line)?.header;
 }
 
 /// Whether [a] and [b] fold the same blocks and hold the same pending
