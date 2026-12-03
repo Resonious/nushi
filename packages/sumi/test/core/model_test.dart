@@ -157,6 +157,31 @@ void main() {
   });
 
   // CM5.
+  // K18: a re-read splices only the lines that changed, so the view
+  // lays out only those again.
+  test('a re-read splices only the changed lines', () {
+    final lines = [for (var i = 0; i < 40; i++) 'line $i'];
+    final m = open('${lines.join('\r\n')}\r\n');
+    final updates = <CodeUpdate>[];
+    m.addListener(updates.add);
+    lines[20] = 'line 20 changed';
+    m.replaceAll('${lines.join('\r\n')}\r\n');
+    lines
+      ..[5] = 'five'
+      ..insert(6, 'six')
+      ..[30] = 'thirty';
+    m.replaceAll('${lines.join('\r\n')}\r\n');
+    expect(
+      [for (final u in updates) u.splices.list],
+      [
+        [const LineSplice(20, 1, 1)],
+        [const LineSplice(5, 25, 26)],
+      ],
+    );
+    expect(m.doc.toRawString(), '${lines.join('\r\n')}\r\n');
+    expect(m.doc.lineEnding(30), LineEnding.crlf);
+  });
+
   test('a re-read keeps the place', () {
     final lines = [for (var i = 0; i < 3000; i++) 'line $i'];
     final m = open(lines.join('\n'), caret: const CodePos(2000, 3));

@@ -170,7 +170,24 @@ ChangeSet rereadChanges(CodeDocument doc, String raw) {
   final changes = <Change>[for (var i = 0; i < p; i++) ?ending(i, i)];
   final oldTo = m - q;
   final newTo = n - q;
-  if (p < oldTo || p < newTo) {
+  if (p < oldTo &&
+      p < newTo &&
+      oldTo < m &&
+      newTo < n &&
+      doc.lineEnding(oldTo - 1) == endingOf(newTo - 1)) {
+    // The middle's last lines end alike: the change stops before that
+    // break, so the equal line after it is not among the spliced ones
+    // and keeps its laid-out paragraph (K18).
+    changes.add(
+      _rawChange(
+        doc.lineStart(p),
+        doc.lineEnd(oldTo - 1),
+        raw,
+        starts[p],
+        ends[newTo - 1],
+      ),
+    );
+  } else if (p < oldTo || p < newTo) {
     changes.add(
       _rawChange(
         doc.lineStart(p),
