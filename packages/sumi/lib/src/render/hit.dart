@@ -29,9 +29,9 @@ typedef GutterHit = ({int line, GutterPart part, int column});
 /// The nearest caret position to [local] (box coordinates) in [rows]: a
 /// point above the first row takes it, below the last the last; null when
 /// nothing is laid out. Of an unwrapped long line's chunks side by side,
-/// the one under the point's x. A point past a row's last glyph on a row
-/// that is not its line's last puts the caret at that row's end, drawn
-/// there (`upstream`, B.6.2).
+/// the one under the point's x. A point past a row's last glyph, or in
+/// its trailing spaces, on a row that is not its line's last puts the
+/// caret at that row's end, drawn there (`upstream`, B.6.2).
 TextHit? hitText(
   RowsInView rows,
   FrameGeometry geometry,
@@ -60,15 +60,25 @@ TextHit? hitText(
   final layout = piece.layout;
   final point = Offset(x - piece.left, local.dy - piece.top);
   final hit = layout.offsetAt(point);
+  final lineStart = doc.lineStart(piece.line);
+  var column = hit.column;
   var bias = hit.bias;
   final row = (point.dy / lh).floor().clamp(0, layout.rows - 1);
   final lastPiece =
       at + 1 == pieces.length || pieces[at + 1].line != piece.line;
   if (bias == CaretBias.downstream && (row < layout.rows - 1 || !lastPiece)) {
+    // In the row's trailing spaces at a wrap, or on its last glyph: the
+    // row's end.
     final end = layout.offsetAt(Offset(1e9, (row + 0.5) * lh));
-    if (end.column == hit.column) bias = CaretBias.upstream;
+    final rest = end.column > column
+        ? doc.slice(lineStart + column, lineStart + end.column)
+        : '';
+    if (end.column >= column && rest.trim().isEmpty) {
+      column = end.column;
+      bias = CaretBias.upstream;
+    }
   }
-  return (offset: doc.lineStart(piece.line) + hit.column, bias: bias);
+  return (offset: lineStart + column, bias: bias);
 }
 
 /// The gutter cell under [local], or null when it is in the text area or
