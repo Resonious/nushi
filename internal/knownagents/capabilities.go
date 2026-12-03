@@ -66,9 +66,11 @@ var (
 	_ chats.OpenFinder = omp.Local{}
 	_ chats.ForkFinder = omp.Local{}
 
-	_ chats.GoneReader   = opencode.Harness{}
-	_ chats.CommandHider = opencode.Harness{}
-	_ chats.ToolReader   = opencode.Harness{}
+	_ chats.GoneReader     = opencode.Harness{}
+	_ chats.CommandHider   = opencode.Harness{}
+	_ chats.ToolReader     = opencode.Harness{}
+	_ chats.SubagentOutput = opencode.Harness{}
+	_ chats.ChildSessions  = opencode.Harness{}
 
 	_ chats.Forker       = pi.Harness{}
 	_ chats.ContextAsker = pi.Harness{}

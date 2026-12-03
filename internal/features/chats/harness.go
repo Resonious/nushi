@@ -116,6 +116,23 @@ type SubagentMessages interface {
 	PassesToSubagent(call model.Item) (agentID string)
 }
 
+// ChildSessions reads an agent's own word, outside ACP, on the sessions
+// its subagents work in (opencode's child updates: docs/facts/opencode.md)
+// as ACP's subagents RFD would say it, so it takes that path
+// (children.go). Unlike the RFD's, such a session can't be stopped by
+// cancelling it: a subagent's Session stays empty unless
+// HarnessInfo.SubagentSessions.
+type ChildSessions interface {
+	// ChildUpdate reads one of the agent's notifications outside ACP: an
+	// update of a child session's, or, as the RFD's subagent_update on
+	// the session it works for, the child's title and state; ok is false
+	// for any other notification.
+	ChildUpdate(method string, params json.RawMessage) (n *acp.SessionNotification, ok bool)
+	// ChildSession reads, from a tool call's raw output (rawOutput), the
+	// session of the subagent the call started; "" when it names none.
+	ChildSession(output json.RawMessage) string
+}
+
 // BackgroundTasks follows and stops what the agent leaves running: its
 // commands, and through it its subagents.
 type BackgroundTasks interface {

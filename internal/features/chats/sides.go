@@ -31,7 +31,7 @@ func (c *chat) SessionUpdate(_ context.Context, n *acp.SessionNotification) erro
 	to, ch := c.routeLocked(n.SessionID)
 	var from *child
 	if ch != nil {
-		from = &child{launch: ch.launch}
+		from = &child{launch: ch.launch, title: ch.title}
 	}
 	// A new session's first updates (its commands) can pass the answer
 	// that names it: they wait for useLocked. A replay's only go by ids
@@ -42,6 +42,7 @@ func (c *chat) SessionUpdate(_ context.Context, n *acp.SessionNotification) erro
 	c.mu.Unlock()
 	if to != nil {
 		to.update(n, from)
+		c.launched(n)
 	}
 	return nil
 }

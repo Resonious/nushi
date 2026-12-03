@@ -126,7 +126,7 @@ func TestEveryAgentIsWhole(t *testing.T) {
 var capabilities = map[string]func(chats.Harness) bool{
 	"Forker": has[chats.Forker], "ToolReader": has[chats.ToolReader],
 	"DefaultReader": has[chats.DefaultReader], "Transcript": has[chats.Transcript],
-	"Subagents": has[chats.Subagents], "SubagentOutput": has[chats.SubagentOutput], "SubagentMessages": has[chats.SubagentMessages], "BackgroundTasks": has[chats.BackgroundTasks], "ReadOnly": has[chats.ReadOnly],
+	"Subagents": has[chats.Subagents], "SubagentOutput": has[chats.SubagentOutput], "SubagentMessages": has[chats.SubagentMessages], "ChildSessions": has[chats.ChildSessions], "BackgroundTasks": has[chats.BackgroundTasks], "ReadOnly": has[chats.ReadOnly],
 	"ContextAsker": has[chats.ContextAsker], "TaskStopper": has[chats.TaskStopper], "GoneReader": has[chats.GoneReader],
 	"OpenFinder": has[chats.OpenFinder], "ForkFinder": has[chats.ForkFinder], "HistoryChecker": has[chats.HistoryChecker], "MessageDater": has[chats.MessageDater], "SentReader": has[chats.SentReader],
 	"TitleMaker": has[chats.TitleMaker], "TerminalCommands": has[chats.TerminalCommands], "WorktreeFinder": has[chats.WorktreeFinder],
@@ -174,7 +174,7 @@ func TestEachHarnessHasWhatItHasAndNoMore(t *testing.T) {
 		"codex":    {[]string{"Forker", "GoneReader", "ReadOnly", "ToolReader"}, []string{"ForkFinder", "OpenFinder", "SessionSearcher"}},
 		"ante":     {[]string{"ContextAsker", "Forker", "Subagents", "ToolReader", "UsageReader"}, []string{"MessageDater", "OpenFinder"}},
 		"omp":      {[]string{"ToolReader"}, []string{"ForkFinder", "OpenFinder"}},
-		"opencode": {[]string{"CommandHider", "GoneReader", "ToolReader"}, nil},
+		"opencode": {[]string{"ChildSessions", "CommandHider", "GoneReader", "SubagentOutput", "ToolReader"}, nil},
 		"pi":       {[]string{"ContextAsker", "Forker", "GoneReader"}, nil},
 		"pig":      {[]string{"ContextAsker", "Forker", "GoneReader"}, nil},
 	}

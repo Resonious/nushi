@@ -2,6 +2,7 @@ package chats
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -22,12 +23,13 @@ import (
 
 // child is one of those sessions, as the chat that owns the agent's
 // connection keeps it: the chat (or side chat) the subagent works for,
-// the tool call its first message named, and what the agent last said of
-// its state ("" before it said; see model.Subagent.Said).
+// the tool call its first message named (or that ChildSessions read it
+// from), its title, and what the agent last said of its state ("" before
+// it said; see model.Subagent.Said).
 type child struct {
-	owner  *chat
-	launch string
-	said   model.RunState
+	owner         *chat
+	launch, title string
+	said          model.RunState
 }
 
 // childUpdate takes an update about a child session: its announcement or
@@ -62,6 +64,9 @@ func (c *chat) childUpdate(n *acp.SessionNotification) bool {
 	if su := u.SubagentUpdate; su != nil {
 		if said, ok := saidOf(su.State); ok {
 			ch.said = said
+		}
+		if t := su.Title.Value; t != nil {
+			ch.title = *t
 		}
 	}
 	got := *ch
@@ -98,16 +103,26 @@ func saidOf(st acp.Nullable[acp.StateUpdate]) (model.RunState, bool) {
 // subagentCallLocked is the subagent call a child session works for: the
 // call its first message named; or, when that is a call that passed it a
 // message (and so ran it again), or the session never named one, the
-// subagent call with the agent's id for it.
-func (c *chat) subagentCallLocked(launch, sid string) *model.Item {
+// subagent call with the agent's id for it; or, while no call is named
+// (an agent that names it only as the call ends, ChildSessions), the
+// latest running subagent call titled as the session.
+func (c *chat) subagentCallLocked(ch child, sid string) *model.Item {
 	id := sid
-	if it := c.itemLocked(launch); it != nil && it.Agent != "" {
+	if it := c.itemLocked(ch.launch); it != nil && it.Agent != "" {
 		return it
 	} else if it != nil && it.AgentID != "" {
 		id = it.AgentID
 	}
 	if i := slices.IndexFunc(c.items, func(it model.Item) bool { return it.Agent != "" && it.AgentID == id }); i >= 0 {
 		return &c.items[i]
+	}
+	if ch.launch != "" || ch.title == "" {
+		return nil
+	}
+	for i := len(c.items) - 1; i >= 0; i-- {
+		if it := &c.items[i]; it.Agent != "" && callRunning(it.Status) && it.Title == ch.title {
+			return it
+		}
 	}
 	return nil
 }
@@ -119,7 +134,7 @@ func (c *chat) childSaidLocked(ch child, sid string) {
 	if c.replaying {
 		return
 	}
-	call := c.subagentCallLocked(ch.launch, sid)
+	call := c.subagentCallLocked(ch, sid)
 	if call == nil || call.Subagent == nil && call.Agent == "" {
 		return
 	}
@@ -131,10 +146,14 @@ func (c *chat) childSaidLocked(ch child, sid string) {
 	if sa.Said.Ended() && said.Ended() {
 		said = sa.Said // as first said: a replay may tell a stop otherwise
 	}
-	if sa.Said == said && sa.Session == sid {
+	session := sid // what stops it, where cancelling the session does
+	if !c.kind.SubagentSessions {
+		session = ""
+	}
+	if sa.Said == said && sa.Session == session {
 		return
 	}
-	sa.Said, sa.Session = said, sid
+	sa.Said, sa.Session = said, session
 	call.Subagent = &sa
 	c.subagentLocked(call)
 	c.publishLocked(*call)
@@ -159,10 +178,70 @@ func (c *chat) childOfLocked(ch *child, sid string) string {
 	if ch == nil {
 		return ""
 	}
-	if call := c.subagentCallLocked(ch.launch, sid); call != nil {
+	if call := c.subagentCallLocked(*ch, sid); call != nil {
 		return call.ID
 	}
 	return ch.launch
+}
+
+// ExtNotification takes the agent's notifications outside ACP that its
+// harness reads as its subagents' sessions' (ChildSessions), as session
+// updates; any other is ignored.
+func (c *chat) ExtNotification(ctx context.Context, method string, params json.RawMessage) error {
+	if cs := c.kind.childSessions; cs != nil {
+		if n, ok := cs.ChildUpdate(method, params); ok {
+			return c.SessionUpdate(ctx, n)
+		}
+	}
+	return c.UnimplementedClient.ExtNotification(ctx, method, params)
+}
+
+// launched takes the session of the subagent a tool call started, when the
+// agent names it in the call's raw output (ChildSessions): that session's
+// updates are the call's steps, and what the agent says of it its state.
+// n is an update the chat (or a side chat, or a subagent's session, for a
+// subagent's own subagent) has taken. A replayed call links nothing: its
+// subagent went with the agent that ran it, and what it said is the
+// copy's.
+func (c *chat) launched(n *acp.SessionNotification) {
+	var call acp.ToolCallID
+	var output json.RawMessage
+	switch u := n.Update; {
+	case c.kind.childSessions == nil:
+		return
+	case u.ToolCall != nil:
+		call, output = u.ToolCall.ToolCallID, u.ToolCall.RawOutput
+	case u.ToolCallUpdate != nil:
+		call, output = u.ToolCallUpdate.ToolCallID, u.ToolCallUpdate.RawOutput
+	}
+	if len(output) == 0 {
+		return
+	}
+	sid := c.kind.childSessions.ChildSession(output)
+	if sid == "" {
+		return
+	}
+	c.mu.Lock()
+	if c.replaying {
+		c.mu.Unlock()
+		return
+	}
+	ch := c.children[sid]
+	if ch == nil {
+		owner, _ := c.routeLocked(n.SessionID)
+		if owner == nil {
+			c.mu.Unlock()
+			return
+		}
+		ch = &child{owner: owner}
+		c.children[sid] = ch
+	}
+	ch.launch = string(call)
+	got := *ch
+	c.mu.Unlock()
+	got.owner.mu.Lock()
+	got.owner.childSaidLocked(got, sid)
+	got.owner.mu.Unlock()
 }
 
 // StopTask stops one of the agent's background tasks: the subagent, the

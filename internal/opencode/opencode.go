@@ -29,11 +29,11 @@ type Harness struct{}
 // updates apart from its parent's: without it opencode mixes a subagent's
 // text and tool calls into the parent session's updates, told apart only
 // by their _meta, and they would read as the parent's reply. With it they
-// come as opencode/session/child_update notifications, which the ACP
-// library ignores (the method lacks an extension's leading "_"), and the
-// parent's subagent tool call still shows: since 2.4 a subagent always
-// runs in the background, so the call says only that it does, and the
-// parent's reply to the subagent's result comes as its own turn.
+// come as opencode/session/child_update notifications (ChildUpdate), which
+// the chat takes as the subagent's steps and state: since 2.4 a subagent
+// always runs in the background, so its call says only that it does, the
+// subagent's work comes after the turn, and the parent's reply to its
+// result comes as its own turn.
 //
 // That turn, and one a background shell's end starts, ends with no usage
 // report or other word (docs/facts/opencode.md), so it is taken as over

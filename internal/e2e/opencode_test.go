@@ -151,14 +151,16 @@ func TestAnOpencodeSessionThatIsGone(t *testing.T) {
 }
 
 // A subagent of opencode's, on the fake playing one as a run of opencode
-// 2.2.6 showed it. The chat shows its one tool call and nothing the child
-// session said or ran: those come as opencode's own notifications, which
-// acp-go passes over, each a DEBUG line and nothing worse, the last of
-// them after the turn has ended. The child's permission, asked on the
-// chat's session for a call the chat never saw, is a card that can be
-// answered. Allowed, the turn ends as any does; rejected, the subagent's
-// call fails "Subagent cancelled" and the turn still goes on to its end,
-// with no "Stopped" notice.
+// 2.2.6 showed it. The child session's text and tool calls come as
+// opencode's own notifications, which the chat takes as the subagent's
+// steps, under its row titled with its description; the child's statuses
+// are its state, and its last words as it ended its result (a step after
+// that, past the turn's end, joins its steps). The child's permission, asked on the chat's session
+// for a call of the child's, is a card that can be answered. Allowed,
+// the turn ends as any does; rejected, the child is interrupted, the
+// subagent shows stopped, and the turn still goes on to its end, with no
+// "Stopped" notice. Nothing reaches the subagent (no AgentID or Session),
+// and no notification is logged as ignored.
 func TestAnOpencodeSubagent(t *testing.T) {
 	log := &syncBuffer{}
 	defer slog.SetDefault(slog.Default())
@@ -170,15 +172,16 @@ func TestAnOpencodeSubagent(t *testing.T) {
 	a := open(t, d)
 	id := a.start(&nushiv1.StartChatRequest{Agent: "opencode", Folder: t.TempDir()})
 
-	want, passed := "", 0
-	for _, c := range []struct {
-		pick, call string
-		// The child updates the fake sends: the child's statuses, text and
-		// tool call, and when allowed one more once the turn has ended.
-		updates int
-	}{
-		{"once", "<subagent sessionID=\"ses_child_of_call_1_0\" state=\"completed\">\nChild finished.\n</subagent>:completed", 10},
-		{"reject", "Subagent cancelled (sessionID: ses_child_of_call_3_0):failed", 7},
+	want := ""
+	for _, c := range []struct{ pick, call, view string }{
+		{"once", "call_1_0", "agent general:Do a small job:done:Child finished.:Say a line, run echo from-child, say another.:\n" +
+			"step call_1_0:::Child starts.\n" +
+			"step call_1_0:Do a small job: echo from-child:completed:from-child\n\n" +
+			"step call_1_0:::Child finished.\n" +
+			"step call_1_0:::Child, later."},
+		{"reject", "call_3_0", "agent general:Do a small job:stopped:Child starts.:Say a line, run echo from-child, say another.:\n" +
+			"step call_3_0:::Child starts.\n" +
+			"step call_3_0:Do a small job: echo from-child:failed:The user declined this tool call"},
 	} {
 		a.send(id, "run a subagent")
 		perm := a.waitFor("the child's permission prompt", pendingPermission).GetItem().Item
@@ -189,32 +192,40 @@ func TestAnOpencodeSubagent(t *testing.T) {
 		if ended := a.waitFor("the turn's end", turnEnded(id)).GetStatus().GetEnded(); ended != nushiv1.TurnEnd_TURN_END_DONE {
 			t.Errorf("after %s the turn ended %v", c.pick, ended)
 		}
-		passed += c.updates
-		if !testcheck.Eventually(func() bool { return passedOver(log.String(), id) == passed }) {
-			t.Fatalf("after %s the log hasn't %d child updates passed over:\n%s\nthe chat:\n%s", c.pick, passed, log, transcript(a.get(id).Items))
+		want += c.view
+		if !testcheck.Eventually(func() bool { return subagentView(a.get(id).Items) == want }) {
+			t.Errorf("after %s the subagent is:\n%s\nwant:\n%s", c.pick, subagentView(a.get(id).Items), want)
 		}
-		want += "USER_MESSAGE:run a subagent:\nTOOL_CALL:" + c.call + "\nPERMISSION::answered\nAGENT_MESSAGE:Parent done.:\n"
-		if snap := a.get(id); transcript(snap.Items)+"\n" != want || snap.Status.Busy {
-			t.Errorf("after %s (status %v):\n%s\nwant:\n%s", c.pick, snap.Status, transcript(snap.Items), want)
+		want += "\n"
+		snap := a.get(id)
+		for _, it := range snap.Items {
+			if it.Id == c.call && (it.AgentId != "" || it.Subagent.GetSession() != "") {
+				t.Errorf("after %s the subagent can be reached: %v", c.pick, it)
+			}
+		}
+		if snap.Status.Busy || strings.Contains(topLevel(snap.Items), "AGENT_MESSAGE:Child") {
+			t.Errorf("after %s (status %v) the chat shows:\n%s", c.pick, snap.Status, topLevel(snap.Items))
 		}
 	}
 	for line := range strings.Lines(log.String()) {
 		if strings.Contains(line, " chat="+id+" ") && !strings.Contains(line, "level=DEBUG") && !strings.Contains(line, "level=INFO") {
 			t.Errorf("logged of the chat: %s", line)
 		}
+		if strings.Contains(line, `msg="acp: notification ignored"`) {
+			t.Errorf("a notification passed over: %s", line)
+		}
 	}
 }
 
-// passedOver counts the child updates the log says acp-go passed over for
-// chat id.
-func passedOver(log, id string) int {
-	n := 0
-	for line := range strings.Lines(log) {
-		if strings.Contains(line, `msg="acp: notification ignored" chat=`+id+" ") && strings.Contains(line, "rpc=opencode/session/child_update") {
-			n++
+// topLevel is a chat's transcript without its subagents' steps.
+func topLevel(items []*nushiv1.Item) string {
+	var top []*nushiv1.Item
+	for _, it := range items {
+		if it.Parent == "" {
+			top = append(top, it)
 		}
 	}
-	return n
+	return transcript(top)
 }
 
 // lastItem is the last item of a chat's transcript.

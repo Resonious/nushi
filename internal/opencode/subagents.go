@@ -37,3 +37,20 @@ func (Harness) ToolCall(it *model.Item, _ map[string]any, input json.RawMessage)
 	}
 	return false
 }
+
+// Background says a subagent call's output tells that opencode runs the
+// subagent in the background: since 2.4 every one, its call completing at
+// once while the subagent works on, until its child update says it ended
+// (ChildUpdate). opencode then answers its result on its own, as Claude
+// answers a background task's end.
+func (Harness) Background(output string) bool {
+	return strings.HasPrefix(output, "The subagent is working in the background")
+}
+
+// ReportElsewhere is false: a foreground subagent's call (opencode 2.2)
+// ends with its result.
+func (Harness) ReportElsewhere(string) bool { return false }
+
+// SubagentID is "": opencode's id for a subagent is its session, through
+// which the client can't reach it (ToolCall).
+func (Harness) SubagentID(string) string { return "" }
