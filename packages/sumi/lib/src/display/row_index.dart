@@ -25,8 +25,10 @@ final class RowIndex {
   /// Builds from [doc] with cells from line lengths (exact for ASCII
   /// without tabs); [setCells] replaces them when the worker's scan lands.
   /// `CodeModel` builds it with `WrapMetrics.unmeasured`; the view calls
-  /// the model's `setWrapMetrics` once it has measured (B.2.2).
-  new(CodeDocument doc, WrapMetrics metrics) {
+  /// the model's `setWrapMetrics` once it has measured (B.2.2). Exact
+  /// cells of edited lines count tabs to stops every [tabSize] cells (A.6;
+  /// A.9 names no tab size, so it is given here).
+  new(CodeDocument doc, WrapMetrics metrics, {int tabSize = 4}) {
     throw UnimplementedError();
   }
 
@@ -79,6 +81,10 @@ final class RowIndex {
   /// New metrics (resize, gutter growth, wrap toggle, text size): every
   /// estimate recomputed, measured bits cleared. 2n + 2B writes.
   void setMetrics(WrapMetrics metrics) => throw UnimplementedError();
+
+  /// A new tab size for the exact cells of later edits; the model then
+  /// asks the worker for every line's cells again.
+  void setTabSize(int tabSize) => throw UnimplementedError();
 
   /// Through a change: shifts and replaces lines per [splices], cells for
   /// new lines from [after] (exact per touched chunk for a splice of at

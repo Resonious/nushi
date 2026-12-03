@@ -105,8 +105,13 @@ final class CodeState {
   bool get isComposing => composing != null && !composing!.isEmpty;
 
   /// A transaction from this state. [changes] null: no document change.
-  /// [selection] null: the old one mapped (A.3.3). [composing] null keeps
-  /// the old composing range mapped, unless [clearComposing].
+  /// [selection] null: the old one mapped (A.3.3), with the
+  /// line-and-column rule for an `external` [event]: an end inside the old
+  /// lines a splice replaces keeps its line index and column, clamped to
+  /// the splice's new lines and that line's length; a selection whose ends
+  /// both land this way keeps both, else collapses to its head.
+  /// [composing] null keeps the old composing range mapped, unless
+  /// [clearComposing].
   Transaction update({
     ChangeSet? changes,
     CodeSelection? selection,

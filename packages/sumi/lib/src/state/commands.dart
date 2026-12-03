@@ -82,8 +82,13 @@ Transaction? selectLineAt(CodeState s, int line) => throw UnimplementedError();
 /// goes on a middle line, the closer on its own line at the old indent and
 /// the caret after the extra unit. The break takes the split line's ending
 /// (`dominantEnding` when it is `none`, A.5). No extra indent after a lone
-/// opener (O2). Event `newline`; null while composing.
-Transaction? insertNewlineAndIndent(CodeState s) => throw UnimplementedError();
+/// opener (O2). Event `newline`; null while composing. [indent] is the
+/// extra unit (T5's `insertNewlineAndIndent(state, unit)`; A.13.1's
+/// signature names none).
+Transaction? insertNewlineAndIndent(
+  CodeState s, {
+  required IndentUnit indent,
+}) => throw UnimplementedError();
 
 /// Tab (T3): a collapsed caret, or a selection inside one line that is not
 /// the whole line, becomes one tab or [unit] with the caret after it;

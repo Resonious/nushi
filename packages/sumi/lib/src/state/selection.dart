@@ -64,8 +64,8 @@ final class SelectionRange {
   /// arriving exactly at it when [external], else `Assoc.before`; [goalX]
   /// cleared and [bias] reset to downstream whenever the head moves. The
   /// line-and-column rule for ends inside lines an external splice
-  /// replaces needs the documents and is `CodeSelection`'s (it calls this
-  /// for every other end).
+  /// replaces needs the documents: `CodeState.update` applies it for an
+  /// `external` event and calls this for every other end.
   SelectionRange map(ChangeSet changes, {required bool external}) =>
       throw UnimplementedError();
 
