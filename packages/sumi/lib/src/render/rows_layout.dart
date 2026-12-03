@@ -83,16 +83,18 @@ RowsInView layOutRows(LayoutInputs inputs, ScrollAnchor anchor) {
 }
 
 /// The largest scroll offsets (B.5.1): vertically `totalRows × lh +
-/// padding.vertical + pastEnd` less the viewport, horizontally the widest
-/// line less the text width (0 while wrapping).
+/// padding.top + below` less the viewport, where `below` is
+/// `padding.bottom`, or with scroll past end the room that brings the last
+/// row to `padding.top` when larger (the read-only source's rule,
+/// `pastEndPadding`); horizontally the widest line less the text width (0
+/// while wrapping).
 ({double maxY, double maxX}) scrollExtents(LayoutInputs inputs) {
   final g = inputs.geometry;
   final lh = g.lineHeight;
-  final pastEnd = inputs.scrollPastEnd
-      ? math.max(0, g.size.height - lh - g.padding.top)
-      : 0.0;
-  final height =
-      inputs.model.rows.totalRows * lh + g.padding.vertical + pastEnd;
+  final below = inputs.scrollPastEnd
+      ? math.max(g.padding.bottom, g.size.height - lh - g.padding.top)
+      : g.padding.bottom;
+  final height = inputs.model.rows.totalRows * lh + g.padding.top + below;
   final width = inputs.wrap ? 0.0 : inputs.model.rows.maxLinePx;
   return (
     maxY: math.max(0, height - g.size.height),
