@@ -1,4 +1,6 @@
 import 'package:diff_view/diff_view.dart' show EditOp, myersDiff;
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:sumi/core.dart' show LineEdit;
 
 /// Past this many lines in the three texts together no merge is tried:
 /// Myers' diff keeps memory for every step (diff_box's maxDiffLines).
@@ -9,6 +11,7 @@ const _mostLines = 30000;
 /// the other's (a conflict), unless both made the same change there.
 /// Texts have `\n` line ends.
 String? mergeLines(String base, String mine, String theirs) {
+  mergeRuns++;
   if (mine == base) return theirs;
   if (theirs == base || theirs == mine) return mine;
   final b = base.split('\n');
@@ -65,6 +68,32 @@ String? mergeLines(String base, String mine, String theirs) {
   out.addAll(b.sublist(at));
   return out.join('\n');
 }
+
+/// How many merges ran, a diff each ([mergeLines], [mergeLineEdits]): a
+/// clean change from disk runs none (K22's app guard).
+@visibleForTesting
+int mergeRuns = 0;
+
+/// What a dirty merge does on the new editor (spec C5, C13): `intoMine`,
+/// theirs' hunks that mine lacks, in mine's line numbers, for the editor's
+/// `applyExternal` (never a run both sides changed alike, which would cut
+/// the user's own undo step); `intoBase`, theirs' edits against the base,
+/// for the new base (`markSaved(base.apply(intoBase))`, K28). Raw lines
+/// keep their terminators: a line takes theirs' ending where theirs
+/// changed it and mine did not.
+typedef LineMerge = ({List<LineEdit> intoMine, List<LineEdit> intoBase});
+
+/// [base] with the changes [mine] and [theirs] made to it, by line text
+/// without terminators (an endings-only change on disk is no text change
+/// for the diff), as edits (spec C5, C13); null when a change of one side
+/// overlaps or touches one of the other's, unless both made the same
+/// change there. Each list holds a file's raw lines with their
+/// terminators. Frozen at S4 as a signature; S4's lane (d) builds it.
+LineMerge? mergeLineEdits(
+  List<String> base,
+  List<String> mine,
+  List<String> theirs,
+) => throw UnimplementedError('mergeLineEdits arrives with S4 lane (d)');
 
 /// A change of one side: base's lines from start to end (none, for an
 /// insertion) become the side's lines.
