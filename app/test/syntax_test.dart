@@ -27,6 +27,19 @@ void main() {
     expect(languageOf('notes.unknownext'), isNull);
   });
 
+  // The key sumi's fold profiles know a language by (spec A.8.2): the
+  // grammar's own, whatever alias named it.
+  test("a grammar's key, its aliases resolved", () {
+    expect(languageKey('md'), 'markdown');
+    expect(languageKey('mdx'), 'markdown');
+    expect(languageKey('py'), 'python');
+    expect(languageKey('js'), 'javascript');
+    expect(languageKey('yml'), 'yaml');
+    expect(languageKey('zsh'), 'bash');
+    expect(languageKey('go'), 'go');
+    expect(languageKey('unknownext'), 'unknownext');
+  });
+
   test('formats highlight.js has no grammar for', () {
     expect(languageOf('deploy/app.jsonnet'), 'jsonnet');
     expect(languageOf('lib/k.libsonnet'), 'libsonnet');

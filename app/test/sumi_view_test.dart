@@ -240,6 +240,25 @@ void main() {
     expect(f.count, '1 of 4');
   });
 
+  // The language goes to sumi by its grammar's key, which its fold
+  // profiles know (`md` is `markdown`): a Markdown file's headings fold.
+  testWidgets('a Markdown file named .md folds at its headings', (
+    tester,
+  ) async {
+    await _show(
+      tester,
+      const CodeTextView(
+        '# Title\n\ntext\n\n## Part\n\nmore\n',
+        path: '/work/sample/notes.md',
+      ),
+    );
+    final c = _controller(tester);
+    (debugDefaultExecutor! as SyncExecutor).flush();
+    await tester.pump();
+    expect(c.language, 'markdown');
+    expect(c.foldRanges.startingAt(4)?.kind, FoldKind.heading);
+  });
+
   testWidgets("its fold ranges come once the executor's work is flushed, "
       'with no real isolate', (tester) async {
     await _show(tester, const CodeTextView(_go, path: '/work/sample/a.go'));

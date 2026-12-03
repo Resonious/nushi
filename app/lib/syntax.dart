@@ -134,13 +134,26 @@ const _maxText = 200000;
 /// ```console a little more, 200,000 1.5 s).
 const maxBlock = 20000;
 
+/// The grammars [_highlight] has, by their keys.
+final Map<String, Mode> _languages = syntaxLanguages;
+
 final Highlight _highlight = _highlighter();
 
 Highlight _highlighter() {
-  final h = Highlight()..registerLanguages(syntaxLanguages);
+  final h = Highlight()..registerLanguages(_languages);
   syntaxAliases.forEach((language, tags) => h.registerAliases(tags, language));
   return h;
 }
+
+/// Each grammar's key, by the grammar.
+final Map<Mode, String> _keys = Map.identity()
+  ..addEntries(_languages.entries.map((e) => MapEntry(e.value, e.key)));
+
+/// [language]'s grammar's own key, its aliases resolved (`markdown` for
+/// `md`, `python` for `py`): the id sumi's fold profiles know a language
+/// by. [language] as given when there's no grammar for it.
+String languageKey(String language) =>
+    _keys[_highlight.getLanguage(language)] ?? language;
 
 /// A code block's language by name ("Ruby" for `rb`), if there's a grammar
 /// of its own; else the tag as written.

@@ -18,7 +18,7 @@ import 'package:nushi/sumi_find.dart';
 import 'package:nushi/sumi_keys.dart';
 import 'package:nushi/sumi_menu.dart';
 import 'package:nushi/sumi_theme.dart';
-import 'package:nushi/syntax.dart' show sourceLanguage;
+import 'package:nushi/syntax.dart' show languageKey, sourceLanguage;
 import 'package:nushi/syntax_spans.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_find.dart' show FindBar;
@@ -135,7 +135,10 @@ class _CodeTextViewState extends State<CodeTextView>
       place: placeOpening(_chat, widget.path),
       folds: _own ? foldsOpening(_chat, widget.path) : const [],
       tabSize: widget.tabSize,
-      language: sourceLanguage(widget.path, _shown),
+      language: switch (sourceLanguage(widget.path, _shown)) {
+        final language? => languageKey(language),
+        null => null,
+      },
       syntax: nushiSyntax,
     );
     c.updates.addListener(_updated);
