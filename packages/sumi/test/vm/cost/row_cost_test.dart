@@ -31,6 +31,29 @@ void main() {
     }
   });
 
+  // K6's index part: a key inside one line writes its slot and, when its
+  // rows change, a path of the row tree; no block is rebuilt.
+  test('an edit inside a line writes in place', () {
+    var doc = CodeDocument.fromRaw(codeLines(300000));
+    final index = RowIndex(doc, _wrap);
+    final b = _log2(index.debugBlockCount);
+    for (final line in [0, 150000, 299999]) {
+      for (var i = 0; i < 200; i++) {
+        final at = doc.lineEnd(line);
+        final set = ChangeSet([Change(at, at, 'w')], doc.length);
+        final after = set.apply(doc);
+        CoreStats.reset();
+        index.applySplices(set.splices(doc), after);
+        expect(CoreStats.indexWrites, lessThanOrEqualTo(1 + 2 * b));
+        doc = after;
+      }
+      final fresh = RowIndex(doc, _wrap);
+      expect(index.rowOfLine(line), fresh.rowOfLine(line));
+      expect(index.displayRows(line), fresh.displayRows(line));
+      expect(index.totalRows, fresh.totalRows);
+    }
+  });
+
   // RW3.
   test('Enter at the top is local', () {
     var doc = CodeDocument.fromRaw(codeLines(300000));

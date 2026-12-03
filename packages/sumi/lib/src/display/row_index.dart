@@ -478,6 +478,11 @@ final class RowIndex {
   /// from [newFrom]: the blocks they touch are rebuilt with their
   /// untouched lines, and a neighbour when they would fall under 32.
   void _splice(LineSplice s, CodeDocument after, int newFrom) {
+    if (s.oldCount == 1 &&
+        s.newCount == 1 &&
+        _inPlace(s.fromLine, after, newFrom)) {
+      return;
+    }
     final first = _locate(s.fromLine);
     final last = _locate(s.fromLine + s.oldCount - 1);
     var from = first.block;
@@ -544,6 +549,37 @@ final class RowIndex {
       _lineTree.add(b.index, b.length - oldLines[i]);
       if (!_widestStale) _widest.set(b.index, b.widest);
     }
+  }
+
+  /// An edit inside one line that neither was nor becomes long (K6): its
+  /// cells written in its slot and, unless it is a measured wrapped line,
+  /// its estimate, with the row tree's path when its rows changed; no
+  /// block rebuilt, the widest line left to the layout's measure. False
+  /// when it does not apply.
+  bool _inPlace(int line, CodeDocument after, int newLine) {
+    final (:block, :slot) = _locate(line);
+    final b = _blocks[block];
+    if (b.longs?[slot] != null || after.isLongLine(newLine)) return false;
+    final fresh = freshLine(
+      after.lineChunks(newLine).single,
+      _metrics,
+      _tabSize,
+      exact: true,
+    );
+    if (b.cells[slot] != fresh.cells) {
+      b.cells[slot] = fresh.cells;
+      CoreStats.indexWrites++;
+    }
+    // Wrapped, a measured line keeps its rows: the layout lays the edited
+    // line out again and writes its rows only when they changed, so a key
+    // moves the row tree once at most. Unwrapped (one row a line) the
+    // estimate clears the measured bit, so the layout's measure raises
+    // the widest line; an estimate's width here would write that tree
+    // twice.
+    if (_metrics.wrap && b.own[slot] < 0) return true;
+    final own = fresh.own | (b.own[slot] & chipBit);
+    if (own != b.own[slot]) _setOwn(b, slot, own);
+    return true;
   }
 
   /// Numbers blocks [from] to [to] by position and points their long lines
