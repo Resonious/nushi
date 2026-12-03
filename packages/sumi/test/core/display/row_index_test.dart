@@ -76,7 +76,7 @@ void main() {
             ..applyFolds(folds, foldsAfter);
           doc = after;
           folds = foldsAfter;
-          own = [for (var x = 0; x < doc.lineCount; x++) index.ownRows(x)];
+          own = _carryOwn(own, splices, doc);
           chip = _mapChips(chip, splices, doc.lineCount);
           widths.clear();
         case 3:
@@ -134,7 +134,7 @@ void main() {
           index.applySplices(splices, after);
           chip = _mapChips(chip, splices, after.lineCount);
           doc = after;
-          own = [for (var x = 0; x < doc.lineCount; x++) index.ownRows(x)];
+          own = _carryOwn(own, splices, doc);
       }
       var row = 0;
       for (var x = 0; x < doc.lineCount; x++) {
@@ -298,6 +298,33 @@ void main() {
 
 /// [chips] of the old lines carried to their new lines through [splices];
 /// lines a splice replaced start without one.
+/// [own] rows through [splices] without the index: a line no splice
+/// touched keeps its rows, measured or not; a splice's new lines take the
+/// estimate from their cells (exact for a splice of at most 64 new lines,
+/// line lengths above, A-D10).
+List<int> _carryOwn(List<int> own, LineSplices splices, CodeDocument after) {
+  final out = List.filled(after.lineCount, 0);
+  for (var x = 0; x < own.length; x++) {
+    final to = splices.mapLine(x);
+    if (to >= 0) out[to] = own[x];
+  }
+  var delta = 0;
+  for (final s in splices.list) {
+    final start = s.fromLine + delta;
+    for (var x = start; x < start + s.newCount; x++) {
+      final text = after.lineText(x);
+      if (s.newCount <= 64) {
+        final d = LineDisplay.of(text, tabSize: 4);
+        out[x] = _wrap.estimate(d.narrowCells, d.wideClusters);
+      } else {
+        out[x] = _wrap.estimate(text.length, 0);
+      }
+    }
+    delta += s.newCount - s.oldCount;
+  }
+  return out;
+}
+
 List<int> _mapChips(List<int> chips, LineSplices splices, int lineCount) {
   final out = List.filled(lineCount, 0);
   for (var x = 0; x < chips.length; x++) {
