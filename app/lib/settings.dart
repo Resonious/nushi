@@ -562,6 +562,20 @@ final Pref<bool> wrapLines = _plain('wrap', true);
 /// Only drawn: the text is as it was.
 final Pref<bool> showWhitespace = _plain('whitespace', false);
 
+/// Whether a file opened for editing gets Nushi's own editor (sumi's
+/// `CodeText`) instead of re_editor's (spec C.1.6): null until the
+/// Settings switch is pressed, so the default [newEditorDefault] reaches
+/// everyone who never pressed it when a release flips it. Read only when a
+/// `FileEdit` is made: an open edit keeps its engine until its tab closes.
+final Pref<bool?> newCodeEditor = _plain('newCodeEditor', null);
+
+/// What [newCodeEditor] means while it's null: off until the new editor
+/// is the default (S5).
+const bool newEditorDefault = false;
+
+/// Whether a file opened for editing now gets the new editor.
+bool get newEditorOn => newCodeEditor.value ?? newEditorDefault;
+
 /// The span of days Settings › Usage shows (ADR 0136): the last 7 days
 /// until another is picked.
 final usageRange = Pref<UsageRange>(
@@ -795,6 +809,7 @@ List<Pref<Object?>> get allPrefs => [
   localNetworkSites,
   wrapLines,
   showWhitespace,
+  newCodeEditor,
   usageRange,
   mcpFolded,
   dismissedUpdate,
