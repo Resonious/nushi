@@ -210,13 +210,14 @@ ShownFile? _shownAt(BuildContext context) =>
 /// there: whose places a code view there keeps.
 ChatState? filesChatAt(BuildContext context) => _shownAt(context)?.chat;
 
-/// Where [chat]'s file [path] opens in a code view: its kept place, else
-/// the last launch's; null at its start, or outside the Files pane (no
-/// [chat]). The controller takes it, top line and caret, before its view's
-/// first layout.
+/// Where [chat]'s file [path] opens in a code view: where its view still
+/// showing it stands (a read-only file that turns editable swaps views
+/// there, spec C.1.4), else its kept place, else the last launch's; null
+/// at its start, or outside the Files pane (no [chat]). The controller
+/// takes it, top line and caret, before its view's first layout.
 CodePlace? placeOpening(ChatState? chat, String path) {
   if (chat == null) return null;
-  final kept = _placesOf(chat).opening(path);
+  final kept = _placesOf(chat)[path];
   if (kept == null) return null;
   return CodePlace(topLine: kept.top, line: kept.line, column: kept.column);
 }

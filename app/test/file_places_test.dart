@@ -10,6 +10,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/settings.dart';
+import 'package:sumi/sumi.dart' show CodeSelection;
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
@@ -69,6 +70,7 @@ Future<Daemon> _launch(WidgetTester tester, {int lines = 300}) async {
           ),
         );
       opened.add(s);
+      _watches[input.path] = s;
       return s.stream;
     };
   filesChats.value = {'c'};
@@ -77,6 +79,9 @@ Future<Daemon> _launch(WidgetTester tester, {int lines = 300}) async {
   await tester.pumpWidget(NushiApp(daemon: d));
   return d;
 }
+
+/// Each path's watch in the last launch, to send it a change.
+final _watches = <String, StreamController<WatchChatFileResponse>>{};
 
 /// Pumps until [view] is built: its first frame.
 Future<void> _until(WidgetTester tester, Finder view) async {
@@ -166,6 +171,40 @@ void main() {
       await closeView(tester, d);
     }, variant: macCodeViews);
   }
+
+  // A read-only file that turns editable (its permissions let it be
+  // written now) swaps to the new editor where the read-only view stood:
+  // its top line and caret (spec C.1.4, O23).
+  testWidgets('a file that turns editable keeps its place', (tester) async {
+    newCodeEditor.value = true;
+    final d = await _launch(tester);
+    await tester.pumpAndSettle();
+    final c = d.chats['c']!..openInFiles(_readOnly);
+    await tester.pumpAndSettle();
+    _down(tester, shownView).jumpTo(2400);
+    await tester.pumpAndSettle();
+    final shown = shownController(tester);
+    shown.selection = CodeSelection.caret(shown.document.lineStart(250) + 3);
+    await tester.pump();
+    final was = placeOf(c, _readOnly)!;
+    expect(was.top, greaterThan(20));
+    expect(was.line, 250);
+    final text = _text(300);
+    _watches[_readOnly]!.add(
+      WatchChatFileResponse(
+        path: '/Users/me/nushi/$_readOnly',
+        data: utf8.encode(text),
+        size: Int64(text.length),
+        sha256: 'c3d4',
+        editable: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(c.edits[_readOnly], isNotNull);
+    expect(selectionOf(c.edits[_readOnly]!).head, (250, 3));
+    expect(placeOf(c, _readOnly)?.top, was.top);
+    await closeView(tester, d);
+  }, variant: onMac);
 
   /// Two tabs kept, the editable file's shown, at places past the end of
   /// the 40 lines each has now.
