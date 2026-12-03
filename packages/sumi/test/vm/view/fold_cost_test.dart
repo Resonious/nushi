@@ -106,7 +106,7 @@ void main() {
       await pumpCode(t, c, wrap: false);
       await settleWork(t);
       const hidden = _n;
-      final bound = hidden + 2 * _b * (hidden ~/ 32 + 2);
+      const bound = hidden + 2 * _b * (hidden ~/ 32 + 2);
       final y = rowY(t, _header);
       for (final fold in [true, false]) {
         CoreStats.reset();
