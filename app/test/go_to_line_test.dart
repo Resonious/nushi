@@ -9,6 +9,7 @@ import 'package:nushi/go_to_line.dart' show parsePlace;
 import 'package:nushi/native.dart' show native;
 import 'package:nushi/settings.dart' show newCodeEditor;
 import 'package:nushi/sumi_view.dart';
+import 'package:nushi/window_drag_linux.dart' show LinuxWindow;
 import 'package:sumi/sumi.dart';
 
 import 'fake_daemon.dart';
@@ -85,6 +86,10 @@ void main() {
     }, variant: onMac);
 
     testWidgets('Ctrl+Shift+G on Linux', (tester) async {
+      // Its window and conventions, as a real Linux machine has.
+      native
+        ..window = const LinuxWindow()
+        ..conventions = linuxConventions;
       final (d, _) = await openSumiEditor(tester, {
         'main.go': utf8.encode(_lines(50)),
       });
