@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:characters/characters.dart';
 import 'package:sumi/src/state/model.dart';
+import 'package:sumi/src/testing/fixtures.dart';
 
 /// One step of a seeded run (A.15), applied alike to the `TextModel`
 /// oracle and to a `CodeModel` by the fuzz driver. Positions are seeds,
@@ -295,8 +296,8 @@ int resolveLine(int seed, int lineCount) => seed.abs() % lineCount;
 /// every kind, tabs, kana, kanji, full-width and half-width forms,
 /// combining sequences, emoji with ZWJ, flags and VS16, zero-width and
 /// control characters, right-to-left and complex scripts. The 100,000-unit
-/// line is `oneLine(100000)` from fixtures, added by [ops] for long-line
-/// runs.
+/// line is [longLine], which [ops] inserts or pastes about once in 200 ops
+/// (kept out of this list so the common picks stay cheap).
 const List<String> textPool = [
   'let x = 1;',
   'fn(a, b) {',
@@ -326,8 +327,16 @@ const List<String> textPool = [
   '{\n}',
 ];
 
+/// The pool's 100,000-unit line (A.15): `oneLine(100000)`, over 4,096
+/// units, so the document keeps it in chunks.
+final String longLine = oneLine(longLineUnits);
+
+/// The length of [longLine].
+const int longLineUnits = 100000;
+
 /// [count] ops from `Random(seed)`, weighted by [mix]. Seeded only: the same
-/// arguments give the same list on every compiler.
+/// arguments give the same list on every compiler. One op in 200 inserts
+/// or pastes [longLine].
 List<Op> ops(int seed, int count, {OpMix mix = OpMix.all}) {
   final r = Random(seed);
   String pick() => textPool[r.nextInt(textPool.length)];
@@ -339,7 +348,12 @@ List<Op> ops(int seed, int count, {OpMix mix = OpMix.all}) {
   int at() => r.nextInt(1 << 30);
   final out = <Op>[];
   while (out.length < count) {
-    final roll = r.nextInt(100);
+    final draw = r.nextInt(200);
+    if (draw == 199) {
+      out.add(r.nextBool() ? Insert(at(), longLine) : Paste(longLine));
+      continue;
+    }
+    final roll = draw ~/ 2;
     final op = switch (roll) {
       < 12 => Insert(at(), pick()),
       < 20 => Delete(at(), at()),
@@ -392,6 +406,9 @@ String _edit(int from, int to, List<String> raw) {
 /// [s] as a Dart string literal, every unit outside printable ASCII
 /// escaped, so a printed op list pastes back as source.
 String _lit(String s) {
+  if (identical(s, longLine) || (s.length == longLineUnits && s == longLine)) {
+    return 'longLine';
+  }
   final b = StringBuffer("'");
   for (final u in s.codeUnits) {
     if (u >= 0x20 && u < 0x7f && u != 0x27 && u != 0x5c && u != 0x24) {

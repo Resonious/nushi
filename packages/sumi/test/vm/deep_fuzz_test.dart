@@ -18,20 +18,8 @@ void main() {
 
   test('deep fuzz', () {
     for (var seed = 201; seed < 201 + _seeds; seed++) {
-      final d = Driver(mixedEndings(10, seed: seed));
-      final list = ops(seed, 200);
-      final wrong = d.run(list);
-      d.model.dispose();
-      if (wrong != null) {
-        bool fails(List<Op> l) {
-          final again = Driver(mixedEndings(10, seed: seed));
-          final out = again.run(l) != null;
-          again.model.dispose();
-          return out;
-        }
-
-        fail('seed $seed: ${wrong.$2}; ${opsLiteral(shrink(list, fails))}');
-      }
+      final failure = Driver.fuzz(seed);
+      if (failure != null) fail(failure);
     }
   });
 }

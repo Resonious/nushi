@@ -1,3 +1,4 @@
+import 'package:characters/characters.dart';
 import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 
@@ -199,14 +200,87 @@ final class Driver {
     return null;
   }
 
-  /// Applies [ops] in order; the index and mismatch of the first op after
-  /// which the two differ, or null.
+  /// Null when the model agrees with the oracle ([mismatch]) and holds the
+  /// fuzz invariants of A.15: TX2 (lines and text), LE4 and LE6 (one
+  /// ending a line, only the last `none`), SE1 (selection ends on cluster
+  /// edges), FD1's rule (the caret never in a fold) and the naive row
+  /// model; else what broke.
+  String? check() {
+    final wrong = mismatch();
+    if (wrong != null) return wrong;
+    final m = model;
+    final doc = m.doc;
+    final lines = oracle.text.split('\n');
+    if (doc.lineCount != lines.length) return 'line count';
+    for (var l = 0; l < doc.lineCount; l++) {
+      if (doc.lineText(l) != lines[l]) return 'line $l text';
+      final last = l == doc.lineCount - 1;
+      if ((doc.lineEnding(l) == LineEnding.none) != last) return 'ending $l';
+    }
+    for (final end in [m.selection.primary.anchor, m.selection.primary.head]) {
+      final pos = doc.posAt(end);
+      final line = lines[pos.line];
+      if (pos.column != 0 &&
+          pos.column != line.length &&
+          CharacterRange.at(line, pos.column).stringBeforeLength !=
+              pos.column) {
+        return 'selection end inside a cluster';
+      }
+    }
+    final head = doc.lineAt(m.selection.primary.head);
+    if (m.folds.isHidden(head)) return 'caret in a fold';
+    var row = 0;
+    for (var l = 0; l < doc.lineCount; l++) {
+      if (m.rows.rowOfLine(l) != row) return 'row of line $l';
+      row += m.folds.isHidden(l) ? 0 : m.rows.displayRows(l);
+    }
+    if (m.rows.totalRows != row) return 'total rows';
+    return null;
+  }
+
+  /// Applies [ops] in order; the index of the first op after which
+  /// [check] fails, or that throws, with what broke; null when none.
   (int, String)? run(List<Op> ops) {
     for (var i = 0; i < ops.length; i++) {
-      apply(ops[i]);
-      final wrong = mismatch();
+      try {
+        apply(ops[i]);
+      } on Object catch (e) {
+        return (i, 'threw $e');
+      }
+      final wrong = check();
       if (wrong != null) return (i, wrong);
     }
     return null;
+  }
+
+  /// The opening text of fuzz seed [seed]: every third seed starts from
+  /// nested code, so its Fold ops have ranges to fold; the others from
+  /// short lines with mixed endings.
+  static String opening(int seed) =>
+      seed % 3 == 0 ? codeLines(40) : mixedEndings(10, seed: seed);
+
+  /// Runs fuzz seed [seed] ([count] ops on [opening]); null when it holds,
+  /// else a failure message with the seed, what broke, the opening text and
+  /// the shrunk op list (A.15, TL2).
+  static String? fuzz(int seed, {int count = 200}) {
+    final raw = opening(seed);
+    (int, String)? runOn(List<Op> list) {
+      final d = Driver(raw);
+      try {
+        return d.run(list);
+      } finally {
+        d.model.dispose();
+      }
+    }
+
+    final list = ops(seed, count);
+    final wrong = runOn(list);
+    if (wrong == null) return null;
+    final small = shrink(list, (l) => runOn(l) != null);
+    final text = seed % 3 == 0
+        ? 'codeLines(40)'
+        : 'mixedEndings(10, seed: $seed)';
+    return 'seed $seed: ${wrong.$2} at op ${wrong.$1}; opening $text; '
+        'shrunk: ${opsLiteral(small)}';
   }
 }

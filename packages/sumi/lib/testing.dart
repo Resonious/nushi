@@ -30,6 +30,7 @@ export 'src/testing/ops.dart'
         TypeGrapheme,
         Undo,
         Unfold,
+        longLine,
         ops,
         resolveLine,
         resolveOffset,
