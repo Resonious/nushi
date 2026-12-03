@@ -30,5 +30,5 @@ void main() {
         expect(line[end - 1], isNot('「'), reason: 'row $row');
       }
     });
-  }, skip: 'lane (a)');
+  });
 }

@@ -100,5 +100,5 @@ void main() {
       await settleWork(t);
       expect(await _pixels(t), expected);
     });
-  }, skip: 'lane (a)');
+  });
 }

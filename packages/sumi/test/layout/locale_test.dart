@@ -18,5 +18,5 @@ void main() {
       expect(CodeTextStats.paragraphsBuilt, greaterThan(0));
       expect(CodeTextStats.localesMissing, 0);
     });
-  }, skip: 'lane (a)');
+  });
 }

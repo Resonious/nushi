@@ -166,5 +166,5 @@ void main() {
         expect(p.debugDisposed, isTrue, reason: 'detached');
       }
     });
-  }, skip: 'lane (a)');
+  });
 }

@@ -5,8 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/widget/surface.dart';
 import '../support/fonts.dart';
 
-/// Lines of ASCII, kana and kanji, the CJK test font in the fallback.
-const _lines = ['let total = count + 1;', 'かなだけのぎょう', '漢字と仮名の行です'];
+/// Lines of ASCII, kana, kanji and both mixed, the CJK test font in the
+/// fallback.
+const _lines = [
+  'let total = count + 1;',
+  'かなだけのぎょう',
+  '漢字と仮名の行です',
+  'let 漢字 = count;',
+];
 
 void main() {
   group('B-STRUT', () {
@@ -31,7 +37,9 @@ void main() {
       }
 
       // The control: without height and strut the CJK subset's taller
-      // metrics grow the kana and kanji line, so the test sees growth.
+      // ascent grows a line, so the test sees growth. A line of kanji
+      // alone rounds to 17 at 12 px, the CJK font's own height, so the
+      // control mixes it with code, whose font's descent is the deeper.
       final b =
           ui.ParagraphBuilder(
               ui.ParagraphStyle(textDirection: ui.TextDirection.ltr),
@@ -43,11 +51,11 @@ void main() {
                 fontSize: 12,
               ),
             )
-            ..addText(_lines[2]);
+            ..addText(_lines[3]);
       final loose = b.build()
         ..layout(const ui.ParagraphConstraints(width: 1e7));
       expect(loose.height, greaterThan(lh));
       loose.dispose();
     });
-  }, skip: 'lane (a)');
+  });
 }

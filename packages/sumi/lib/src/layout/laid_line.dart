@@ -1,0 +1,163 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:sumi/src/display/line_display.dart';
+import 'package:sumi/src/layout/layout_cache.dart';
+import 'package:sumi/src/layout/line_measurer.dart';
+import 'package:sumi/src/state/selection.dart';
+import 'package:sumi/src/unicode/clusters.dart';
+
+/// Finds, or builds, an entry's ink paragraph for a fill; null draws the
+/// plain one.
+typedef InkLookup = ui.Paragraph? Function(
+  LaidLine line,
+  CacheEntry entry,
+  ui.Color fill,
+);
+
+/// A line, or a long line's chunk, as its cache entry holds it laid out
+/// (B.2.5): geometry from the plain paragraph, columns through the
+/// entry's display map. Rows are whole multiples of `lh` (forced strut,
+/// B.2.3), so a box's row is its middle's `y ~/ lh`. Internal.
+final class LaidLine implements MeasuredLine {
+  /// An entry as piece [chunk] of [line], starting at the line's column
+  /// [start].
+  new(
+    this._entry, {
+    required this.line,
+    required this.chunk,
+    required this.start,
+    required double lineHeight,
+    required double caretWidth,
+    required this._ink,
+  }) : _lh = lineHeight,
+       _caret = caretWidth;
+
+  final CacheEntry _entry;
+  final double _lh;
+  final double _caret;
+  final InkLookup _ink;
+
+  @override
+  final int line;
+  @override
+  final int chunk;
+  @override
+  final int start;
+
+  @override
+  int get length => _entry.key.text.length;
+
+  @override
+  LineDisplay get display => _entry.display;
+
+  @override
+  int get rows => _entry.rows;
+
+  @override
+  double get widthPx => _entry.widthPx;
+
+  ui.Paragraph get _plain => _entry.plain;
+
+  String get _shown => _entry.display.text;
+
+  /// [column] of the whole line as a display offset in this piece.
+  int _toDisplay(int column) =>
+      display.toDisplay((column - start).clamp(0, length));
+
+  int _rowOf(ui.TextBox box) =>
+      ((box.top + box.bottom) / 2 / _lh).floor().clamp(0, rows - 1);
+
+  /// The left (or, with [right], the right) edge of display units [from]
+  /// to [to], and its row; null when the paragraph gives no box.
+  ({double x, int row})? _edge(int from, int to, {required bool right}) {
+    final boxes = _plain.getBoxesForRange(from, to);
+    if (boxes.isEmpty) return null;
+    final box = right ? boxes.last : boxes.first;
+    return (x: right ? box.right : box.left, row: _rowOf(box));
+  }
+
+  ({double x, int row}) _caretAt(int d, CaretBias bias) {
+    final shown = _shown;
+    if (shown.isEmpty) return (x: 0, row: 0);
+    final after = d < shown.length
+        ? _edge(d, nextClusterBoundary(shown, d + 1), right: false)
+        : null;
+    final before = d > 0
+        ? _edge(previousClusterBoundary(shown, d - 1), d, right: true)
+        : null;
+    final pick = bias == CaretBias.upstream ? before ?? after : after ?? before;
+    return pick ?? (x: 0, row: 0);
+  }
+
+  @override
+  List<ui.Rect> boxesFor(int from, int to) {
+    final a = _toDisplay(from);
+    final b = _toDisplay(to);
+    final boxes = b > a ? _plain.getBoxesForRange(a, b) : const <ui.TextBox>[];
+    if (boxes.isEmpty) {
+      final c = caretRect(from, CaretBias.downstream);
+      return [ui.Rect.fromLTWH(c.left, c.top, 0, _lh)];
+    }
+    // One box per row: the paragraph gives one per run.
+    final spans = <int, (double, double)>{};
+    for (final box in boxes) {
+      final row = _rowOf(box);
+      final had = spans[row];
+      spans[row] = had == null
+          ? (box.left, box.right)
+          : (math.min(had.$1, box.left), math.max(had.$2, box.right));
+    }
+    final rowsOf = spans.keys.toList()..sort();
+    return [
+      for (final row in rowsOf)
+        ui.Rect.fromLTRB(
+          spans[row]!.$1,
+          row * _lh,
+          spans[row]!.$2,
+          (row + 1) * _lh,
+        ),
+    ];
+  }
+
+  @override
+  ({int column, CaretBias bias}) offsetAt(ui.Offset local) {
+    final row = (local.dy / _lh).floor().clamp(0, rows - 1);
+    final shown = _shown;
+    final hit = _plain.getPositionForOffset(
+      ui.Offset(local.dx, (row + 0.5) * _lh),
+    );
+    final d = previousClusterBoundary(shown, hit.offset.clamp(0, shown.length));
+    // At a soft wrap the end of this row is the start of the next one:
+    // upstream keeps the caret on this row.
+    final atRowEnd =
+        row < rows - 1 && _caretAt(d, CaretBias.downstream).row > row;
+    // Inside a tab's spaces, the nearer side of the tab.
+    final before = display.toModel(d);
+    final after = display.toModel(d, roundUp: true);
+    var model = before;
+    if (after != before) {
+      final from = display.toDisplay(before);
+      final to = display.toDisplay(after);
+      if (2 * (d - from) > to - from) model = after;
+    }
+    return (
+      column: start + model,
+      bias: atRowEnd ? CaretBias.upstream : CaretBias.downstream,
+    );
+  }
+
+  @override
+  ui.Rect caretRect(int column, CaretBias bias) {
+    final at = _caretAt(_toDisplay(column), bias);
+    return ui.Rect.fromLTWH(at.x, at.row * _lh, _caret, _lh);
+  }
+
+  @override
+  void paint(ui.Canvas canvas, ui.Offset origin) =>
+      canvas.drawParagraph(_plain, origin);
+
+  @override
+  void paintInk(ui.Canvas canvas, ui.Offset origin, ui.Color fill) =>
+      canvas.drawParagraph(_ink(this, _entry, fill) ?? _plain, origin);
+}

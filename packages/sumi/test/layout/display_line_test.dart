@@ -65,5 +65,5 @@ void main() {
       expect(line.display.text.contains('\u2028'), isFalse);
       expect(modelOf(c).rows.totalRows, 1);
     });
-  }, skip: 'lane (a)');
+  });
 }
