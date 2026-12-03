@@ -136,6 +136,7 @@ final class Transaction {
     required this.event,
     required this.addToHistory,
     required this.scrollIntoView,
+    required this.after,
   });
 
   /// The state it applies to.
@@ -165,6 +166,7 @@ final class Transaction {
 
   /// The state after: the changed document, version + 1 when [docChanged]
   /// (the same document and version otherwise, CH5), [selection],
-  /// [composing].
-  CodeState get after => throw UnimplementedError();
+  /// [composing]. Built once by [CodeState.update], which needs the changed
+  /// document to map the selection.
+  final CodeState after;
 }
