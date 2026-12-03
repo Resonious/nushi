@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:meta/meta.dart';
 import 'package:sumi/src/change/change_set.dart';
+import 'package:sumi/src/change/splices.dart';
 import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/text/document.dart';
 import 'package:sumi/src/text/pos.dart';
@@ -120,7 +123,118 @@ final class CodeState {
     EditEvent event = EditEvent.api,
     bool addToHistory = true,
     bool scrollIntoView = false,
-  }) => throw UnimplementedError();
+  }) {
+    final set = changes ?? ChangeSet.empty(doc.length);
+    if (set.lengthBefore != doc.length) {
+      throw ArgumentError.value(set, 'changes', 'not for this document');
+    }
+    final changed = !set.isEmpty;
+    final next = changed ? set.apply(doc) : doc;
+    var sel = selection ?? _mapSelection(set, next, event);
+    if (selection == null &&
+        event != EditEvent.select &&
+        sel.primary.goalX != null) {
+      final r = sel.primary;
+      sel = CodeSelection.single(
+        SelectionRange(r.anchor, r.head, bias: r.bias),
+      );
+    }
+    final CodeRange? comp;
+    if (clearComposing) {
+      comp = null;
+    } else if (composing != null) {
+      comp = composing;
+    } else {
+      comp = _mapComposing(set);
+    }
+    return Transaction.of(
+      before: this,
+      changes: set,
+      selection: sel,
+      composing: comp,
+      event: event,
+      addToHistory: addToHistory,
+      scrollIntoView: scrollIntoView,
+      after: CodeState.of(
+        doc: next,
+        selection: sel,
+        version: changed ? version + 1 : version,
+        composing: comp,
+      ),
+    );
+  }
+
+  /// The selection through [set] (A.3.3), its ends snapped to clusters of
+  /// [next] when text changed.
+  CodeSelection _mapSelection(
+    ChangeSet set,
+    CodeDocument next,
+    EditEvent event,
+  ) {
+    if (set.textChanges.isEmpty) return selection;
+    final external = event == EditEvent.external;
+    final r = selection.primary;
+    final mapped = external
+        ? _byLineAndColumn(set, next, r) ?? selection.map(set, external: true)
+        : selection.map(set, external: false);
+    return mapped.snapped(next);
+  }
+
+  /// A.3.3's line-and-column rule for an external change: an end strictly
+  /// inside a replaced range keeps its line, relative to its splice, and
+  /// its column, clamped. Null when neither end is inside one.
+  CodeSelection? _byLineAndColumn(
+    ChangeSet set,
+    CodeDocument next,
+    SelectionRange r,
+  ) {
+    final splices = set.splices(doc);
+    final anchor = r.isEmpty ? null : _kept(set, splices, next, r.anchor);
+    final head = _kept(set, splices, next, r.head);
+    if (r.isEmpty) return head == null ? null : CodeSelection.caret(head);
+    if (anchor == null && head == null) return null;
+    if (anchor != null && head != null) {
+      return CodeSelection.single(SelectionRange(anchor, head));
+    }
+    final h =
+        head ?? SelectionRange.caret(r.head).map(set, external: true).head;
+    return CodeSelection.caret(h);
+  }
+
+  /// [offset] by its line and column when a text change of [set] replaces
+  /// the text around it; null otherwise.
+  int? _kept(
+    ChangeSet set,
+    LineSplices splices,
+    CodeDocument next,
+    int offset,
+  ) {
+    final inside = set.textChanges.any((c) => c.from < offset && offset < c.to);
+    if (!inside) return null;
+    final pos = doc.posAt(offset);
+    var delta = 0;
+    for (final s in splices.list) {
+      if (pos.line < s.fromLine + s.oldCount) {
+        final first = s.fromLine + delta;
+        final line = first + min<int>(pos.line - s.fromLine, s.newCount - 1);
+        return next.lineStart(line) +
+            min<int>(pos.column, next.lineLength(line));
+      }
+      delta += s.newCount - s.oldCount;
+    }
+    return null;
+  }
+
+  /// The composing range through [set]: start after, end before; null
+  /// once the change removed it.
+  CodeRange? _mapComposing(ChangeSet set) {
+    final c = composing;
+    if (c == null || set.textChanges.isEmpty) return c;
+    final start = set.mapPos(c.start, assoc: Assoc.after);
+    final end = set.mapPos(c.end);
+    if (c.isEmpty) return CodeRange.collapsed(set.mapPos(c.start));
+    return start < end ? CodeRange(start, end) : null;
+  }
 }
 
 /// A change from one state to the next.

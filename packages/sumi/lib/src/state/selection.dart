@@ -1,3 +1,4 @@
+import 'package:characters/characters.dart';
 import 'package:meta/meta.dart';
 
 import 'package:sumi/src/change/change_set.dart';
@@ -66,8 +67,22 @@ final class SelectionRange {
   /// line-and-column rule for ends inside lines an external splice
   /// replaces needs the documents: `CodeState.update` applies it for an
   /// `external` event and calls this for every other end.
-  SelectionRange map(ChangeSet changes, {required bool external}) =>
-      throw UnimplementedError();
+  SelectionRange map(ChangeSet changes, {required bool external}) {
+    if (changes.textChanges.isEmpty) return this;
+    int a;
+    int h;
+    if (isEmpty) {
+      a = h = external
+          ? _caretAfterArrivals(changes, head)
+          : changes.mapPos(head);
+    } else {
+      final s = changes.mapPos(start, assoc: Assoc.after);
+      final e = changes.mapPos(end);
+      final (from, to) = s < e ? (s, e) : (e, e);
+      (a, h) = anchor < head ? (from, to) : (to, from);
+    }
+    return SelectionRange(a, h, bias: h == head ? bias : CaretBias.downstream);
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -114,13 +129,28 @@ final class CodeSelection {
   SelectionRange get primary => _primary;
 
   /// Every range through [changes] (A.3.3).
-  CodeSelection map(ChangeSet changes, {required bool external}) =>
-      throw UnimplementedError();
+  CodeSelection map(ChangeSet changes, {required bool external}) {
+    final mapped = _primary.map(changes, external: external);
+    return identical(mapped, _primary) ? this : CodeSelection.single(mapped);
+  }
 
   /// Every end moved to the nearest grapheme cluster boundary of its line
   /// (start back, end forward; a caret to the nearer boundary, ties back).
   /// A long line is read by its chunks, never joined.
-  CodeSelection snapped(CodeDocument doc) => throw UnimplementedError();
+  CodeSelection snapped(CodeDocument doc) {
+    final r = _primary;
+    int a;
+    int h;
+    if (r.isEmpty) {
+      a = h = _snap(doc, r.head, _Toward.nearer);
+    } else {
+      final s = _snap(doc, r.start, _Toward.back);
+      final e = _snap(doc, r.end, _Toward.forward);
+      (a, h) = r.anchor < r.head ? (s, e) : (e, s);
+    }
+    if (a == r.anchor && h == r.head) return this;
+    return CodeSelection.single(SelectionRange(a, h, bias: r.bias));
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -133,4 +163,47 @@ final class CodeSelection {
 
   @override
   String toString() => 'CodeSelection($_primary)';
+}
+
+/// A caret through an external change: after text inserted exactly at it
+/// (it arrives before the caret, A-D14), else mapped as usual.
+int _caretAfterArrivals(ChangeSet changes, int pos) {
+  var out = changes.mapPos(pos);
+  for (final c in changes.textChanges) {
+    if (c.from > pos) break;
+    if (c.from == pos && c.to == pos) out += c.insert.length;
+  }
+  return out;
+}
+
+enum _Toward { back, forward, nearer }
+
+/// [offset] moved to a grapheme cluster boundary of its line. A long
+/// line's chunks end on boundaries (TX6), so only the chunk holding the
+/// offset is read.
+int _snap(CodeDocument doc, int offset, _Toward toward) {
+  final line = doc.lineAt(offset);
+  final lineStart = doc.lineStart(line);
+  var column = offset - lineStart;
+  if (column == 0 || column >= doc.lineLength(line)) return offset;
+  var chunkStart = lineStart;
+  for (final chunk in doc.lineChunks(line)) {
+    if (column > chunk.length) {
+      column -= chunk.length;
+      chunkStart += chunk.length;
+      continue;
+    }
+    if (column == chunk.length) return offset;
+    final cluster = CharacterRange.at(chunk, column, column);
+    final back = cluster.stringBeforeLength;
+    if (back == column) return offset;
+    final forward = back + cluster.current.length;
+    final pick = switch (toward) {
+      _Toward.back => back,
+      _Toward.forward => forward,
+      _Toward.nearer => column - back <= forward - column ? back : forward,
+    };
+    return chunkStart + pick;
+  }
+  return offset;
 }

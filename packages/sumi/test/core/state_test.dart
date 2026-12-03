@@ -7,7 +7,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // CH5.
-  test('a caret move changes no version', skip: 'lane (b)', () {
+  test('a caret move changes no version', () {
     final state = CodeState(doc: CodeDocument.fromRaw('abc\ndef'));
     final tr = state.update(
       selection: CodeSelection.caret(5),

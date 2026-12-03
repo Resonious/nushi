@@ -5,8 +5,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (b)';
-
 /// Research-unicode-cjk F1's samples plus Hangul jamo, Thai, Devanagari.
 const _samples = [
   'é', '👩‍💻', '👨‍👩‍👧', '🇯🇵', '❤️', 'が', 'ｶﾞ', //
@@ -27,7 +25,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // SE1.
-  test('selection ends sit on cluster boundaries', skip: _lane, () {
+  test('selection ends sit on cluster boundaries', () {
     for (final s in _samples) {
       final line = 'a${s}b$s';
       final doc = CodeDocument.fromRaw('$line\n$line');
@@ -45,7 +43,7 @@ void main() {
   });
 
   // SE2.
-  test('v1 holds one range', skip: _lane, () {
+  test('v1 holds one range', () {
     expect(
       () => CodeSelection(const [
         SelectionRange.caret(0),
@@ -56,7 +54,7 @@ void main() {
   });
 
   // SE3.
-  test('external insert at the caret puts it after', skip: _lane, () {
+  test('external insert at the caret puts it after', () {
     final doc = CodeDocument.fromRaw('abc');
     final insert = ChangeSet(const [Change(1, 1, 'XY')], doc.length);
     expect(CodeSelection.caret(1).map(insert, external: true).primary.head, 3);
@@ -75,7 +73,7 @@ void main() {
 
   // SE4: the line-and-column rule, applied by CodeState.update for an
   // external transaction.
-  test('a replaced caret keeps its line and column', skip: _lane, () {
+  test('a replaced caret keeps its line and column', () {
     final doc = CodeDocument.fromRaw(codeLines(20000));
     final caret = doc.offsetAt(const CodePos(12000, 7));
     final state = CodeState(doc: doc, selection: CodeSelection.caret(caret));
@@ -94,7 +92,7 @@ void main() {
   });
 
   // SE5.
-  test('bias kept by moves, reset by edits', skip: _lane, () {
+  test('bias kept by moves, reset by edits', () {
     final state = CodeState(doc: CodeDocument.fromRaw('abc def'));
     final moved = state
         .update(
