@@ -143,9 +143,11 @@ func TestArchiveLeavesAPickedFolder(t *testing.T) {
 	}
 }
 
-// As the service starts, the empty folders in the scratch folder that are
-// no chat's go; one with files, a known chat's (archived or a fork's), a
-// link (to an empty folder or not), a file and anything outside stay.
+// As the service starts, the empty folders in the scratch folder that no
+// chat works in go, an archived chat's own among them; one with files, one
+// a chat works in (a fork's, archived or not; a chat's not archived), a
+// link (to an empty folder or not, a chat's or not), a file and anything
+// outside stay.
 func TestStartRemovesOnlyEmptyOrphans(t *testing.T) {
 	root := t.TempDir()
 	scratch := filepath.Join(root, "scratch")
@@ -155,10 +157,11 @@ func TestStartRemovesOnlyEmptyOrphans(t *testing.T) {
 		testcheck.NoErr(t, os.Mkdir(d, 0o700))
 	}
 	in := func(name string) string { return filepath.Join(scratch, name) }
-	for _, d := range []string{"orphan", "full", "archived", "forked", "nested", "nested/inner", "realtarget"} {
+	for _, d := range []string{"orphan", "full", "archived", "archivedfull", "shared", "forked", "nested", "nested/inner", "realtarget"} {
 		testcheck.NoErr(t, os.Mkdir(in(d), 0o700))
 	}
 	testcheck.Write(t, in("full/notes.txt"), "kept")
+	testcheck.Write(t, in("archivedfull/.DS_Store"), "kept")
 	testcheck.Write(t, in("afile"), "a file")
 	testcheck.NoErr(t, os.Symlink(target, in("linkout")))
 	testcheck.NoErr(t, os.Symlink(in("realtarget"), in("linkin")))
@@ -166,6 +169,10 @@ func TestStartRemovesOnlyEmptyOrphans(t *testing.T) {
 
 	sessions := &memSessions{stored: []model.ChatRecord{
 		{ID: "archived", Agent: "claude", Folder: in("archived"), Archived: true},
+		{ID: "archivedfull", Agent: "claude", Folder: in("archivedfull"), Archived: true},
+		{ID: "archivedlink", Agent: "claude", Folder: in("archivedlink"), Archived: true},
+		{ID: "shared", Agent: "claude", Folder: in("shared"), Archived: true},
+		{ID: "its-fork", Agent: "claude", Folder: in("shared"), Archived: true},
 		{ID: "fork-of-a-gone-chat", Agent: "claude", Folder: in("forked")},
 		{ID: "realtarget", Agent: "claude", Folder: in("realtarget")},
 	}}
@@ -177,7 +184,7 @@ func TestStartRemovesOnlyEmptyOrphans(t *testing.T) {
 	for _, e := range entries {
 		left = append(left, e.Name())
 	}
-	want := []string{"afile", "archived", "archivedlink", "forked", "full", "linkin", "linkout", "nested", "realtarget"}
+	want := []string{"afile", "archivedfull", "archivedlink", "forked", "full", "linkin", "linkout", "nested", "realtarget", "shared"}
 	if !slices.Equal(left, want) {
 		t.Errorf("left %v, want %v", left, want)
 	}
@@ -185,6 +192,44 @@ func TestStartRemovesOnlyEmptyOrphans(t *testing.T) {
 		if !exists(d) {
 			t.Errorf("%s was removed", d)
 		}
+	}
+}
+
+// A chat archived before archiving cleared its empty scratch folder: the
+// next start clears it, and the chat still unarchives and runs a turn,
+// in it made again.
+func TestStartClearsAnArchivedChatsEmptyFolder(t *testing.T) {
+	scratch := t.TempDir()
+	agent, sessions := &fakeAgent{}, &memSessions{}
+	kinds := []Kind{{Harness: testHarness{Name: "claude"}, Launch: agent.launch}}
+	first := newService(t, kinds, Options{Sessions: sessions, Scratch: scratch})
+	c := startChat(t, first, "")
+	agent.updates = []acp.SessionUpdate{chunk("m1", "first")}
+	turn(t, first, c, "one")
+	folder, sid := c.record.Folder, c.sid
+	testcheck.Write(t, filepath.Join(folder, "kept"), "x") // so archiving leaves it, as before the change
+	testcheck.NoErr(t, first.Archive(c.id, true))
+	testcheck.NoErr(t, os.Remove(filepath.Join(folder, "kept")))
+	stores(sessions, c)
+	first.Close()
+
+	svc := newService(t, kinds, Options{Sessions: sessions, Scratch: scratch})
+	t.Cleanup(svc.Close)
+	if exists(folder) {
+		t.Fatal("the archived chat's empty scratch folder stayed at start")
+	}
+	testcheck.NoErr(t, svc.Archive(c.id, false))
+	again, err := svc.lookup(c.id)
+	testcheck.NoErr(t, err)
+	agent.updates = []acp.SessionUpdate{chunk("m2", "second")}
+	turn(t, svc, again, "two")
+	if fi, err := os.Lstat(folder); err != nil || !fi.IsDir() {
+		t.Fatalf("the scratch folder isn't back: %v", err)
+	}
+	again.mu.Lock()
+	defer again.mu.Unlock()
+	if again.sid != sid || again.reopenFailed {
+		t.Errorf("not reopened on its session: %q (was %q), failed %v", again.sid, sid, again.reopenFailed)
 	}
 }
 

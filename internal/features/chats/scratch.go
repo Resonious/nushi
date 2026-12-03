@@ -13,8 +13,9 @@ import (
 // A chat started without a folder runs in a scratch folder of its own,
 // <scratch>/<chat id>, which Nushi made (ADR 0067 and its 2026-12-03
 // amendment). Archiving the chat removes it when it is empty, the daemon's
-// start removes the empty ones no chat has, and whatever starts an agent or
-// a shell there makes it again first. Only a real, empty folder directly in
+// start removes the empty ones no chat works in (an archived chat's own
+// too), and whatever starts an agent or a shell there makes it again
+// first. Only a real, empty folder directly in
 // <scratch> is ever removed, by os.Remove, which refuses one with anything
 // in it (a .DS_Store too): never a link, never a folder the user picked.
 
@@ -60,11 +61,14 @@ func (s *Service) clearScratch(c *chat) {
 	}
 }
 
-// clearOrphans removes the empty folders in <scratch> that are no chat's,
-// archived chats' included (a chat that went before Nushi removed them),
-// as the service starts, before any chat can start there. A folder with
-// files stays, and is counted in one line of the log; a link, a file, or
-// anything when the chats can't be read is left alone.
+// clearOrphans removes, as the service starts and before any chat can
+// start there, the empty folders in <scratch> that no chat works in: those
+// of no chat (a chat that went before Nushi removed them) and an archived
+// chat's own, as archiving does now (clearScratch; chats archived before
+// it left theirs). A folder another chat works in (a fork, archived or
+// not) or a chat not archived has by its id stays, and so does one with
+// files: those of no chat are counted in one line of the log. A link, a
+// file, or anything when the chats can't be read is left alone.
 func (s *Service) clearOrphans() {
 	if s.scratch == "" {
 		return
@@ -78,24 +82,29 @@ func (s *Service) clearOrphans() {
 	}
 	stored, err := s.sessions.Sessions()
 	if err != nil {
-		return // which are known can't be told
+		return // which are in use can't be told
 	}
-	known := map[string]bool{}
+	// inUse: a folder a chat works in, but an archived chat's own; owned:
+	// a folder that is a chat's own, by its id.
+	inUse, owned := map[string]bool{}, map[string]bool{}
 	resolved := realpath.Of(s.scratch)
 	for _, r := range stored {
-		known[r.ID] = true
+		owned[r.ID] = true
+		if !r.Archived {
+			inUse[r.ID] = true // its own, even moved out of it: as before
+		}
 		for _, f := range []string{r.Folder, realpath.Of(r.Folder)} {
-			if filepath.Dir(f) == s.scratch || filepath.Dir(f) == resolved {
-				known[filepath.Base(f)] = true
+			if name := filepath.Base(f); (filepath.Dir(f) == s.scratch || filepath.Dir(f) == resolved) && (name != r.ID || !r.Archived) {
+				inUse[name] = true
 			}
 		}
 	}
 	kept := 0
 	for _, e := range entries {
-		if !e.IsDir() || known[e.Name()] { // a link isn't a folder here: it's never followed
+		if !e.IsDir() || inUse[e.Name()] { // a link isn't a folder here: it's never followed
 			continue
 		}
-		if os.Remove(filepath.Join(s.scratch, e.Name())) != nil {
+		if os.Remove(filepath.Join(s.scratch, e.Name())) != nil && !owned[e.Name()] {
 			kept++
 		}
 	}
