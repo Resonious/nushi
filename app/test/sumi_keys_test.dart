@@ -119,8 +119,10 @@ void main() {
     // ⌥⌘] unfolds; on Linux Ctrl+- and Ctrl+=.
     testWidgets('fold and unfold in a focused code view', (tester) async {
       if (!codeTextReadOnly) return;
-      final c = await _focused(tester);
       final mac = defaultTargetPlatform == TargetPlatform.macOS;
+      // On Linux, its conventions (Control is the command key there).
+      if (!mac) native.conventions = linuxConventions;
+      final c = await _focused(tester);
       Future<void> fold() => mac
           ? press(tester, LogicalKeyboardKey.bracketLeft, cmd: true, alt: true)
           : press(tester, LogicalKeyboardKey.minus, ctrl: true);
@@ -144,7 +146,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.keyF, cmd: true, alt: true);
       expect(c.folds.at(1), isNotNull);
     }, variant: macCodeViews);
-  }, skip: 'lane (finish)');
+  });
 
   // Ctrl+Shift+[ still goes to the previous tab from a focused code view
   // on Linux (the fold keys took Ctrl+- and Ctrl+=, nothing near it):
