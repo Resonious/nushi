@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +48,7 @@ void main() {
     // cancelOperation: runs onEscape once, from the key and from ⌘.;
     // while composing, nothing runs.
     testWidgets('cancel operation', (t) async {
+      if (kIsWeb) return;
       var escapes = 0;
       final c = await _view(t, onEscape: () => escapes++);
       await press(t, LogicalKeyboardKey.escape);
@@ -65,10 +67,11 @@ void main() {
 
     // With no onEscape the view invokes DismissIntent from its context.
     testWidgets('dismiss without a callback', (t) async {
+      if (kIsWeb) return;
       var dismissed = 0;
       await _view(t, onDismiss: () => dismissed++);
       await press(t, LogicalKeyboardKey.escape);
       expect(dismissed, 1);
     }, variant: onMac);
-  }, skip: 'lane (b)');
+  });
 }

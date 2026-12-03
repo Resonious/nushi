@@ -184,6 +184,7 @@ void main() {
     // B-KEY-5: a host passThrough key (a chosen wrap key, ⌥Z here) reaches
     // the ancestor; unchosen, ⌥Z goes to the input method, which types Ω.
     testWidgets('pass through', (t) async {
+      if (kIsWeb) return;
       final c = testController('ab', readOnly: false);
       final focus = FocusNode();
       addTearDown(focus.dispose);
@@ -220,5 +221,5 @@ void main() {
       await typeText(t, 'Ω');
       expect(c.document.text, 'aΩb');
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-  }, skip: 'lane (b)');
+  });
 }

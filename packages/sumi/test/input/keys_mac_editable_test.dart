@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,12 +34,27 @@ String _name((SingleActivator, List<String>) row) {
   return '${row.$2.join(' + ')} ($mods${k.trigger.keyLabel})';
 }
 
+/// Whether flutter_test's `MacOSTestTextInputKeyHandler`, which stands in
+/// for AppKit's key bindings, lacks [row]'s key: it has no ⌃⌥F, ⌃⌥B or
+/// ⌥Page keys, so the test sends their selectors as AppKit would.
+bool _notInTestHandler((SingleActivator, List<String>) row) {
+  final k = row.$1;
+  return (k.control &&
+          k.alt &&
+          (k.trigger == LogicalKeyboardKey.keyF ||
+              k.trigger == LogicalKeyboardKey.keyB)) ||
+      (k.alt &&
+          (k.trigger == LogicalKeyboardKey.pageUp ||
+              k.trigger == LogicalKeyboardKey.pageDown));
+}
+
 void main() {
   group('B-TABLE-1 (editable)', () {
     // Each row's key on an editable view lands where the same key does on
     // a read-only one, and changes no text.
     for (final row in macKeys.where(_shared)) {
       testWidgets(_name(row), (t) async {
+        if (kIsWeb) return;
         final readOnly = testController(mixedFixture);
         await pumpFocused(t, readOnly);
         caretAt(readOnly, 60);
@@ -47,21 +63,25 @@ void main() {
         final want = readOnly.selection.primary;
         final wantPixels = verticalOf(t).pixels;
 
+        // A fresh view, so the editable one starts at the top too.
+        await t.pumpWidget(const SizedBox());
         final c = await pumpEditable(t, mixedFixture, caret: 60);
         final doc = c.document;
         await pressActivator(t, row.$1);
+        if (_notInTestHandler(row)) await selectors(t, row.$2);
         final got = c.selection.primary;
         expect((got.anchor, got.head), (want.anchor, want.head));
         expect(verticalOf(t).pixels, wantPixels);
         expect(c.document, same(doc));
       }, variant: onMac);
     }
-  }, skip: 'lane (b)');
+  });
 
   group('B-KEY-3', () {
     // Arrows, ⌃K and ⌥⌫ return skip; the editor acts on the selector the
     // test key handler sends back.
     testWidgets('through selectors', (t) async {
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'alpha beta\ngamma', caret: 6);
       final from = t.testTextInput.log.length;
       await press(t, LogicalKeyboardKey.arrowRight);
@@ -76,6 +96,7 @@ void main() {
 
     // A selector arriving with or without its colon is the same command.
     testWidgets('colon or not', (t) async {
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'one\ntwo', caret: 0);
       await selectors(t, ['moveDown:']);
       expect(c.document.lineAt(caretOf(c)), 1);
@@ -84,12 +105,13 @@ void main() {
       await selectors(t, ['centerSelectionInVisibleArea']);
       expect(c.document.text, 'one\ntwo');
     }, variant: onMac);
-  }, skip: 'lane (b)');
+  });
 
   group('B-KEY-7 (editable)', () {
     // Under a WidgetsApp ⌘↓ moves an editable view's caret to the end and
     // the view follows; ⌥⌘↓ reaches an ancestor.
     testWidgets('⌘↓ moves the caret under a WidgetsApp', (t) async {
+      if (kIsWeb) return;
       final c = testController(mixedFixture, readOnly: false);
       final focus = FocusNode();
       addTearDown(focus.dispose);
@@ -123,12 +145,13 @@ void main() {
       await press(t, LogicalKeyboardKey.arrowDown, meta: true, alt: true);
       expect(ancestor, 1);
     }, variant: onMac);
-  }, skip: 'lane (b)');
+  });
 
   group('B-IME-13', () {
     // Enter through the test key handler arrives as insertNewline: on
     // macOS; it gives the same text as a "\n" delta.
     testWidgets('enter as a selector', (t) async {
+      if (kIsWeb) return;
       const source = 'fn main() {\n    let x = 1;\n}';
       final byDelta = await pumpEditable(t, source);
       caretAt(byDelta, byDelta.document.lineEnd(1));
@@ -148,5 +171,5 @@ void main() {
       await selectors(t, ['insertNewline:']);
       expect(bySelector.document.text, expected);
     }, variant: onMac);
-  }, skip: 'lane (b)');
+  });
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
@@ -148,6 +149,7 @@ void main() {
     // ⌃K then ⌃Y restores the killed text; the clipboard is untouched;
     // the selectors work without their colon too.
     testWidgets('kill and yank', (t) async {
+      if (kIsWeb) return;
       final board = fakeClipboard(t)..text = 'on the clipboard';
       final c = await pumpEditable(t, 'keep this part\nnext', caret: 5);
       await press(t, LogicalKeyboardKey.keyK, control: true);
@@ -166,12 +168,13 @@ void main() {
       await press(t, LogicalKeyboardKey.keyY, control: true);
       expect(c.document.text, 'keep this part\nnext');
     }, variant: onMac);
-  }, skip: 'lane (c)');
+  });
 
   group('B-TABLE-6', () {
     // Not composing, ⌥⇥, ⌥⏎, ⌃⏎, ⌃O and ⌃Y insert once, also when
     // AppKit's own delta for the same key-down arrives after it.
     testWidgets('no double insert', (t) async {
+      if (kIsWeb) return;
       final c = await pumpEditable(t, '    ab', caret: 6);
       Future<void> withEcho(
         LogicalKeyboardKey key,
@@ -212,7 +215,7 @@ void main() {
       await withEcho(LogicalKeyboardKey.keyY, '\n', control: true);
       expect(c.document.lineCount, killed.split('\n').length + 1);
     }, variant: onMac);
-  }, skip: 'lane (c)');
+  }, skip: 'lane (b)');
 
   group('B-TABLE-7', () {
     // ⌥↑ ⌥↓ move the caret's line and a three-line selection, one undo
