@@ -50,7 +50,7 @@ void main() {
       final c = testController('first line\nsecond line\nthird');
       final taps = <CodeTap>[];
       await pumpCode(t, c, onSecondaryTap: taps.add);
-      c.selection = CodeSelection.single(const SelectionRange(0, 3));
+      c.selection = const CodeSelection.single(SelectionRange(0, 3));
       await t.pump();
       await click(t, globalAt(t, 0, 3, dx: 1), buttons: kSecondaryMouseButton);
       expect(taps.last.insideSelection, isFalse);
@@ -58,11 +58,11 @@ void main() {
 
       // A line selected with its break, then the second line's first
       // glyph: outside. Right of the first line's text: inside.
-      c.selection = CodeSelection.single(const SelectionRange(0, 11));
+      c.selection = const CodeSelection.single(SelectionRange(0, 11));
       await t.pump();
       await click(t, globalAt(t, 1, 0, dx: 1), buttons: kSecondaryMouseButton);
       expect(taps.last.insideSelection, isFalse);
-      c.selection = CodeSelection.single(const SelectionRange(0, 11));
+      c.selection = const CodeSelection.single(SelectionRange(0, 11));
       await t.pump();
       await click(
         t,
