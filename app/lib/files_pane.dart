@@ -60,6 +60,15 @@ class FilesPane extends StatefulWidget {
   State<FilesPane> createState() => _FilesPaneState();
 }
 
+/// Collapses the expanded Files pane around [context] (ADR 0094), as Esc
+/// does anywhere in it; nothing when it isn't expanded. The code editor's
+/// Esc on the Mac, which arrives as the input method's cancel and so
+/// reaches no ancestor's binding (spec B.9.4).
+void collapseFilesPane(BuildContext context) {
+  final pane = context.findAncestorWidgetOfExactType<FilesPane>();
+  if (pane != null && pane.expanded) pane.onExpand?.call();
+}
+
 class _FilesPaneState extends State<FilesPane> with FileTabsFocus {
   ShownFile? _shown;
 
