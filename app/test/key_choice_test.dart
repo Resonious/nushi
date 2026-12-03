@@ -643,6 +643,37 @@ void main() {
           'A text field keeps it',
         ),
         (SingleActivator(LogicalKeyboardKey.keyR, control: true), null),
+        // The code view's read-only moves (C.1.5): a chosen ⌃L can't be
+        // saved, nor ⇧⌃E, ⌃⌥F, ⇧⌃⌥B or ⌥Page Down.
+        (
+          SingleActivator(LogicalKeyboardKey.keyL, control: true),
+          'A text field keeps it',
+        ),
+        (
+          SingleActivator(LogicalKeyboardKey.keyE, control: true, shift: true),
+          'A text field keeps it',
+        ),
+        (
+          SingleActivator(LogicalKeyboardKey.keyF, control: true, alt: true),
+          'A text field keeps it',
+        ),
+        (
+          SingleActivator(
+            LogicalKeyboardKey.keyB,
+            control: true,
+            alt: true,
+            shift: true,
+          ),
+          'A text field keeps it',
+        ),
+        (
+          SingleActivator(LogicalKeyboardKey.pageDown, alt: true),
+          'A text field keeps it',
+        ),
+        (
+          SingleActivator(LogicalKeyboardKey.keyR, control: true, shift: true),
+          null,
+        ),
         (
           SingleActivator(LogicalKeyboardKey.keyZ, alt: true),
           '⌥ and a key types a character',

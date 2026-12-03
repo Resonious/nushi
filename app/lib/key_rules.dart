@@ -193,6 +193,24 @@ String? _macRefusal(SingleActivator k) {
       controlAlone && _macControlLetters.contains(t)) {
     return 'A text field keeps it';
   }
+  // The code view's own read-only moves (B.9.3, C.1.5): ⌃L, the ⇧⌃ forms
+  // of a text field's ⌃ letters, ⌃⌥F and ⌃⌥B with or without ⇧, and ⌥Page
+  // Up and Down. The view takes them before the app's shortcuts.
+  final page =
+      t == LogicalKeyboardKey.pageUp || t == LogicalKeyboardKey.pageDown;
+  if (controlAlone && t == LogicalKeyboardKey.keyL ||
+      k.control &&
+          k.shift &&
+          !k.alt &&
+          !k.meta &&
+          _macControlLetters.contains(t) ||
+      k.control &&
+          k.alt &&
+          !k.meta &&
+          (t == LogicalKeyboardKey.keyF || t == LogicalKeyboardKey.keyB) ||
+      k.alt && !k.control && !k.meta && page) {
+    return 'A text field keeps it';
+  }
   if (k.alt &&
       !k.meta &&
       !k.control &&
