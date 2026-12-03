@@ -12,6 +12,8 @@ import 'package:sumi/src/layout/code_metrics.dart';
 import 'package:sumi/src/layout/line_layout.dart';
 import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/render/content_picture.dart';
+import 'package:sumi/src/render/fold_geometry.dart';
+import 'package:sumi/src/render/fold_hit.dart';
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/render/gutter_layout.dart';
 import 'package:sumi/src/render/hit.dart';
@@ -119,6 +121,37 @@ class RenderCodeText extends RenderBox with OverlayChildren {
   GutterHit? hitGutterAt(Offset local) {
     final g = _geometry;
     return g == null ? null : hitGutter(_rows, g, local);
+  }
+
+  /// The header whose chevron box holds [local], if any (B.9.5: a press
+  /// there toggles the fold).
+  int? foldChevronAt(Offset local) {
+    final g = _geometry;
+    return g == null ? null : hitChevron(_rows, _paintContext(g), local);
+  }
+
+  /// The folded header whose chip holds [local], if any (B.9.5: a press
+  /// there unfolds).
+  int? foldChipAt(Offset local) {
+    final g = _geometry;
+    return g == null ? null : hitChip(_rows, _paintContext(g), local);
+  }
+
+  /// The hover the pointer at [local] gives (null: it left the box).
+  FoldHover foldHoverAt(Offset? local) {
+    final g = _geometry;
+    return g == null ? FoldHover.none : hoverAt(_rows, _paintContext(g), local);
+  }
+
+  /// Where the pointer is for the fold view's look (B.8.2): open
+  /// chevrons while over the gutter, the hover tint under a chevron. A
+  /// change re-records the content and lays out nothing.
+  FoldHover get foldHover => _foldHover;
+  FoldHover _foldHover = FoldHover.none;
+  set foldHover(FoldHover value) {
+    if (value == _foldHover) return;
+    _foldHover = value;
+    _repaintContent();
   }
 
   /// The controller shown.
@@ -490,6 +523,7 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     indentGuides: _indentGuides,
     wrap: _wrap,
     caretVisible: _focused && _caretBlink.value,
+    foldHover: _foldHover,
   );
 
   @override

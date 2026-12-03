@@ -3,11 +3,13 @@ import 'dart:ui';
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/render/gutter_layout.dart';
 import 'package:sumi/src/render/paint/digits.dart';
+import 'package:sumi/src/render/painters/fold_chevron_painter.dart';
 import 'package:sumi/src/widget/host.dart';
 
 /// Layer 12 of B.3.2: The gutter: its background, the `before` columns,
 /// line numbers (from digit paragraphs built once per theme and scaler,
-/// B.2.7), the `after` columns and the fold column (empty at S2).
+/// B.2.7), the `after` columns and the fold column's chevrons
+/// ([FoldChevronPainter]).
 ///
 /// The background is `theme.background` over the gutter's whole area, so
 /// text scrolled sideways never shows under it (B-PAINT-6).
@@ -23,6 +25,7 @@ final class GutterPainter implements RowPainter {
     _columns(canvas, GutterSide.before, cells, context);
     _numbers(canvas, cells, context);
     _columns(canvas, GutterSide.after, cells, context);
+    const FoldChevronPainter().paint(canvas, rows, context);
   }
 
   static void _columns(

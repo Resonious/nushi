@@ -100,11 +100,12 @@ CodeTextTheme contrastTheme() {
 }
 
 /// A controller of [raw] on the test's `SyncExecutor`, disposed after
-/// the test.
+/// the test; [folds] are kept folds, held until the first scan.
 CodeTextController testController(
   String raw, {
   bool readOnly = true,
   CodePlace? place,
+  List<KeptFold> folds = const [],
   String? language,
   SyntaxFactory? syntax,
   int tabSize = 4,
@@ -113,6 +114,7 @@ CodeTextController testController(
     raw,
     readOnly: readOnly,
     place: place,
+    folds: folds,
     language: language,
     syntax: syntax,
     tabSize: tabSize,

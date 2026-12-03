@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:meta/meta.dart';
 import 'package:sumi/src/layout/code_metrics.dart';
 import 'package:sumi/src/layout/line_measurer.dart';
+import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/widget/host.dart';
 import 'package:sumi/src/widget/theme.dart';
@@ -300,6 +301,7 @@ final class PaintContext {
     required this.indentGuides,
     required this.wrap,
     required this.caretVisible,
+    this.foldHover = FoldHover.none,
   });
 
   /// The model: document, selection, folds, indent columns.
@@ -343,6 +345,9 @@ final class PaintContext {
 
   /// Whether the caret is in its shown half (focused, blink on).
   final bool caretVisible;
+
+  /// Where the pointer is for the fold column and the hover tint (B.8.2).
+  final FoldHover foldHover;
 }
 
 /// One paint layer of B.3.2, each in its own file under `painters/`. The
