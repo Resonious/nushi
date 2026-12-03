@@ -103,6 +103,16 @@ class _CodeGesturesState extends State<CodeGestures>
       box.attached ? box.globalToLocal(global) : null;
 
   void _down(TapDragDownDetails d) {
+    if (widget.controller.isComposing) {
+      // A press while composing (B.9.5, B-D20): macOS commits the marked
+      // text and ends it in the engine, then acts as NSTextView does;
+      // Linux and Windows have no reset path, so the press is ignored.
+      if (defaultTargetPlatform != TargetPlatform.macOS) {
+        _origin = null;
+        return;
+      }
+      widget.controller.commitComposing();
+    }
     widget.focusNode.requestFocus();
     final box = widget.box();
     var local = box == null ? null : _local(box, d.globalPosition);

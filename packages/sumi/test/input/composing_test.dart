@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:sumi/sumi.dart';
 import '../support/widget/deltas.dart';
 import '../support/widget/editing.dart';
 import '../support/widget/fakes.dart';
+import '../support/widget/paint.dart';
 import '../support/widget/surface.dart';
 
 // Composition through the real client path (B.9.1, research-testing 2.2):
@@ -17,6 +19,8 @@ void main() {
     // に, にほ, にほん, then 日本: the text and caret after each step; the
     // commit is one undo step.
     testWidgets('compose and commit', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'ab\ncd', caret: 1);
       await compose(t, 'に');
       expect(c.document.text, 'aにb\ncd');
@@ -37,12 +41,14 @@ void main() {
       expect(c.document.text, 'ab\ncd');
       expect(c.canUndo, isFalse);
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 
   group('B-IME-4', () {
     // A composition cancelled to nothing leaves the text as it was, with
     // nothing to undo.
     testWidgets('cancel', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'ab', caret: 1);
       await compose(t, 'か');
       await compose(t, 'かな');
@@ -52,12 +58,14 @@ void main() {
       expect(c.isComposing, isFalse);
       expect(c.canUndo, isFalse);
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 
   group('B-IME-5', () {
     // While composing nothing sends setEditingState: not a merge below,
     // not a highlight landing, not a scroll.
     testWidgets('never reset while composing', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final lines = [for (var i = 0; i < 200; i++) 'row $i'];
       final c = await pumpEditable(
         t,
@@ -82,12 +90,14 @@ void main() {
       await commit(t, '日');
       expect(c.isComposing, isFalse);
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 
   group('B-IME-8', () {
     // The accent popup's shape: a replacement of the character before the
     // caret while nothing composes replaces it.
     testWidgets('replace before caret', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'cafe\nx', caret: 4);
       final w = lastSent(t);
       await sendDeltas(t, [
@@ -104,13 +114,15 @@ void main() {
       c.undo();
       expect(c.document.text, 'cafe\nx');
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 
   group('B-MOUSE-8', () {
     // macOS: a click on another line while composing commits the marked
     // text as one undo step, sends one setEditingState with composing
     // (-1, -1), and moves the caret (B-D20, a known difference, C.4.5).
     testWidgets('a click while composing commits and moves (macOS)', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'ab\ncd\nef', caret: 1);
       await compose(t, 'にほ');
       final from = t.testTextInput.log.length;
@@ -130,6 +142,8 @@ void main() {
 
     // Linux and Windows have no reset path: the press is ignored.
     testWidgets('a press while composing is ignored (Linux)', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'ab\ncd\nef', caret: 1);
       await compose(t, 'にほ');
       final box = codeBox(t);
@@ -141,5 +155,26 @@ void main() {
       await commit(t, '日本');
       expect(c.document.text, 'a日本b\ncd\nef');
     }, variant: onLinux);
-  }, skip: 'lane (a)');
+  });
+
+  group('FX21', () {
+    // The marked text is underlined, with no composing colour set in the
+    // text's ink, one rect a row at the bottom of its boxes, and only
+    // while composing.
+    testWidgets('the composing underline', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
+      final ink = testText.color!;
+      await pumpEditable(t, 'ab\ncd', caret: 1);
+      await compose(t, 'にほん');
+      final lines = rectsIn(recordPaint(t), ink);
+      expect(lines, hasLength(1));
+      final line = lines.single;
+      expect(line.height, 1);
+      expect(line.bottom, 17);
+      expect(line.width, greaterThan(0));
+      await commit(t, '日本');
+      expect(rectsIn(recordPaint(t), ink), isEmpty);
+    }, variant: macAndLinux);
+  });
 }
