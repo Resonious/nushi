@@ -30,6 +30,9 @@ final class LineTable<T> {
   /// Lines in the table: the document's line count after every splice.
   int get lineCount => _lineCount;
 
+  /// Blocks in the table (the B of A.3.2's bound).
+  int get debugBlockCount => _blocks.length;
+
   /// Line [line]'s value. O(log B).
   T operator [](int line) {
     final (block, offset) = _locate(line);

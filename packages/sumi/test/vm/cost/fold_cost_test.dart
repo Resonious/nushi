@@ -120,18 +120,15 @@ void main() {
     m.foldAll();
     final table = LineTable<int>(m.doc.lineCount, 0);
     m.registerTable(table);
-    // Two tables: the indent columns and the test's. B is at most one
-    // block per 32 lines; a split or merge happens at most once per 32
-    // inserted lines (RW3's count).
+    // Two tables: the indent columns and the test's, built over the same
+    // line count, so they split and merge on the same keys.
     const tables = 2;
-    const keys = 1000;
-    final blocks = (m.doc.lineCount + keys) ~/ 32 + 1;
-    final b = _log2(blocks);
     final rf = m.foldRanges.length;
     final mappedPerKey = 2 * (_log2(rf ~/ 64) + 2);
-    CoreStats.reset();
-    var writes = 0;
-    for (var i = 0; i < keys; i++) {
+    var splits = 0;
+    for (var i = 0; i < 1000; i++) {
+      final before = table.debugBlockCount;
+      CoreStats.reset();
       m.dispatch(
         m.state.update(
           changes: ChangeSet(const [Change(0, 0, '\n')], m.doc.length),
@@ -146,10 +143,20 @@ void main() {
       // fold (A.8.4: isHidden in O(log F)).
       expect(CoreStats.foldBlocksBuilt, 0, reason: 'key $i');
       expect(table.lineCount, m.doc.lineCount);
-      writes += CoreStats.sideTableWrites;
-      CoreStats.reset();
+      // A.3.2: 3 × 128 + 2b a table, plus 2B on a split or merge.
+      final blocks = table.debugBlockCount;
+      final b = _log2(blocks);
+      final split = blocks != before;
+      if (split) splits++;
+      expect(
+        CoreStats.sideTableWrites,
+        lessThanOrEqualTo(
+          tables * (3 * 128 + 2 * b + (split ? 2 * blocks : 0)),
+        ),
+        reason: 'key $i',
+      );
     }
-    final perTable = keys * (3 * 128 + 2 * b) + (keys / 32).ceil() * 2 * blocks;
-    expect(writes, lessThanOrEqualTo(tables * perTable));
+    // A split comes at most once per 32 inserted lines (RW3's count).
+    expect(splits, lessThanOrEqualTo((1000 / 32).ceil()));
   });
 }
