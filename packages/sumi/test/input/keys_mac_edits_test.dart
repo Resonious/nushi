@@ -173,6 +173,26 @@ void main() {
       await press(t, LogicalKeyboardKey.keyY, control: true);
       expect(c.document.text, 'keep this part\nnext');
     }, variant: onMac);
+
+    // Kills in a row add to the kill buffer, as NSTextView's and Emacs's
+    // do: ⌃K ⌃K ⌃Y puts back the line and its break. Anything between
+    // starts a new kill.
+    testWidgets('kills in a row add up', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, 'ab\ncd', caret: 0);
+      await press(t, LogicalKeyboardKey.keyK, control: true);
+      await press(t, LogicalKeyboardKey.keyK, control: true);
+      expect(c.document.text, 'cd');
+      await press(t, LogicalKeyboardKey.keyY, control: true);
+      expect(c.document.text, 'ab\ncd');
+      caretAt(c, 3);
+      await t.pump();
+      await press(t, LogicalKeyboardKey.keyK, control: true);
+      await press(t, LogicalKeyboardKey.keyY, control: true);
+      await press(t, LogicalKeyboardKey.keyY, control: true);
+      expect(c.document.text, 'ab\ncdcd');
+    }, variant: onMac);
   });
 
   group('B-TABLE-6', () {

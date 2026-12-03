@@ -119,14 +119,18 @@ void main() {
       expect(KillBuffer.text, 'this part');
       _run(t, c, EditCommand.kill);
       expect(c.document.text, 'keep next');
-      expect(KillBuffer.text, '\n', reason: 'a kill replaces the buffer');
+      expect(KillBuffer.text, 'this part\n', reason: 'kills in a row add up');
       _run(t, c, EditCommand.yank);
-      expect(c.document.text, 'keep \nnext');
+      expect(c.document.text, 'keep this part\nnext');
       expect(board.writes, isEmpty);
       // At the document's end there is nothing to kill.
       caretAt(c, c.document.length);
       expect(_run(t, c, EditCommand.kill), isTrue);
-      expect(KillBuffer.text, '\n');
+      expect(KillBuffer.text, 'this part\n');
+      // A kill after something else replaces the buffer.
+      caretAt(c, 0);
+      _run(t, c, EditCommand.kill);
+      expect(KillBuffer.text, 'keep this part');
     });
 
     testWidgets('undo, redo, cut and paste', (t) async {

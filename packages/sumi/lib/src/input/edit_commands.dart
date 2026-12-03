@@ -142,14 +142,22 @@ bool runEdit(KeyInputs inputs, EditCommand command) {
       _moveLines(model, up: command == EditCommand.moveLinesUp);
     case EditCommand.kill:
       final kill = killToLineEnd(model.state);
+      // Kills in a row add up (NSTextView, Emacs): the state is still the
+      // one the last kill left, so nothing came between.
+      final more = identical(model.state, _lastKill[model]);
       if (kill != null && model.dispatch(kill.tr)) {
-        KillBuffer.text = kill.killed;
+        KillBuffer.text = more ? KillBuffer.text + kill.killed : kill.killed;
+        _lastKill[model] = model.state;
       }
     case _:
       model.run((s) => _transaction(model, s, command));
   }
   return true;
 }
+
+/// The state each model's last kill left: a kill from it adds to the
+/// kill buffer.
+final Expando<CodeState> _lastKill = Expando('last kill');
 
 /// Backward deletes, those that reach back from a caret.
 const Set<EditCommand> _back = {
