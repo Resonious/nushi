@@ -154,6 +154,16 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     _repaintContent();
   }
 
+  /// Where the pointer rests over the box, kept by the gestures (null
+  /// when it left): a layout that moves the rows under a still pointer (a
+  /// scroll, a fold, new text, a resize) gives [foldHover] from it, so
+  /// the tint and the chevron follow what is under the pointer (B.8.2).
+  Offset? hoverPoint;
+
+  /// Called after a layout while [hoverPoint] is set, for what the
+  /// gestures show from it (the tooltip and the pointer's cursor).
+  VoidCallback? onLaidOutUnderPointer;
+
   /// The controller shown.
   CodeTextController get controller => _controller;
   CodeTextController _controller;
@@ -505,6 +515,12 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     }
     final overlays = gutterOverlays(rows, _paintContext(geometry));
     layOutOverlays(overlays);
+    final point = hoverPoint;
+    if (point != null) {
+      // O(pieces in view + log Rf), as a hover is.
+      _foldHover = foldHoverAt(point);
+      onLaidOutUnderPointer?.call();
+    }
     _content.dirty = true;
   }
 

@@ -193,6 +193,38 @@ void main() {
       }
     });
 
+    // Rows moving under a resting pointer (a wheel scroll, a fold from a
+    // key) move the hover with them: the chevron hovered and its tint
+    // are the ones under the pointer, not the ones it first rested on.
+    testWidgets('the hover follows rows under a still pointer', (t) async {
+      final raw = [
+        for (var i = 0; i < 60; i++) ...['func step$i() {', '\tgo$i()', '}'],
+      ].join('\n');
+      final c = await pumpScanned(t, raw);
+      final box = codeBox(t);
+      final p = await mouse(t);
+      final at = chevronPoint(t, 9);
+      await hoverTo(t, p, at);
+      expect(box.foldHover.chevron, 9);
+      Future<void> under(int? line) async {
+        await t.pump();
+        final local = box.globalToLocal(at);
+        expect(box.foldChevronAt(local), line);
+        expect(box.foldHover, box.foldHoverAt(local));
+      }
+
+      await t.sendEventToBinding(p.scroll(const Offset(0, 3 * 17)));
+      await under(12);
+      final theme = testTheme();
+      final tint = rectsIn(recordPaint(t), theme.foldHover);
+      expect(tint, isNotEmpty);
+      expect(tint.first.top, rowY(t, 12), reason: 'the tint follows');
+      // Line 3's fold hides line 4: line 13, heading nothing, comes under.
+      c.fold(3);
+      await under(null);
+      expect(rectsIn(recordPaint(t), theme.foldHover), isEmpty);
+    });
+
     // A hover moves nothing and builds nothing: it re-records the content
     // once, with no layout.
     testWidgets('a hover lays out nothing', (t) async {

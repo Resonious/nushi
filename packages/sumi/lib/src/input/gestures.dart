@@ -283,7 +283,22 @@ class _CodeGesturesState extends State<CodeGestures>
     final box = widget.box();
     final local = box == null ? null : _local(box, e.position);
     if (box == null || local == null) return;
+    box
+      ..hoverPoint = local
+      ..onLaidOutUnderPointer = _laidOutUnderPointer;
     _hoverAt(box, local);
+  }
+
+  /// A layout moved the rows under the resting pointer: the tooltip and
+  /// the cursor follow after the frame (the box already took the hover).
+  void _laidOutUnderPointer() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = widget.box();
+      final local = box?.hoverPoint;
+      if (box == null || local == null || !box.attached) return;
+      _hoverAt(box, local);
+    });
   }
 
   /// The pointer at [local]: open chevrons while over the gutter, the
@@ -318,6 +333,7 @@ class _CodeGesturesState extends State<CodeGestures>
 
   void _exit(PointerExitEvent e) {
     final box = widget.box();
+    box?.hoverPoint = null;
     if (box != null && box.attached) box.foldHover = FoldHover.none;
     if (_tip != null) setState(() => _tip = null);
   }
