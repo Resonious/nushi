@@ -124,4 +124,29 @@ void main() {
       expect(ancestor, 1);
     }, variant: onMac);
   }, skip: 'lane (b)');
+
+  group('B-IME-13', () {
+    // Enter through the test key handler arrives as insertNewline: on
+    // macOS; it gives the same text as a "\n" delta.
+    testWidgets('enter as a selector', (t) async {
+      const source = 'fn main() {\n    let x = 1;\n}';
+      final byDelta = await pumpEditable(t, source);
+      caretAt(byDelta, byDelta.document.lineEnd(1));
+      await t.pump();
+      await enter(t);
+      final expected = byDelta.document.text;
+
+      final byKey = await pumpEditable(t, source);
+      caretAt(byKey, byKey.document.lineEnd(1));
+      await t.pump();
+      await press(t, LogicalKeyboardKey.enter);
+      expect(byKey.document.text, expected);
+
+      final bySelector = await pumpEditable(t, source);
+      caretAt(bySelector, bySelector.document.lineEnd(1));
+      await t.pump();
+      await selectors(t, ['insertNewline:']);
+      expect(bySelector.document.text, expected);
+    }, variant: onMac);
+  }, skip: 'lane (b)');
 }

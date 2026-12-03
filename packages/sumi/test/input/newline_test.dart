@@ -7,7 +7,8 @@ import '../support/widget/keys.dart';
 
 // Return (B.9.1): a "\n" in a delta, AppKit's insertNewline: selector,
 // and performAction(newline) all meet the one newline command with
-// indent; none doubles another.
+// indent; none doubles another. Enter as a selector (B-IME-13) is the
+// routing's, in keys_mac_editable_test.
 
 const _source = 'fn main() {\n    let x = 1;\n}';
 
@@ -53,28 +54,4 @@ void main() {
       expect(caretOf(c), c.document.length);
     }, variant: macAndLinux);
   }, skip: 'lane (a)');
-
-  group('B-IME-13', () {
-    // Enter through the test key handler arrives as insertNewline: on
-    // macOS; it gives the same text as a "\n" delta.
-    testWidgets('enter as a selector', (t) async {
-      final byDelta = await pumpEditable(t, _source);
-      caretAt(byDelta, byDelta.document.lineEnd(1));
-      await t.pump();
-      await enter(t);
-      final expected = byDelta.document.text;
-
-      final byKey = await pumpEditable(t, _source);
-      caretAt(byKey, byKey.document.lineEnd(1));
-      await t.pump();
-      await press(t, LogicalKeyboardKey.enter);
-      expect(byKey.document.text, expected);
-
-      final bySelector = await pumpEditable(t, _source);
-      caretAt(bySelector, bySelector.document.lineEnd(1));
-      await t.pump();
-      await selectors(t, ['insertNewline:']);
-      expect(bySelector.document.text, expected);
-    }, variant: onMac);
-  }, skip: 'lane (b)');
 }
