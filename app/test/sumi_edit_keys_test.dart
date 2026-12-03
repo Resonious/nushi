@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show SingleActivator;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart' show ChatTab;
+import 'package:nushi/files_pane.dart' show FilesPane;
 import 'package:nushi/key_rules.dart' show refusal;
 
 import 'fake_daemon.dart';
@@ -51,21 +52,30 @@ void main() {
       await endEditor(tester, d);
     }, variant: onMac);
 
-    // Esc not composing collapses the Files pane through onEscape (C-D14);
-    // while composing it goes to the input method and the pane stays.
+    // Esc not composing collapses the expanded Files pane through
+    // onEscape (C-D14); while composing it goes to the input method and
+    // the pane stays expanded.
     testWidgets('Esc collapses the pane only when nothing composes', (
       tester,
     ) async {
       final (d, _) = await openSumiEditor(tester, {
         'main.go': utf8.encode(goSource),
       });
-      await focusSumi(tester, offset: 3);
+      Finder inFiles(String tooltip) => find.descendant(
+        of: find.byType(FilesPane),
+        matching: find.byTooltip(tooltip),
+      );
+      await tester.tap(inFiles('Expand'));
+      await tester.pumpAndSettle();
+      final c = await focusSumi(tester, offset: 3);
       await compose(tester, 'に');
       await press(tester, LogicalKeyboardKey.escape);
-      expect(editableCode, findsOneWidget, reason: 'the pane stays');
+      expect(inFiles('Collapse'), findsOneWidget, reason: 'it stays');
+      expect(c.isComposing, isTrue);
       await commit(tester, '日');
       await press(tester, LogicalKeyboardKey.escape);
-      expect(editableCode, findsNothing, reason: 'collapsed');
+      expect(inFiles('Expand'), findsOneWidget, reason: 'collapsed');
+      expect(editableCode, findsOneWidget, reason: 'beside the chat');
       await endEditor(tester, d);
     }, variant: onMac);
 
@@ -86,7 +96,7 @@ void main() {
       expect(fake.writes, isEmpty);
       await endEditor(tester, d);
     }, variant: onMac);
-  }, skip: 'lane (e)');
+  });
 
   group('key rules', () {
     // A Mac text field's own moves can't be chosen for an action, as the
