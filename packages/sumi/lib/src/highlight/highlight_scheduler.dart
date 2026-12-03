@@ -44,13 +44,15 @@ final class HighlightScheduler implements SpanLookup {
   ({int version, int hints, SyntaxFactory? syntax, String? language})? _idle;
 
   /// The lines in view plus overscan, from each layout; only the newest is
-  /// sent, at the next [step] (the first at once).
-  void hint(int firstLine, int lastLine) {
+  /// sent, at the next [step] (the first at once). True when the lines
+  /// differ from the last hint, so the view counts them as requested.
+  bool hint(int firstLine, int lastLine) {
     final next = (first: firstLine, last: lastLine);
-    if (next == _hint || _disposed) return;
+    if (next == _hint || _disposed) return false;
     _hint = next;
     if (_sent == null) _send(next);
     _wake();
+    return true;
   }
 
   /// Sends the newest hint if it changed and applies the results that

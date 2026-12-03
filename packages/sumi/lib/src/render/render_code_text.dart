@@ -468,8 +468,9 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     _rows = rows;
     final geometry = _geometry = inputs.geometry;
     _controller.viewPlace.laidOut(rows, geometry);
-    if (!rows.isEmpty) {
-      _controller.highlights.hint(rows.firstLine, rows.lastLine);
+    if (!rows.isEmpty &&
+        _controller.highlights.hint(rows.firstLine, rows.lastLine)) {
+      CodeTextStats.spanLinesRequested += rows.lastLine - rows.firstLine + 1;
     }
     final overlays = gutterOverlays(rows, _paintContext(geometry));
     layOutOverlays(overlays);

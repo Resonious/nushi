@@ -42,7 +42,8 @@ abstract final class CodeTextStats {
   /// Input-method window resends after a stale delta (S4).
   static int imeResyncs = 0;
 
-  /// Lines whose spans the view asked the scheduler for.
+  /// Lines whose spans the view asked the scheduler for: each new hint's
+  /// lines in view, overscan included (K15).
   static int spanLinesRequested = 0;
 
   /// Paragraph styles or runs built without the theme's locale (B-STRUT-4).
