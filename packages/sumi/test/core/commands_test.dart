@@ -258,6 +258,20 @@ void main() {
     // One undo step: the inverse puts the text back.
     final inverse = down.changes.invert(down.before.doc);
     expect(inverse.apply(down.after.doc).toRawString(), 'one\ntwo\nthree');
+    // A selection ending at column 0 of the line after the block keeps
+    // the same lines selected, also when the block becomes the last line.
+    final toLast = moveLines(_state('a\r\nb\r\nc\r\n', 2, 6), up: false)!;
+    expect(toLast.after.doc.toRawString(), 'a\r\n\r\nb\r\nc');
+    expect(toLast.after.selection.primary.range, const CodeRange(3, 6));
+    final toLastLf = moveLines(_state('x\ny\r\n', 0, 4), up: false)!;
+    expect(toLastLf.after.doc.text, '\nx\ny');
+    expect(toLastLf.after.selection.primary.range, const CodeRange(1, 4));
+    final midDown = moveLines(_state('a\nb\nc\nd', 0, 2), up: false)!;
+    expect(midDown.after.doc.text, 'b\na\nc\nd');
+    expect(midDown.after.selection.primary.range, const CodeRange(2, 4));
+    final midUp = moveLines(_state('a\nb\nc\nd', 2, 4), up: true)!;
+    expect(midUp.after.doc.text, 'b\na\nc\nd');
+    expect(midUp.after.selection.primary.range, const CodeRange(0, 2));
   });
 
   // A.13.1's deleteToLineEdge row (S4, P1): today's line delete back and

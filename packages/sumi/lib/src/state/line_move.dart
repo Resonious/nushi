@@ -5,21 +5,36 @@ import 'package:sumi/src/state/state.dart';
 import 'package:sumi/src/text/line_ending.dart';
 
 /// The body of `moveLines` (A.13.1, P1): the covered lines and the one
-/// above ([up]) or below swap. One change replaces those lines with their
-/// breaks, each line keeping its ending (the one that becomes the
-/// document's last takes none, the one that stops being last the
-/// dominant ending); offsets inside the moved block move with it. It
-/// reads only those lines.
+/// above ([up]) or below swap. It reads only those lines.
 Transaction? moveLinesBy(CodeState s, {required bool up}) {
   final doc = s.doc;
-  final r = s.selection.primary;
-  final (first, last) = coveredLines(doc, r.range);
+  final (first, last) = coveredLines(doc, s.selection.primary.range);
   if (up ? first == 0 : last + 1 >= doc.lineCount) return null;
-  final lo = up ? first - 1 : first;
-  final hi = up ? last : last + 1;
-  final order = up
-      ? [for (var l = first; l <= last; l++) l, lo]
-      : [hi, for (var l = first; l <= last; l++) l];
+  return moveLineBlock(s, first, last, up ? first - 1 : last + 1);
+}
+
+/// Lines [first]..[last] swapped with the lines from them to [other]:
+/// those above when [other] is before [first], else those below. One
+/// change replaces both spans with their breaks, each line keeping its
+/// ending (the one that becomes the document's last takes none, the one
+/// that stops being last the dominant ending). Offsets in either span
+/// move with their text; an offset at column 0 of the line after the
+/// block (a selection's end that leaves that line out) stays right after
+/// the block, so the same lines stay selected. O(lines in both spans).
+Transaction moveLineBlock(CodeState s, int first, int last, int other) {
+  final doc = s.doc;
+  final r = s.selection.primary;
+  final up = other < first;
+  final (nFirst, nLast) = up ? (other, first - 1) : (last + 1, other);
+  final lo = up ? nFirst : first;
+  final hi = up ? last : nLast;
+  final order = [
+    if (!up)
+      for (var l = nFirst; l <= nLast; l++) l,
+    for (var l = first; l <= last; l++) l,
+    if (up)
+      for (var l = nFirst; l <= nLast; l++) l,
+  ];
   final lastInDoc = hi + 1 == doc.lineCount;
   final text = StringBuffer();
   final endings = <LineEnding>[];
@@ -32,14 +47,26 @@ Transaction? moveLinesBy(CodeState s, {required bool up}) {
   }
   final from = doc.lineStart(lo);
   final to = lastInDoc ? doc.lineEnd(hi) : doc.lineStart(hi + 1);
-  final other = up ? lo : hi;
-  final shift = (doc.lineLength(other) + 1) * (up ? -1 : 1);
   final blockFrom = doc.lineStart(first);
-  final blockTo = last + 1 < doc.lineCount
-      ? doc.lineStart(last + 1)
-      : doc.lineEnd(last);
-  int moved(int offset) =>
-      offset >= blockFrom && offset <= blockTo ? offset + shift : offset;
+  final blockLen = doc.lineEnd(last) - blockFrom;
+  final otherFrom = doc.lineStart(nFirst);
+  final otherLen = doc.lineEnd(nLast) - otherFrom;
+  final newBlock = up ? otherFrom : blockFrom + otherLen + 1;
+  final newOther = up ? otherFrom + blockLen + 1 : blockFrom;
+  final blockIsLast = !up && lastInDoc;
+  int moved(int o) {
+    if (o >= blockFrom && o <= blockFrom + blockLen) {
+      return newBlock + o - blockFrom;
+    }
+    if (o == blockFrom + blockLen + 1 && last + 1 < doc.lineCount) {
+      return newBlock + blockLen + (blockIsLast ? 0 : 1);
+    }
+    if (o >= otherFrom && o <= otherFrom + otherLen) {
+      return newOther + o - otherFrom;
+    }
+    return o;
+  }
+
   return s.update(
     changes: ChangeSet([
       Change(from, to, text.toString(), endings: endings),
