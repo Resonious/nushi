@@ -127,23 +127,40 @@ void main() {
     expect(e.undoAll(), 1);
     expect(e.state.doc.text, '');
 
-    final cancelled = _Editor('ab')..select(2);
-    final before = cancelled.history.canUndo;
+    // With an undo entry and a redo entry first, so a cancel that touched
+    // history shows.
+    final cancelled = _Editor('ab')
+      ..select(2)
+      ..type('c')
+      ..select(0)
+      ..select(3)
+      ..type('d');
+    final undone = cancelled.history.undo(cancelled.state)!;
+    cancelled._apply(undone);
+    expect(cancelled.history.canUndo, isTrue);
+    expect(cancelled.history.canRedo, isTrue);
+    // The composition replaces the selected `c`; the cancel puts it back,
+    // so its net change is not empty but the text is as it started.
     final mark = cancelled.state.update(
-      changes: ChangeSet(const [Change(2, 2, 'か')], 2),
+      changes: ChangeSet(const [Change(2, 3, 'か')], 3),
       composing: const CodeRange(2, 3),
       event: EditEvent.compose,
       addToHistory: false,
     );
     cancelled.history.record(mark);
     final cancel = mark.after.update(
-      changes: ChangeSet(const [Change(2, 3, '')], 3),
+      changes: ChangeSet(const [Change(2, 3, 'c')], 3),
       clearComposing: true,
       event: EditEvent.compose,
       addToHistory: false,
     );
-    cancelled.history.record(cancel);
-    expect(cancelled.history.canUndo, before);
+    cancelled
+      ..state = cancel.after
+      ..history.record(cancel);
+    expect(cancelled.history.canUndo, isTrue);
+    expect(cancelled.history.canRedo, isTrue);
+    cancelled._apply(cancelled.history.undo(cancelled.state)!);
+    expect(cancelled.state.doc.text, 'ab');
   });
 
   // HI4.
