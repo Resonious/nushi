@@ -3,6 +3,7 @@ import 'dart:ui' show PictureRecorder;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/change_mark_column.dart';
 import 'package:nushi/change_marks.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -12,13 +13,14 @@ import 'package:nushi/line_base.dart';
 import 'package:nushi/line_changes.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/source_editor.dart';
-import 'package:nushi/source_view.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:re_editor/re_editor.dart';
+import 'package:sumi/sumi.dart' show CodeText;
 
 import 'fake_daemon.dart' show FakeDaemon, loadFonts;
 import 'file_edit_helpers.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 // A file's source with change marks against the chat's branch base or the
 // last commit (ADR 0131):
@@ -81,7 +83,7 @@ Widget _source({
     child: SizedBox(
       width: 560,
       height: 380,
-      child: SourceView(
+      child: readOnlyView(
         text,
         path: path,
         base: base,
@@ -92,8 +94,17 @@ Widget _source({
   ),
 );
 
-/// The marks' cells, by the line each is on, top to bottom.
+/// The marks' cells, by the line each is on, top to bottom: the code
+/// view's change column's, or `SourceView`'s marks'.
 List<MarkCell> _cells(WidgetTester tester) {
+  if (codeTextReadOnly) {
+    final column = tester
+        .widget<CodeText>(find.byType(CodeText))
+        .gutters
+        .whereType<ChangeMarkColumn>()
+        .single;
+    return column.cells.nonNulls.toList();
+  }
   final marks = tester.widgetList<ChangeMark>(find.byType(ChangeMark)).toList()
     ..sort(
       (a, b) => tester
@@ -104,7 +115,14 @@ List<MarkCell> _cells(WidgetTester tester) {
   return [for (final m in marks) m.cell];
 }
 
-Finder _line(String text) => find.textContaining(text, findRichText: true);
+/// Where the pointer finds a line's mark: the code view's target over
+/// its gutter cell, or `SourceView`'s mark.
+Finder get _marks => codeTextReadOnly
+    ? find.descendant(
+        of: find.byType(CodeText),
+        matching: find.byType(HoverCard),
+      )
+    : find.byType(ChangeMark);
 
 Future<TestGesture> _mouse(WidgetTester tester) async {
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -135,32 +153,32 @@ void main() {
       ]);
       expect(cells[3].top!.old, ['func old() {}', '']);
       // Each mark is on its line.
-      final greet = tester.getTopLeft(_line('func greet(name')).dy;
-      final mark = tester.getTopLeft(find.byType(ChangeMark).at(1)).dy;
+      final greet = lineOf(tester, 'func greet(name').top;
+      final mark = tester.getTopLeft(_marks.at(1)).dy;
       expect(mark, closeTo(greet, 1));
-    });
+    }, variant: codeViews);
   }
 
   testWidgets('the code starts where it did, marks or not', (tester) async {
     for (final wrap in [true, false]) {
       await tester.pumpWidget(_source(base: null, wrap: wrap));
-      final plain = tester.getTopLeft(_line('func greet(name')).dx;
+      final plain = lineOf(tester, 'func greet(name').left;
       await tester.pumpWidget(_source(wrap: wrap));
-      expect(tester.getTopLeft(_line('func greet(name')).dx, plain);
-      expect(find.byType(ChangeMark), findsWidgets);
+      expect(lineOf(tester, 'func greet(name').left, plain);
+      expect(_marks, findsWidgets);
     }
-  });
+  }, variant: codeViews);
 
   testWidgets('none without a base, for the same text, or for JSON it '
       'pretty-printed', (tester) async {
     await tester.pumpWidget(_source(base: null));
-    expect(find.byType(ChangeMark), findsNothing);
+    expect(_marks, findsNothing);
     await tester.pumpWidget(_source(base: changeShown));
-    expect(find.byType(ChangeMark), findsNothing);
+    expect(_marks, findsNothing);
     await tester.pumpWidget(
       _source(path: 'a.json', base: '{"a":1}', text: '{"a":2}'),
     );
-    expect(find.byType(ChangeMark), findsNothing);
+    expect(_marks, findsNothing);
     // JSON already formatted shows as it is, and is marked.
     await tester.pumpWidget(
       _source(
@@ -169,21 +187,21 @@ void main() {
         text: '{\n  "a": 2\n}\n',
       ),
     );
-    expect(find.byType(ChangeMark), findsOneWidget);
-  });
+    expect(_marks, findsOneWidget);
+  }, variant: codeViews);
 
   testWidgets('a base that comes later marks the lines', (tester) async {
     await tester.pumpWidget(_source(base: null));
     await tester.pumpWidget(_source());
-    expect(find.byType(ChangeMark), findsNWidgets(7));
-  });
+    expect(_marks, findsNWidgets(7));
+  }, variant: codeViews);
 
   testWidgets('the pointer on a mark shows the old lines after a moment', (
     tester,
   ) async {
     await tester.pumpWidget(_source());
     final mouse = await _mouse(tester);
-    await mouse.moveTo(tester.getCenter(find.byType(ChangeMark).first));
+    await mouse.moveTo(tester.getCenter(_marks.first));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(ChangeCard), findsNothing);
     await tester.pump(const Duration(milliseconds: 400));
@@ -192,12 +210,12 @@ void main() {
     await mouse.moveTo(Offset.zero);
     await tester.pumpAndSettle(const Duration(milliseconds: 200));
     expect(find.byType(ChangeCard), findsNothing);
-  });
+  }, variant: codeViews);
 
   testWidgets('a click shows them at once, and keeps them', (tester) async {
     await tester.pumpWidget(_source());
     // The removal's wedge, on main's line.
-    await tester.tap(find.byType(ChangeMark).at(3));
+    await tester.tap(_marks.at(3));
     await tester.pump();
     expect(find.text('2 lines removed'), findsOneWidget);
     expect(find.textContaining('func old() {}'), findsOneWidget);
@@ -208,33 +226,33 @@ void main() {
     await tester.pump();
     expect(find.byType(ChangeCard), findsNothing);
     // An added run's card says so.
-    await tester.tap(find.byType(ChangeMark).last);
+    await tester.tap(_marks.last);
     await tester.pump();
     expect(find.text('New lines'), findsOneWidget);
     expect(find.text('Not in the last commit'), findsOneWidget);
-  });
+  }, variant: codeViews);
 
   testWidgets("against the chat's branch base, the cards say so", (
     tester,
   ) async {
     await tester.pumpWidget(_source(branch: true));
-    await tester.tap(find.byType(ChangeMark).first);
+    await tester.tap(_marks.first);
     await tester.pump();
     expect(find.text('Before this branch'), findsOneWidget);
     expect(find.text('Before'), findsNothing);
     await tester.tapAt(const Offset(400, 300));
     await tester.pump();
     // A removal's title reads the same either way.
-    await tester.tap(find.byType(ChangeMark).at(3));
+    await tester.tap(_marks.at(3));
     await tester.pump();
     expect(find.text('2 lines removed'), findsOneWidget);
     await tester.tapAt(const Offset(400, 300));
     await tester.pump();
-    await tester.tap(find.byType(ChangeMark).last);
+    await tester.tap(_marks.last);
     await tester.pump();
     expect(find.text('New lines'), findsOneWidget);
     expect(find.text('Added on this branch'), findsOneWidget);
-  });
+  }, variant: codeViews);
 
   testWidgets('a new file (its base empty): every line barred, the card '
       'says New file and where it is not', (tester) async {
@@ -244,26 +262,26 @@ void main() {
     final cells = _cells(tester);
     expect(cells, hasLength(3));
     expect(cells.every((c) => c.bar?.kind == MarkKind.added), isTrue);
-    await tester.tap(find.byType(ChangeMark).first);
+    await tester.tap(_marks.first);
     await tester.pump();
     expect(find.text('New file'), findsOneWidget);
     expect(find.text('Not in main'), findsOneWidget);
     expect(find.text('New lines'), findsNothing);
-  });
+  }, variant: codeViews);
 
   testWidgets("from before the chat's own commits, the cards say so", (
     tester,
   ) async {
     await tester.pumpWidget(_source(from: MarksFrom.chat));
-    await tester.tap(find.byType(ChangeMark).first);
+    await tester.tap(_marks.first);
     await tester.pump();
     expect(find.text('Before this chat'), findsOneWidget);
     await tester.tapAt(const Offset(400, 300));
     await tester.pump();
-    await tester.tap(find.byType(ChangeMark).last);
+    await tester.tap(_marks.last);
     await tester.pump();
     expect(find.text('Added since this chat began'), findsOneWidget);
-  });
+  }, variant: codeViews);
 
   testWidgets("near the window's foot, the card opens over its line", (
     tester,
@@ -329,21 +347,21 @@ void main() {
     ) async {
       await tester.pumpWidget(_source(wrap: wrap));
       // Lines 5–7 changed: the first one's card opens under the last.
-      final run = find.byType(ChangeMark);
+      final run = _marks;
       await tester.tap(run.first);
       await tester.pump();
       final card = tester.getRect(find.byType(ChangeCard));
       expect(card.top, greaterThanOrEqualTo(tester.getRect(run.at(2)).bottom));
-      expect(card.top, lessThan(tester.getRect(_line('func main()')).bottom));
+      expect(card.top, lessThan(lineOf(tester, 'func main()').bottom));
       await tester.tapAt(const Offset(400, 300));
       await tester.pump();
-    });
+    }, variant: codeViews);
   }
 
   testWidgets("near the window's foot, a run's card opens over its first "
       'line', (tester) async {
     await tester.pumpWidget(_source());
-    final run = find.byType(ChangeMark);
+    final run = _marks;
     final first = tester.getRect(run.first);
     // The window ends just under the run.
     viewport(tester, Size(800, tester.getRect(run.at(2)).bottom + 40));
@@ -351,7 +369,7 @@ void main() {
     await tester.tap(run.at(2));
     await tester.pump();
     expect(tester.getRect(find.byType(ChangeCard)).bottom, lessThan(first.top));
-  });
+  }, variant: codeViews);
 
   testWidgets('a card stays in a narrow window and wraps a long line', (
     tester,
@@ -428,18 +446,18 @@ void main() {
       await tester.pumpWidget(
         themed(
           tokens: tokens,
-          const Padding(
-            padding: EdgeInsets.all(16),
+          Padding(
+            padding: const EdgeInsets.all(16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 16,
               children: [
                 RepaintBoundary(
-                  key: Key('gutter'),
+                  key: const Key('gutter'),
                   child: SizedBox(
                     width: 420,
                     height: 360,
-                    child: SourceView(
+                    child: readOnlyView(
                       changeShown,
                       path: 'main.go',
                       base: changeBase,
@@ -447,7 +465,7 @@ void main() {
                     ),
                   ),
                 ),
-                RepaintBoundary(
+                const RepaintBoundary(
                   key: Key('card'),
                   child: ChangeCard(
                     from: MarksFrom.branch,
@@ -469,13 +487,16 @@ void main() {
       await tester.pumpAndSettle();
       await expectLater(
         find.byKey(const Key('gutter')),
-        matchesGoldenFile('goldens/change_marks_gutter_$name.png'),
+        matchesGoldenFile(
+          'goldens/change_marks_gutter_${codeTextReadOnly ? 'sumi_' : ''}'
+          '$name.png',
+        ),
       );
       await expectLater(
         find.byKey(const Key('card')),
         matchesGoldenFile('goldens/change_marks_card_$name.png'),
       );
-    });
+    }, variant: codeViews);
   }
 
   group('the editor', () {
