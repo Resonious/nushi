@@ -29,11 +29,12 @@ String _checked(String text) {
   return text.substring(0, end < 0 ? spellLimit : end);
 }
 
-/// The composer's text, which draws its flagged words with a dotted
-/// underline. Flagged words come from the [SpellCheck] on it; a controller
-/// because they depend on the caret too, which `TextField`'s own spell check
-/// doesn't look at (ADR 0083). It draws its code in the code font too
-/// ([codePaints]). With neither it builds what any controller does.
+/// A box's text (the composer's, a comment's or a reply's), which draws its
+/// flagged words with a dotted underline. Flagged words come from the
+/// [SpellCheck] on it; a controller because they depend on the caret too,
+/// which `TextField`'s own spell check doesn't look at (ADR 0083). It draws
+/// its code in the code font too ([codePaints]). With neither it builds
+/// what any controller does.
 class ComposerText extends TextEditingController {
   /// The spell check of the box showing this, if one does.
   SpellCheck? spell;
@@ -124,7 +125,7 @@ class ComposerText extends TextEditingController {
   }
 }
 
-/// Spell check of one composer: which of [text]'s words are flagged, kept
+/// Spell check of one box: which of [text]'s words are flagged, kept
 /// on it as [ComposerText.marks], and notifying when they change. Words go to
 /// the [speller] after a pause in typing, each once: the answers are kept by
 /// word, so one that comes late is still true, and the marks always come
@@ -134,7 +135,7 @@ class ComposerText extends TextEditingController {
 /// speller, nothing's asked and nothing's flagged; a failed call leaves its
 /// words unflagged, and typing never knows.
 class SpellCheck extends ChangeNotifier {
-  new(this.text, this.chat, this.focus) {
+  new(this.text, this.focus, {this.chat, this.locked}) {
     text.spell = this;
     text.addListener(_changed);
     checkSpelling.addListener(_changed);
@@ -143,8 +144,15 @@ class SpellCheck extends ChangeNotifier {
   }
 
   final ComposerText text;
-  final ChatState chat;
   final FocusNode focus;
+
+  /// The chat the box is in, whose agent's words count as known; null for
+  /// a box in no chat's view (a pull request's page, a Jira issue).
+  final ChatState? chat;
+
+  /// While true, no word is fixed: the composer's, while a message comes
+  /// back to it ([ChatState.rewinding]).
+  final ValueListenable<bool>? locked;
 
   /// The menu of a flagged word.
   late final menu = SpellMenu(this);
@@ -164,9 +172,9 @@ class SpellCheck extends ChangeNotifier {
   /// Whether spell check runs here now.
   bool get on => speller != null && checkSpelling.value && !text.commandMode;
 
-  /// Whether a flagged word may be fixed now: not while the box is locked
-  /// for a message coming back ([ChatState.rewinding]).
-  bool get fixable => on && !chat.rewinding.value;
+  /// Whether a flagged word may be fixed now: not while the box is
+  /// [locked].
+  bool get fixable => on && !(locked?.value ?? false);
 
   /// The caret, while it's still in the word it typed.
   int? get _typingAt {
@@ -266,7 +274,8 @@ class SpellCheck extends ChangeNotifier {
   /// project's own. Read again only when the transcript changed, and from
   /// the latest messages only, so a long chat stays cheap.
   void _readAgentWords() {
-    if (_agentRevision == chat.revision) return;
+    final chat = this.chat;
+    if (chat == null || _agentRevision == chat.revision) return;
     _agentRevision = chat.revision;
     final messages = <String>[];
     var room = _agentText;

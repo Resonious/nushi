@@ -31,7 +31,7 @@ import 'package:nushi/rewind_picker.dart';
 import 'package:nushi/run_text.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/spell_check.dart';
-import 'package:nushi/spell_menu.dart';
+import 'package:nushi/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 import 'package:nushi/worktree.dart';
@@ -104,7 +104,6 @@ class _ComposerState extends State<Composer> {
   late final Attachments _images = _draft.images;
   Timer? _esc; // a first Esc's time to be followed by a second
   bool _built = false; // the box has been built once
-  late final _spell = SpellCheck(_draft.text, widget.chat, _focus);
 
   @override
   void initState() {
@@ -112,7 +111,6 @@ class _ComposerState extends State<Composer> {
     _draft.addListener(_draftChanged);
     _replyCount = _draft.replies.value.length;
     _completions.addListener(_rebuild);
-    _spell.addListener(_rebuild); // marks that came without typing
     _draft.quote.addListener(_quote);
     _quote(); // one given before the box was built
     _draft.put.addListener(_put);
@@ -156,7 +154,7 @@ class _ComposerState extends State<Composer> {
   }
 
   /// Builds again for what the box shows but doesn't hold: completions,
-  /// spelling marks, the lock.
+  /// the lock.
   void _rebuild() => setState(() {});
 
   bool get _locked => widget.chat.rewinding.value;
@@ -181,7 +179,6 @@ class _ComposerState extends State<Composer> {
     _esc?.cancel();
     unawaited(_pasted.cancel());
     _completions.dispose();
-    _spell.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -211,7 +208,6 @@ class _ComposerState extends State<Composer> {
           ? KeyEventResult.handled
           : KeyEventResult.ignored;
     }
-    if (_spell.menu.onKey(e)) return KeyEventResult.handled;
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     final key = e.logicalKey;
     final shift = HardwareKeyboard.instance.isShiftPressed;
@@ -519,19 +515,23 @@ class _ComposerState extends State<Composer> {
               onSend: _send,
               run: command ? runButton(_text.text, _send) : null,
             );
-            final field = SpellArea(
-              _spell.menu,
+            // The spelling menu's keys come before the box's (SpellField).
+            final field = Focus(
               key: _field,
-              child: Focus(
-                onKeyEvent: _onKey,
-                skipTraversal: true,
-                child: TextField(
+              onKeyEvent: _onKey,
+              skipTraversal: true,
+              child: SpellField(
+                _text,
+                focus: _focus,
+                chat: chat,
+                locked: chat.rewinding,
+                builder: (context, focus, menu) => TextField(
                   controller: _text,
-                  focusNode: _focus,
+                  focusNode: focus,
                   readOnly: _locked,
                   inputFormatters: [FenceKeeper(isCommand: _text.isCommand)],
-                  onTap: _spell.menu.tapped,
-                  contextMenuBuilder: _spell.menu.toolbar,
+                  onTap: menu.tapped,
+                  contextMenuBuilder: menu.toolbar,
                   autofocus: !touch, // no keyboard popping up
                   minLines: 1,
                   // A phone's keyboard leaves the transcript little room:
