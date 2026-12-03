@@ -14,7 +14,8 @@ void main() {
     // K23 (S2 part): after Fold all with spans loaded, a line inserted at
     // line 0 1,000 times writes each side table (the indent columns and
     // the span table the scheduler registers) within 3 × 128 + 2b a key,
-    // plus 2B on a key that splits or merges a block.
+    // plus 2B on a key that splits or merges a block; the folds map within
+    // FD9 and the view's cache re-keys at most 1,500 entries a key.
     testWidgets('spans after fold all', (t) async {
       final c = testController(
         codeLines(300000),
@@ -30,10 +31,24 @@ void main() {
       expect(c.highlights.spansAt(0, 0), isNotNull);
       const tables = 2;
       const perKey = tables * (3 * 128 + 2 * _b);
+      // FD9: the fold ranges and the fold state map their blocks locally.
+      final rf = c.foldRanges.length;
+      expect(rf, greaterThan(64));
+      final mapBound = 2 * ((rf ~/ 64).bitLength + 2);
       var splits = 0;
+      var rekeys = 0;
       for (var i = 0; i < 1000; i++) {
         final before = CoreStats.sideTableWrites;
+        final rekeysBefore = CodeTextStats.cacheRekeys;
+        final mappedBefore = CoreStats.foldBlocksMapped;
         model.run((s) => insertText(s, 'line $i\n'));
+        final rekeyed = CodeTextStats.cacheRekeys - rekeysBefore;
+        expect(rekeyed, lessThanOrEqualTo(1500));
+        rekeys += rekeyed;
+        expect(
+          CoreStats.foldBlocksMapped - mappedBefore,
+          lessThanOrEqualTo(mapBound),
+        );
         final wrote = CoreStats.sideTableWrites - before;
         if (wrote > perKey) {
           splits++;
@@ -42,6 +57,8 @@ void main() {
         c.selection = CodeSelection.caret(0);
       }
       expect(splits, lessThanOrEqualTo(1000 ~/ 32 + 1));
+      // The view's cache held lines below the insertions and re-keyed.
+      expect(rekeys, greaterThan(0));
     });
   });
 }
