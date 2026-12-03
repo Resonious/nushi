@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +11,6 @@ import 'package:nushi/file_text.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/merge_lines.dart';
 import 'package:nushi/settings.dart';
-import 'package:re_editor/re_editor.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart' show CoreStats;
 
@@ -29,42 +27,8 @@ import 'ime_helpers.dart';
 String _numbered(int lines) =>
     [for (var i = 0; i < lines; i++) 'line $i of the sample\n'].join();
 
-/// Each test on the Mac, once on re_editor's engine and once on sumi's
-/// (the switch off, then on, before the file opens). Lane (f) folds it
-/// into the driver helper's `onMacEngines`.
-final class _Engines extends TestVariant<bool> {
-  const new();
-
-  @override
-  Iterable<bool> get values => const [false, true];
-
-  @override
-  String describeValue(bool value) => value ? 'new editor' : 're_editor';
-
-  @override
-  Future<TargetPlatform?> setUp(bool value) async {
-    final was = debugDefaultTargetPlatformOverride;
-    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-    newCodeEditor.value = value;
-    return was;
-  }
-
-  @override
-  Future<void> tearDown(bool value, TargetPlatform? memento) async =>
-      debugDefaultTargetPlatformOverride = memento;
-}
-
-/// The line the caret of chat 'c''s edit of main.go is on, in either
-/// engine.
-int _caretLine(Daemon d) => switch (editOf(d).code) {
-  final c? => c.document.lineAt(c.selection.primary.head),
-  null => editOf(d).controller.selection.extentIndex,
-};
-
 /// Puts [insert] in place of [remove] lines from [line] of chat 'c''s
-/// main.go: typed on re_editor's engine; on sumi's, until typing lands
-/// (lane (a)), changed outside the save session, which leaves the saved
-/// text as it was.
+/// main.go, typed in either engine.
 Future<void> _change(
   WidgetTester tester,
   Daemon d,
@@ -73,26 +37,9 @@ Future<void> _change(
   int remove = 0,
 }) async {
   final e = editOf(d);
-  switch (e.code) {
-    case final c?:
-      c.applyExternal([
-        (
-          fromLine: line,
-          toLine: line + remove,
-          rawLines: rawLinesOf(insert)..removeLast(),
-        ),
-      ]);
-    case null:
-      e.controller
-        ..selection = CodeLineSelection(
-          baseIndex: line,
-          baseOffset: 0,
-          extentIndex: line + remove,
-          extentOffset: 0,
-        )
-        ..replaceSelection(insert);
-  }
+  placeCaret(e, line, 0, toLine: line + remove, toColumn: 0);
   await tester.pump();
+  await typeIn(tester, e, insert);
 }
 
 void main() {
@@ -113,7 +60,7 @@ void main() {
       expect(editOf(d).unsaved, isFalse);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await endEditor(tester, d);
-    }, variant: const _Engines());
+    }, variant: onMacEngines);
 
     // D1: clean is content equality with the saved text: a change and
     // its undoing by hand leave no unsaved dot.
@@ -127,7 +74,7 @@ void main() {
       expect(unsavedDot, findsNothing);
       expect(editOf(d).unsaved, isFalse);
       await endEditor(tester, d);
-    }, variant: const _Engines());
+    }, variant: onMacEngines);
 
     // R3: a version with no sum (the daemon sent no data) can't be
     // edited and says nothing: no "Read-only:" line.
@@ -149,7 +96,7 @@ void main() {
       expect(notEditable(WatchChatFileResponse(editable: true)), '');
       expect(find.textContaining('Read-only'), findsNothing);
       await endEditor(tester, d);
-    }, variant: const _Engines());
+    }, variant: onMacEngines);
 
     // C4 and K22: a clean file whose line changes on disk keeps the caret
     // on that line, with no line diff.
@@ -158,26 +105,18 @@ void main() {
       final (d, fake) = await openEditor(tester, {
         'main.go': utf8.encode(text),
       });
-      switch (editOf(d).code) {
-        case final c?:
-          c.selection = CodeSelection.caret(c.document.lineStart(30) + 2);
-        case null:
-          editOf(d).controller.selection = const CodeLineSelection.collapsed(
-            index: 30,
-            offset: 2,
-          );
-      }
+      placeCaret(editOf(d), 30, 2);
       await tester.pump();
       final runs = mergeRuns;
       final lines = text.split('\n')..[30] = 'line 30 changed on disk';
       fake.putFile('main.go', utf8.encode(lines.join('\n')));
       await tester.pumpAndSettle();
       expect(editOf(d).text, lines.join('\n'));
-      expect(_caretLine(d), 30);
+      expect(caretOf(editOf(d)).$1, 30);
       expect(mergeRuns, runs);
       expect(editOf(d).unsaved, isFalse);
       await endEditor(tester, d);
-    }, variant: const _Engines());
+    }, variant: onMacEngines);
   });
 
   group('new editor saves', () {
