@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
@@ -14,6 +15,8 @@ import '../support/widget/keys.dart';
 void main() {
   group('B-API-10', () {
     testWidgets('async order', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       final board = fakeClipboard(t);
 
       // cut: deleted before the clipboard write completes.
@@ -71,5 +74,5 @@ void main() {
       board.hold = null;
       await expectLater(paste, completes);
     });
-  }, skip: 'lane (c)');
+  });
 }
