@@ -105,6 +105,28 @@ CodeLineRenderParagraph _editorLine(WidgetTester tester, int index) => tester
     .paragraphs
     .firstWhere((p) => p.index == index);
 
+/// Where a click [columns] columns into line [line] of the new engine's
+/// editor puts the caret: its column. Past the double click's wait, so
+/// the next click is one of its own.
+Future<int> _editorClicked(
+  WidgetTester tester,
+  int line,
+  double columns,
+) async {
+  final c = sumiController(tester);
+  final rect = c.globalRectOfLines(line, line)!;
+  await tester.tapAt(
+    Offset(
+      rect.left + columns * codeColumn(tester),
+      rect.top + codeLineHeight(tester) / 2,
+    ),
+    kind: PointerDeviceKind.mouse,
+  );
+  await tester.pump(const Duration(seconds: 1));
+  final head = c.selection.primary.head;
+  return head - c.document.lineStart(c.document.lineAt(head));
+}
+
 Future<void> _copy(WidgetTester tester) async {
   await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
 }
@@ -241,7 +263,7 @@ void main() {
   }
 
   for (final wrap in [true, false]) {
-    testWidgets('a very long line keeps its stops, in both views, wrap '
+    testWidgets('a very long line keeps its stops in the source view, wrap '
         '$wrap', (tester) async {
       // A tab, 3000 characters to column 3004, a tab to 3008.
       final long = '\t${'x' * 3000}\tend';
@@ -282,39 +304,73 @@ void main() {
           closeTo(4, 0.01),
         );
       }
+    }, variant: macCodeViews);
+  }
+
+  for (final wrap in [true, false]) {
+    testWidgets('a very long line keeps its stops in the editor, wrap '
+        '$wrap', (tester) async {
+      // A tab, 3000 characters to column 3004, a tab to 3008.
+      final long = '\t${'x' * 3000}\tend';
+      double width(Iterable<Rect> boxes, double column) =>
+          boxes.fold(0.0, (w, r) => w + r.width) / column;
 
       wrapLines.value = wrap;
       final (d, _) = await openEditor(tester, {
         'main.go': utf8.encode('package main\n$long\n'),
       });
-      final editorColumn = columnWidth(
-        _code(tester.element(find.byType(SourceEditor))),
-        TextScaler.noScaling,
-      );
-      final line = _editorLine(tester, 1);
-      expect(
-        width(
-          line.getRangeRects(const TextRange(start: 3001, end: 3002)),
-          editorColumn,
-        ),
-        closeTo(4, 0.01),
-      );
-      if (wrap) {
-        expect(line.height, greaterThan(line.preferredLineHeight));
+      if (onNewEngine) {
+        final c = sumiController(tester);
+        final rows = c.globalRectOfLines(1, 1)!.height / codeLineHeight(tester);
+        expect(rows.round() > 1, wrap);
+        if (!wrap) {
+          // Scrolled to it, a click past column 3008 lands after the tab.
+          final col = codeColumn(tester);
+          final across =
+              tester
+                  .stateList<ScrollableState>(
+                    find.descendant(
+                      of: editorView,
+                      matching: find.byType(Scrollable),
+                    ),
+                  )
+                  .map((s) => s.position)
+                  .firstWhere((p) => p.axis == Axis.horizontal)
+                ..jumpTo(2960 * col);
+          await tester.pump();
+          final shown = across.pixels / col;
+          expect(await _editorClicked(tester, 1, 3008.2 - shown), 3002);
+          expect(await _editorClicked(tester, 1, 3007.4 - shown), 3002);
+        }
       } else {
-        final end = line.getOffset(const TextPosition(offset: 3002))!;
-        // Linux's font metrics put it a little further off.
-        expect(
-          end.dx / editorColumn,
-          closeTo(3008, Platform.isMacOS ? 0.05 : 0.1),
+        final editorColumn = columnWidth(
+          _code(tester.element(find.byType(SourceEditor))),
+          TextScaler.noScaling,
         );
+        final line = _editorLine(tester, 1);
+        expect(
+          width(
+            line.getRangeRects(const TextRange(start: 3001, end: 3002)),
+            editorColumn,
+          ),
+          closeTo(4, 0.01),
+        );
+        if (wrap) {
+          expect(line.height, greaterThan(line.preferredLineHeight));
+        } else {
+          final end = line.getOffset(const TextPosition(offset: 3002))!;
+          // Linux's font metrics put it a little further off.
+          expect(
+            end.dx / editorColumn,
+            closeTo(3008, Platform.isMacOS ? 0.05 : 0.1),
+          );
+        }
       }
       await endEditor(tester, d);
-    }, variant: macCodeViews);
+    }, variant: onMacEngines);
   }
 
-  testWidgets('Tab size moves the stops as it changes, in the source view '
-      'and in the same editor, its edits kept and nothing written', (
+  testWidgets('Tab size moves the stops as it changes, in the source view', (
     tester,
   ) async {
     viewport(tester, const Size(900, 600));
@@ -346,32 +402,46 @@ void main() {
     } else {
       await _sourceStops(tester);
     }
-    tabSize.value = 4;
+  }, variant: macCodeViews);
+
+  testWidgets('Tab size moves the stops as it changes in the same editor, '
+      'its edits kept and nothing written', (tester) async {
     final (d, fake) = await openEditor(tester, {
       'main.go': utf8.encode(tabbed),
     });
     final e = editOf(d);
-    final editor = tester.state(find.byType(SourceEditor));
+    final editor = tester.state(editorView);
     await typeIn(tester, e, 'x');
     final writes = fake.writes.length;
-    final editorColumn = columnWidth(
-      _code(tester.element(find.byType(SourceEditor))),
-      TextScaler.noScaling,
-    );
-    double editorX(int offset) =>
-        _editorLine(tester, 13).getOffset(TextPosition(offset: offset))!.dx /
-        editorColumn;
-    expect(editorX(1), closeTo(4, 0.01));
+    // Line 13's first tab ends at the stop: a click just past it lands
+    // after it, one in its far half too.
+    Future<void> stopsAt(int size) async {
+      if (onNewEngine) {
+        expect(await _editorClicked(tester, 13, size + 0.2), 1);
+        expect(await _editorClicked(tester, 13, size * 0.9), 1);
+        return;
+      }
+      final editorColumn = columnWidth(
+        _code(tester.element(find.byType(SourceEditor))),
+        TextScaler.noScaling,
+      );
+      final x =
+          _editorLine(tester, 13).getOffset(const TextPosition(offset: 1))!.dx /
+          editorColumn;
+      expect(x, closeTo(size, 0.01));
+    }
+
+    await stopsAt(4);
     for (final size in [8, 2, 4]) {
       tabSize.value = size;
       await tester.pump();
-      expect(editorX(1), closeTo(size, 0.01), reason: '$size');
-      expect(tester.state(find.byType(SourceEditor)), same(editor));
+      await stopsAt(size);
+      expect(tester.state(editorView), same(editor));
     }
     expect(e.unsaved, isTrue);
     expect(fake.writes.length, writes, reason: 'no save on the way');
     await endEditor(tester, d);
-  }, variant: macCodeViews);
+  }, variant: onMacEngines);
 
   testWidgets('the source view copies its real tabs', (tester) async {
     viewport(tester, const Size(900, 600));
@@ -453,69 +523,86 @@ void main() {
       'main.go': utf8.encode(tabbed),
     });
     final e = editOf(d);
-    final context = tester.element(find.byType(SourceEditor));
-    final column = columnWidth(_code(context), TextScaler.noScaling);
-    final line = _editorLine(tester, 13);
-    double x(int offset) =>
-        line.getOffset(TextPosition(offset: offset))!.dx / column;
-    expect(x(1), closeTo(4, 0.01));
-    expect(x(2), closeTo(8, 0.01));
-    expect(x(23), closeTo(32, 0.01));
-    // A click lands where it's drawn: each tab's near half before it,
-    // its far half after it, the f after both.
-    final gutter = find.byType(DefaultCodeLineNumber);
-    for (final (columns, offset) in [
-      (1.0, 0),
-      (2.5, 1),
-      (5.0, 1),
-      (6.5, 2),
-      (8.2, 2),
-      (8.8, 3),
-    ]) {
-      await tester.tapAt(
-        // The text area starts after the change marks' column.
-        Offset(
-              tester.getTopRight(gutter).dx + markGap + markBar,
-              tester.getTopLeft(gutter).dy,
-            ) +
-            line.offset +
-            Offset(columns * column, line.preferredLineHeight / 2),
-      );
-      await tester.pump();
-      // re_editor tells a double click by the real clock.
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 350)),
-      );
-      final at = e.controller.selection;
-      expect(at.isCollapsed, isTrue);
-      expect(
-        (at.extentIndex, at.extentOffset),
-        (13, offset),
-        reason: 'a click $columns columns in',
-      );
+    if (onNewEngine) {
+      // A click lands where it's drawn: each tab's near half before it,
+      // its far half after it, the f after both; the tab after the call
+      // to its stop at 32.
+      for (final (columns, offset) in [
+        (1.0, 0),
+        (2.5, 1),
+        (5.0, 1),
+        (6.5, 2),
+        (8.2, 2),
+        (8.8, 3),
+        (29.0, 22),
+        (31.0, 23),
+        (32.2, 23),
+      ]) {
+        expect(
+          await _editorClicked(tester, 13, columns),
+          offset,
+          reason: 'a click $columns columns in',
+        );
+      }
+    } else {
+      final context = tester.element(find.byType(SourceEditor));
+      final column = columnWidth(_code(context), TextScaler.noScaling);
+      final line = _editorLine(tester, 13);
+      double x(int offset) =>
+          line.getOffset(TextPosition(offset: offset))!.dx / column;
+      expect(x(1), closeTo(4, 0.01));
+      expect(x(2), closeTo(8, 0.01));
+      expect(x(23), closeTo(32, 0.01));
+      // A click lands where it's drawn: each tab's near half before it,
+      // its far half after it, the f after both.
+      final gutter = find.byType(DefaultCodeLineNumber);
+      for (final (columns, offset) in [
+        (1.0, 0),
+        (2.5, 1),
+        (5.0, 1),
+        (6.5, 2),
+        (8.2, 2),
+        (8.8, 3),
+      ]) {
+        await tester.tapAt(
+          // The text area starts after the change marks' column.
+          Offset(
+                tester.getTopRight(gutter).dx + markGap + markBar,
+                tester.getTopLeft(gutter).dy,
+              ) +
+              line.offset +
+              Offset(columns * column, line.preferredLineHeight / 2),
+        );
+        await tester.pump();
+        // re_editor tells a double click by the real clock.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 350)),
+        );
+        final at = e.controller.selection;
+        expect(at.isCollapsed, isTrue);
+        expect(
+          (at.extentIndex, at.extentOffset),
+          (13, offset),
+          reason: 'a click $columns columns in',
+        );
+      }
     }
     // Lines 13 and 14 copied as they are.
     final copied = clipboardCopies(tester);
-    e.controller.selection = const CodeLineSelection(
-      baseIndex: 13,
-      baseOffset: 0,
-      extentIndex: 14,
-      extentOffset: 2,
-    );
+    placeCaret(e, 13, 0, toLine: 14, toColumn: 2);
     await tester.pump();
     await _copy(tester);
     expect(copied.last, '\t\tfmt.Println(p.label)\t// said once\n\t}');
     // An edit and ⌘S: the bytes with their tabs.
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 11,
-      offset: 1,
-    );
-    await typeIn(tester, e, 'q := 0\n\t');
+    placeCaret(e, 11, 1);
+    // Return carries the line's tab on sumi's engine; re_editor's typeIn
+    // puts the text in as it is.
+    await typeIn(tester, e, onNewEngine ? 'q := 0\n' : 'q := 0\n\t');
     await press(tester, LogicalKeyboardKey.keyS, cmd: true);
     expect(
       utf8.decode(fake.writes.single.data),
       tabbed.replaceFirst('\tp :=', '\tq := 0\n\tp :='),
     );
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 }
