@@ -171,9 +171,13 @@ class _SharedRow extends StatelessWidget {
         if (mine == null)
           Padding(
             padding: const EdgeInsets.only(left: 6),
-            child: Text(
-              canLink ? 'Not read by $title' : 'Not read by $title here',
-              style: muted,
+            child: _why(
+              context,
+              canLink ? skill.linkWhy : '',
+              Text(
+                canLink ? 'Not read by $title' : 'Not read by $title here',
+                style: muted,
+              ),
             ),
           )
         else if (mine.state == 'untrusted')
@@ -195,18 +199,22 @@ class _SharedRow extends StatelessWidget {
           ),
         skillMenu(skill, [
           // The daemon says what it would refuse to link or to move to the
-          // Trash (a file; for a link, one in a group too).
-          if (canLink && !skill.noLink)
+          // Trash (a file; for a link, one in a group too), and since API
+          // 162 why: a refused row shows off, its reason as its tooltip.
+          // One an older daemon refuses unsaid is left out.
+          if (canLink && (!skill.noLink || skill.linkWhy.isNotEmpty))
             MenuEntry(
               'Link for $title…',
-              onPick: () => _link(context),
+              tooltip: skill.noLink ? skill.linkWhy : '',
+              onPick: skill.noLink ? null : () => _link(context),
               guard: ('skill', skill.path),
               running: 'Linking ${skill.name}…',
             ),
-          if (!skill.noTrash)
+          if (!skill.noTrash || skill.trashWhy.isNotEmpty)
             MenuEntry(
               'Delete…',
-              onPick: () => _delete(context),
+              tooltip: skill.noTrash ? skill.trashWhy : '',
+              onPick: skill.noTrash ? null : () => _delete(context),
               guard: ('skill', skill.path),
               running: 'Deleting ${skill.name}…',
             ),
@@ -215,3 +223,8 @@ class _SharedRow extends StatelessWidget {
     );
   }
 }
+
+/// [child] with [why] as its tooltip, or alone when there is none (a
+/// daemon before API 162 gives no reason).
+Widget _why(BuildContext context, String why, Widget child) =>
+    why.isEmpty ? child : tooltip(context, why, child);

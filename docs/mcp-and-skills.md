@@ -57,7 +57,7 @@ OpenCode reads some policies before your config's, and the earliest decides: tho
 **Shared** is `.agents/skills` (the project's, as the agents walk it) and `~/.agents/skills`, which Codex, Pi, PiG, oh-my-pi, Ante and OpenCode read.
 
 - Each shared skill says which agents load it ("Off for Codex", "PiG loads it once the folder is trusted"); its switch is the picked agent's.
-- Claude doesn't read `.agents/skills` yet. A shared skill's ⋯ › Link for Claude… makes `.claude/skills/<name>`, a relative link to it, so Claude loads it too. It isn't offered where the link can't be made: `.claude/skills` has that name already, or the skill isn't a folder right in the shared folder (OpenCode's one-file skills and groups).
+- Claude doesn't read `.agents/skills` yet. A shared skill's ⋯ › Link for Claude… makes `.claude/skills/<name>`, a relative link to it, so Claude loads it too. Where the link can't be made (`.claude/skills` has that name already, a broken link included, or the skill isn't a folder right in the shared folder: OpenCode's one-file skills and groups) it shows greyed out with the reason as its tooltip, which Not read by Claude shows too; Delete… refused shows the same way. An older daemon gives no reason, and the rows are left out.
 
 **Other actions:**
 

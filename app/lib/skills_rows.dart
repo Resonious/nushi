@@ -176,8 +176,12 @@ class _SkillRow extends StatelessWidget {
     final muted = theme.ui(theme.t.textMuted, size: 11);
     final plugin = skill.source == 'plugin';
     // The daemon says what its Trash would refuse (a file, one in a
-    // group, another agent's, the agent's own built-in ones).
-    final deletable = !plugin && skill.source != 'system' && !skill.noTrash;
+    // group, another agent's, the agent's own built-in ones), and since
+    // API 162 why: Delete then shows off, its reason as its tooltip.
+    final deletable =
+        !plugin &&
+        skill.source != 'system' &&
+        (!skill.noTrash || skill.trashWhy.isNotEmpty);
     final word = _stateWord(skill.state);
     return Row(
       children: [
@@ -217,7 +221,10 @@ class _SkillRow extends StatelessWidget {
           if (deletable)
             MenuEntry(
               'Delete…',
-              onPick: () => deleteSkill(context, list, skill),
+              tooltip: skill.noTrash ? skill.trashWhy : '',
+              onPick: skill.noTrash
+                  ? null
+                  : () => deleteSkill(context, list, skill),
               guard: ('skill', skill.path),
               running: 'Deleting ${skill.name}…',
             ),

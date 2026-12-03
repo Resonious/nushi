@@ -31,7 +31,7 @@ Click **⋯** at the end of a skill's row:
 
 ## Share a skill with Claude
 
-The **Shared** group holds skills that several agents read. Each row lists the agents that load it. Claude doesn't read this group yet, so with Claude picked its rows say **Not read by Claude**. To give a skill to Claude too, pick **⋯ › Link for Claude…**, then **Link**. Nushi adds a link where Claude looks; the skill stays where it is.
+The **Shared** group holds skills that several agents read. Each row lists the agents that load it. Claude doesn't read this group yet, so with Claude picked its rows say **Not read by Claude**. To give a skill to Claude too, pick **⋯ › Link for Claude…**, then **Link**. Nushi adds a link where Claude looks; the skill stays where it is. When the link can't be made (something is already at `~/.claude/skills/<name>`, often a broken link), **Link for Claude…** is greyed out: point at it, or at **Not read by Claude**, to see why.
 
 ## Write a new skill
 
