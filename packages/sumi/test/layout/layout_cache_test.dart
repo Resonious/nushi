@@ -2,12 +2,118 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumi/src/change/splices.dart';
+import 'package:sumi/src/display/line_display.dart';
+import 'package:sumi/src/layout/layout_cache.dart';
+import 'package:sumi/sumi.dart' show CodeTextStats;
 import 'package:sumi/testing.dart';
 
 import '../support/widget/fakes.dart';
 import '../support/widget/surface.dart';
 
+/// A laid-out entry of [text], built the way layout builds one.
+CacheEntry _entry(String text) {
+  final b = ui.ParagraphBuilder(ui.ParagraphStyle())..addText(text);
+  return CacheEntry(
+    key: CacheKey(
+      text: text,
+      spanVersion: 0,
+      tabSize: 4,
+      width: null,
+      theme: testTheme(),
+    ),
+    display: LineDisplay.of(text, tabSize: 4),
+    plain: b.build()..layout(const ui.ParagraphConstraints(width: 1e7)),
+    rows: 1,
+    widthPx: 0,
+  );
+}
+
 void main() {
+  group('LayoutCache', () {
+    test('evicts by the clock and disposes what goes', () {
+      final cache = LayoutCache(maxParagraphs: 3);
+      final made = [for (var i = 0; i < 5; i++) _entry('line $i')];
+      for (var i = 0; i < 3; i++) {
+        cache
+          ..nextFrame()
+          ..put(i, 0, made[i]);
+      }
+      // Line 0 was used again, so line 1 is the first without a second
+      // chance.
+      cache
+        ..nextFrame()
+        ..entryFor(0, 0, made[0].key)
+        ..nextFrame()
+        ..put(3, 0, made[3]);
+      expect(cache.paragraphs, 3);
+      expect(made[1].plain.debugDisposed, isTrue);
+      expect(made[0].plain.debugDisposed, isFalse);
+      expect(cache.units, 3 * 'line 0'.length);
+      cache.dispose();
+      for (final e in made.take(4)) {
+        expect(e.plain.debugDisposed, isTrue);
+      }
+      made[4].plain.dispose();
+    });
+
+    test("keeps the frame's own entries over its bounds", () {
+      final cache = LayoutCache(maxParagraphs: 1)..nextFrame();
+      final a = _entry('alpha');
+      final b = _entry('beta');
+      cache
+        ..put(0, 0, a)
+        ..put(1, 0, b);
+      expect(cache.paragraphs, 2);
+      expect(a.plain.debugDisposed, isFalse);
+      cache
+        ..nextFrame()
+        ..evict();
+      expect(cache.paragraphs, 1);
+      expect(a.plain.debugDisposed, isTrue);
+      cache.dispose();
+    });
+
+    test('ink counts and goes with its entry', () {
+      final cache = LayoutCache()..nextFrame();
+      final a = _entry('alpha');
+      final ink = _entry('alpha').plain;
+      cache.put(0, 0, a);
+      expect(cache.setInk(0, 0, a, 0xFFFFE58F, ink), isTrue);
+      expect(cache.setInk(0, 0, a, 0xFFB6D7FF, null), isTrue);
+      expect(cache.paragraphs, 2);
+      expect(cache.units, 10);
+      expect(cache.setInk(1, 0, a, 0xFFFFE58F, null), isFalse);
+      cache.dispose();
+      expect(ink.debugDisposed, isTrue);
+    });
+
+    test('re-keys through a change and drops what it touched', () {
+      final cache = LayoutCache()..nextFrame();
+      final made = [for (var i = 0; i < 5; i++) _entry('line $i')];
+      for (var i = 0; i < 5; i++) {
+        cache.put(i, 0, made[i]);
+      }
+      // Line 2 became three lines.
+      cache.rekey(LineSplices(const [LineSplice(2, 1, 3)]));
+      expect(CodeTextStats.cacheRekeys, 3);
+      expect(cache.entryFor(1, 0, made[1].key), same(made[1]));
+      expect(cache.entryFor(2, 0, made[2].key), isNull);
+      expect(cache.entryFor(5, 0, made[3].key), same(made[3]));
+      expect(cache.entryFor(6, 0, made[4].key), same(made[4]));
+      // Dropped paragraphs live until the next layout starts.
+      expect(made[2].plain.debugDisposed, isFalse);
+      cache.nextFrame();
+      expect(made[2].plain.debugDisposed, isTrue);
+      cache
+        ..drop(5)
+        ..nextFrame();
+      expect(made[3].plain.debugDisposed, isTrue);
+      expect(cache.paragraphs, 3);
+      cache.dispose();
+    });
+  });
+
   group('B-CACHE', () {
     // B-CACHE-1: held paragraphs and units stay bounded; evicted and
     // detached paragraphs are disposed.

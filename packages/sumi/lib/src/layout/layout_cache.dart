@@ -1,8 +1,13 @@
+// The cache counts its re-keys in CodeTextStats, marked for tests so
+// hosts never read it (B.15).
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
 import 'dart:ui' as ui;
 
 import 'package:meta/meta.dart';
 import 'package:sumi/src/change/splices.dart';
 import 'package:sumi/src/display/line_display.dart';
+import 'package:sumi/src/widget/stats.dart';
 import 'package:sumi/src/widget/theme.dart';
 
 /// What a cache entry was built for (B.2.7): a lookup whose key differs
@@ -81,7 +86,12 @@ final class CacheEntry {
 /// (plain and ink together) or [maxUnits] laid-out units, whichever fills
 /// first; every evicted paragraph is disposed, and [dispose] disposes them
 /// all. Internal.
-// Lane (a) fills the bodies; the signatures are frozen at S2.
+///
+/// Entries used since the last [nextFrame] are never evicted, so a frame
+/// never paints a paragraph its own layout disposed. Entries dropped by
+/// [rekey], [drop] or a stale lookup may still be held by the rows of the
+/// last layout, so their paragraphs are disposed at the next [nextFrame]
+/// (or [dispose]) instead of at once.
 final class LayoutCache {
   /// An empty cache with the given bounds (O33's starting values).
   new({this.maxParagraphs = 1500, this.maxUnits = 2000000});
@@ -92,35 +102,190 @@ final class LayoutCache {
   /// The most laid-out UTF-16 units it holds.
   final int maxUnits;
 
+  /// Slots by (line, chunk), oldest first: the clock's order.
+  Map<(int, int), _Slot> _slots = {};
+  final List<ui.Paragraph> _retired = [];
+  int _paragraphs = 0;
+  int _units = 0;
+  int _frame = 0;
+  int _chunked = 0;
+
   /// Paragraphs held, plain and ink.
-  int get paragraphs => 0;
+  int get paragraphs => _paragraphs;
 
   /// Laid-out units held.
-  int get units => 0;
+  int get units => _units;
+
+  /// Starts a layout: what the last one used may be evicted again, and
+  /// what was dropped since is disposed.
+  void nextFrame() {
+    _frame++;
+    for (final p in _retired) {
+      p.dispose();
+    }
+    _retired.clear();
+  }
 
   /// The entry of [line]'s [chunk] when one built for a key that
   /// [key] matches is held; null otherwise (a stale one is dropped).
-  CacheEntry? entryFor(int line, int chunk, CacheKey key) => null;
+  CacheEntry? entryFor(int line, int chunk, CacheKey key) {
+    final at = (line, chunk);
+    final slot = _slots[at];
+    if (slot == null) return null;
+    if (!key.matches(slot.entry.key)) {
+      _slots.remove(at);
+      _forget(at, slot.entry, retire: true);
+      return null;
+    }
+    slot
+      ..used = true
+      ..frame = _frame;
+    return slot.entry;
+  }
 
   /// Holds [entry] for [line]'s [chunk], replacing (and disposing) any
   /// entry there, then evicts.
-  void put(int line, int chunk, CacheEntry entry) {}
+  void put(int line, int chunk, CacheEntry entry) {
+    final at = (line, chunk);
+    final old = _slots.remove(at);
+    if (old != null) _forget(at, old.entry, retire: true);
+    _slots[at] = _Slot(entry, _frame);
+    if (chunk > 0) _chunked++;
+    _paragraphs += _paragraphsOf(entry);
+    _units += _unitsOf(entry);
+    evict();
+  }
+
+  /// Keeps [paragraph] as [entry]'s ink for [fill] (null: the plain one
+  /// reads on it), when [entry] is still held for [line]'s [chunk];
+  /// returns whether it was kept. A paragraph not kept is the caller's to
+  /// dispose.
+  bool setInk(
+    int line,
+    int chunk,
+    CacheEntry entry,
+    int fill,
+    ui.Paragraph? paragraph,
+  ) {
+    final slot = _slots[(line, chunk)];
+    if (slot == null || !identical(slot.entry, entry)) return false;
+    final old = entry.ink[fill];
+    if (old != null) {
+      _paragraphs--;
+      _units -= entry.display.text.length;
+      _retired.add(old);
+    }
+    entry.ink[fill] = paragraph;
+    if (paragraph != null) {
+      _paragraphs++;
+      _units += entry.display.text.length;
+    }
+    slot.frame = _frame;
+    evict();
+    return true;
+  }
 
   /// Evicts until both bounds hold, disposing what goes.
-  void evict() {}
+  void evict() {
+    var kept = 0;
+    while ((_paragraphs > maxParagraphs || _units > maxUnits) &&
+        kept < _slots.length) {
+      final at = _slots.keys.first;
+      final slot = _slots.remove(at)!;
+      if (slot.frame == _frame || slot.used) {
+        // This frame's entries stay; a used one gets its second chance.
+        if (slot.frame == _frame) kept++;
+        slot.used = false;
+        _slots[at] = slot;
+        continue;
+      }
+      kept = 0;
+      _forget(at, slot.entry, retire: false);
+    }
+  }
 
   /// Re-keys after a document change: entries of changed lines dropped,
   /// those below shifted by the line delta, counted in
   /// `CodeTextStats.cacheRekeys`.
-  void rekey(LineSplices splices) {}
+  void rekey(LineSplices splices) {
+    if (splices.list.isEmpty || _slots.isEmpty) return;
+    final next = <(int, int), _Slot>{};
+    for (final MapEntry(key: at, value: slot) in _slots.entries) {
+      final line = splices.mapLine(at.$1);
+      if (line == at.$1) {
+        next[at] = slot;
+        continue;
+      }
+      CodeTextStats.cacheRekeys++;
+      if (line < 0) {
+        _forget(at, slot.entry, retire: true);
+      } else {
+        next[(line, at.$2)] = slot;
+      }
+    }
+    _slots = next;
+  }
 
   /// Drops [line]'s entries (its spans changed).
-  void drop(int line) {}
+  void drop(int line) {
+    final first = _slots.remove((line, 0));
+    if (first != null) _forget((line, 0), first.entry, retire: true);
+    if (_chunked == 0) return;
+    final chunks = [
+      for (final at in _slots.keys)
+        if (at.$1 == line) at,
+    ];
+    for (final at in chunks) {
+      _forget(at, _slots.remove(at)!.entry, retire: true);
+    }
+  }
 
   /// Drops every entry, disposing every paragraph.
-  void dispose() {}
+  void dispose() {
+    for (final MapEntry(key: at, value: slot) in _slots.entries) {
+      _forget(at, slot.entry, retire: false);
+    }
+    _slots.clear();
+    nextFrame();
+  }
 
   /// Tests: the entries held.
   @visibleForTesting
-  Iterable<CacheEntry> get debugEntries => const [];
+  Iterable<CacheEntry> get debugEntries => _slots.values.map((s) => s.entry);
+
+  /// Takes a removed entry's paragraphs off the count, and disposes them
+  /// now, or at the next frame when [retire].
+  void _forget((int, int) at, CacheEntry entry, {required bool retire}) {
+    if (at.$2 > 0) _chunked--;
+    _paragraphs -= _paragraphsOf(entry);
+    _units -= _unitsOf(entry);
+    final paragraphs = [entry.plain, ...entry.ink.values.nonNulls];
+    entry.ink.clear();
+    if (retire) {
+      _retired.addAll(paragraphs);
+    } else {
+      for (final p in paragraphs) {
+        p.dispose();
+      }
+    }
+  }
+
+  static int _paragraphsOf(CacheEntry entry) =>
+      1 + entry.ink.values.nonNulls.length;
+
+  static int _unitsOf(CacheEntry entry) =>
+      _paragraphsOf(entry) * entry.display.text.length;
+}
+
+/// One held entry with its clock state.
+final class _Slot {
+  new(this.entry, this.frame);
+
+  final CacheEntry entry;
+
+  /// Looked up since the clock last passed it.
+  bool used = false;
+
+  /// The frame that last used it.
+  int frame;
 }
