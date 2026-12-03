@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
@@ -83,6 +84,44 @@ void main() {
     });
   });
 
+  group('one big fold', () {
+    // K4, B-SCROLL-2 with a fold: the row walk crosses a folded block in
+    // one search, so a scroll frame, a caret move over the fold and a
+    // toggle's layout take as many cursor steps with 300,000 lines hidden
+    // as with 3,000.
+    testWidgets('steps independent of the hidden count', (t) async {
+      final small = await _bigFoldSteps(t, 3000);
+      final big = await _bigFoldSteps(t, _n);
+      expect(big, small);
+      for (final steps in small.values) {
+        expect(steps, lessThanOrEqualTo(4 * surfaceBudget));
+      }
+    });
+
+    // K10, B-FOLD-2 with a fold of more than 64 x 128 lines: the index is
+    // written for its hidden lines plus 2b a block it touches, the
+    // header's row holds, and the layout steps do not grow with it.
+    testWidgets('toggle of a big block', (t) async {
+      final c = testController(_bigFold(_n), language: 'go');
+      await pumpCode(t, c, wrap: false);
+      await settleWork(t);
+      const hidden = _n;
+      final bound = hidden + 2 * _b * (hidden ~/ 32 + 2);
+      final y = rowY(t, _header);
+      for (final fold in [true, false]) {
+        CoreStats.reset();
+        CodeTextStats.reset();
+        CodeText.debugDeterministicCaret = true;
+        expect(c.toggleFold(_header), isTrue);
+        await t.pump();
+        expect(c.folds.at(_header) != null, fold);
+        expect(CoreStats.indexWrites, lessThanOrEqualTo(bound));
+        expect(CoreStats.cursorSteps, lessThanOrEqualTo(4 * surfaceBudget));
+        expect(rowY(t, _header), y, reason: 'the header row holds');
+      }
+    });
+  });
+
   group('fold view costs', () {
     // A caret move over folds and a hover over the fold column do no work
     // that grows with the file (B.8.4, B.8.2): 20 ↓ and 20 → after Fold
@@ -100,6 +139,57 @@ void main() {
       expect(big.touched, lessThanOrEqualTo(3 * small.touched));
     });
   });
+}
+
+/// The header of [_bigFold]'s one range.
+const int _header = 4;
+
+/// Go with one function hiding [body] lines at [_header], and 200 lines
+/// after it.
+String _bigFold(int body) => [
+  'package big',
+  '',
+  'var head = 1',
+  '',
+  'func big() {',
+  for (var i = 0; i < body; i++) '\tstep($i)',
+  '}',
+  for (var i = 0; i < 200; i++) 'var tail$i = $i',
+].join('\n');
+
+/// Cursor steps of a scroll frame, a caret move over the fold and the
+/// layouts of an unfold and a fold, with [body] lines folded unwrapped.
+Future<Map<String, int>> _bigFoldSteps(WidgetTester t, int body) async {
+  await t.pumpWidget(const SizedBox());
+  final c = testController(_bigFold(body), language: 'go');
+  await pumpFocused(t, c, wrap: false);
+  await settleWork(t);
+  expect(c.toggleFold(_header), isTrue);
+  await t.pump();
+  final steps = <String, int>{};
+  Future<void> count(String name, Future<void> Function() run) async {
+    CoreStats.reset();
+    await run();
+    steps[name] = CoreStats.cursorSteps;
+  }
+
+  await count('scroll', () async {
+    verticalOf(t).jumpTo(3 * codeBox(t).geometry!.lineHeight);
+    await t.pump();
+  });
+  caretAt(c, c.document.lineEnd(_header));
+  await t.pump();
+  await count('move', () => press(t, LogicalKeyboardKey.arrowDown));
+  expect(c.folds.at(_header), isNotNull, reason: 'the move keeps the fold');
+  await count('unfold', () async {
+    c.toggleFold(_header);
+    await t.pump();
+  });
+  await count('fold', () async {
+    c.toggleFold(_header);
+    await t.pump();
+  });
+  return steps;
 }
 
 /// Moves and hovers over a folded file (B.8.4, B.8.2): the work each

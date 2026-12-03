@@ -593,8 +593,20 @@ final class RowCursor {
   /// The line's chunk rows when it is long, else null.
   LongLineRows? get longLine => _b.longs?[_slot];
 
+  /// A cursor at the same line, stepping on its own.
+  RowCursor copy() => RowCursor._(_index, _block, _slot, _line, _row);
+
+  /// Moves to where [other], a cursor of the same index, stands.
+  void moveTo(RowCursor other) {
+    _block = other._block;
+    _slot = other._slot;
+    _line = other._line;
+    _row = other._row;
+  }
+
   /// Steps to the next line; false at the last.
   bool next() {
+    CoreStats.cursorSteps++;
     if (_line + 1 >= _index.lineCount) return false;
     _row += displayRows;
     _line++;
@@ -607,6 +619,7 @@ final class RowCursor {
 
   /// Steps to the line before; false at the first.
   bool previous() {
+    CoreStats.cursorSteps++;
     if (_line == 0) return false;
     _line--;
     if (--_slot < 0) {

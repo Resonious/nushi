@@ -106,8 +106,9 @@ final class RowWalk {
       if (header != null) cursor = _index.cursorAtLine(header);
       // A row index out of step with the folds: the next shown line
       // holds, else the one before.
-      while (cursor.displayRows == 0 && cursor.next()) {}
-      while (cursor.displayRows == 0 && cursor.previous()) {}
+      if (cursor.displayRows == 0 && !_down(cursor)) {
+        while (cursor.displayRows == 0 && _up(cursor)) {}
+      }
       line = cursor.line;
       column = 0;
     }
@@ -119,22 +120,16 @@ final class RowWalk {
     final at = _layAnchor(cursor, column, needUp, needDown);
     final below = <_Laid>[at.laid];
     var down = at.down;
-    var steps = 0;
-    while (down < needDown && cursor.next()) {
-      steps++;
-      if (cursor.displayRows == 0) continue;
-      final laid = _layLine(cursor, fromTop: true, need: needDown - down);
+    final walk = cursor.copy();
+    while (down < needDown && _down(walk)) {
+      final laid = _layLine(walk, fromTop: true, need: needDown - down);
       below.add(laid);
       down += laid.rows;
-    }
-    for (var i = 0; i < steps; i++) {
-      cursor.previous();
     }
     final above = <_Laid>[];
     var up = at.up;
     var grew = 0;
-    while (up < needUp && cursor.previous()) {
-      if (cursor.displayRows == 0) continue;
+    while (up < needUp && _up(cursor)) {
       final before = cursor.displayRows;
       final laid = _layLine(cursor, fromTop: false, need: needUp - up);
       grew += laid.display - before;
@@ -175,6 +170,42 @@ final class RowWalk {
         scrollX: _scrollX,
       ),
     );
+  }
+
+  /// Steps [cursor] to the next shown line, past a folded block in one
+  /// search (O(log n)) rather than a step a hidden line, so a scroll frame
+  /// over one big fold costs what it costs over none; false at the end.
+  bool _down(RowCursor cursor) {
+    if (!cursor.next()) return false;
+    if (cursor.displayRows != 0) return true;
+    final block = inputs.model.folds.hiding(cursor.line);
+    if (block == null) {
+      // A row index out of step with the folds: step on.
+      while (cursor.displayRows == 0) {
+        if (!cursor.next()) return false;
+      }
+      return true;
+    }
+    final next = block.lastHidden + 1;
+    if (next >= _index.lineCount) return false;
+    cursor.moveTo(_index.cursorAtLine(next));
+    return cursor.displayRows != 0 || _down(cursor);
+  }
+
+  /// Steps [cursor] to the shown line before, past a folded block to its
+  /// header in one search; false at the start.
+  bool _up(RowCursor cursor) {
+    if (!cursor.previous()) return false;
+    if (cursor.displayRows != 0) return true;
+    final block = inputs.model.folds.hiding(cursor.line);
+    if (block == null) {
+      while (cursor.displayRows == 0) {
+        if (!cursor.previous()) return false;
+      }
+      return true;
+    }
+    cursor.moveTo(_index.cursorAtLine(block.header));
+    return cursor.displayRows != 0 || _up(cursor);
   }
 
   /// Lays out the anchor's line: the piece holding [column], then, for a

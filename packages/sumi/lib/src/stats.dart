@@ -39,6 +39,9 @@ abstract final class CoreStats {
   /// Reads of a row index's trees.
   static int indexReads = 0;
 
+  /// Steps a row index's cursor took, one a line (the view's row walk).
+  static int cursorSteps = 0;
+
   /// Row estimates computed from cells.
   static int rowsEstimated = 0;
 
@@ -107,6 +110,7 @@ abstract final class CoreStats {
     unitsScanned = unitsJoined = unitsCopied = nodesCopied = 0;
     leafVisits = linesCompared = 0;
     indexWrites = indexReads = rowsEstimated = sideTableWrites = 0;
+    cursorSteps = 0;
     foldScanUnits = foldBlocksBuilt = foldBlocksMapped = 0;
     foldEntriesTouched = 0;
     linesHashed = cellScanUnits = 0;
