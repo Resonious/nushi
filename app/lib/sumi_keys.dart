@@ -14,8 +14,9 @@ import 'package:sumi/sumi.dart'
 // the focused code view's folds.
 
 /// ⌥⌘[: folds the innermost block at the caret in a focused code view,
-/// again the next one out (Xcode's and VS Code's key). On Linux and
-/// Windows Ctrl+-, VS Code's there (Control and `[` is Escape).
+/// again the next one out (VS Code's key on the Mac). On Linux and
+/// Windows Ctrl+-, JetBrains' there (Control and `[` is Escape, and
+/// VS Code's Ctrl+Shift+[ is the previous tab's key in Nushi).
 const foldKey = Cmd(
   LogicalKeyboardKey.bracketLeft,
   alt: true,
@@ -23,8 +24,8 @@ const foldKey = Cmd(
   id: 'fold',
 );
 
-/// ⌥⌘]: unfolds the fold at the caret in a focused code view. On Linux
-/// and Windows Ctrl+=.
+/// ⌥⌘]: unfolds the fold at the caret in a focused code view (VS
+/// Code's). On Linux and Windows Ctrl+=, JetBrains'.
 const unfoldKey = Cmd(
   LogicalKeyboardKey.bracketRight,
   alt: true,
