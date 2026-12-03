@@ -174,7 +174,7 @@ func TestEachHarnessHasWhatItHasAndNoMore(t *testing.T) {
 		"codex":    {[]string{"Forker", "GoneReader", "ReadOnly", "ToolReader"}, []string{"ForkFinder", "OpenFinder", "SessionSearcher"}},
 		"ante":     {[]string{"ContextAsker", "Forker", "Subagents", "ToolReader", "UsageReader"}, []string{"MessageDater", "OpenFinder"}},
 		"omp":      {[]string{"ToolReader"}, []string{"ForkFinder", "OpenFinder"}},
-		"opencode": {[]string{"CommandHider", "GoneReader"}, nil},
+		"opencode": {[]string{"CommandHider", "GoneReader", "ToolReader"}, nil},
 		"pi":       {[]string{"ContextAsker", "Forker", "GoneReader"}, nil},
 		"pig":      {[]string{"ContextAsker", "Forker", "GoneReader"}, nil},
 	}

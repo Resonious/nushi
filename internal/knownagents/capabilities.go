@@ -68,6 +68,7 @@ var (
 
 	_ chats.GoneReader   = opencode.Harness{}
 	_ chats.CommandHider = opencode.Harness{}
+	_ chats.ToolReader   = opencode.Harness{}
 
 	_ chats.Forker       = pi.Harness{}
 	_ chats.ContextAsker = pi.Harness{}
