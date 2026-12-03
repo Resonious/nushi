@@ -77,6 +77,23 @@ void main() {
       expect(d.lineAt(c.selection.primary.head), 7);
       expect(c.folds.at(2), isNotNull);
     }, variant: _both);
+
+    // ⌥⇧↑ and ⌥⇧↓ take a fold as one paragraph: they land where ⌥↑ and
+    // ⌥↓ land, with the hidden text selected.
+    testWidgets('shift paragraph moves take the fold', (t) async {
+      final c = await _folded(t);
+      final d = c.document;
+      for (final shift in [false, true]) {
+        caretAt(c, d.lineStart(6));
+        await press(t, LogicalKeyboardKey.arrowUp, alt: true, shift: shift);
+        expect(_caret(c), (2, 0), reason: 'shift: $shift');
+        caretAt(c, d.lineEnd(2));
+        await press(t, LogicalKeyboardKey.arrowDown, alt: true, shift: shift);
+        expect(_caret(c), (6, 1), reason: 'shift: $shift');
+      }
+      expect(c.selectedText, contains('count++'));
+      expect(c.folds.at(2), isNotNull);
+    }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
   });
 
   group('B-FOLD-6 (S3 view)', () {

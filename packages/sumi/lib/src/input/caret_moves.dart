@@ -109,11 +109,19 @@ final class CaretMoves {
         ? math.min(doc.length, head + 1)
         : math.max(0, head - 1);
     final line = doc.lineAt(from);
-    final to = outOfFolds(
-      model,
-      forward ? doc.lineEnd(line) : doc.lineStart(line),
-      forward: forward,
-    );
+    // A fold is one paragraph (B.8.4): a hidden line gives its block's
+    // edge, where the plain move lands.
+    final block = model.folds.hiding(line);
+    final int to;
+    if (block == null) {
+      to = forward ? doc.lineEnd(line) : doc.lineStart(line);
+    } else if (!forward) {
+      to = doc.lineStart(block.header);
+    } else if (block.lastHidden + 1 < doc.lineCount) {
+      to = doc.lineEnd(block.lastHidden + 1);
+    } else {
+      to = doc.lineEnd(block.header);
+    }
     _set(extend ? SelectionRange(_range.anchor, to) : SelectionRange.caret(to));
   }
 
