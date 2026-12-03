@@ -4,7 +4,7 @@ How to build, run and test Nushi from source. The rules for working in this repo
 
 ## What you need
 
-- Go (the `go` line in `go.mod`) and Flutter on `PATH`. The daemon builds with cgo on the Mac (Xcode's command-line tools), without it on Linux.
+- Go (the `go` line in `go.mod`) and Flutter 3.50.1 (CI's `NUSHI_FLUTTER_VERSION`; the workspace's `pubspec.yaml` refuses an older one) on `PATH`; after a Flutter upgrade, `make web-fonts`. The daemon builds with cgo on the Mac (Xcode's command-line tools), without it on Linux.
 - buf, golangci-lint, govulncheck and the Dart protoc plugins come pinned (`make gen-tools`). For `make gen`, nothing more: it activates the Dart protoc plugins at the versions it pins, and buf runs through `go run`.
 
 ## Make targets

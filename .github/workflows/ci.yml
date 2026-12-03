@@ -52,7 +52,7 @@ concurrency:
 
 env:
   # The Flutter every job builds with; release.yml names the same one (the release builds with CI's, ADR 0055).
-  NUSHI_FLUTTER_VERSION: 3.47.7
+  NUSHI_FLUTTER_VERSION: 3.50.1
 
 jobs:
   # What the change can affect (tools/ci-changes.sh, ADR 0129): the other jobs run only for it. A pull request's whole

@@ -6,6 +6,9 @@ publish_to: none
 
 environment:
   sdk: ^3.13.5
+  # The Flutter CI builds with (NUSHI_FLUTTER_VERSION in ci.yml), so an
+  # older one stops at pub get instead of drawing other goldens.
+  flutter: ">=3.50.1"
 
 workspace:
   - app

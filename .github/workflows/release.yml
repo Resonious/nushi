@@ -32,7 +32,7 @@ concurrency:
 env:
   TAG: ${{ github.event.release.tag_name || inputs.tag }}
   # The Flutter every job builds with; ci.yml names the same one (the release builds with CI's, ADR 0055).
-  NUSHI_FLUTTER_VERSION: 3.47.7
+  NUSHI_FLUTTER_VERSION: 3.50.1
 
 jobs:
   # A public release is offered as an update at once (internal/features/updates reads tags, not files), so this run's
