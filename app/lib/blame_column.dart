@@ -1,0 +1,115 @@
+import 'dart:async' show FutureOr;
+
+import 'package:nushi/blame.dart';
+import 'package:nushi/blame_gutter.dart';
+import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/theme/theme.dart';
+import 'package:sumi/sumi.dart';
+
+// The Blame gutter in the code view (issue #78): sumi's host column left
+// of the line numbers, painted with the read-only source's look
+// ([paintBlame], [BlameLook]) for the rows in view, and each run's entry
+// ([BlameEntry]) over its first line, built in the view's layout. Its
+// width hangs on the view's width and the text scaler alone, so the code
+// moves once, as Blame turns on.
+
+/// The Blame column of a code view: each line's [cells] (`blameCells`,
+/// none until set) in [theme]'s look; a press on a run's entry opens its
+/// commit ([onOpen]).
+final class BlameColumn extends ChangeNotifier with GutterColumn {
+  /// A column with no cells yet.
+  new({required this._theme, required this.onOpen});
+
+  /// What a press on a run's entry does with its commit's id.
+  FutureOr<void> Function(String commit) onOpen;
+
+  /// Each line's cell.
+  List<BlameCell> get cells => _cells;
+  List<BlameCell> _cells = const [];
+  set cells(List<BlameCell> value) {
+    if (identical(value, _cells)) return;
+    _cells = value;
+    _look = null; // the ages count to now again
+    notifyListeners();
+  }
+
+  /// The theme it draws in.
+  NushiTheme get theme => _theme;
+  NushiTheme _theme;
+  set theme(NushiTheme value) {
+    if (value == _theme) return;
+    _theme = value;
+    _look = null;
+    notifyListeners();
+  }
+
+  BlameLook? _look;
+  GutterMetrics? _lookAt;
+
+  /// The look for a view of [m]: kept while the view's width, its text
+  /// scaler, the theme and the cells stay.
+  BlameLook _lookFor(GutterMetrics m) {
+    final was = _lookAt;
+    final look = _look;
+    if (look != null &&
+        was != null &&
+        was.viewportWidth == m.viewportWidth &&
+        was.textScaler == m.textScaler) {
+      return look;
+    }
+    _lookAt = m;
+    return _look = BlameLook.of(
+      _theme,
+      pane: m.viewportWidth,
+      scaler: m.textScaler,
+    );
+  }
+
+  @override
+  GutterSide get side => GutterSide.before;
+
+  @override
+  double widthFor(GutterMetrics m) => _lookFor(m).width + blameGap;
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect column,
+    List<GutterRow> rows,
+    GutterMetrics m,
+  ) {
+    final look = _lookFor(m);
+    for (final row in rows) {
+      final cell = _cells.elementAtOrNull(row.line);
+      if (cell == null) continue;
+      paintBlame(
+        canvas,
+        Rect.fromLTWH(
+          column.left,
+          column.top + row.top,
+          look.width,
+          row.height,
+        ),
+        cell,
+        look,
+        line: row.lineHeight,
+        divider: row.line > 0,
+      );
+    }
+  }
+
+  @override
+  Widget? cellOverlay(BuildContext context, GutterRow row, Rect cell) {
+    final blamed = _cells.elementAtOrNull(row.line);
+    final look = _look;
+    if (blamed == null || !blamed.first || look == null) return null;
+    return Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: look.width,
+        height: row.lineHeight,
+        child: BlameEntry(cell: blamed, onOpen: onOpen),
+      ),
+    );
+  }
+}

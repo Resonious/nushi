@@ -65,12 +65,16 @@ final class BlameLook {
   new(
     BuildContext context, {
     required double pane,
-    this.scaler = TextScaler.noScaling,
-  }) : theme = NushiTheme.of(context),
-       now = clock(),
-       narrow =
-           pane - scaler.scale(blameRoom) - blameGap - _besideCode <
-           blameCodeLeast;
+    TextScaler scaler = TextScaler.noScaling,
+  }) : this.of(NushiTheme.of(context), pane: pane, scaler: scaler);
+
+  /// The look in [theme], for a painter with no context (the code view's
+  /// gutter column).
+  new of(this.theme, {required double pane, this.scaler = TextScaler.noScaling})
+    : now = clock(),
+      narrow =
+          pane - scaler.scale(blameRoom) - blameGap - _besideCode <
+          blameCodeLeast;
 
   final NushiTheme theme;
   final TextScaler scaler;
