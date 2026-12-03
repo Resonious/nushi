@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
@@ -13,7 +14,8 @@ void main() {
     testWidgets('detach and attach', (t) async {
       final c = CodeTextController(
         codeLines(2000),
-        readOnly: false,
+        // Editable off the web; the web is read-only (decision 4).
+        readOnly: kIsWeb,
         language: 'go',
         syntax: oneSpan,
       );
@@ -23,6 +25,8 @@ void main() {
         ..selection = const CodeSelection.single(SelectionRange(10, 20))
         ..goTo(900);
       await t.pump();
+      // Spans for the lines now in view (the web colours windows only).
+      await settleWork(t);
       final place = c.place;
       final text = c.document;
       final history = c.canUndo;
@@ -40,7 +44,7 @@ void main() {
       expect(pieceOf(t, 1500), isNotNull, reason: 'the reveal landed');
       expect(c.document, same(text));
       expect(
-        c.highlights.spansAt(1500, 0),
+        c.highlights.spansAt(900, 0),
         isNotNull,
         reason: 'spans kept, none asked for again',
       );
