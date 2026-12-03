@@ -10,22 +10,28 @@ void main() {
     // line changed in view compares lines once and builds only that
     // line's paragraph.
     testWidgets('re-read builds the changed line only', (t) async {
-      final lines = codeLines(160000).split('\n');
+      final lines = codeLines(300000).split('\n');
       final raw = lines.join('\n');
-      expect(raw.length, greaterThan(5 << 20 ~/ 2));
+      expect(raw.length, greaterThanOrEqualTo(5 << 20));
       final c = testController(raw);
       await pumpCode(t, c);
-      c.restore(const CodePlace(topLine: 80000, line: 80000));
+      c.restore(const CodePlace(topLine: 150000, line: 150000));
       await t.pump();
-      lines[80005] = '${lines[80005]} // changed';
+      lines[150005] = '${lines[150005]} // changed';
       final next = lines.join('\n');
       CodeTextStats.reset();
       CodeText.debugDeterministicCaret = true;
       c.replaceAll(next);
       await t.pump();
       expect(CoreStats.linesCompared, lessThanOrEqualTo(2 * lines.length));
+      // Units read by those compares: at most the old and new lengths.
+      expect(CoreStats.unitsScanned, greaterThan(0));
+      expect(
+        CoreStats.unitsScanned,
+        lessThanOrEqualTo(raw.length + next.length),
+      );
       expect(CodeTextStats.paragraphsBuilt, lessThanOrEqualTo(1));
-      expect(c.place.topLine, 80000);
+      expect(c.place.topLine, 150000);
     });
   });
 }

@@ -119,7 +119,8 @@ final class _RawLines {
 /// on); the middle becomes one change; a line outside the middle whose
 /// only change is its terminator becomes an ending-only change. Each line
 /// pair compared counts in CoreStats.linesCompared, at most the two
-/// documents' line counts together; no line diff.
+/// documents' line counts together, and the units the compares read in
+/// unitsScanned, at most the two lengths together (K18); no line diff.
 ChangeSet rereadChanges(CodeDocument doc, String raw) {
   final starts = <int>[0];
   final ends = <int>[];
@@ -141,6 +142,8 @@ ChangeSet rereadChanges(CodeDocument doc, String raw) {
     if (doc.lineLength(oldLine) != e - s) return false;
     var at = s;
     for (final chunk in doc.lineChunks(oldLine)) {
+      // Both sides' units, read once each.
+      CoreStats.unitsScanned += 2 * chunk.length;
       if (!raw.startsWith(chunk, at)) return false;
       at += chunk.length;
     }
