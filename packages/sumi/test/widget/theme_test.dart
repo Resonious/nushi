@@ -18,15 +18,18 @@ Future<List<int>> _pixels(WidgetTester t) async {
 }
 
 void main() {
-  // Conventions: value types compare by value.
+  // Conventions: value types compare by value. The styles are built at
+  // run time, so no two are one canonical constant.
   test('span styles compare by value', () {
-    const a = SpanStyle(Color(0xFF112233), italic: true);
-    expect(a, const SpanStyle(Color(0xFF112233), italic: true));
-    expect(
-      a.hashCode,
-      const SpanStyle(Color(0xFF112233), italic: true).hashCode,
-    );
-    expect(a, isNot(const SpanStyle(Color(0xFF112233))));
+    final ink = int.parse('FF112233', radix: 16);
+    SpanStyle fresh({bool italic = false}) =>
+        SpanStyle(Color(ink), italic: italic);
+    final a = fresh(italic: true);
+    final b = fresh(italic: true);
+    expect(identical(a, b), isFalse);
+    expect(a, b);
+    expect(a.hashCode, b.hashCode);
+    expect(a, isNot(fresh()));
     expect(testTheme(), testTheme());
     expect(testTheme().hashCode, testTheme().hashCode);
     expect(testTheme(), isNot(testTheme(currentLine: const Color(0x10000000))));

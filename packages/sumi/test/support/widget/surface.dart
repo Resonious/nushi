@@ -33,6 +33,13 @@ const testText = TextStyle(
   fontFeatures: [FontFeature.disable('liga'), FontFeature.disable('calt')],
 );
 
+/// The test theme's span styles: ink, italic, bold.
+const _spanInks = [
+  (0xFF8250DF, false, false),
+  (0xFF0A3069, true, false),
+  (0xFF116329, false, true),
+];
+
 /// A theme of invented colours, every field distinct so a test can tell
 /// what painted; [spanStyles] defaults to three styles.
 CodeTextTheme testTheme({
@@ -44,12 +51,13 @@ CodeTextTheme testTheme({
 }) => CodeTextTheme(
   text: text,
   background: background,
+  // A fresh list of fresh styles each call, as a host rebuilding its theme
+  // makes them (B-THEME-1): equal, never one canonical constant.
   spanStyles:
       spanStyles ??
       [
-        const SpanStyle(Color(0xFF8250DF)),
-        const SpanStyle(Color(0xFF0A3069), italic: true),
-        const SpanStyle(Color(0xFF116329), bold: true),
+        for (final (ink, italic, bold) in _spanInks)
+          SpanStyle(Color(ink), italic: italic, bold: bold),
       ],
   lineNumber: const TextStyle(
     fontFamily: testFamily,
