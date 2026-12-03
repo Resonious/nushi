@@ -104,6 +104,10 @@ abstract final class CoreStats {
   /// History entries rebased over an external change.
   static int historyRebases = 0;
 
+  /// A long line's chunks the span table looked at to remap an edit's
+  /// spans (B-HL-12): the chunks the edit touched, never every chunk.
+  static int spanChunksVisited = 0;
+
   /// Sets every counter back to 0. It does not touch the executor
   /// (`debugDefaultExecutor`), which each test's `setUp` sets fresh.
   static void reset() {
@@ -118,6 +122,6 @@ abstract final class CoreStats {
     workerSteps = workerUnitsPerStepMax = 0;
     linesTokenized = highlightUnits = engineBuilds = 0;
     wholePassesStarted = spanLinesPosted = 0;
-    historyBytes = historyRebases = 0;
+    historyBytes = historyRebases = spanChunksVisited = 0;
   }
 }

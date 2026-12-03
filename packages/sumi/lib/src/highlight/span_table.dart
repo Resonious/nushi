@@ -1,3 +1,7 @@
+// The span table counts the chunks its remap looks at in CoreStats,
+// marked for tests so hosts never read it (A.14).
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
 import 'dart:typed_data';
 
 import 'package:sumi/src/change/change_set.dart';
@@ -6,6 +10,7 @@ import 'package:sumi/src/change/splices.dart';
 import 'package:sumi/src/highlight/syntax_engine.dart';
 import 'package:sumi/src/state/model_types.dart';
 import 'package:sumi/src/state/splice_log.dart';
+import 'package:sumi/src/stats.dart';
 import 'package:sumi/src/text/document.dart';
 import 'package:sumi/src/work/messages.dart';
 
@@ -127,21 +132,30 @@ final class SpanTable {
     }
     final count = after.lineChunks(line).length;
     if (!long || before.lineChunks(oldLine).length != count) return null;
-    final next = List<LineSpans?>.of(chunks);
-    for (var k = 0; k < count; k++) {
-      final from = oldStart + before.chunkStart(oldLine, k);
-      final to = from + before.lineChunks(oldLine)[k].length;
-      if (!changes.textChanges.any((c) => c.from <= to && c.to >= from)) {
-        continue;
+    // Only the chunks a change meets, each found by its column (a change
+    // at a chunk's edge meets the chunk before it too); the entry's list
+    // is taken over, as the entry it belonged to is replaced.
+    final oldLength = before.lineLength(oldLine);
+    var done = -1;
+    for (final c in changes.textChanges) {
+      final a = c.from - oldStart;
+      final b = c.to - oldStart;
+      if (b < 0 || a > oldLength) continue;
+      var k = before.chunkAt(oldLine, a < 0 ? 0 : a);
+      if (k > 0 && before.chunkStart(oldLine, k) == a) k--;
+      final last = before.chunkAt(oldLine, b > oldLength ? oldLength : b);
+      for (k = k > done ? k : done + 1; k <= last && k < count; k++) {
+        CoreStats.spanChunksVisited++;
+        chunks[k] = _map(
+          chunks[k],
+          changes,
+          oldStart + before.chunkStart(oldLine, k),
+          newStart + after.chunkStart(line, k),
+        );
+        done = k;
       }
-      next[k] = _map(
-        chunks[k],
-        changes,
-        from,
-        newStart + after.chunkStart(line, k),
-      );
     }
-    return _LineSpans(++_versions, chunks: next);
+    return _LineSpans(++_versions, chunks: chunks);
   }
 
   /// [spans] at columns from [oldStart] mapped through [changes] to
