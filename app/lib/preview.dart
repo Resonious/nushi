@@ -20,6 +20,7 @@ import 'package:nushi/source_menu.dart';
 import 'package:nushi/source_spans.dart' show defaultTabSize;
 import 'package:nushi/source_view.dart';
 import 'package:nushi/spinner.dart';
+import 'package:nushi/sumi_view.dart';
 import 'package:nushi/svg_image.dart';
 import 'package:nushi/syntax_languages.dart' show codeNames;
 import 'package:nushi/theme/theme.dart';
@@ -343,11 +344,22 @@ class PreviewNote extends StatelessWidget {
   }
 }
 
+/// Whether a read-only file shows in sumi's code view ([CodeTextView],
+/// ADR 0156) on the desktop, in place of [SourceView]. The phone keeps
+/// [SourceView]. Until re_editor goes it can be set false again, to bring
+/// [SourceView] back on the desktop, so tests run under both values.
+bool get codeTextReadOnly => _codeTextReadOnly;
+bool _codeTextReadOnly = false;
+
+@visibleForTesting
+set codeTextReadOnly(bool on) => _codeTextReadOnly = on;
+
 /// What a preview shows of [watch]'s file, by its kind ([previewKind]):
 /// Markdown rendered with its outline ([OutlinedMarkdown]), an image, a
 /// CSV's table, a page through [page] (the Mac's web view or the phone's
 /// frame, which follow [watch] themselves),
-/// or, for code and with [source], its text highlighted ([SourceView]),
+/// or, for code and with [source], its text highlighted (on the desktop
+/// in [CodeTextView] while [codeTextReadOnly], else in [SourceView]),
 /// its lines wrapped as [wrapLines] says.
 class PreviewBody extends StatelessWidget {
   const new({
@@ -365,6 +377,7 @@ class PreviewBody extends StatelessWidget {
     this.base,
     this.menu,
     this.blame,
+    this.desktop = true,
   });
 
   final FileWatch watch;
@@ -403,6 +416,10 @@ class PreviewBody extends StatelessWidget {
 
   /// A source's Blame, while on (the Mac's Files pane, issue #78).
   final BlameShown? blame;
+
+  /// Whether it's the desktop's: false on the phone, which keeps
+  /// [SourceView] wherever it runs.
+  final bool desktop;
 
   @override
   Widget build(BuildContext context) {
@@ -481,18 +498,34 @@ class PreviewBody extends StatelessWidget {
             valueListenable: wrapLines,
             builder: (context, wrap, _) {
               if (editor?.call(wrap: wrap) case final editor?) return editor;
-              final view = SourceView(
-                text,
-                path: watch.path,
-                padding: padding,
-                wrap: wrap,
-                tabSize: tabSize,
-                guides: guides,
-                pastEnd: pastEnd,
-                base: base,
-                menu: menu,
-                blame: blame,
-              );
+              final Widget view;
+              if (!kIsWeb && codeTextReadOnly && desktop) {
+                view = CodeTextView(
+                  text,
+                  path: watch.path,
+                  padding: padding,
+                  wrap: wrap,
+                  tabSize: tabSize,
+                  guides: guides,
+                  pastEnd: pastEnd,
+                  base: base,
+                  menu: menu,
+                  blame: blame,
+                );
+              } else {
+                view = SourceView(
+                  text,
+                  path: watch.path,
+                  padding: padding,
+                  wrap: wrap,
+                  tabSize: tabSize,
+                  guides: guides,
+                  pastEnd: pastEnd,
+                  base: base,
+                  menu: menu,
+                  blame: blame,
+                );
+              }
               final why = readOnly?.call();
               if (why == null || why.isEmpty) return view;
               return Column(

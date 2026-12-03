@@ -122,6 +122,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
               source: _source,
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               page: previewKind(widget.path) == PreviewKind.pdf ? null : _page,
+              desktop: false,
             ),
           ),
         ],
