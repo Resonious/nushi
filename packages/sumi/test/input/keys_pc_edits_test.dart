@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
@@ -44,6 +45,8 @@ Future<void> _edit(
 void main() {
   group('B-KEY-8', () {
     testWidgets('Ctrl+Backspace deletes a word', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       await _edit(
         t,
         'let alpha_beta = 1',
@@ -65,6 +68,8 @@ void main() {
     }, variant: _pc);
 
     testWidgets('Ctrl+Shift+Backspace deletes to the line start', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       await _edit(
         t,
         'alpha beta\ngamma',
@@ -86,7 +91,7 @@ void main() {
         shift: true,
       );
     }, variant: _pc);
-  }, skip: 'lane (c)');
+  });
 
   group('B-TABLE-2 (edits)', () {
     testWidgets('Backspace and Delete', (t) async {
@@ -146,6 +151,8 @@ void main() {
     // undo step each, nothing at the edges; Ctrl+Shift+Backspace and
     // Ctrl+Shift+Delete reach the logical line's edges on a wrapped line.
     testWidgets('line move and line delete', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'a\nb\nc\nd\ne', caret: 2);
       await press(t, LogicalKeyboardKey.arrowDown, alt: true);
       expect(c.document.text, 'a\nc\nb\nd\ne');
@@ -166,5 +173,5 @@ void main() {
       await press(t, LogicalKeyboardKey.delete, control: true, shift: true);
       expect(w.document.text, '\nnext');
     }, variant: _pc);
-  }, skip: 'lane (c)');
+  });
 }
