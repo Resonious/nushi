@@ -184,6 +184,28 @@ void main() {
       await closeView(tester, d);
     }, variant: macCodeViews);
 
+    // Of equal headers, a nearer one with another body does not take a
+    // moved fold: two lines added above ten `twin` blocks, the fold goes
+    // with its body.
+    testWidgets('re-anchored to the twin whose body matches', (tester) async {
+      if (!codeTextReadOnly) return;
+      final was = [for (var i = 0; i < 10; i++) 'func twin() {\n\tplant($i)\n}']
+          .join('\n');
+      fileTabsKept.value = {
+        'c': const KeptTabs([_file], shown: _file),
+      };
+      fileFoldsKept.value = {
+        'c': {
+          _file: _keptOf(was, [6]),
+        },
+      };
+      final d = await _launch(tester, {_file: 'var a = 1\nvar b = 2\n$was'});
+      await flushWork(tester);
+      final c = tester.widget<CodeText>(find.byType(CodeText)).controller;
+      expect(_headers(c), [8]);
+      await closeView(tester, d);
+    }, variant: macCodeViews);
+
     // A file with more folds than kept keeps the first 300, outermost
     // first; they come back on a relaunch.
     testWidgets('300 a file, outermost first, back after a relaunch', (
