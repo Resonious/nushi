@@ -7,6 +7,7 @@ import 'package:nushi/browser_bar.dart';
 import 'package:nushi/browser_menu.dart';
 import 'package:nushi/browser_page.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/conventions.dart';
 import 'package:nushi/daemon.dart';
@@ -304,7 +305,12 @@ class _BrowserPaneState extends State<BrowserPane>
           const SingleActivator(LogicalKeyboardKey.escape): expand,
         if (find != null && host != null) findKey: find.open,
       },
-      child: Focus(focusNode: _pane, child: pane),
+      // Not Esc's collapse while an input method composes (the address).
+      child: Focus(
+        focusNode: _pane,
+        onKeyEvent: leaveComposingKeys,
+        child: pane,
+      ),
     );
   }
 

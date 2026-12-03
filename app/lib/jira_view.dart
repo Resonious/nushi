@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:nushi/back_swipe.dart';
 import 'package:nushi/clock.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -557,6 +558,7 @@ class _JiraViewState extends State<JiraView> {
       },
       child: Focus(
         focusNode: _viewFocus,
+        onKeyEvent: leaveComposingKeys, // not Esc's Back while composing
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

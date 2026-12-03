@@ -4,6 +4,7 @@ import 'package:find/find.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:markdown_view/markdown_view.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/keys.dart';
@@ -321,20 +322,22 @@ class _FindBarState extends State<FindBar> {
                   const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
                       f.step(-1),
                 },
-                child: TextField(
-                  controller: _text,
-                  focusNode: f.focus,
-                  autofocus: true,
-                  style: theme.ui(t.text),
-                  onChanged: (q) => f.query = q,
-                  // A line of the bar, no box: its own padding and hint,
-                  // not a field's, so the bar stays [FindBar.height].
-                  decoration: InputDecoration(
-                    hintText: widget.hint,
-                    hintStyle: theme.ui(t.textMuted),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.all(8),
-                    border: InputBorder.none,
+                child: ComposingKeys(
+                  child: TextField(
+                    controller: _text,
+                    focusNode: f.focus,
+                    autofocus: true,
+                    style: theme.ui(t.text),
+                    onChanged: (q) => f.query = q,
+                    // A line of the bar, no box: its own padding and hint,
+                    // not a field's, so the bar stays [FindBar.height].
+                    decoration: InputDecoration(
+                      hintText: widget.hint,
+                      hintStyle: theme.ui(t.textMuted),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.all(8),
+                      border: InputBorder.none,
+                    ),
                   ),
                 ),
               ),

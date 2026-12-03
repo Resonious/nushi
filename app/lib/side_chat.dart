@@ -6,6 +6,7 @@ import 'package:nushi/app_actions.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/composer_parts.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/fork_chat.dart';
@@ -50,56 +51,58 @@ class SideChat extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             stopTurn(context, side, daemon),
       },
-      child: ListenableBuilder(
-        listenable: side,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PaneHeader(
-              end: PaneHeader.buttonsEnd,
-              child: _Row(
-                side: side,
-                daemon: daemon,
-                onHide: onHide,
-                onClose: onClose,
-                onKeep: onKeep,
+      child: ComposingKeys(
+        child: ListenableBuilder(
+          listenable: side,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PaneHeader(
+                end: PaneHeader.buttonsEnd,
+                child: _Row(
+                  side: side,
+                  daemon: daemon,
+                  onHide: onHide,
+                  onClose: onClose,
+                  onKeep: onKeep,
+                ),
               ),
-            ),
-            Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    // A reply's spell check knows this agent's words.
-                    child: SpellChat(
-                      side,
-                      child: Transcript(
-                        chat: side,
-                        daemon: daemon,
-                        onReply: side.draft.addReply,
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      // A reply's spell check knows this agent's words.
+                      child: SpellChat(
+                        side,
+                        child: Transcript(
+                          chat: side,
+                          daemon: daemon,
+                          onReply: side.draft.addReply,
+                        ),
                       ),
                     ),
-                  ),
-                  if (side.items.isEmpty) const _Empty(),
-                ],
+                    if (side.items.isEmpty) const _Empty(),
+                  ],
+                ),
               ),
-            ),
-            // The update card stands above them where it's over this pane
-            // ([CardFloor], ADR 0128).
-            UnderCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TurnStatus(side),
-                  Composer(
-                    chat: side,
-                    daemon: daemon,
-                    hint: 'Ask in the side chat',
-                    commands: false,
-                  ),
-                ],
+              // The update card stands above them where it's over this pane
+              // ([CardFloor], ADR 0128).
+              UnderCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TurnStatus(side),
+                    Composer(
+                      chat: side,
+                      daemon: daemon,
+                      hint: 'Ask in the side chat',
+                      commands: false,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

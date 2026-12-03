@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/keys.dart';
@@ -190,18 +191,20 @@ class _CommitBoxState extends State<CommitBox> {
             ),
             CallbackShortcuts(
               bindings: {const Cmd(LogicalKeyboardKey.enter): _commit},
-              child: TextField(
-                controller: chat.commitMessage,
-                // Room to read a whole message; a window's short side keeps
-                // room for the files.
-                minLines: 5,
-                maxLines: (MediaQuery.sizeOf(context).height / 50)
-                    .floor()
-                    .clamp(5, 14),
-                style: theme.ui(t.text),
-                decoration: const InputDecoration(
-                  hintText: 'Commit message',
-                  isDense: true,
+              child: ComposingKeys(
+                child: TextField(
+                  controller: chat.commitMessage,
+                  // Room to read a whole message; a window's short side keeps
+                  // room for the files.
+                  minLines: 5,
+                  maxLines: (MediaQuery.sizeOf(context).height / 50)
+                      .floor()
+                      .clamp(5, 14),
+                  style: theme.ui(t.text),
+                  decoration: const InputDecoration(
+                    hintText: 'Commit message',
+                    isDense: true,
+                  ),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github_items.dart';
@@ -221,16 +222,18 @@ class _LinkPullState extends State<_LinkPull> {
             bindings: {
               const SingleActivator(LogicalKeyboardKey.enter): _submit,
             },
-            child: TextField(
-              controller: _text,
-              autofocus: true,
-              enabled: !_busy,
-              style: theme.ui(t.text),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: _repo.isEmpty
-                    ? "A pull request's link"
-                    : "A pull request's link, or its number in $_repo",
+            child: ComposingKeys(
+              child: TextField(
+                controller: _text,
+                autofocus: true,
+                enabled: !_busy,
+                style: theme.ui(t.text),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: _repo.isEmpty
+                      ? "A pull request's link"
+                      : "A pull request's link, or its number in $_repo",
+                ),
               ),
             ),
           ),

@@ -9,6 +9,7 @@ import 'package:nushi/chat_menu.dart';
 import 'package:nushi/checks_watch.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/composer_parts.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -95,93 +96,100 @@ class _ChatViewState extends State<ChatView> {
             const SingleActivator(LogicalKeyboardKey.escape): () =>
                 stopTurn(context, chat, widget.daemon),
           },
-          child: ListenableBuilder(
-            listenable: Listenable.merge([chat, chat.forking, chatFullWidth]),
-            builder: (context, _) => Stack(
-              children: [
-                Positioned.fill(
-                  child: GitHubLinks(
-                    daemon: widget.daemon,
-                    chat: chat,
-                    onPull: widget.onPull,
-                    onShow: (a) => showItem(widget.daemon, a.ref, pull: a.pull),
-                    onLink: (a, it) => ChatPull.of(widget.daemon, chat).addLink(
-                      GitHubLink(
-                        host: a.host,
-                        id: it.id,
-                        repo: a.repo,
-                        number: a.number,
-                        pull: true,
-                      ),
-                    ),
-                    child: Transcript(
-                      chat: chat,
+          child: ComposingKeys(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([chat, chat.forking, chatFullWidth]),
+              builder: (context, _) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: GitHubLinks(
                       daemon: widget.daemon,
-                      onReply: chat.archived || chat.sessionGone
-                          ? null
-                          : chat.draft.addReply,
-                      onSide: chat.archived || chat.sessionGone ? null : _ask,
-                      // Under it, its scrollbar running down beside them.
-                      bottom: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TurnStatus(
-                            chat,
-                            what: chat.forking.value
-                                ? 'Starting a side chat'
-                                : null,
-                          ),
-                          if (chat.mcpChanged && !chat.archived)
-                            _McpChanged(chat, widget.daemon),
-                          if (chat.checksFailed.isNotEmpty && !chat.archived)
-                            ChecksFailedBar(chat, widget.daemon),
-                          if (!chat.archived && !chat.sessionGone)
-                            UnsentReview(chat),
-                          if (chat.archived)
-                            _Archived(chat, widget.daemon)
-                          else if (chat.sessionGone)
-                            _Expired(chat, widget.daemon)
-                          else
-                            Composer(
-                              chat: chat,
-                              daemon: widget.daemon,
-                              folder: true,
+                      chat: chat,
+                      onPull: widget.onPull,
+                      onShow: (a) =>
+                          showItem(widget.daemon, a.ref, pull: a.pull),
+                      onLink: (a, it) =>
+                          ChatPull.of(widget.daemon, chat).addLink(
+                            GitHubLink(
+                              host: a.host,
+                              id: it.id,
+                              repo: a.repo,
+                              number: a.number,
+                              pull: true,
                             ),
-                        ],
+                          ),
+                      child: Transcript(
+                        chat: chat,
+                        daemon: widget.daemon,
+                        onReply: chat.archived || chat.sessionGone
+                            ? null
+                            : chat.draft.addReply,
+                        onSide: chat.archived || chat.sessionGone ? null : _ask,
+                        // Under it, its scrollbar running down beside them.
+                        bottom: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TurnStatus(
+                              chat,
+                              what: chat.forking.value
+                                  ? 'Starting a side chat'
+                                  : null,
+                            ),
+                            if (chat.mcpChanged && !chat.archived)
+                              _McpChanged(chat, widget.daemon),
+                            if (chat.checksFailed.isNotEmpty && !chat.archived)
+                              ChecksFailedBar(chat, widget.daemon),
+                            if (!chat.archived && !chat.sessionGone)
+                              UnsentReview(chat),
+                            if (chat.archived)
+                              _Archived(chat, widget.daemon)
+                            else if (chat.sessionGone)
+                              _Expired(chat, widget.daemon)
+                            else
+                              Composer(
+                                chat: chat,
+                                daemon: widget.daemon,
+                                folder: true,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                // ⌘F: the find bar, over the transcript's top right.
-                ListenableBuilder(
-                  listenable: chat.find,
-                  builder: (context, _) => chat.find.query == null
-                      ? const SizedBox.shrink()
-                      : Align(
-                          alignment: Alignment.topRight,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              NushiTheme.gutter,
-                              8,
-                              NushiTheme.gutter,
-                              0,
-                            ),
-                            child: FindBar(
-                              chat.find,
-                              // The daemon counts what isn't loaded
-                              // (ChatFind.whole), unless its search failed.
-                              loadAll: chat.older > 0 && !chat.find.whole
-                                  ? () => unawaited(
-                                      widget.daemon.loadOlder(chat, all: true),
-                                    )
-                                  : null,
-                              loading: chat.loadingOlder,
+                  // ⌘F: the find bar, over the transcript's top right.
+                  ListenableBuilder(
+                    listenable: chat.find,
+                    builder: (context, _) => chat.find.query == null
+                        ? const SizedBox.shrink()
+                        : Align(
+                            alignment: Alignment.topRight,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                NushiTheme.gutter,
+                                8,
+                                NushiTheme.gutter,
+                                0,
+                              ),
+                              child: FindBar(
+                                chat.find,
+                                // The daemon counts what isn't loaded
+                                // (ChatFind.whole), unless its search failed.
+                                loadAll: chat.older > 0 && !chat.find.whole
+                                    ? () => unawaited(
+                                        widget.daemon.loadOlder(
+                                          chat,
+                                          all: true,
+                                        ),
+                                      )
+                                    : null,
+                                loading: chat.loadingOlder,
+                              ),
                             ),
                           ),
-                        ),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

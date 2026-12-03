@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:nushi/app_actions.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/panes.dart';
@@ -132,6 +133,8 @@ class _SettingsModalState extends State<SettingsModal> {
                     },
                     child: FocusScope(
                       node: _scope,
+                      // Not Esc's close while an input method composes.
+                      onKeyEvent: leaveComposingKeys,
                       autofocus: true,
                       child: Container(
                         key: const ValueKey('settings-modal'),

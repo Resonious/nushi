@@ -17,6 +17,7 @@ import 'package:nushi/chat_keys.dart';
 import 'package:nushi/chat_looks.dart';
 import 'package:nushi/checks_watch.dart';
 import 'package:nushi/comment_drafts_mac.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/daemon_banner.dart';
 import 'package:nushi/daemon_update.dart';
@@ -574,7 +575,9 @@ class _NushiAppState extends State<NushiApp> {
           ...appKeys,
           if (!native.window.menuBar) quitKey: const RunActIntent(.quit),
         },
-        child: navigator,
+        // An input method's keys, while it composes, reach neither these
+        // nor the framework's (a dialog's Esc, Tab's focus move on Linux).
+        child: ComposingKeys(child: navigator),
       ),
     );
   }

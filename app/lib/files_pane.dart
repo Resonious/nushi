@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/edit_bars.dart' show FileTabsFocus;
@@ -127,6 +128,7 @@ class _FilesPaneState extends State<FilesPane> with FileTabsFocus {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): ?expand},
       child: Focus(
         focusNode: _pane,
+        onKeyEvent: leaveComposingKeys, // not Esc's collapse while composing
         // The tree hidden (⇧⌘Y): the viewer takes its room, and the pane
         // keeps its width.
         child: ValueListenableBuilder(

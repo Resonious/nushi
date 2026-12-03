@@ -1,6 +1,7 @@
 import 'dart:math' show max;
 
 import 'package:flutter/services.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/conventions.dart' show CommandKey;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/key_choice.dart';
@@ -123,34 +124,36 @@ class ShortcutSearchField extends StatelessWidget {
         },
         child: SizedBox(
           height: max(26, (scale.scale(12) + 14).roundToDouble()),
-          child: TextField(
-            key: const ValueKey('shortcuts-search'),
-            controller: controller,
-            focusNode: focusNode,
-            style: theme.ui(t.text, size: 12),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: 'Search actions and keys',
-              prefixIcon: Icon(
-                Icons.search,
-                size: scale.scale(14),
-                color: t.textMuted,
-              ),
-              prefixIconConstraints: const BoxConstraints(minWidth: 26),
-              suffixIcon: value.text.isEmpty
-                  ? null
-                  : Padding(
-                      padding: const EdgeInsets.only(right: 3),
-                      child: IconTap(
-                        Icons.close,
-                        key: const ValueKey('shortcuts-search-clear'),
-                        tooltip: 'Clear search',
-                        size: scale.scale(14),
-                        padding: 4,
-                        onTap: controller.clear,
+          child: ComposingKeys(
+            child: TextField(
+              key: const ValueKey('shortcuts-search'),
+              controller: controller,
+              focusNode: focusNode,
+              style: theme.ui(t.text, size: 12),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Search actions and keys',
+                prefixIcon: Icon(
+                  Icons.search,
+                  size: scale.scale(14),
+                  color: t.textMuted,
+                ),
+                prefixIconConstraints: const BoxConstraints(minWidth: 26),
+                suffixIcon: value.text.isEmpty
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.only(right: 3),
+                        child: IconTap(
+                          Icons.close,
+                          key: const ValueKey('shortcuts-search-clear'),
+                          tooltip: 'Clear search',
+                          size: scale.scale(14),
+                          padding: 4,
+                          onTap: controller.clear,
+                        ),
                       ),
-                    ),
-              suffixIconConstraints: const BoxConstraints(),
+                suffixIconConstraints: const BoxConstraints(),
+              ),
             ),
           ),
         ),
