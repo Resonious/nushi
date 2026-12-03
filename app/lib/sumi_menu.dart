@@ -112,10 +112,7 @@ class _CodeTextMenuState extends State<CodeTextMenu> {
       onCut: writable ? c.cut : null,
       onPaste: writable ? c.paste : null,
       folds: [
-        MenuEntry(
-          'Fold all',
-          onPick: c.canFoldAll ? c.foldAll : null,
-        ),
+        MenuEntry('Fold all', onPick: c.canFoldAll ? c.foldAll : null),
         MenuEntry('Unfold all', onPick: c.folds.isEmpty ? null : c.unfoldAll),
       ],
     );
