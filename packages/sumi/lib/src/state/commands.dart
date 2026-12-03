@@ -1,8 +1,13 @@
+// The core counts its work in CoreStats, which is marked for tests so
+// that hosts never read it (A.14).
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
 import 'package:characters/characters.dart';
 import 'package:sumi/src/change/change_set.dart';
 import 'package:sumi/src/state/indent.dart';
 import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/state/state.dart';
+import 'package:sumi/src/stats.dart';
 import 'package:sumi/src/text/document.dart';
 import 'package:sumi/src/unicode/compose.dart';
 import 'package:sumi/src/words/script_words.dart';
@@ -346,11 +351,15 @@ int _stop(
 final class _Piece {
   const new(this.text, this.start);
 
-  /// The piece of [line] around [column].
+  /// The piece of [line] around [column]. Its units count in
+  /// CoreStats.unitsScanned: what a word or cluster command may read (WB4).
   factory of(CodeDocument doc, int line, int column) {
     final lineStart = doc.lineStart(line);
     final chunks = doc.lineChunks(line);
-    if (chunks.length == 1) return _Piece(chunks.single, lineStart);
+    if (chunks.length == 1) {
+      CoreStats.unitsScanned += chunks.single.length;
+      return _Piece(chunks.single, lineStart);
+    }
     var at = 0;
     var i = 0;
     while (i < chunks.length - 1 && column >= at + chunks[i].length) {
@@ -360,7 +369,9 @@ final class _Piece {
     final from = i > 0 ? i - 1 : i;
     final to = i < chunks.length - 1 ? i + 2 : i + 1;
     if (from < i) at -= chunks[from].length;
-    return _Piece(chunks.sublist(from, to).join(), lineStart + at);
+    final text = chunks.sublist(from, to).join();
+    CoreStats.unitsScanned += text.length;
+    return _Piece(text, lineStart + at);
   }
 
   /// The piece's text.

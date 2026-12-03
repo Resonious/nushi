@@ -43,9 +43,11 @@ void main() {
       CoreStats.reset();
       final tr = command(s);
       if (tr != null) s = tr.after;
-      // WB4's "≤ 3 × 4,096 units read per call" has no counter in A.14;
-      // joins are what it can count.
       expect(CoreStats.unitsJoined, 0);
+      // A.14 names no counter for WB4's units read; the commands count
+      // the piece of the line they read in unitsScanned.
+      expect(CoreStats.unitsScanned, greaterThan(0));
+      expect(CoreStats.unitsScanned, lessThanOrEqualTo(3 * 4096));
     }
 
     for (var i = 0; i < 100; i++) {
