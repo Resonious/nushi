@@ -7,8 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/settings.dart';
-import 'package:nushi/source_editor.dart';
-import 'package:re_editor/re_editor.dart';
+import 'package:sumi/sumi.dart' show IndentUnit;
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
@@ -37,10 +36,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(e.text, _mine);
     // A save over the saved version: Stale, merged.
-    e.controller.selection = CodeLineSelection.collapsed(
-      index: e.controller.codeLines.length - 1,
-      offset: 0,
-    );
+    placeCaret(e, lineCountOf(e) - 1, 0);
     await typeIn(tester, e, '// end\n');
     expect(await e.save(), isFalse);
     await tester.pumpAndSettle();
@@ -53,7 +49,7 @@ void main() {
     expect(fake.writes.last.baseSha256, sumOf(utf8.encode(goSource)));
     expect(utf8.decode(fake.files['main.go']!), '$goSource// end\n');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a conflict the watch tells of while a save is on its way '
       'stays once the save is answered', (tester) async {
@@ -80,7 +76,7 @@ void main() {
     expect(e.unsaved, isTrue);
     expect(find.text('Changed on disk'), findsOneWidget);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets("the save's own version, told by the watch before its reply "
       'while typing goes on on the saved line, is no conflict', (tester) async {
@@ -94,10 +90,7 @@ void main() {
     await tester.pump();
     // Typing goes on at the end of the line just saved, and the watch
     // tells of the saved version itself before the save's reply.
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 0,
-      offset: 7,
-    );
+    placeCaret(e, 0, 7);
     await typeIn(tester, e, ' more');
     fake.putFile('main.go', utf8.encode(_mine));
     await tester.pump();
@@ -111,7 +104,7 @@ void main() {
     expect(await e.save(), isTrue);
     expect(fake.writes.last.baseSha256, sumOf(utf8.encode(_mine)));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a merge the watch makes while a save is on its way stays '
       'once the save is answered', (tester) async {
@@ -139,7 +132,7 @@ void main() {
     expect(await e.save(), isTrue);
     expect(fake.writes.last.baseSha256, sumOf(utf8.encode(agents)));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a Stale reply that overlaps the edits is a conflict', (
     tester,
@@ -152,17 +145,14 @@ void main() {
     expect(await e.save(), isTrue);
     fake.putFile('main.go', utf8.encode(goSource));
     await tester.pumpAndSettle();
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 0,
-      offset: 7,
-    );
+    placeCaret(e, 0, 7);
     await typeIn(tester, e, '2');
     expect(await e.save(), isFalse);
     await tester.pumpAndSettle();
     expect(e.theirs?.text, goSource);
     expect(find.text('Changed on disk'), findsOneWidget);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('showing another tab saves; reverted meanwhile, the file shown '
       'again is the disk’s', (tester) async {
@@ -187,7 +177,7 @@ void main() {
     expect(await e.save(), isTrue);
     expect(fake.writes.last.baseSha256, sumOf(utf8.encode(goSource)));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('picking another chat saves the edits', (tester) async {
     final (d, fake) = await openEditor(
@@ -198,11 +188,11 @@ void main() {
     await typeIn(tester, editOf(d), '// mine\n');
     d.select('o');
     await tester.pumpAndSettle();
-    expect(find.byType(SourceEditor), findsNothing);
+    expect(editorView, findsNothing);
     expect(fake.writes, hasLength(1));
     expect(utf8.decode(fake.files['main.go']!), _mine);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a change from disk waits for an input method to finish', (
     tester,
@@ -211,18 +201,17 @@ void main() {
       'main.go': utf8.encode(goSource),
     });
     final e = editOf(d);
-    await typeIn(tester, e, 'ni');
-    e.controller.composing = const TextRange(start: 0, end: 2);
-    expect(e.controller.isComposing, isTrue);
+    await composeIn(tester, e, 'ni');
+    expect(e.buffer.isComposing, isTrue);
     fake.putFile('main.go', utf8.encode('$goSource// end\n'));
     await tester.pumpAndSettle();
     expect(e.text, 'ni$goSource');
-    e.controller.composing = TextRange.empty;
+    await commitIn(tester, e, 'ni');
     await tester.pumpAndSettle();
     expect(e.text, 'ni$goSource// end\n');
     expect(e.merged, isTrue);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('quitting with edits that can’t be saved asks; Cancel stays', (
     tester,
@@ -231,10 +220,7 @@ void main() {
       'main.go': utf8.encode(goSource),
     });
     final e = editOf(d);
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 3,
-      offset: 1,
-    );
+    placeCaret(e, 3, 1);
     await typeIn(tester, e, 'x');
     fake.putFile('main.go', utf8.encode(goSource.replaceAll('println', 'p')));
     await tester.pumpAndSettle();
@@ -256,7 +242,7 @@ void main() {
     expect(chatC(d).edits['main.go'], same(e));
     expect(fake.writes, isEmpty);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('pasted CR and CRLF line ends are written as the file’s', (
     tester,
@@ -278,30 +264,27 @@ void main() {
       ),
     );
     final e = editOf(d, 'notes.txt');
-    await tester.tap(find.byType(CodeEditor));
-    await tester.pump();
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 1,
-      offset: 0,
-    );
+    await tapEditor(tester);
+    placeCaret(e, 1, 0);
     await press(tester, LogicalKeyboardKey.keyV, cmd: true);
     await press(tester, LogicalKeyboardKey.keyS, cmd: true);
     expect(utf8.decode(fake.writes.single.data), 'top\na\nb\nc');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('in a tab-indented file Return keeps the tabs and Tab is one', (
     tester,
   ) async {
     final (d, _) = await openEditor(tester, {'main.go': utf8.encode(goSource)});
     final e = editOf(d);
-    expect(e.tabs, isTrue);
-    await tester.tap(find.byType(CodeEditor));
-    await tester.pump();
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 3,
-      offset: 14,
-    );
+    // re_editor's indent is the edit's; sumi's is its buffer's.
+    if (onNewEngine) {
+      expect(e.buffer.indent, const IndentUnit.tabs());
+    } else {
+      expect(e.tabs, isTrue);
+    }
+    await tapEditor(tester);
+    placeCaret(e, 3, 14);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
@@ -311,16 +294,13 @@ void main() {
     // Between braces: the closing one on a line of its own, a line a tab
     // further in between.
     await typeIn(tester, e, 'if x {}');
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 4,
-      offset: 7,
-    );
+    placeCaret(e, 4, 7);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(e.text.split('\n').sublist(4, 7), ['\tif x {', '\t\t', '\t}']);
-    expect(e.controller.selection.extent.offset, 2);
+    expect(caretOf(e), (5, 2));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   for (final (indent, size) in [('    ', 4), ('  ', 2)]) {
     testWidgets('in a file indenting with $size spaces Tab steps $size, '
@@ -333,18 +313,18 @@ void main() {
         open: const ['brew.py'],
       );
       final e = editOf(d, 'brew.py');
-      expect(e.tabs, isFalse);
-      await tester.tap(find.byType(CodeEditor));
-      await tester.pump();
-      e.controller.selection = const CodeLineSelection.collapsed(
-        index: 2,
-        offset: 0,
-      );
+      if (onNewEngine) {
+        expect(e.buffer.indent, IndentUnit.spaces(size));
+      } else {
+        expect(e.tabs, isFalse);
+      }
+      await tapEditor(tester);
+      placeCaret(e, 2, 0);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       expect(e.text.split('\n')[2], indent);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
   }
 
   testWidgets('a read-only file shows why', (tester) async {
@@ -378,7 +358,7 @@ void main() {
       }
     }
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   // SV4 (spec C.1.2, C-D15): the window going inactive saves every edit
   // that can be saved (`saveEdits`).
@@ -395,5 +375,5 @@ void main() {
     expect(editOf(d).unsaved, isFalse);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 }

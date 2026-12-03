@@ -322,13 +322,44 @@ Future<void> typeIn(WidgetTester tester, FileEdit e, String text) async {
     await tester.pump();
     return;
   }
-  final node = tester.widget<CodeText>(editableCode).focusNode!;
-  if (!node.hasFocus) {
-    node.requestFocus();
-    await tester.pump();
-    await tester.pump();
-  }
+  await _connect(tester);
   await typeDeltas(tester, text);
+}
+
+/// Focuses the editable code view, its caret kept, when it isn't: what
+/// attaches its input client.
+Future<void> _connect(WidgetTester tester) async {
+  final node = tester.widget<CodeText>(editableCode).focusNode!;
+  if (node.hasFocus) return;
+  node.requestFocus();
+  await tester.pump();
+  await tester.pump();
+}
+
+/// Marks [text] as an input method's composition at [e]'s caret, not yet
+/// committed: through the input channel on sumi's engine, on re_editor's
+/// as the text put in with its composing range set.
+Future<void> composeIn(WidgetTester tester, FileEdit e, String text) async {
+  if (e.code == null) {
+    final start = e.controller.selection.extentOffset;
+    e.controller
+      ..replaceSelection(text)
+      ..composing = TextRange(start: start, end: start + text.length);
+    await tester.pump();
+    return;
+  }
+  await _connect(tester);
+  await compose(tester, text);
+}
+
+/// Commits [e]'s open composition as [text], ending it.
+Future<void> commitIn(WidgetTester tester, FileEdit e, String text) async {
+  if (e.code == null) {
+    e.controller.composing = TextRange.empty;
+    await tester.pump();
+    return;
+  }
+  await commit(tester, text);
 }
 
 /// Waits until [e]'s text is highlighted, before a golden or a render:
