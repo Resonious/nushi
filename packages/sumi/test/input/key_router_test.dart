@@ -60,6 +60,7 @@ void main() {
     // (Ctrl+Z) and ⌥⌘[ (Ctrl+-) skip: no ancestor hears them, nothing is
     // undone or folded, and the text and caret stay.
     testWidgets('composing guard', (t) async {
+      if (kIsWeb) return;
       final mac = defaultTargetPlatform == TargetPlatform.macOS;
       final c = testController('fn a() {\n  b();\n}\nnext', readOnly: false);
       final focus = FocusNode();
@@ -135,6 +136,7 @@ void main() {
     // B-KEY-2's editable half: ⌃Tab, ⌃⇧Tab, ⌘S, ⌘K and ⌥⌘↑ reach an
     // ancestor's shortcuts from a focused editable view.
     testWidgets('app keys pass (editable)', (t) async {
+      if (kIsWeb) return;
       final c = testController(mixedFixture, readOnly: false);
       final focus = FocusNode();
       addTearDown(focus.dispose);
@@ -176,7 +178,9 @@ void main() {
       expect(heard, ['⌃Tab', '⌃⇧Tab', '⌘S', '⌘K', '⌥⌘↑']);
       expect(c.document, same(doc));
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
 
+  group('B-KEY-5', () {
     // B-KEY-5: a host passThrough key (a chosen wrap key, ⌥Z here) reaches
     // the ancestor; unchosen, ⌥Z goes to the input method, which types Ω.
     testWidgets('pass through', (t) async {

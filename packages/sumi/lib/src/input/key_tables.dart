@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sumi/src/input/code_text_keys.dart';
+import 'package:sumi/src/input/edit_commands.dart';
 
 // B.9.3's key tables. Moves are named by their AppKit selector, so one
 // command table serves selectors (macOS editable, S4), keys by selector
@@ -105,6 +106,107 @@ final List<KeyRow> linuxKeys = _pcKeys(linux: true);
 
 /// Windows' table.
 final List<KeyRow> windowsKeys = _pcKeys(linux: false);
+
+/// A key and the editing command it runs.
+typedef EditRow = (SingleActivator key, EditCommand command);
+
+/// macOS editable: the keys the editor takes by key in step 3 of B.9.2,
+/// not composing, so AppKit's own action of them never runs (B-D21):
+/// ⌥⇥, ⌥⏎, ⌃⏎, ⌃O, ⌃K and ⌃Y; also ⌃H and ⌃D, the Dict's
+/// `deleteBackward:` and `deleteForward:`, which give the same edit by key.
+final List<EditRow> macOwnKeys = [
+  (_k(_K.tab, alt: true), EditCommand.literalTab),
+  (_k(_K.enter, alt: true), EditCommand.newline),
+  (_k(_K.enter, control: true), EditCommand.newline),
+  (_k(_K.keyO, control: true), EditCommand.openLine),
+  (_k(_K.keyK, control: true), EditCommand.kill),
+  (_k(_K.keyY, control: true), EditCommand.yank),
+  (_k(_K.keyH, control: true), EditCommand.deleteBackward),
+  (_k(_K.keyD, control: true), EditCommand.deleteForward),
+];
+
+/// The editing commands whose AppKit action would also insert text, so
+/// a delta AppKit sends for the same key-down is its echo (B-TABLE-6).
+const Set<EditCommand> insertingCommands = {
+  EditCommand.literalTab,
+  EditCommand.newline,
+  EditCommand.openLine,
+  EditCommand.yank,
+};
+
+/// Linux and Windows editable: the editing rows of B.9.3's table that are
+/// not the editor's rebindable commands (`CodeKey`), handled in Dart by
+/// key (B.9.2 step 6). Ctrl+Backspace and Ctrl+Delete delete a word, by
+/// the platforms' convention; Shift+Backspace is Backspace, as in a text
+/// field.
+final List<EditRow> pcEditKeys = [
+  (_k(_K.backspace), EditCommand.deleteBackward),
+  (_k(_K.backspace, shift: true), EditCommand.deleteBackward),
+  (_k(_K.delete), EditCommand.deleteForward),
+  (_k(_K.backspace, control: true), EditCommand.deleteWordBackward),
+  (_k(_K.delete, control: true), EditCommand.deleteWordForward),
+];
+
+/// macOS editable: the AppKit selectors that edit (B.9.3), by name
+/// without the colon, and the command each runs.
+const Map<String, EditCommand> macEditSelectors = {
+  'deleteBackward': EditCommand.deleteBackward,
+  'deleteForward': EditCommand.deleteForward,
+  'deleteBackwardByDecomposingPreviousCharacter': EditCommand.deleteDecomposing,
+  'deleteWordBackward': EditCommand.deleteWordBackward,
+  'deleteWordForward': EditCommand.deleteWordForward,
+  'deleteToBeginningOfLine': EditCommand.deleteToLineStart,
+  'deleteToEndOfLine': EditCommand.deleteToLineEnd,
+  'deleteToEndOfParagraph': EditCommand.kill,
+  'yank': EditCommand.yank,
+  'transpose': EditCommand.transpose,
+  'insertNewline': EditCommand.newline,
+  'insertLineBreak': EditCommand.newline,
+  'insertNewlineIgnoringFieldEditor': EditCommand.newline,
+  'insertTab': EditCommand.indent,
+  'insertBacktab': EditCommand.outdent,
+  'insertTabIgnoringFieldEditor': EditCommand.literalTab,
+};
+
+/// macOS: the selectors B.9.3 ignores, by name without the colon; any
+/// delta AppKit's own action sends for the same key-down is the text.
+const Set<String> ignoredSelectors = {
+  'complete',
+  'insertSingleQuoteIgnoringSubstitution',
+  'insertDoubleQuoteIgnoringSubstitution',
+  'insertRightToLeftSlash',
+  'delete',
+  'selectNextKeyView',
+  'selectPreviousKeyView',
+  'noop',
+};
+
+/// Whether [selector] (without its colon) is one B.9.3 ignores: the
+/// list above and the writing-direction selectors (⌃⌘← ⌃⌘→ ⌃⌘↓).
+bool isIgnoredSelector(String selector) =>
+    ignoredSelectors.contains(selector) ||
+    selector.contains('WritingDirection');
+
+/// The editing command a `CodeKey` runs in an editable view; null for the
+/// ones that do not edit (go to line, fold, unfold, select all, copy).
+EditCommand? editOf(CodeKey key) => switch (key) {
+  CodeKey.indent => EditCommand.indent,
+  CodeKey.outdent => EditCommand.outdent,
+  CodeKey.toggleComment => EditCommand.toggleComment,
+  CodeKey.undo => EditCommand.undo,
+  CodeKey.redo => EditCommand.redo,
+  CodeKey.cut => EditCommand.cut,
+  CodeKey.paste => EditCommand.paste,
+  CodeKey.moveLineUp => EditCommand.moveLinesUp,
+  CodeKey.moveLineDown => EditCommand.moveLinesDown,
+  CodeKey.deleteToLineStart => EditCommand.deleteToLineStart,
+  CodeKey.deleteToLineEnd => EditCommand.deleteToLineEnd,
+  CodeKey.goToLine ||
+  CodeKey.fold ||
+  CodeKey.unfold ||
+  CodeKey.selectAll ||
+  CodeKey.copy => null,
+};
 
 /// Whether the platform's keys are the Mac's (⌘ for the command key).
 bool get isMacKeys => switch (defaultTargetPlatform) {

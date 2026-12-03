@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -227,15 +228,20 @@ void main() {
   group('B-TABLE-2 (editable moves)', () {
     // The move rows on an editable view: handled in Dart, by key (the
     // engine's own Home, End and arrows act on the input window only).
+    // The web is read-only (decision 4).
     for (final r in [..._moves(), ...pcMoreMoves()]) {
-      testWidgets(r.name, (t) => runEditableRow(t, r), variant: _linux);
+      testWidgets(r.name, (t) async {
+        if (kIsWeb) return;
+        await runEditableRow(t, r);
+      }, variant: _linux);
     }
-  }, skip: 'lane (b)');
+  });
 
   group('B-KEY-4', () {
     // Linux editable: Escape, not composing, reaches the ancestor; Home
     // and End are the editor's, in Dart.
     testWidgets('escape and home', (t) async {
+      if (kIsWeb) return;
       final c = testController('alpha beta\ngamma', readOnly: false);
       final focus = FocusNode();
       addTearDown(focus.dispose);
@@ -264,5 +270,5 @@ void main() {
       expect(c.selection.primary.head, c.document.length);
       expect(c.document.text, 'alpha beta\ngamma');
     }, variant: _linux);
-  }, skip: 'lane (b)');
+  });
 }

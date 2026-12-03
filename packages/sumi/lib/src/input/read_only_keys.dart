@@ -88,7 +88,7 @@ KeyEventResult? readOnlyCommand(KeyInputs inputs, KeyEvent event) {
   for (final command in _readOnlyCommands) {
     if (command == CodeKey.goToLine && inputs.onGoToLine == null) continue;
     if (!acceptsAny(keysOf(inputs.keys, command), event)) continue;
-    _runCommand(inputs, command);
+    runViewCommand(inputs, command);
     return KeyEventResult.handled;
   }
   return null;
@@ -118,7 +118,9 @@ KeyEventResult? tableMove(KeyInputs inputs, KeyEvent event) {
   return null;
 }
 
-void _runCommand(KeyInputs inputs, CodeKey command) {
+/// Runs [command], one of the editor's commands that change no text:
+/// select all, copy, go to line, fold and unfold (both modes).
+void runViewCommand(KeyInputs inputs, CodeKey command) {
   final c = inputs.controller;
   if (command == CodeKey.selectAll) {
     c.selectAll();

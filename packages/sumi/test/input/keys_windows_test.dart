@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
@@ -143,8 +144,12 @@ void main() {
   group('B-TABLE-2 (editable moves)', () {
     // The move rows on an editable view: handled in Dart, by key (the
     // engine's own Home, End and arrows act on the input window only).
+    // The web is read-only (decision 4).
     for (final r in [..._moves(), ...pcMoreMoves()]) {
-      testWidgets(r.name, (t) => runEditableRow(t, r), variant: _windows);
+      testWidgets(r.name, (t) async {
+        if (kIsWeb) return;
+        await runEditableRow(t, r);
+      }, variant: _windows);
     }
-  }, skip: 'lane (b)');
+  });
 }
