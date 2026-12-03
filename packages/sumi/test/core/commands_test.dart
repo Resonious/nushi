@@ -226,7 +226,7 @@ void main() {
   });
 
   // A.13.1's moveLines row (S4, P1): today's line move, endings and edges.
-  test('line move up and down', skip: 'lane (c)', () {
+  test('line move up and down', () {
     final down = moveLines(_state('one\ntwo\nthree', 1), up: false)!;
     expect(down.after.doc.text, 'two\none\nthree');
     expect(down.after.selection.primary.head, 5, reason: 'caret moves along');
@@ -257,7 +257,7 @@ void main() {
 
   // A.13.1's deleteToLineEdge row (S4, P1): today's line delete back and
   // forward, to the logical line's edge.
-  test('line delete back and forward', skip: 'lane (c)', () {
+  test('line delete back and forward', () {
     final back = deleteToLineEdge(
       _state('alpha beta\ngamma', 6),
       forward: false,

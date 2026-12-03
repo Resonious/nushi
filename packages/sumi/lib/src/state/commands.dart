@@ -5,6 +5,7 @@
 import 'package:characters/characters.dart';
 import 'package:sumi/src/change/change_set.dart';
 import 'package:sumi/src/state/indent.dart';
+import 'package:sumi/src/state/line_move.dart';
 import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/state/state.dart';
 import 'package:sumi/src/stats.dart';
@@ -273,20 +274,23 @@ Transaction? openLine(CodeState s) {
   );
 }
 
-/// Built at S4 (P1): the lines the selection covers swap with the line
-/// above (below) as one `moveLines` transaction; the selection moves with
-/// them; null at the document's first (last) line. Each moved line keeps
-/// its ending, except that the line which becomes the document's last
-/// takes `none` and the one that stops being last takes `dominantEnding`.
+/// Today's line move (P1): the lines the selection covers (a last line
+/// it reaches only at column 0 left out) swap with the line above
+/// ([up]) or below as one `moveLines` transaction; the selection moves
+/// with them; null at the document's first (last) line. Each moved line
+/// keeps its ending, except that the line which becomes the document's
+/// last takes `none` and the one that stops being last takes
+/// `dominantEnding` (A.5).
 Transaction? moveLines(CodeState s, {required bool up}) =>
-    throw UnimplementedError();
+    moveLinesBy(s, up: up);
 
-/// Built at S4 (P1): with a selection deletes it; at the logical line's
-/// start (end) deletes one grapheme back (forward), joining lines; else
-/// deletes from the caret to the logical line's start (end). A
-/// `deleteLine` event.
+/// Today's line delete back and forward (P1): with a selection deletes
+/// it; at the logical line's start (end) deletes one grapheme back
+/// (forward), joining lines; else deletes from the caret to the logical
+/// line's start (end), never only to a wrapped row's edge. A `deleteLine`
+/// event; null at the document's start (end).
 Transaction? deleteToLineEdge(CodeState s, {required bool forward}) =>
-    throw UnimplementedError();
+    deleteBy(s, Unit.line, forward: forward);
 
 /// [from]..[to] become [insert], the caret after it.
 Transaction _replace(
