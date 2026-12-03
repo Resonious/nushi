@@ -27,13 +27,28 @@ void main() {
       await t.pump();
       // Spans for the lines now in view (the web colours windows only).
       await settleWork(t);
+      // History that is not empty (off the web, where edits exist) and a
+      // fold.
+      if (!kIsWeb) {
+        modelOf(c).run((s) => insertText(s, '// note\n'));
+        await t.pump();
+        expect(c.canUndo, isTrue);
+      }
+      modelOf(c).scanFolds();
+      await settleWork(t);
+      expect(c.foldRanges.length, greaterThan(0));
+      expect(c.fold(c.foldRanges[0].header), isTrue);
+      c.selection = const CodeSelection.single(SelectionRange(10, 20));
+      await t.pump();
       final place = c.place;
       final text = c.document;
-      final history = c.canUndo;
+      final selection = c.selection;
+      final ranges = c.foldRanges;
+      final folds = c.folds;
 
       await t.pumpWidget(const SizedBox());
       expect(c.document, same(text));
-      expect(c.canUndo, history);
+      expect(c.canUndo, !kIsWeb);
       expect(c.place, place, reason: 'the last known place');
       expect(c.globalRectOfLines(0, 10), isNull);
       // While detached a reveal is recorded and answered shown.
@@ -43,6 +58,10 @@ void main() {
       await pumpCode(t, c);
       expect(pieceOf(t, 1500), isNotNull, reason: 'the reveal landed');
       expect(c.document, same(text));
+      expect(c.selection, selection);
+      expect(c.foldRanges, same(ranges));
+      expect(c.folds, same(folds));
+      expect(c.canUndo, !kIsWeb);
       expect(
         highlightsOf(c).spansAt(900, 0),
         isNotNull,
