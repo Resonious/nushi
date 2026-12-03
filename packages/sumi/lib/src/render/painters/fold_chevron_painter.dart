@@ -24,8 +24,10 @@ final class FoldChevronPainter implements RowPainter {
     final theme = context.theme;
     // Half the chevron's long side: it stays inside the column and the row.
     final s = math.min(g.gutter.fold.width, lh) * 0.25;
-    for (final p in rows.pieces) {
-      if (p.chunk != 0) continue;
+    final pieces = rows.pieces;
+    for (var i = 0; i < pieces.length; i++) {
+      final p = pieces[i];
+      if (!holdsChevron(pieces, i, wrap: context.wrap)) continue;
       final kind = chevronAt(context.model, p.line, context.foldHover);
       if (kind == Chevron.none) continue;
       final c = chevronBox(g.gutter, p.top, lh).center;

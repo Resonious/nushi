@@ -89,6 +89,16 @@ bool headsFold(CodeModel model, int line) =>
 Rect chevronBox(GutterLayout gutter, double top, double lineHeight) =>
     Rect.fromLTWH(gutter.fold.left, top, gutter.fold.width, lineHeight);
 
+/// Whether piece [i] of [pieces] holds its line's first row, where the
+/// line's chevron goes: its line's first piece laid out, and while
+/// wrapping its chunk 0. Unwrapped, a long line's chunks share one row,
+/// so the first in view holds it, scrolled right or not (B-FOLD-5).
+bool holdsChevron(List<RowInView> pieces, int i, {required bool wrap}) {
+  final p = pieces[i];
+  if (i > 0 && pieces[i - 1].line == p.line) return false;
+  return !wrap || p.chunk == 0;
+}
+
 /// The chip's width at [metrics]: one code cell for its `…` (the code
 /// font is monospaced) and [chipPadding] each side.
 double chipWidth(CodeMetrics metrics) =>

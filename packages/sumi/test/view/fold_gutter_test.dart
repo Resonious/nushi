@@ -225,6 +225,24 @@ void main() {
       expect(rectsIn(recordPaint(t), theme.foldHover), isEmpty);
     });
 
+    // An unwrapped long header scrolled right, its chunk 0 out of view,
+    // keeps its folded chevron, and a press on it unfolds.
+    testWidgets('a long header scrolled right', (t) async {
+      final raw = 'func long() { // ${'x' * 9000}\n\tgo()\n}\nvar tail = 1';
+      final c = await pumpScanned(t, raw, wrap: false);
+      c.fold(0);
+      await t.pump();
+      final h = horizontalOf(t)..jumpTo(horizontalOf(t).maxScrollExtent / 2);
+      await t.pump();
+      expect(h.pixels, greaterThan(0));
+      expect(pieceOf(t, 0)!.chunk, greaterThan(0), reason: 'chunk 0 is out');
+      expect(_chevronOn(t, 0, testTheme().foldChevronFolded), isNotNull);
+      final box = codeBox(t);
+      expect(box.foldChevronAt(box.globalToLocal(chevronPoint(t, 0))), 0);
+      await click(t, chevronPoint(t, 0));
+      expect(c.folds.at(0), isNull);
+    });
+
     // A hover moves nothing and builds nothing: it re-records the content
     // once, with no layout.
     testWidgets('a hover lays out nothing', (t) async {

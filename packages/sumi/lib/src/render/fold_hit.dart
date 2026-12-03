@@ -19,11 +19,13 @@ int? hitChevron(RowsInView rows, PaintContext context, Offset local) {
     return null;
   }
   final lh = g.lineHeight;
-  for (final p in rows.pieces) {
+  final pieces = rows.pieces;
+  for (var i = 0; i < pieces.length; i++) {
+    final p = pieces[i];
     if (local.dy < p.top) return null;
     if (local.dy >= p.top + lh) continue;
     // A line's first row only: a later chunk sharing the row is skipped.
-    if (p.chunk != 0) continue;
+    if (!holdsChevron(pieces, i, wrap: context.wrap)) continue;
     if (!chevronBox(g.gutter, p.top, lh).contains(local)) return null;
     return headsFold(context.model, p.line) ? p.line : null;
   }
