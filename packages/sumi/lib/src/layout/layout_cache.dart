@@ -123,7 +123,14 @@ final class LayoutCache {
   int _paragraphs = 0;
   int _units = 0;
   int _frame = 0;
-  int _chunked = 0;
+
+  /// The chunks over 0 held per line, so dropping a line visits only its
+  /// own slots.
+  Map<int, Set<int>> _chunksOf = {};
+
+  /// Tests: slots [drop] visited.
+  @visibleForTesting
+  int debugDropVisits = 0;
 
   /// Paragraphs held, plain and ink.
   int get paragraphs => _paragraphs;
@@ -165,7 +172,7 @@ final class LayoutCache {
     final old = _slots.remove(at);
     if (old != null) _forget(at, old.entry, retire: true);
     _slots[at] = _Slot(entry, _frame);
-    if (chunk > 0) _chunked++;
+    if (chunk > 0) (_chunksOf[line] ??= {}).add(chunk);
     _paragraphs += _paragraphsOf(entry);
     _units += _unitsOf(entry);
     evict();
@@ -239,19 +246,24 @@ final class LayoutCache {
       }
     }
     _slots = next;
+    _chunksOf = {};
+    for (final (line, chunk) in next.keys) {
+      if (chunk > 0) (_chunksOf[line] ??= {}).add(chunk);
+    }
   }
 
-  /// Drops [line]'s entries (its spans changed).
+  /// Drops [line]'s entries (its spans changed), visiting only its own.
   void drop(int line) {
+    debugDropVisits++;
     final first = _slots.remove((line, 0));
     if (first != null) _forget((line, 0), first.entry, retire: true);
-    if (_chunked == 0) return;
-    final chunks = [
-      for (final at in _slots.keys)
-        if (at.$1 == line) at,
-    ];
-    for (final at in chunks) {
-      _forget(at, _slots.remove(at)!.entry, retire: true);
+    final chunks = _chunksOf.remove(line);
+    if (chunks == null) return;
+    for (final chunk in chunks) {
+      debugDropVisits++;
+      final at = (line, chunk);
+      final slot = _slots.remove(at);
+      if (slot != null) _forget(at, slot.entry, retire: true);
     }
   }
 
@@ -261,6 +273,7 @@ final class LayoutCache {
       _forget(at, slot.entry, retire: false);
     }
     _slots.clear();
+    _chunksOf.clear();
     nextFrame();
   }
 
@@ -271,7 +284,12 @@ final class LayoutCache {
   /// Takes a removed entry's paragraphs off the count, and disposes them
   /// now, or at the next frame when [retire].
   void _forget((int, int) at, CacheEntry entry, {required bool retire}) {
-    if (at.$2 > 0) _chunked--;
+    if (at.$2 > 0) {
+      final chunks = _chunksOf[at.$1];
+      if (chunks != null && chunks.remove(at.$2) && chunks.isEmpty) {
+        _chunksOf.remove(at.$1);
+      }
+    }
     _paragraphs -= _paragraphsOf(entry);
     _units -= _unitsOf(entry);
     final paragraphs = [entry.plain, ...entry.ink.values.nonNulls];

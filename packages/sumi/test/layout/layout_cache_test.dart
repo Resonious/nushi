@@ -114,6 +114,36 @@ void main() {
       expect(cache.paragraphs, 3);
       cache.dispose();
     });
+    // B.2.7: a spans landing drops each posted line's entries by visiting
+    // only that line's slots, also while a long line's chunks are held,
+    // then and after a re-key moved them.
+    test('drops a line by its own slots', () {
+      final cache = LayoutCache()..nextFrame();
+      final chunks = [for (var k = 0; k < 8; k++) _entry('chunk $k')];
+      for (var k = 0; k < 8; k++) {
+        cache.put(900, k, chunks[k]);
+      }
+      final lines = [for (var i = 0; i < 400; i++) _entry('line $i')];
+      for (var i = 0; i < 400; i++) {
+        cache.put(i, 0, lines[i]);
+      }
+      cache.debugDropVisits = 0;
+      for (var i = 0; i < 400; i++) {
+        cache.drop(i);
+      }
+      expect(cache.debugDropVisits, 400);
+      cache
+        ..rekey(LineSplices(const [LineSplice(0, 1, 2)]))
+        ..debugDropVisits = 0
+        ..drop(901)
+        ..nextFrame();
+      expect(cache.debugDropVisits, 1 + 7);
+      expect(cache.paragraphs, 0);
+      for (final e in chunks) {
+        expect(e.plain.debugDisposed, isTrue);
+      }
+      cache.dispose();
+    });
   });
 
   group('B-CACHE', () {
