@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/testing.dart';
 
@@ -19,6 +20,8 @@ void main() {
     // mapped spans until the answer, which is held in flight with runOne:
     // no line goes plain in between.
     testWidgets('no flash', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final lines = [for (var i = 0; i < 40; i++) 'value_$i = $i'];
       final c = await pumpEditable(
         t,
@@ -47,12 +50,14 @@ void main() {
       expect(c.debugSpansSettled, isTrue);
       expect(spans.spansAt(5, 0)?.toList(), [0, lines[5].length + 1, 1]);
     });
-  }, skip: 'lane (a)');
+  });
 
   group('B-HL-8', () {
     // Nothing goes to the worker while a composition is open; its commit
     // is one change.
     testWidgets('composing held', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(
         t,
         'first line\nsecond line',
@@ -74,5 +79,5 @@ void main() {
       expect(c.document.text, 'first日本 line\nsecond line');
       expect(CoreStats.workerMessages, messages + 1);
     });
-  }, skip: 'lane (a)');
+  });
 }

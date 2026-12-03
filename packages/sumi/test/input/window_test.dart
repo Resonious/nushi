@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
@@ -17,6 +18,8 @@ void main() {
     // on a 2 MB single line, and while typing, composing and moving in a
     // 1 MiB file (K14).
     testWidgets('bounded', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final big = await pumpEditable(t, japanese(5 << 20), caret: 1 << 20);
       await typeText(t, 'x');
       caretAt(big, big.document.length ~/ 2);
@@ -30,7 +33,7 @@ void main() {
       expect(CodeTextStats.platformTextSent, inInclusiveRange(1, 4096));
 
       CodeTextStats.reset();
-      final mid = await pumpEditable(t, codeLines(20000), caret: 1 << 19);
+      final mid = await pumpEditable(t, codeLines(62000), caret: 1 << 19);
       final from = t.testTextInput.log.length;
       await typeEach(t, 'abc');
       await compose(t, 'に');
@@ -45,12 +48,14 @@ void main() {
       }
       expect(CodeTextStats.platformTextSent, lessThanOrEqualTo(4096));
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 
   group('B-IME-9', () {
     // An insertion whose oldText is not the agreed window lands at the
     // selection; the client counts one resync and sends the window again.
     testWidgets('resync', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'one\ntwo\nthree', caret: 5);
       final from = t.testTextInput.log.length;
       await sendDeltas(t, [
@@ -82,12 +87,14 @@ void main() {
       expect(c.document.text, 'one\ntZwo\nthree');
       expect(CodeTextStats.imeResyncs, 2);
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 
   group('B-IME-10', () {
     // A selection over three short lines is the window whole, and a
     // replacement over it (reconversion) replaces exactly it.
     testWidgets('a three-line selection is the window', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'zero\nalpha\nbeta\ngamma\ndelta');
       final d = c.document;
       final start = d.lineStart(1) + 1;
@@ -113,6 +120,8 @@ void main() {
     // Over a selection longer than the window, a replacement acts on the
     // part the window holds: nothing the input method did not see changes.
     testWidgets('clipped selection', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final lines = [for (var i = 0; i < 400; i++) 'line $i of the long run'];
       final c = await pumpEditable(t, lines.join('\n'));
       final d = c.document;
@@ -144,5 +153,5 @@ void main() {
       expect(after.lineText(390), 'R${lines[390].substring(5)}');
       expect(after.lineCount, lines.length);
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +18,8 @@ void main() {
     // A delta inserting "\n" runs the newline command once, keeping the
     // line's indent; performAction(newline) alone inserts nothing.
     testWidgets('newline from the delta', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, _source);
       final d = c.document;
       caretAt(c, d.lineEnd(1));
@@ -29,13 +32,15 @@ void main() {
       await t.pump();
       expect(c.document.text, text);
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 
   group('B-IME-12', () {
     // A dead key's accent marked, then a delta inserting "\n" that ends
     // the composition: the accent is kept and one break with indent
     // follows (the commit recorded first, so the newline is not refused).
     testWidgets('newline that ends a composition', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, '    word', caret: 8);
       await compose(t, '´');
       final w = lastSent(t);
@@ -53,5 +58,5 @@ void main() {
       expect(c.isComposing, isFalse);
       expect(caretOf(c), c.document.length);
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 }

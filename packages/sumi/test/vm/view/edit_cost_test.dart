@@ -207,5 +207,5 @@ void main() {
       expect(splits, lessThanOrEqualTo(1000 ~/ 32 + 1));
       expect(c.folds.isEmpty, isFalse);
     });
-  }, skip: 'lane (a)');
+  });
 }

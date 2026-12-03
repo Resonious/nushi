@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
@@ -18,20 +19,20 @@ const _count = 60;
 const _start = 'let a = 1;\nかなの文 text\n\tindented line\n';
 
 /// Whether [op] is one the input channel or the caret makes, and the
-/// oracle and the view agree on its meaning: typed graphemes (not a line
-/// break, which the client turns into Return), Return, caret and
-/// selection moves, undo, redo and the composition ops.
+/// oracle and the view agree on its meaning: typed graphemes and
+/// composition text (not a line break, which the client turns into
+/// Return and the oracle into a plain break), Return, caret and selection
+/// moves, undo, redo and the composition ops.
 bool _typed(Op op) => switch (op) {
-  TypeGrapheme(:final grapheme) =>
-    !grapheme.contains('\n') && !grapheme.contains('\r'),
+  TypeGrapheme(grapheme: final text) ||
+  ComposeUpdate(:final text) ||
+  Commit(:final text) => !text.contains('\n') && !text.contains('\r'),
   Newline() ||
   MoveCaret() ||
   SetSelection() ||
   Undo() ||
   Redo() ||
   ComposeStart() ||
-  ComposeUpdate() ||
-  Commit() ||
   Cancel() => true,
   _ => false,
 };
@@ -81,12 +82,19 @@ Future<void> _drive(
 void main() {
   group('S4', () {
     testWidgets('input ops match the model', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       for (var seed = 1; seed <= _seeds; seed++) {
         final list = ops(seed, _count * 4).where(_typed).take(_count).toList();
         final c = await pumpEditable(t, _start);
         final model = TextModel(_start, indent: const IndentUnit.tabs());
         for (var i = 0; i < list.length; i++) {
           final op = list[i];
+          // A composition over a selection replaces it in the engine's
+          // first delta; the oracle's Cancel would bring it back, which no
+          // delta says, so neither side starts one there.
+          final (anchor, head) = model.selection;
+          if (op is ComposeStart && anchor != head) continue;
           await _drive(t, c, model, op);
           model.apply(op);
           final why =
@@ -103,5 +111,5 @@ void main() {
         }
       }
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 }

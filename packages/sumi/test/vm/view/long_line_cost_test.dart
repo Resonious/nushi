@@ -96,7 +96,7 @@ void main() {
       expect(CoreStats.unitsCopied, lessThanOrEqualTo(4096));
       expect(CoreStats.unitsJoined, 0);
     });
-  }, skip: 'lane (a)');
+  });
 
   group('K24', () {
     // A 2 MB line, editable: 100 each of typing, Backspace, ←, ⌥→ (Ctrl+→

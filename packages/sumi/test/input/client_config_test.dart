@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,6 +13,8 @@ void main() {
     testWidgets(
       'config',
       (t) async {
+        // The web is read-only (decision 4).
+        if (kIsWeb) return;
         final log = t.testTextInput.log;
         final before = log.length;
         final c = await pumpEditable(t, 'alpha\nbeta');
@@ -47,7 +50,7 @@ void main() {
         TargetPlatform.windows,
       }),
     );
-  }, skip: 'lane (a)');
+  });
 
   group('B.9.1', () {
     // Read-only opens no connection: no input method, no soft keyboard.

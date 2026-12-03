@@ -287,12 +287,18 @@ void main() {
     });
 
     // B-HL-12 (S4 part): a keystroke in a 2 MB line remaps one chunk's
-    // spans, and every later call stays within the window.
+    // spans, and every later call stays within the window. The caret is
+    // inside the window the view's hint gets (a long line's first 200,000
+    // units), so its chunk has spans to remap.
     testWidgets('a keystroke remaps one chunk', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(
         t,
         oneLine(2000000),
-        caret: 1000000,
+        caret: 100000,
         wrap: false,
         language: 'go',
         syntax: recordingLimited,
@@ -304,7 +310,7 @@ void main() {
       ];
       engineCalls.clear();
       await typeText(t, 'x');
-      final edited = c.document.chunkAt(0, 1000000);
+      final edited = c.document.chunkAt(0, 100000);
       var changed = 0;
       for (var i = 0; i < chunks; i++) {
         if (!identical(highlightsOf(c).spansAt(0, i), before[i])) changed++;
@@ -317,5 +323,5 @@ void main() {
         expect(units, lessThanOrEqualTo(HighlightJob.windowUnits));
       }
     });
-  }, skip: 'lane (a)');
+  });
 }

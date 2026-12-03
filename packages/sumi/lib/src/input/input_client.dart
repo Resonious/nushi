@@ -1,14 +1,26 @@
+// The client counts what it sends in CodeTextStats, marked for tests so
+// hosts never read it (B.15).
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:sumi/src/input/delta_edits.dart';
+import 'package:sumi/src/input/input_geometry.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/src/state/ime_window.dart';
+import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/widget/controller.dart';
+import 'package:sumi/src/widget/stats.dart';
 
-// The editor's text input client (B.9.1, decision 8). Frozen at S4 as a
-// signature: `CodeText` makes one per view and calls `update` on every
-// focus and mode change, the controller reaches it through `attachInput`
-// for `commitComposing`. S4's lane (a) fills the bodies; until then no
-// connection opens, so nothing reaches an input method.
+// The editor's text input client (B.9.1, decision 8): `CodeText` makes
+// one per view and calls `update` on every focus and mode change, the
+// controller reaches it through `attachInput` for `commitComposing`. How
+// a delta becomes a document change is `delta_edits.dart`'s; where the
+// candidate window goes is `input_geometry.dart`'s.
 
 /// The input configuration every OS gets (B.9.1): a multiline field with
 /// deltas and nothing that rewrites code (no autocorrect, suggestions,
@@ -62,6 +74,10 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
   /// laid out; [onSelector] runs a macOS key-binding selector.
   new({required this.controller, required this.box, required this.onSelector});
 
+  /// Units from a slice's edge, not a line's, within which the caret has
+  /// the window sent again around it (B.9.1).
+  static const int edgeRoom = 256;
+
   /// The view's controller.
   final CodeTextController controller;
 
@@ -72,48 +88,224 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
   /// `deleteBackward:`, `cancelOperation:` …).
   final void Function(String selector) onSelector;
 
+  TextInputConnection? _connection;
+  ImeWindow? _window;
+  bool _applying = false;
+  bool _framesWatched = false;
+  bool _disposed = false;
+
+  CodeModel get _model => modelOf(controller);
+
   /// Whether a connection is open.
-  bool get attached => false;
+  bool get attached => _connection != null;
 
   /// The window last agreed with the engine; null while not attached.
-  ImeWindow? get window => null;
+  ImeWindow? get window => _window;
 
   /// Opens or closes the connection for a view in [context] that is
   /// [focused] and [readOnly] (B.9.1's first rule); nothing when already
-  /// so.
+  /// so. Never opens on the web, which is read-only (decision 4).
   void update(
     BuildContext context, {
     required bool focused,
     required bool readOnly,
-  }) {}
+  }) {
+    final wanted = focused && !readOnly && !kIsWeb && !_disposed;
+    if (wanted == attached) return;
+    wanted ? _open(View.of(context).viewId) : _close();
+  }
 
   /// Ends a composition in the engine after the controller committed it
   /// (`commitComposing`, C8): one `setEditingState` with composing
   /// (-1, -1) and the current window; nothing when not attached.
-  void endComposing() {}
+  void endComposing() {
+    if (attached && !_model.isComposing) _sendWindow();
+  }
 
   /// Closes the connection, if open, and lets go of the controller.
-  void dispose() {}
+  void dispose() {
+    _close();
+    _disposed = true;
+  }
+
+  /// Attach, geometry, the window, then `show`, as `EditableText` does.
+  void _open(int viewId) {
+    _connection = TextInput.attach(
+      this,
+      codeInputConfiguration(viewId: viewId),
+    );
+    controller.updates.addListener(_changed);
+    _window = null;
+    _sendGeometry();
+    _sendWindow();
+    _connection!.show();
+    _watchFrames();
+  }
+
+  /// Closes the connection. Marked text is kept as typed, as the macOS
+  /// engine commits it on `clearClient` and Linux leaves it (B.9.1).
+  void _close() {
+    final connection = _connection;
+    if (connection == null) return;
+    controller.updates.removeListener(_changed);
+    _connection = null;
+    _window = null;
+    endCompositionHere(_model);
+    connection.close();
+  }
+
+  /// A document, selection or composing change the input method did not
+  /// make (keys, paste, undo, a merge, a click, a host's commit): the
+  /// window goes again, never while composing.
+  void _changed() {
+    final u = controller.updates.value;
+    if (_applying || !attached || u == null || _model.isComposing) return;
+    if (!u.docChanged &&
+        !u.selectionChanged &&
+        u.before.composing == u.after.composing) {
+      return;
+    }
+    _sendWindow();
+  }
+
+  /// Sends the window around the selection now, unless the engine holds
+  /// it already ([force]: it may not, after a stale delta).
+  void _sendWindow({bool force = false}) {
+    final connection = _connection;
+    if (connection == null) return;
+    final state = _model.state;
+    final next = imeWindow(state.doc, state.selection, state.composing);
+    if (!force && next == _window) return;
+    _window = next;
+    CodeTextStats.platformTextSent = math.max(
+      CodeTextStats.platformTextSent,
+      next.text.length,
+    );
+    connection.setEditingState(valueOf(next));
+  }
+
+  /// The box's size and transform, the caret's rect at the selection's
+  /// start and the composing rect, each sent by the connection only when
+  /// it changed: at most once a frame (K14).
+  void _sendGeometry() {
+    final connection = _connection;
+    final b = box();
+    final geometry = b?.geometry;
+    if (connection == null || b == null || !b.attached || geometry == null) {
+      return;
+    }
+    final state = _model.state;
+    final doc = state.doc;
+    final rows = b.rowsInView;
+    final r = state.selection.primary;
+    final caret = imeCaretRect(rows, geometry, doc, r.start, r.bias);
+    final composing = state.composing;
+    connection
+      ..setEditableSizeAndTransform(b.size, b.getTransformTo(null))
+      ..setCaretRect(caret)
+      ..setComposingRect(
+        composing == null || composing.isEmpty
+            ? caret
+            : imeComposingRect(rows, geometry, doc, composing),
+      );
+  }
+
+  /// Sends the geometry after every frame while connected; a callback
+  /// asks for no frame, so an idle view costs nothing.
+  void _watchFrames() {
+    if (_framesWatched) return;
+    _framesWatched = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _framesWatched = false;
+      if (!attached) return;
+      _sendGeometry();
+      _watchFrames();
+    }, debugLabel: 'CodeInputClient.geometry');
+  }
 
   @override
-  TextEditingValue? get currentTextEditingValue => null;
+  TextEditingValue? get currentTextEditingValue {
+    final w = _window;
+    return w == null ? null : valueOf(w);
+  }
 
   @override
   AutofillScope? get currentAutofillScope => null;
 
+  /// A whole value from an engine that sends no deltas: the part that
+  /// differs from the agreed window, as one delta.
   @override
-  void updateEditingValue(TextEditingValue value) {}
+  void updateEditingValue(TextEditingValue value) {
+    final w = _window;
+    if (w != null) updateEditingValueWithDeltas([deltaBetween(w, value)]);
+  }
 
   @override
-  void updateEditingValueWithDeltas(List<TextEditingDelta> textEditingDeltas) {}
+  void updateEditingValueWithDeltas(List<TextEditingDelta> textEditingDeltas) {
+    if (!attached || _window == null) return;
+    var stale = false;
+    var exact = true;
+    _applying = true;
+    try {
+      for (final d in textEditingDeltas) {
+        final w = _window!;
+        stale = stale || d.oldText != w.text;
+        if (stale) {
+          // Not the window the engine was sent: an insertion lands at the
+          // selection, anything else is dropped (B.9.1).
+          if (d is TextEditingDeltaInsertion) {
+            insertAtSelection(controller, d.textInserted);
+          }
+          continue;
+        }
+        final next = applyDelta(controller, w, d);
+        if (next == null) {
+          exact = false;
+        } else {
+          _window = next;
+        }
+      }
+    } finally {
+      _applying = false;
+    }
+    if (stale) {
+      CodeTextStats.imeResyncs++;
+      _sendWindow(force: true);
+    } else if (!_model.isComposing && (!exact || _nearEdge())) {
+      _sendWindow();
+    }
+  }
+
+  /// Whether the caret left the agreed window, or came within [edgeRoom]
+  /// of an edge of it that is not a line's edge (a long line's slice).
+  bool _nearEdge() {
+    final w = _window;
+    if (w == null) return true;
+    final doc = _model.doc;
+    final caret = _model.selection.primary.head;
+    final end = w.start + w.text.length;
+    if (caret < w.start || caret > end) return true;
+    final cutBefore = w.start != doc.lineStart(doc.lineAt(w.start));
+    final cutAfter = end != doc.lineEnd(doc.lineAt(end));
+    return (cutBefore && caret - w.start < edgeRoom) ||
+        (cutAfter && end - caret < edgeRoom);
+  }
 
   /// Does nothing but drop a local composing range still held: a newline
   /// arrives as a `"\n"` delta or `insertNewline:` (B.9.1).
   @override
-  void performAction(TextInputAction action) {}
+  void performAction(TextInputAction action) {
+    if (action != TextInputAction.newline || !_model.isComposing) return;
+    _applying = true;
+    try {
+      endCompositionHere(_model);
+    } finally {
+      _applying = false;
+    }
+  }
 
   @override
-  void performSelector(String selectorName) {}
+  void performSelector(String selectorName) => onSelector(selectorName);
 
   @override
   void performPrivateCommand(String action, Map<String, dynamic> data) {}
@@ -124,6 +316,14 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
   @override
   void showAutocorrectionPromptRect(int start, int end) {}
 
+  /// The engine let go of this client (another took the input): marked
+  /// text is kept as typed and nothing more is sent.
   @override
-  void connectionClosed() {}
+  void connectionClosed() {
+    if (!attached) return;
+    controller.updates.removeListener(_changed);
+    _connection = null;
+    _window = null;
+    endCompositionHere(_model);
+  }
 }

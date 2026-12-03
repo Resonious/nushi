@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
@@ -10,6 +11,8 @@ void main() {
     // readOnly flipped live keeps text, history, selection, folds and
     // scroll (R7); the input connection closes, then opens again.
     testWidgets('live flip', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final source = [
         'fn outer() {',
         for (var i = 0; i < 200; i++) '    line $i',
@@ -48,5 +51,5 @@ void main() {
       expect(c.document.lineText(0), 'fn outer() {');
       expect(caretLine(c), 0);
     }, variant: macAndLinux);
-  }, skip: 'lane (a)');
+  });
 }
