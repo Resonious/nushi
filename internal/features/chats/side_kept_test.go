@@ -3,6 +3,7 @@ package chats
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	acp "github.com/afrase/acp-go/unstable"
@@ -140,26 +141,34 @@ func TestASideChatThatCantComeBack(t *testing.T) {
 			agent.mu.Unlock()
 			testcheck.NoErr(t, svc.Reopen(c.id))
 			eventually(t, c, func() bool { return c.record.Side == nil })
-			list := records(svc)
-			archived := slices.IndexFunc(list, func(r model.ChatRecord) bool { return r.SessionID == side.id })
-			notices := slices.DeleteFunc(texts(c), func(s string) bool { return !slices.Contains([]string{"notice"}, s[:min(len(s), 6)]) })
-			if said {
-				if archived < 0 || !list[archived].Archived || list[archived].SideOf == nil || list[archived].SideOf.Chat != c.id {
-					t.Fatalf("the side chat wasn't archived: %+v", list)
-				}
-				if len(notices) != 1 {
-					t.Errorf("the chat says %q, want one notice", notices)
-				}
-				return
+			noticed := func() []string {
+				return slices.DeleteFunc(texts(c), func(s string) bool { return !strings.HasPrefix(s, "notice") })
 			}
-			if archived >= 0 || len(notices) != 0 {
-				t.Errorf("an empty side chat was kept (%d) or noticed (%q)", archived, notices)
+			kept := func() (model.ChatRecord, bool) {
+				list := records(svc)
+				i := slices.IndexFunc(list, func(r model.ChatRecord) bool { return r.SessionID == side.id })
+				if i < 0 {
+					return model.ChatRecord{}, false
+				}
+				return list[i], true
+			}
+			if said {
+				// The record's Side goes before the side chat's own record is
+				// archived and the notice said: wait for where it ends.
+				testcheck.Wait(t, "the side chat archived and the chat saying so", func() bool {
+					r, ok := kept()
+					return ok && r.Archived && r.SideOf != nil && r.SideOf.Chat == c.id && len(noticed()) == 1
+				})
+				return
 			}
 			testcheck.Wait(t, "its session deleted", func() bool {
 				agent.mu.Lock()
 				defer agent.mu.Unlock()
 				return slices.Contains(agent.deleted, acp.SessionID(side.id))
 			})
+			if _, ok := kept(); ok || len(noticed()) != 0 {
+				t.Errorf("an empty side chat was kept (%v) or noticed (%q)", ok, noticed())
+			}
 		})
 	}
 }
