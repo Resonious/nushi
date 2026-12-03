@@ -15,13 +15,18 @@ import 'package:sumi/src/stats.dart';
 /// plus 2B on a block split or merge. Internal: `CodeModel` keeps a
 /// registry of them (`registerTable`) and shifts each on every dispatch.
 final class LineTable<T> {
-  /// A table of [lineCount] lines, each [fill].
-  new(int lineCount, this.fill) {
+  /// A table of [lineCount] lines, each [fill]; [carry], when given, keeps
+  /// a value through a splice that replaces one line with one.
+  new(int lineCount, this.fill, {this.carry}) {
     _build(List.filled(lineCount, fill));
   }
 
   /// The value new lines take when a splice adds them.
   final T fill;
+
+  /// The value a line replaced by one line takes, from its old value (an
+  /// edit inside the line); null: [fill], as for any splice.
+  final T Function(T old)? carry;
 
   List<List<T>> _blocks = [];
   Int32List _tree = Int32List(1);
@@ -46,7 +51,8 @@ final class LineTable<T> {
   }
 
   /// Shifts the table through [splices]: untouched lines keep their values
-  /// at their mapped lines, each splice's new lines take [fill].
+  /// at their mapped lines, each splice's new lines take [fill] (or
+  /// [carry]'s value, for one line replaced by one).
   void applySplices(LineSplices splices) {
     // Last first, so each splice's old line numbers still hold.
     for (final s in splices.list.reversed) {
@@ -78,7 +84,10 @@ final class LineTable<T> {
     final end = from + oldCount;
     final (b0, o0) = _locate(from, end: true);
     final (b1, o1) = _locate(end, end: true);
-    final fills = List.filled(newCount, fill);
+    final keep = carry;
+    final fills = keep != null && oldCount == 1 && newCount == 1
+        ? [keep(_blocks[b0][o0])]
+        : List.filled(newCount, fill);
     _lineCount += newCount - oldCount;
     if (b0 == b1) {
       final block = _blocks[b0]..replaceRange(o0, o1, fills);

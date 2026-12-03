@@ -73,7 +73,11 @@ void main() {
     final before = spans.spanVersion(5);
 
     _insert(model, model.doc.lineStart(5), 'x');
-    expect(spans.spansAt(5, 0), isNull, reason: 'the edited line waits');
+    expect(spans.spansAt(5, 0)!.toList(), [
+      1,
+      model.doc.lineLength(5),
+      1,
+    ], reason: 'the edited line keeps its spans, mapped, until the answer');
     expect(testExecutor.runOne(), isTrue, reason: 'the change arrives');
     expect(testExecutor.runOne(), isTrue, reason: 'the window posts');
     _insert(model, 0, 'top\n');
@@ -105,10 +109,11 @@ void main() {
     expect(spans.spanVersion(3), isIn(versions));
 
     _insert(model, model.doc.lineStart(3), 'y');
-    expect(spans.spanVersion(3), 0);
+    final mapped = spans.spanVersion(3);
+    expect(mapped, isNot(isIn([0, ...versions])), reason: 'mapped spans');
     testExecutor.flush();
     expect(spans.step(), [3]);
-    expect(spans.spanVersion(3), isNot(isIn(versions)));
+    expect(spans.spanVersion(3), isNot(isIn([mapped, ...versions])));
   });
 
   // The controller's dispose: results that come later are dropped.

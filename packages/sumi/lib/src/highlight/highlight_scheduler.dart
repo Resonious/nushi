@@ -125,9 +125,11 @@ final class HighlightScheduler implements SpanLookup {
   }
 
   /// Keeps each text change's line splices, to map results made before
-  /// it.
+  /// it, and maps the spans of lines edited in place.
   void _changed(CodeUpdate update) {
-    if (update.docChanged) _splices.add(update.after.version, update.splices);
+    if (!update.docChanged) return;
+    _splices.add(update.after.version, update.splices);
+    _spans.remap(update);
   }
 
   /// The splices from [version] to the current one; null when it is older

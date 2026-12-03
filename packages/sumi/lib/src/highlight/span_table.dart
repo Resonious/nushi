@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:sumi/src/change/change_set.dart';
 import 'package:sumi/src/change/line_table.dart';
 import 'package:sumi/src/change/splices.dart';
 import 'package:sumi/src/highlight/syntax_engine.dart';
+import 'package:sumi/src/state/model_types.dart';
 import 'package:sumi/src/state/splice_log.dart';
 import 'package:sumi/src/text/document.dart';
 import 'package:sumi/src/work/messages.dart';
@@ -18,14 +20,21 @@ final class _LineSpans {
 }
 
 /// The latest spans of every line, kept in a [LineTable] that the model
-/// shifts on every dispatch (B.7.2): a line a splice replaced has none
-/// until the worker posts its new ones, and lines elsewhere keep theirs.
+/// shifts on every dispatch (B.7.2): lines elsewhere keep theirs; a line
+/// edited in place keeps its old spans mapped through the edit ([remap]:
+/// spans after it shift, spans over it are cut; in a long line only the
+/// touched chunk's) until the worker posts its new ones, so text never
+/// flashes plain; lines a splice added or joined have none until then.
 /// Each change of a line's spans gives it a new span version, never used
 /// before by any line, so a layout-cache entry built on older spans is
 /// rebuilt (B.2.7). Internal.
 final class SpanTable {
   /// A table of [lineCount] lines with no spans.
-  new(int lineCount) : table = LineTable<Object?>(lineCount, null);
+  new(int lineCount)
+    : table = LineTable<Object?>(lineCount, null, carry: _carried);
+
+  /// A line replaced by one keeps its entry until [remap] maps it.
+  static Object? _carried(Object? old) => old;
 
   /// The table the model shifts; one entry a line, null for no spans.
   final LineTable<Object?> table;
@@ -76,6 +85,82 @@ final class SpanTable {
       }
       i = end;
     }
+  }
+
+  /// Maps the spans of each line [update] edited in place (one line
+  /// replaced by one) through its changes, and drops a long line's chunks
+  /// when the chunking changed. O(spans of the touched lines or chunks).
+  void remap(CodeUpdate update) {
+    if (!update.docChanged) return;
+    final before = update.before.doc;
+    final after = update.after.doc;
+    final changes = update.changes;
+    var delta = 0;
+    for (final s in update.splices.list) {
+      final line = s.fromLine + delta;
+      delta += s.newCount - s.oldCount;
+      if (s.oldCount != 1 || s.newCount != 1) continue;
+      final entry = table[line];
+      if (entry is! _LineSpans) continue;
+      table[line] = _remapped(entry, s.fromLine, line, before, after, changes);
+    }
+  }
+
+  _LineSpans? _remapped(
+    _LineSpans entry,
+    int oldLine,
+    int line,
+    CodeDocument before,
+    CodeDocument after,
+    ChangeSet changes,
+  ) {
+    final oldStart = before.lineStart(oldLine);
+    final newStart = after.lineStart(line);
+    final chunks = entry.chunks;
+    final long = after.isLongLine(line);
+    if (chunks == null) {
+      if (long) return null;
+      return _LineSpans(
+        ++_versions,
+        spans: _map(entry.spans, changes, oldStart, newStart),
+      );
+    }
+    final count = after.lineChunks(line).length;
+    if (!long || before.lineChunks(oldLine).length != count) return null;
+    final next = List<LineSpans?>.of(chunks);
+    for (var k = 0; k < count; k++) {
+      final from = oldStart + before.chunkStart(oldLine, k);
+      final to = from + before.lineChunks(oldLine)[k].length;
+      if (!changes.textChanges.any((c) => c.from <= to && c.to >= from)) {
+        continue;
+      }
+      next[k] = _map(
+        chunks[k],
+        changes,
+        from,
+        newStart + after.chunkStart(line, k),
+      );
+    }
+    return _LineSpans(++_versions, chunks: next);
+  }
+
+  /// [spans] at columns from [oldStart] mapped through [changes] to
+  /// columns from [newStart]: a span's ends move with text typed at them
+  /// (it grows), and a span the change removed goes.
+  static LineSpans? _map(
+    LineSpans? spans,
+    ChangeSet changes,
+    int oldStart,
+    int newStart,
+  ) {
+    if (spans == null) return null;
+    final out = <int>[];
+    for (var i = 0; i + 2 < spans.length; i += 3) {
+      final a = changes.mapPos(oldStart + spans[i], assoc: Assoc.after);
+      final b = changes.mapPos(oldStart + spans[i + 1], assoc: Assoc.after);
+      if (b > a) out.addAll([a - newStart, b - newStart, spans[i + 2]]);
+    }
+    return out.isEmpty ? null : Uint32List.fromList(out).asUnmodifiableView();
   }
 
   /// Entries [start] to [end] of [result], all of [line].
