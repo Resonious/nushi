@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
+import '../support/widget/editing.dart';
 import '../support/widget/keys.dart';
 import '../support/widget/surface.dart';
 
@@ -138,4 +139,12 @@ void main() {
       );
     }, variant: _windows);
   });
+
+  group('B-TABLE-2 (editable moves)', () {
+    // The move rows on an editable view: handled in Dart, by key (the
+    // engine's own Home, End and arrows act on the input window only).
+    for (final r in [..._moves(), ...pcMoreMoves()]) {
+      testWidgets(r.name, (t) => runEditableRow(t, r), variant: _windows);
+    }
+  }, skip: 'lane (b)');
 }

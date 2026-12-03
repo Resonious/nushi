@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
+import '../support/widget/editing.dart';
 import '../support/widget/folds.dart';
 import '../support/widget/keys.dart';
 import '../support/widget/surface.dart';
@@ -221,4 +223,46 @@ void main() {
       expect(c.folds.isEmpty, isTrue);
     }, variant: _linux);
   });
+
+  group('B-TABLE-2 (editable moves)', () {
+    // The move rows on an editable view: handled in Dart, by key (the
+    // engine's own Home, End and arrows act on the input window only).
+    for (final r in [..._moves(), ...pcMoreMoves()]) {
+      testWidgets(r.name, (t) => runEditableRow(t, r), variant: _linux);
+    }
+  }, skip: 'lane (b)');
+
+  group('B-KEY-4', () {
+    // Linux editable: Escape, not composing, reaches the ancestor; Home
+    // and End are the editor's, in Dart.
+    testWidgets('escape and home', (t) async {
+      final c = testController('alpha beta\ngamma', readOnly: false);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      var escapes = 0;
+      await pumpOnSurface(
+        t,
+        CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.escape): () => escapes++,
+          },
+          child: CodeText(controller: c, theme: testTheme(), focusNode: focus),
+        ),
+      );
+      focus.requestFocus();
+      await t.pump();
+      await t.pump();
+      caretAt(c, 4);
+      await t.pump();
+      await press(t, LogicalKeyboardKey.escape);
+      expect(escapes, 1);
+      await press(t, LogicalKeyboardKey.end);
+      expect(c.selection.primary.head, 10);
+      await press(t, LogicalKeyboardKey.home);
+      expect(c.selection.primary.head, 0);
+      await press(t, LogicalKeyboardKey.end, control: true);
+      expect(c.selection.primary.head, c.document.length);
+      expect(c.document.text, 'alpha beta\ngamma');
+    }, variant: _linux);
+  }, skip: 'lane (b)');
 }
