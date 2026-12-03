@@ -39,8 +39,14 @@ typedef FileText = ({String text, FileCodec codec});
 
 /// [bytes] as text the editor can edit and give back byte for byte, or the
 /// reason it can't (a sentence ending "…", for "Read-only: …"): not strict
-/// UTF-8, a NUL (not text), a CR alone, or lines ended both ways.
-(FileText?, String?) decodeFile(List<int> bytes) {
+/// UTF-8, a NUL (not text), a CR alone, or lines ended both ways. With
+/// [perLineEndings] (the new editor's, spec R6, R10) each line keeps its
+/// own ending in the text, so lines ended both ways can be edited, and
+/// the codec writes the text as it is (no `crlf`).
+(FileText?, String?) decodeFile(
+  List<int> bytes, {
+  bool perLineEndings = false,
+}) {
   final bom =
       bytes.length >= 3 &&
       bytes[0] == _bom[0] &&
@@ -66,6 +72,9 @@ typedef FileText = ({String text, FileCodec codec});
       case 0x0A:
         lf++;
     }
+  }
+  if (perLineEndings) {
+    return ((text: raw, codec: FileCodec(bom: bom)), null);
   }
   if (crlf > 0 && lf > 0) {
     return (null, 'its lines end both in CRLF and LF.');

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/file_text.dart';
 import 'package:nushi/merge_lines.dart';
+import 'package:sumi/core.dart' show LineEdit;
 
 void main() {
   test('a file comes back byte for byte: BOM, CRLF, no final newline', () {
@@ -80,5 +81,99 @@ void main() {
       // Two insertions at one place.
       expect(mergeLines(base, 'a\n$base', 'b\n$base'), isNull);
     });
+  });
+
+  // R6, R10: the new editor's decoding keeps each line's own ending, so a
+  // file with both CRLF and LF lines can be edited; a CR alone still
+  // can't.
+  test('per-line endings keep each line’s ending', () {
+    final bytes = utf8.encode('a\r\nb\nc');
+    final (file, why) = decodeFile(bytes, perLineEndings: true);
+    expect(why, isNull);
+    expect(file!.text, 'a\r\nb\nc');
+    expect(file.codec.crlf, isFalse);
+    expect(file.codec.encode(file.text), bytes);
+    final bom = [0xEF, 0xBB, 0xBF, ...utf8.encode('x\r\ny')];
+    final (withBom, _) = decodeFile(bom, perLineEndings: true);
+    expect(withBom!.codec.encode(withBom.text), bom);
+    final (cr, reason) = decodeFile(utf8.encode('a\rb'), perLineEndings: true);
+    expect(cr, isNull);
+    expect(reason, contains('carriage return'));
+  });
+
+  group('mergeLineEdits', () {
+    /// [lines] (raw, with terminators) with [edits] applied, last first.
+    List<String> applied(List<String> lines, List<LineEdit> edits) {
+      final out = [...lines];
+      final sorted = [...edits]..sort((a, b) => b.fromLine - a.fromLine);
+      for (final e in sorted) {
+        out.replaceRange(e.fromLine, e.toLine, e.rawLines);
+      }
+      return out;
+    }
+
+    List<String> raw(String text) {
+      final lines = text.split('\n');
+      final last = lines.removeLast();
+      return [for (final l in lines) '$l\n', if (last.isNotEmpty) last];
+    }
+
+    // C5: a run both sides changed alike emits no edit into mine (it would
+    // cut the user's own undo step); theirs' other change does.
+    test('a same-change run emits no edit', () {
+      final base = raw('one\ntwo\nthree\nfour\nfive\n');
+      final mine = raw('one\nTWO\nthree\nfour\nfive\n');
+      final theirs = raw('one\nTWO\nthree\nfour\nFIVE\n');
+      final merge = mergeLineEdits(base, mine, theirs)!;
+      expect(merge.intoMine, hasLength(1));
+      expect(merge.intoMine.single.fromLine, 4);
+      expect(
+        applied(mine, merge.intoMine),
+        raw('one\nTWO\nthree\nfour\nFIVE\n'),
+      );
+      expect(applied(base, merge.intoBase), theirs);
+    }, skip: 'lane (d)');
+
+    // C13: a mixed-ending file, the disk edits line 10, the editor line 1:
+    // merged, and every untouched line's bytes as they were.
+    test('mixed endings merge with every untouched line kept', () {
+      final base = [
+        for (var i = 0; i < 20; i++) 'line $i${i.isEven ? '\r\n' : '\n'}',
+      ];
+      final mine = [...base]..[1] = 'mine 1\n';
+      final theirs = [...base]..[10] = 'theirs 10\r\n';
+      final merge = mergeLineEdits(base, mine, theirs)!;
+      final merged = applied(mine, merge.intoMine);
+      expect(merged[1], 'mine 1\n');
+      expect(merged[10], 'theirs 10\r\n');
+      for (var i = 0; i < 20; i++) {
+        if (i != 1 && i != 10) expect(merged[i], base[i], reason: 'line $i');
+      }
+    }, skip: 'lane (d)');
+
+    // C13: an endings-only change on disk is no text change for the
+    // diff: with a dirty edit it merges as ending-only edits.
+    test('an endings-only change on disk merges into a dirty edit', () {
+      final base = ['a\n', 'b\n', 'c\n'];
+      final mine = ['a\n', 'B\n', 'c\n'];
+      final theirs = ['a\r\n', 'b\r\n', 'c\r\n'];
+      final merge = mergeLineEdits(base, mine, theirs)!;
+      final merged = applied(mine, merge.intoMine);
+      expect(merged, ['a\r\n', 'B\n', 'c\r\n']);
+      expect(applied(base, merge.intoBase), theirs);
+    }, skip: 'lane (d)');
+
+    // C6 on raw lines: changes that overlap still conflict.
+    test('overlapping changes conflict', () {
+      final base = ['one\n', 'two\n', 'three\n'];
+      expect(
+        mergeLineEdits(
+          base,
+          ['one\n', 'TWO\n', 'three\n'],
+          ['one\n', '2\n', 'three\n'],
+        ),
+        isNull,
+      );
+    }, skip: 'lane (d)');
   });
 }
