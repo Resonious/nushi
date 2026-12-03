@@ -1,13 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:nushi/acts.dart';
 import 'package:nushi/conventions.dart' show CommandKey;
 import 'package:nushi/keys.dart';
-import 'package:sumi/sumi.dart' show CodeKey, CodeTextKeys;
+import 'package:sumi/sumi.dart'
+    show CodeKey, CodeText, CodeTextController, CodeTextKeys;
 
 // The code view's keys the app owns (spec C.1.3, C.1.5): the editor's
 // fold and unfold keys (⌥⌘[ and ⌥⌘], Ctrl+- and Ctrl+=) as the app's
-// settable Cmds, their Acts in the View group (`acts.dart`), and the
-// tooltips the fold column shows with them.
+// settable Cmds, their Acts in the View group (`acts.dart`), the
+// tooltips the fold column shows with them, and the palette's rows for
+// the focused code view's folds.
 
 /// ⌥⌘[: folds the innermost block at the caret in a focused code view,
 /// again the next one out (Xcode's and VS Code's key). On Linux and
@@ -92,3 +95,51 @@ final class _Held extends SingleActivator {
   bool accepts(KeyEvent event, HardwareKeyboard state) =>
       _key.accepts(event, state);
 }
+
+/// The palette's rows for the code view with the focus: Fold and Unfold
+/// at its caret, Fold all and Unfold all, each off while it has nothing
+/// to do, and all off with no code view focused.
+List<AppAction> codeFoldActions() {
+  final c = _focusedCode();
+  final ranges = c != null && c.foldRanges.length > 0;
+  final folded = c != null && !c.folds.isEmpty;
+  int caret() => c!.document.lineAt(c.selection.primary.head);
+  return [
+    AppAction(
+      Act.fold,
+      'Fold',
+      enabled: ranges,
+      run: () {
+        c!.fold(caret());
+      },
+    ),
+    AppAction(
+      Act.unfold,
+      'Unfold',
+      enabled: folded,
+      run: () {
+        c!.unfold(caret());
+      },
+    ),
+    AppAction(
+      Act.foldAll,
+      'Fold all',
+      enabled: ranges,
+      run: () => c!.foldAll(),
+    ),
+    AppAction(
+      Act.unfoldAll,
+      'Unfold all',
+      enabled: folded,
+      run: () => c!.unfoldAll(),
+    ),
+  ];
+}
+
+/// The controller of the code view with the focus, if any.
+CodeTextController? _focusedCode() => FocusManager
+    .instance
+    .primaryFocus
+    ?.context
+    ?.findAncestorWidgetOfExactType<CodeText>()
+    ?.controller;

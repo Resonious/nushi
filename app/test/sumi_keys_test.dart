@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/acts.dart' show AppAction;
 import 'package:nushi/chat.dart' show ChatTab;
 import 'package:nushi/conventions.dart';
 import 'package:nushi/daemon.dart';
@@ -86,6 +87,30 @@ void main() {
         (fold.trigger, fold.meta, fold.alt),
         (LogicalKeyboardKey.keyF, true, true),
       );
+    }, variant: onMac);
+
+    // The palette's rows act on the code view with the focus, and show
+    // their keys; with none focused they are off.
+    testWidgets('the palette folds the focused code view', (tester) async {
+      expect([
+        for (final a in codeFoldActions()) a.enabled,
+      ], everyElement(false));
+      final c = await _focused(tester);
+      Map<String, AppAction> rows() => {
+        for (final a in codeFoldActions()) a.title: a,
+      };
+      expect(rows()['Fold']!.shortcut, '⌥⌘[');
+      expect(rows()['Unfold']!.shortcut, '⌥⌘]');
+      expect(rows()['Unfold']!.enabled, isFalse);
+      expect(rows()['Unfold all']!.enabled, isFalse);
+      await rows()['Fold']!.run();
+      expect([for (final b in c.folds.blocks) b.header], [1]);
+      await rows()['Unfold']!.run();
+      expect(c.folds.isEmpty, isTrue);
+      await rows()['Fold all']!.run();
+      expect(c.folds.blocks.length, 2);
+      await rows()['Unfold all']!.run();
+      expect(c.folds.isEmpty, isTrue);
     }, variant: onMac);
   });
 

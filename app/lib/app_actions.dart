@@ -37,6 +37,7 @@ import 'package:nushi/side_chat.dart';
 import 'package:nushi/sidebar_button.dart';
 import 'package:nushi/spell_check.dart';
 import 'package:nushi/status_bar.dart';
+import 'package:nushi/sumi_keys.dart';
 import 'package:nushi/terminal_panel.dart';
 import 'package:nushi/update_toast.dart';
 import 'package:nushi/view_options.dart';
@@ -210,6 +211,7 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
     panes.details,
     panes.files,
     ...viewActions(shown, d),
+    ...codeFoldActions(),
     AppAction(
       .chatWidth,
       chatFullWidth.value ? 'Center the chat' : 'Show the chat at full width',
