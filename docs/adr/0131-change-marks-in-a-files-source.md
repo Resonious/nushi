@@ -1,6 +1,6 @@
 # 0131. Change marks in a file's source
 
-Status: accepted, 2026-11-17; amended 2026-11-18 (the marks count from the chat's branch base; a dotted file never opens blank; the dot means what the marks mean).
+Status: accepted, 2026-11-17; amended 2026-11-18 (the marks count from the chat's branch base; a dotted file never opens blank; the dot means what the marks mean); amended 2026-12-04 (marks on a folded row).
 
 ## Context
 The request: "I see the green dot and want to know what changed. I don't think we need a diff but just to know which lines changed." The tree's dot says only that the chat wrote a file; to see what changed meant opening Changes and finding the file.
@@ -38,6 +38,13 @@ Reported on `config.go` open with "7 changed lines since main" and a green bar b
 - **Outside git** (or with an older daemon) the dot keeps meaning the files the chat wrote: there's nothing to compare with.
 - **What isn't looked into**: a repository inside the chat's folder (a submodule, or one of its own) gets no dot and nor does anything in it, though a file there can show marks against its own repository: one lookup per folder, not per repository. What git ignores has no row and no dot; a folder holding a tracked file isn't ignored, to git or the tree.
 - **Show changes** follows the dot: offered for every dotted file.
+
+## Amendment, 2026-12-04: marks on a folded row
+A read-only file's source folds (sumi's code view, ADR 0156), and a change inside a fold would otherwise vanish from the gutter with its lines.
+
+- **A folded header's row shows the strongest mark of its lines**: a bar if any of them has one (changed over added, the first such run's), the header's own wedge on its top edge, and a wedge on its foot when lines were removed inside the fold (or at the file's end). Hovering it shows that card.
+- **A click on it unfolds the fold, then opens its card** from the header's row, telling what was folded away; once the card closes, each line shows its own mark again.
+- The marks are found by binary search over counts per line built once per answer, so a fold of any size costs a paint nothing more.
 
 ## Consequences
 - A detached HEAD counts from where it left the base, as Branch does.
