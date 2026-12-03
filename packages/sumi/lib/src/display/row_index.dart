@@ -621,4 +621,14 @@ final class RowCursor {
   /// move, its own [row] does not.
   void setMeasured(int rows, {double? widthPx}) =>
       _index._measureAt(_b, _slot, _line, rows, widthPx);
+
+  /// Whether the line's fold chip takes a row of its own (0 or 1).
+  int get chipRow => (_b.own[_slot] & chipBit) == 0 ? 0 : 1;
+
+  /// [RowIndex.setChipRow] for the line: the rows of lines after it move,
+  /// its own [row] does not.
+  void setChipRow(int chipRow) {
+    if (chipRow == this.chipRow) return;
+    _index.setChipRow(_line, chipRow);
+  }
 }

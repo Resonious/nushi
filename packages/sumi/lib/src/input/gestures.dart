@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sumi/src/input/drag_units.dart';
+import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/src/render/hit.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/src/state/commands.dart';
@@ -95,6 +96,20 @@ class _CodeGesturesState extends State<CodeGestures>
     final local = box == null ? null : _local(box, d.globalPosition);
     if (box == null || local == null) return;
     final count = _count(d.consecutiveTapCount);
+    // A chevron toggles its fold, a chip unfolds (B.9.5); neither moves
+    // the caret or starts a drag.
+    final fold = box.foldChevronAt(local);
+    final chip = fold == null ? box.foldChipAt(local) : null;
+    if (fold != null || chip != null) {
+      _origin = null;
+      if (fold != null) {
+        widget.controller.toggleFold(fold);
+      } else {
+        widget.controller.unfold(chip!);
+      }
+      _hoverAt(box, local);
+      return;
+    }
     final gutter = box.hitGutterAt(local);
     if (gutter != null || local.dx < (box.geometry?.gutter.right ?? 0)) {
       if (gutter == null || gutter.part != GutterPart.number) return;
@@ -256,20 +271,45 @@ class _CodeGesturesState extends State<CodeGestures>
     );
   }
 
-  void _hover(PointerHoverEvent e) {
+  void _hover(PointerEvent e) {
     final box = widget.box();
     final local = box == null ? null : _local(box, e.position);
-    final right = box?.geometry?.gutter.right ?? 0;
-    final cursor = local != null && local.dx < right
-        ? SystemMouseCursors.basic
-        : SystemMouseCursors.text;
+    if (box == null || local == null) return;
+    _hoverAt(box, local);
+  }
+
+  /// The pointer at [local]: open chevrons while over the gutter, the
+  /// hover tint under a chevron (B.8.2), and the pointer's cursor:
+  /// `click` over a chevron or a chip, `basic` elsewhere in the gutter,
+  /// `text` over the text (B.9.5).
+  void _hoverAt(RenderCodeText box, Offset local) {
+    final hover = box.foldHoverAt(local);
+    box.foldHover = hover;
+    final right = box.geometry?.gutter.right ?? 0;
+    final MouseCursor cursor;
+    if (hover.chevron != null) {
+      cursor = SystemMouseCursors.click;
+    } else if (local.dx < right) {
+      cursor = SystemMouseCursors.basic;
+    } else if (box.foldChipAt(local) != null) {
+      cursor = SystemMouseCursors.click;
+    } else {
+      cursor = SystemMouseCursors.text;
+    }
     if (cursor != _cursor) setState(() => _cursor = cursor);
+  }
+
+  void _exit(PointerExitEvent e) {
+    final box = widget.box();
+    if (box != null && box.attached) box.foldHover = FoldHover.none;
   }
 
   @override
   Widget build(BuildContext context) => MouseRegion(
     cursor: _cursor,
+    onEnter: _hover,
     onHover: _hover,
+    onExit: _exit,
     child: RawGestureDetector(
       gestures: {
         TapAndPanGestureRecognizer:

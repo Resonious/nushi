@@ -98,5 +98,5 @@ void main() {
       expect(c.folds.at(8), isNull);
       expect(pieceOf(t, 9), isNotNull);
     });
-  }, skip: 'lane (a)');
+  });
 }

@@ -108,5 +108,5 @@ void main() {
       expect(CodeTextStats.contentRecords, records + 1);
       expect(CodeTextStats.paragraphsBuilt, built);
     });
-  }, skip: 'lane (a)');
+  });
 }

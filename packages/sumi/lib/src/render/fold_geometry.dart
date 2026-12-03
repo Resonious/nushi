@@ -1,14 +1,17 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:meta/meta.dart';
 import 'package:sumi/src/fold/fold_state.dart';
+import 'package:sumi/src/layout/code_metrics.dart';
+import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/state/model.dart';
+import 'package:sumi/src/widget/host.dart';
 
 // What the fold view draws and where (B.8.2), read by the chevron, hover
 // and chip painters, the fold hit tests and the row walk alike, so a
-// press lands exactly on what was drawn. Signatures frozen at S3's
-// freeze; the S3 fold view lane fills the bodies.
+// press lands exactly on what was drawn.
 
 /// What a line's chevron shows in the fold column (B.8.2).
 enum Chevron {
@@ -54,12 +57,29 @@ final class FoldHover {
   int get hashCode => Object.hash(overGutter, chevron);
 }
 
+/// The gap between a header's last glyph and its chip.
+const double chipGap = 4;
+
+/// The chip's padding on each side of its `…`.
+const double chipPadding = 6;
+
 /// What [line]'s chevron shows under [hover]: [Chevron.folded] when
 /// `model.folds.at(line)` is a folded block (whatever the pointer does),
 /// [Chevron.open] when `model.foldRanges.startingAt(line)` is a range and
 /// the pointer is over the gutter, else [Chevron.none]. O(log F + log Rf),
 /// never a walk over the file.
-Chevron chevronAt(CodeModel model, int line, FoldHover hover) => Chevron.none;
+Chevron chevronAt(CodeModel model, int line, FoldHover hover) {
+  if (model.folds.at(line) != null) return Chevron.folded;
+  if (!hover.overGutter) return Chevron.none;
+  return model.foldRanges.startingAt(line) == null
+      ? Chevron.none
+      : Chevron.open;
+}
+
+/// Whether [line] heads a range or a folded block: a chevron shows there
+/// on hover, and a press there toggles. O(log F + log Rf).
+bool headsFold(CodeModel model, int line) =>
+    model.folds.at(line) != null || model.foldRanges.startingAt(line) != null;
 
 /// The box a chevron is drawn in and pressed through: the fold column's
 /// whole width, one row high, on the header's first row whose box y is
@@ -67,7 +87,17 @@ Chevron chevronAt(CodeModel model, int line, FoldHover hover) => Chevron.none;
 /// same box whether the chevron shows or not, so nothing moves when one
 /// shows, and the same when folded and open, so a press never moves it.
 Rect chevronBox(GutterLayout gutter, double top, double lineHeight) =>
-    Rect.zero;
+    Rect.fromLTWH(gutter.fold.left, top, gutter.fold.width, lineHeight);
+
+/// The chip's width at [metrics]: one code cell for its `…` (the code
+/// font is monospaced) and [chipPadding] each side.
+double chipWidth(CodeMetrics metrics) =>
+    metrics.narrowAdvance + 2 * chipPadding;
+
+/// Where [layout]'s last row ends: its width for a one-row piece that
+/// starts at its left edge, else the x its last row's text ends at.
+double lastRowEnd(MeasuredLine layout) =>
+    layout.rows == 1 && layout.lead == 0 ? layout.widthPx : layout.endX;
 
 /// The chip of [piece] (B.8.2) in box coordinates, or null unless [piece]
 /// is a folded header's last piece in view: a pill `lh − 4` high,
@@ -76,16 +106,63 @@ Rect chevronBox(GutterLayout gutter, double top, double lineHeight) =>
 /// `theme.foldChipRadius`. When the pill does not fit in the text area
 /// (wrap on), it sits at the start of a row of its own below the header's
 /// last row (`chipRow` 1, [chipRowOf]).
-Rect? chipBox(RowInView piece, PaintContext context) => null;
+Rect? chipBox(RowInView piece, PaintContext context) => chipBoxOf(
+  piece,
+  context.model,
+  context.geometry,
+  context.metrics,
+  wrap: context.wrap,
+);
 
-/// The chip's fill for [block] (B.8.2): `theme.current` when the current
-/// match lies in its hidden lines, else `theme.hit` when
+/// [chipBox] from the parts it reads: [model]'s folds and rows, the
+/// frame's [g]eometry and [metrics], and whether lines [wrap].
+Rect? chipBoxOf(
+  RowInView piece,
+  CodeModel model,
+  FrameGeometry g,
+  CodeMetrics metrics, {
+  required bool wrap,
+}) {
+  if (model.folds.at(piece.line) == null) return null;
+  final long = model.rows.longLine(piece.line);
+  if (long != null && piece.chunk != long.chunkCount - 1) return null;
+  final lh = g.lineHeight;
+  final layout = piece.layout;
+  final width = chipWidth(metrics);
+  final end = lastRowEnd(layout);
+  final own = chipRowOf(
+    lastRowWidth: end,
+    wrapWidth: wrap ? g.wrapWidth : null,
+    chipWidth: width,
+  );
+  final left = g.textLeft + piece.left + (own == 1 ? 0 : end + chipGap);
+  final rowTop = piece.top + (layout.rows - 1 + own) * lh;
+  return Rect.fromLTWH(left, rowTop + 2, width, math.max(0, lh - 4));
+}
+
+/// The chip's fill for [block] (B.8.2): `theme.hit` when
 /// `MarkSource.anyIn(header + 1, lastHidden, MarkRole.hit)` holds for any
 /// of the view's sources, else the selection's fill when the selection
-/// covers the hidden lines, else `theme.foldChip`. Asks each source once
-/// a folded header in view, never once a hidden line.
-Color chipFill(FoldedBlock block, PaintContext context) =>
-    context.theme.foldChip;
+/// covers the hidden lines, else `theme.foldChip`. The current match
+/// never sits in a folded block: revealing it opens the fold (B.8.4).
+/// Asks each source once a folded header in view, never once a hidden
+/// line.
+Color chipFill(FoldedBlock block, PaintContext context) {
+  final theme = context.theme;
+  final first = block.header + 1;
+  final last = block.lastHidden;
+  for (final source in context.marks) {
+    if (source.anyIn(first, last, MarkRole.hit)) return theme.hit;
+  }
+  final r = context.model.selection.primary;
+  final doc = context.model.doc;
+  if (!r.isEmpty &&
+      r.start <= doc.lineStart(first) &&
+      r.end >= doc.lineEnd(last)) {
+    return context.focused ? theme.selection : theme.selectionUnfocused;
+  }
+  return theme.foldChip;
+}
 
 /// Whether a folded header's chip takes a row of its own (1) or sits
 /// after its last glyph (0): 1 only when wrapping and the header's last
@@ -97,4 +174,16 @@ int chipRowOf({
   required double lastRowWidth,
   required double? wrapWidth,
   required double chipWidth,
-}) => 0;
+}) =>
+    wrapWidth != null && lastRowWidth + chipGap + chipWidth > wrapWidth ? 1 : 0;
+
+/// The lines a hover over [header]'s chevron tints (B.8.2): the header
+/// to its folded block's last hidden line, or to its range's; null when
+/// it heads neither.
+({int first, int last})? hoverLines(CodeModel model, int header) {
+  final folds = model.folds;
+  final folded = folds.at(header);
+  if (folded != null) return (first: header, last: folded.lastHidden);
+  final range = model.foldRanges.startingAt(header);
+  return range == null ? null : (first: header, last: range.lastHidden);
+}

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:sumi/src/display/long_line_rows.dart';
 import 'package:sumi/src/display/row_index.dart';
 import 'package:sumi/src/layout/line_measurer.dart';
+import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/state/selection.dart';
 
@@ -221,6 +222,7 @@ final class RowWalk {
       hi++;
       pieces.add(_Piece(measureChunk(long, line, hi)));
     }
+    _chipRow(cursor, pieces.last.layout, last: hi == long.chunkCount - 1);
     final anchor = pieces[c - lo];
     final r = _rowOf(anchor.layout, column);
     final at = anchorRow();
@@ -229,7 +231,7 @@ final class RowWalk {
       piece: anchor,
       rowInPiece: r,
       up: at - long.paragraphRow(lo),
-      down: bottom() - at,
+      down: bottom() + (hi == long.chunkCount - 1 ? cursor.chipRow : 0) - at,
     );
   }
 
@@ -267,9 +269,11 @@ final class RowWalk {
       if (!cursor.isMeasured || cursor.ownRows != layout.rows) {
         cursor.setMeasured(layout.rows, widthPx: _wrap ? null : layout.widthPx);
       }
+      _chipRow(cursor, layout, last: true);
       return _Laid(cursor, [_Piece(layout)], null, wrapped: _wrap);
     }
     if (!_wrap) {
+      cursor.setChipRow(0);
       return _Laid(cursor, _sideChunks(long, line), long, wrapped: false);
     }
     _pinShown(long, line);
@@ -286,7 +290,30 @@ final class RowWalk {
         _settle(long, line, pieces, first);
       }
     }
+    _chipRow(
+      cursor,
+      pieces.last.layout,
+      last: pieces.last.layout.chunk == n - 1,
+    );
     return _Laid(cursor, pieces, long, wrapped: true);
+  }
+
+  /// Records whether [cursor]'s line's fold chip takes a row of its own
+  /// (B.8.2), from its last piece [layout] when that is the line's [last]
+  /// one: only a folded header's, and only while wrapping. Asks the folds
+  /// once (O(log F)) and writes only a change.
+  void _chipRow(RowCursor cursor, MeasuredLine layout, {required bool last}) {
+    if (!last) return;
+    final folded = inputs.model.folds.at(cursor.line) != null;
+    cursor.setChipRow(
+      folded
+          ? chipRowOf(
+              lastRowWidth: lastRowEnd(layout),
+              wrapWidth: inputs.wrapWidth,
+              chipWidth: chipWidth(inputs.metrics),
+            )
+          : 0,
+    );
   }
 
   /// Rows [pieces] of [long], from chunk [first] on, show together.
@@ -360,10 +387,15 @@ final class _Piece {
 /// The pieces of one line the walk laid out.
 final class _Laid {
   new(RowCursor cursor, this.pieces, this._long, {required this.wrapped})
-    : display = cursor.displayRows;
+    : display = cursor.displayRows,
+      _chip = cursor.chipRow;
 
-  /// Rows the line shows after its measures.
+  /// Rows the line shows after its measures, a fold chip's own row
+  /// included.
   final int display;
+
+  /// A folded header's chip row (0 or 1), below its last piece.
+  final int _chip;
 
   final List<_Piece> pieces;
   final LongLineRows? _long;
@@ -379,8 +411,12 @@ final class _Laid {
   int get rows {
     if (!wrapped) return 1;
     final long = _long;
-    if (long == null) return pieces.first.layout.rows;
-    return rowOf(pieces.last) + pieces.last.layout.rows - rowOf(pieces.first);
+    if (long == null) return pieces.first.layout.rows + _chip;
+    final lastChunk = pieces.last.layout.chunk == long.chunkCount - 1;
+    return rowOf(pieces.last) +
+        pieces.last.layout.rows +
+        (lastChunk ? _chip : 0) -
+        rowOf(pieces.first);
   }
 
   /// [piece]'s first row within the line.

@@ -107,7 +107,7 @@ void main() {
       await t.pump();
       expect(rows.displayRows(0), rows.ownRows(0));
     });
-  }, skip: 'lane (a)');
+  });
 
   group('B-FOLD-7', () {
     // A hit inside a folded block gives its chip `hit`; with none it is
@@ -158,5 +158,5 @@ void main() {
       expect(c.folds.at(2), isNotNull, reason: 'its ends are shown');
       expect(_chipsOn(t, 2, theme.selectionUnfocused), hasLength(1));
     });
-  }, skip: 'lane (a)');
+  });
 }
