@@ -24,6 +24,8 @@ Read this before you write Go or Dart, comments or docs in Nushi: how code is wr
 
 ADR 0040: a report wrong for one line takes `//nolint:<linter> // <why>` on it (or on the function's line), a Dart one `// ignore: <rule>` under a comment saying why; a path exclusion in `.golangci.yml` or a rule off in `analysis_options.yaml` only with the reason beside it. The whole rule: [`docs/development.md`](../development.md)'s Lint exclusions.
 
+**Flutter's Material and Cupertino libraries** come only through the package's own `flutter_ui.dart` (`package:nushi/flutter_ui.dart` in the app, `package:markdown_view/flutter_ui.dart` in `packages/markdown`), never `package:flutter/material.dart` or `cupertino.dart` directly. Flutter 3.50 deprecates both for the `material_ui` and `cupertino_ui` packages, whose classes are copies, not the same ones, so Nushi can't move before re_editor, xterm2, flutter_markdown_plus and diff_view do; `flutter_ui.dart`'s exports hold the only ignores of that deprecation. `go run ./tools/flutter-ui` rewrites direct imports (safe to run again, as after a rebase brings new files), and its `-check`, in `make lint-dart`, fails on one, naming the file to import. Once all four have moved to `material_ui`, the two files export the new packages, the imports go to them directly, and the files and `tools/flutter-ui` go.
+
 ## Docs
 
 Where each kind of writing goes:

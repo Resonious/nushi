@@ -275,6 +275,7 @@ BREAKING_BASE ?= $(shell git merge-base HEAD origin/main 2>/dev/null)
 lint-dart:
 	go run ./tools/native-edge $(addsuffix /lib,$(DART_DIRS))
 	go run ./tools/design-check app/lib
+	go run ./tools/flutter-ui -check $(DART_DIRS)
 	go run ./tools/test-shards -check
 	$(BUF) lint
 	@if [ -z "$(BREAKING_BASE)" ]; then echo "buf breaking: no base (BREAKING_BASE), skipped"; \
