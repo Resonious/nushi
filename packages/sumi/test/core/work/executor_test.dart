@@ -94,9 +94,16 @@ void main() {
     _session().forEach(h.send);
     ticks.runAll();
     expect(CoreStats.workerSteps, greaterThan(1));
+    // EX2: budget + 32 + the longest line of the session's documents.
+    final raw = codeLines(400);
+    var longest = 0;
+    for (final line in ['func top() {', ...raw.split('\n')]) {
+      if (line.length > longest) longest = line.length;
+    }
+    expect(longest, lessThan(100));
     expect(
       CoreStats.workerUnitsPerStepMax,
-      lessThanOrEqualTo(budget + 32 + 4096),
+      lessThanOrEqualTo(budget + 32 + longest),
     );
   });
 
