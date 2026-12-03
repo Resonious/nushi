@@ -1,9 +1,16 @@
 import 'package:meta/meta.dart';
 
 import 'package:sumi/src/change/change_set.dart';
+import 'package:sumi/src/highlight/highlight_job.dart';
 import 'package:sumi/src/highlight/syntax_engine.dart';
+import 'package:sumi/src/stats.dart';
 import 'package:sumi/src/text/document.dart';
+import 'package:sumi/src/work/cells_job.dart';
 import 'package:sumi/src/work/executor.dart';
+import 'package:sumi/src/work/fold_job.dart';
+import 'package:sumi/src/work/job_failure.dart';
+import 'package:sumi/src/work/messages.dart';
+import 'package:sumi/src/work/worker_pool.dart';
 
 /// Internal: a built-in job inside a [DocWorker], sharing its document
 /// copy.
@@ -55,27 +62,120 @@ final class DocSettings {
 /// One worker per document (A.11.2), internal. Holds its own
 /// `CodeDocument` built from the raw text once (`DocInit`), then kept in
 /// step by `DocChange` messages. Runs three built-in jobs and no host job:
-/// cells, the fold scan (on `DocScanNow` only) and highlighting
-/// (`HighlightJob`). Each `step` gives the budget to the first job with
-/// pending work, in this order: highlighting's view window, cells for the
-/// hinted range, cells for the rest, the fold scan, highlighting's whole
-/// pass. A job that throws is dropped for that document and the error is
-/// rethrown to the executor once; the other jobs go on.
-final class DocWorker implements Worker {
+/// cells, the fold scan (at init, on `DocScanNow`, and on a tab size or
+/// language change) and highlighting (`HighlightJob`). Each `step` gives
+/// the budget to the first job with pending work, in this order:
+/// highlighting's view window, cells for the hinted range, cells for the
+/// rest, the fold scan, highlighting's whole pass. A job that throws is
+/// dropped for that document and its error posted once as a
+/// [JobFailure], which the executor reports on `onError`; the other jobs
+/// go on. `DocScanNow` is also the typing pause for highlighting: both
+/// its steps run again (B.7.2).
+final class DocWorker implements Deferrable {
   /// A worker waiting for its `DocInit`.
   new();
 
   /// What `Executor.start` takes: a static function building one.
   static Worker create() => DocWorker();
 
-  @override
-  void receive(Object message) => throw UnimplementedError();
+  final HighlightJob _highlight = HighlightJob();
+  final CellsJob _cells = CellsJob();
+  final FoldJob _fold = FoldJob();
+  final Set<DocJob> _dropped = {};
+  final List<JobFailure> _failures = [];
+  CodeDocument? _doc;
+
+  List<DocJob> get _jobs => [_highlight, _cells, _fold];
 
   @override
-  bool step(int budget, void Function(Object result) post) =>
-      throw UnimplementedError();
+  void receive(Object message) {
+    if (message is DocInit) {
+      final doc = _doc = CodeDocument.fromRaw(message.raw);
+      _each((job) => job.init(doc, message.version, message.settings));
+      return;
+    }
+    final doc = _doc;
+    if (doc == null) {
+      throw StateError('DocWorker: ${message.runtimeType} before DocInit');
+    }
+    switch (message) {
+      case DocChange(:final version, :final changes):
+        final after = _doc = changes.apply(doc);
+        _each((job) => job.changed(changes, after, version));
+      case DocHint(:final firstLine, :final lastLine):
+        _each((job) => job.hint(firstLine, lastLine));
+      case DocSettingsChange(:final settings):
+        _each((job) => job.settings(settings));
+      case DocScanNow():
+        _guard(_fold, _fold.request);
+        _guard(_highlight, _highlight.pause);
+      default:
+        throw ArgumentError.value(message, 'message', 'not a worker message');
+    }
+  }
+
+  @override
+  bool step(int budget, void Function(Object result) post) {
+    _failures
+      ..forEach(post)
+      ..clear();
+    final job = _nextJob();
+    if (job != null) {
+      _guard(job, () {
+        final used = job.step(budget, post);
+        // A whole highlight pass is one indivisible engine call, bounded
+        // by B.7.2's sizes instead (EX2).
+        if (!identical(job, _highlight)) _countStep(used);
+      });
+      _failures
+        ..forEach(post)
+        ..clear();
+    }
+    return _nextJob() != null;
+  }
+
+  @override
+  bool get deferrable =>
+      _failures.isEmpty &&
+      identical(_nextJob(), _highlight) &&
+      !_highlight.hasWindow;
 
   /// The worker's own document copy (EX5).
   @visibleForTesting
-  CodeDocument get debugDoc => throw UnimplementedError();
+  CodeDocument get debugDoc => _doc!;
+
+  DocJob? _nextJob() {
+    if (_live(_highlight) && _highlight.hasWindow) return _highlight;
+    if (_live(_cells) && _cells.hasWork) return _cells;
+    if (_live(_fold) && _fold.hasWork) return _fold;
+    if (_live(_highlight) && _highlight.hasWhole) return _highlight;
+    return null;
+  }
+
+  bool _live(DocJob job) => !_dropped.contains(job);
+
+  void _each(void Function(DocJob job) call) {
+    for (final job in _jobs) {
+      _guard(job, () => call(job));
+    }
+  }
+
+  void _guard(DocJob job, void Function() call) {
+    if (!_live(job)) return;
+    try {
+      call();
+    } on Object catch (e, s) {
+      _dropped.add(job);
+      _failures.add(JobFailure(e, s));
+    }
+  }
+
+  static void _countStep(int used) {
+    // CoreStats is for tests only; counting is its one use here.
+    // ignore: invalid_use_of_visible_for_testing_member
+    if (used > CoreStats.workerUnitsPerStepMax) {
+      // ignore: invalid_use_of_visible_for_testing_member, as above.
+      CoreStats.workerUnitsPerStepMax = used;
+    }
+  }
 }

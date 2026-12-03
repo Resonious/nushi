@@ -5,8 +5,6 @@ import 'package:sumi/src/work/sliced_executor.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (e)';
-
 /// The messages of a short session: open, edit, scan.
 List<Object> _session() {
   final raw = codeLines(400);
@@ -64,7 +62,7 @@ void main() {
   });
 
   // EX1 (sync and sliced; the isolate half is test/vm/work).
-  test('sync and sliced agree', skip: _lane, () {
+  test('sync and sliced agree', () {
     final sync = SyncExecutor();
     final fromSync = <Object>[];
     final a = sync.start(DocWorker.create, fromSync.add);
@@ -88,7 +86,7 @@ void main() {
   });
 
   // EX2.
-  test('a step stays in budget', skip: _lane, () {
+  test('a step stays in budget', () {
     final ticks = _Ticks();
     const budget = 1 << 12;
     final sliced = SlicedExecutor(budget: budget, schedule: ticks.schedule);
