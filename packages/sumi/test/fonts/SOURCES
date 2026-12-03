@@ -1,12 +1,16 @@
-The test fonts (C.4.2). Not yet checked in: stage S1's freeze made
-chars.txt, but neither source font nor fontTools was on the machine that
-made it, and the freeze fetched nothing from the network. The first Part B
-lane that draws text adds both fonts with their LICENSE files and fills in
-the lines marked TODO.
+The test fonts (C.4.2). Both are OFL; the package's tests load them by
+path from test/vm (vm/support/fonts.dart), never the app's assets (C-D11).
 
-JetBrains Mono Regular (OFL): the app's own copy, app/fonts/JetBrainsMono.ttf.
+JetBrains Mono Regular (OFL, OFL-JetBrainsMono.txt): JetBrainsMono-Regular.ttf,
+a copy of the app's app/fonts/JetBrainsMono.ttf.
+  sha256: 48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda
 
-Noto Sans Mono CJK JP Regular (OFL), subset to chars.txt:
+Noto Sans Mono CJK JP Regular (OFL), subset to chars.txt: not checked in
+yet. Stage S2's freeze found neither the source font nor fontTools on the
+machine that made it (no open-licence CJK font is in the repository), and
+the freeze fetches nothing from the network, so loadTestFonts fails with
+this file's name until it is added. Whoever adds it fills in the url and
+sha256 and adds its LICENSE file:
   source: NotoSansMonoCJKjp-Regular.otf
   url: TODO (the Noto CJK release the subset is cut from)
   sha256: TODO
