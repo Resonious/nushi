@@ -50,11 +50,12 @@ final class KeyInputs {
 }
 
 /// The editor's own commands read-only mode runs (B.9.3's "RO" column).
-/// Fold and unfold join with folding (S3).
 const List<CodeKey> _readOnlyCommands = [
   CodeKey.selectAll,
   CodeKey.copy,
   CodeKey.goToLine,
+  CodeKey.fold,
+  CodeKey.unfold,
 ];
 
 final Set<LogicalKeyboardKey> _modifiers = {
@@ -125,5 +126,9 @@ void _runCommand(KeyInputs inputs, CodeKey command) {
     unawaited(c.copy());
   } else if (command == CodeKey.goToLine) {
     inputs.onGoToLine?.call();
+  } else if (command == CodeKey.fold || command == CodeKey.unfold) {
+    // B.8.3: at the caret's line, which is never hidden.
+    final line = c.document.lineAt(c.selection.primary.head);
+    command == CodeKey.fold ? c.fold(line) : c.unfold(line);
   }
 }

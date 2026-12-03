@@ -131,10 +131,17 @@ List<ShortcutActivator> defaultKeys(CodeKey key) {
     CodeKey.toggleComment => [cmd(_K.slash)],
     CodeKey.goToLine =>
       mac ? [_k(_K.keyG, control: true)] : [cmd(_K.keyG, shift: true)],
+    // B.8.3: on Linux and Windows the numpad's - and + too, and Unfold
+    // with or without Shift (on JIS `=` is Shift+`-`, and a
+    // SingleActivator matches Shift exactly).
     CodeKey.fold =>
-      mac ? [_k(_K.bracketLeft, meta: true, alt: true)] : [cmd(_K.minus)],
+      mac
+          ? [_k(_K.bracketLeft, meta: true, alt: true)]
+          : [cmd(_K.minus), cmd(_K.numpadSubtract)],
     CodeKey.unfold =>
-      mac ? [_k(_K.bracketRight, meta: true, alt: true)] : [cmd(_K.equal)],
+      mac
+          ? [_k(_K.bracketRight, meta: true, alt: true)]
+          : [cmd(_K.equal), cmd(_K.equal, shift: true), cmd(_K.numpadAdd)],
     CodeKey.undo => [cmd(_K.keyZ)],
     CodeKey.redo => [cmd(_K.keyZ, shift: true), if (!mac) cmd(_K.keyY)],
     CodeKey.selectAll => [cmd(_K.keyA)],

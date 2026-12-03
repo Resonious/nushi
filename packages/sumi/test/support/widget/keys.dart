@@ -15,6 +15,14 @@ final String mixedFixture = [
   for (var i = 0; i < 300; i++) 'filler line $i with words',
 ].join('\n');
 
+/// Keys flutter_test's Linux key-code map lacks (its GLFW table has no
+/// numpad - or +): sent with the Mac's raw data, which only maps scan
+/// codes; the logical key the editor reads is the same.
+final Set<LogicalKeyboardKey> _noGlfwCode = {
+  LogicalKeyboardKey.numpadSubtract,
+  LogicalKeyboardKey.numpadAdd,
+};
+
 /// [key] with modifiers held, down and up, then a frame.
 Future<void> press(
   WidgetTester t,
@@ -33,7 +41,10 @@ Future<void> press(
   for (final k in held) {
     await t.sendKeyDownEvent(k);
   }
-  await t.sendKeyEvent(key);
+  await t.sendKeyEvent(
+    key,
+    platform: _noGlfwCode.contains(key) ? 'macos' : null,
+  );
   for (final k in held.reversed) {
     await t.sendKeyUpEvent(k);
   }

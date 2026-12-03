@@ -219,5 +219,5 @@ void main() {
       await press(t, LogicalKeyboardKey.equal, control: true, shift: true);
       expect(c.folds.isEmpty, isTrue);
     }, variant: _linux);
-  }, skip: 'lane (a)');
+  });
 }

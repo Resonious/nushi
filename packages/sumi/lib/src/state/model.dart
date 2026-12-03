@@ -309,9 +309,10 @@ final class CodeModel {
   }
 
   /// Opens the fold whose header is [line], else the innermost folded
-  /// block holding it.
+  /// block holding it, else the first folded block inside the innermost
+  /// range holding it (again: the next one in).
   bool unfold(int line) {
-    final header = unfoldTarget(_folds, line);
+    final header = unfoldTarget(_ranges.ranges, _folds, line);
     return header != null && _setFolds(_folds.unfold(header));
   }
 

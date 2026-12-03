@@ -532,5 +532,5 @@ void main() {
       await press(t, LogicalKeyboardKey.bracketRight, meta: true, alt: true);
       expect(c.folds.isEmpty, isTrue);
     }, variant: _mac);
-  }, skip: 'lane (a)');
+  });
 }

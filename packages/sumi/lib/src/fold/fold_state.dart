@@ -190,6 +190,14 @@ final class FoldState {
     return found.isEmpty ? null : _block(found.first.span);
   }
 
+  /// The folded block with the lowest header after [line], or null.
+  /// O(log F).
+  @internal
+  FoldedBlock? firstAfter(int line) {
+    final i = _spans.lastAtOrBefore(line) + 1;
+    return i < _spans.length ? _block(_spans.at(i)) : null;
+  }
+
   /// Opens every fold hiding any end of [selection] (decision 6: a caret
   /// move, a jump or a find hit that lands inside a fold opens it).
   FoldState revealing(CodeSelection selection, CodeDocument doc) {

@@ -303,7 +303,9 @@ class CodeTextController extends ChangeNotifier {
   /// one out.
   bool fold(int line) => _model.fold(line);
 
-  /// Unfolds the fold at header [line], else the innermost holding it.
+  /// Unfolds the fold at header [line], else the innermost holding it,
+  /// else the first fold inside the innermost range holding it; again,
+  /// the next one in.
   bool unfold(int line) => _model.unfold(line);
 
   /// A chevron or chip press on [header].
