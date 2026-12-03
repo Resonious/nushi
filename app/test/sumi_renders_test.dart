@@ -37,14 +37,14 @@ final Map<String, String> _files = {
       '\treturn r.count\n'
       '}\n',
   'notes.md':
-      '# 読み込みの手順\n'
+      '# 読み込み\n'
       '\n'
       '日本語の文と English words が一つの行に入る。\n'
       '\n'
       '- 東京 and 京, 二つの名前\n'
       '- `value` は数字: 42\n'
       '\n'
-      '次の行は短い English line で終わる。\n',
+      '次の行は小さい English line で止まる。\n',
   'data.json': '{"name":"sample","count":3,"items":[1,2,3],"on":true}',
   'long.txt': 'first line\n${'abcdefghij' * 1000}\nlast line\n',
 };
