@@ -22,11 +22,13 @@ import 'package:nushi/preview.dart';
 import 'package:nushi/preview_path.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/source_view.dart';
+import 'package:nushi/sumi_view.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
 import 'preview_fixture.dart';
+import 'shown_source.dart';
 
 /// A minified line of nearly 5,000 characters (past that it's cut): far
 /// wider than any pane.
@@ -125,31 +127,64 @@ List<String> _viewMenu(WidgetTester tester, {String? pick}) {
   return [for (final m in all) m.label];
 }
 
-/// The sideways scroll of the source, while its lines run on.
+/// The sideways scroll of the source, while its lines run on: the code
+/// view's own is there wrapped too, held at 0 with nothing to scroll. The
+/// phone's is `SourceView`'s whatever the desktop shows.
 ScrollPosition? _across(WidgetTester tester) {
+  final code = find.byType(CodeTextView).evaluate().isNotEmpty;
   final f = find.descendant(
-    of: find.byType(SourceView),
+    of: code ? find.byType(CodeTextView) : find.byType(SourceView),
     matching: find.byWidgetPredicate(
       (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
     ),
   );
   if (f.evaluate().isEmpty) return null;
-  return tester.state<ScrollableState>(f).position;
+  final p = tester.state<ScrollableState>(f).position;
+  if (code && p.maxScrollExtent == 0) return null;
+  return p;
 }
 
-/// Line [n]'s number in the source's gutter.
+/// Line [n]'s number in `SourceView`'s gutter.
 Finder _number(int n) => find.descendant(
   of: find.byType(SourceView),
   matching: find.byWidgetPredicate((w) => w is Text && w.data?.trim() == '$n'),
 );
 
-/// The long line's text.
+/// Line [n]'s row in the gutter: its number's in `SourceView`, its row's
+/// (where the code view paints its number) left of the text in the code
+/// view.
+Rect _numberRect(WidgetTester tester, int n) {
+  if (!codeTextReadOnly) return tester.getRect(_number(n));
+  final row = shownController(tester).globalRectOfLines(n - 1, n - 1)!;
+  final view = tester.getRect(shownView);
+  return Rect.fromLTRB(view.left, row.top, row.left, row.top + 17);
+}
+
+/// The long line's text in `SourceView`.
 Finder get _longLine => find.descendant(
   of: find.byType(SourceView),
   matching: find.byWidgetPredicate(
     (w) => w is RichText && w.text.toPlainText().startsWith('const tea'),
   ),
 );
+
+/// The rows the long line (line 3) takes.
+int _longRows(WidgetTester tester) => codeTextReadOnly
+    ? rowsOf(tester, 2)
+    : (tester.getSize(_longLine).height / tester.getSize(_number(3)).height)
+          .round();
+
+/// The long line's left edge, which moves as the view scrolls sideways.
+double _longLeft(WidgetTester tester) {
+  if (!codeTextReadOnly) return tester.getRect(_longLine).left;
+  return lineOf(tester, 'const tea').left - _across(tester)!.pixels;
+}
+
+/// A mouse click in the view, for its focus.
+Future<void> _click(WidgetTester tester) async {
+  await tester.tap(shownView, kind: PointerDeviceKind.mouse);
+  await tester.pumpAndSettle();
+}
 
 Future<void> _altZ(WidgetTester tester) async {
   await press(tester, LogicalKeyboardKey.keyZ, alt: true);
@@ -184,8 +219,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // A click in the source gives the viewer the focus, for ⌥Z.
-    await tester.tap(find.byType(SourceView));
-    await tester.pumpAndSettle();
+    await _click(tester);
     await _altZ(tester);
     expect(wrapLines.value, isTrue);
     expect(_across(tester), isNull);
@@ -197,7 +231,7 @@ void main() {
     expect(readSaved()['wrap'], isFalse);
     expect(await _wordWrap(tester), isFalse);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('⌥Z leaves a rendered file alone, and wraps its Source', (
     tester,
@@ -209,12 +243,11 @@ void main() {
     expect(wrapLines.value, isFalse);
     await tester.tap(inPane(find.byType(SourceButton)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SourceView));
-    await tester.pumpAndSettle();
+    await _click(tester);
     await _altZ(tester);
     expect(wrapLines.value, isTrue);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('⌥Z typed in the tree’s search field is a character, not '
       'wrapping', (tester) async {
@@ -252,7 +285,7 @@ void main() {
     expect(wrapLines.value, isFalse);
     expect(_across(tester), isNotNull);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('wrap off, a long line runs on: the view scrolls sideways '
       'and the numbers stay put', (tester) async {
@@ -261,18 +294,18 @@ void main() {
     final across = _across(tester)!;
     expect(across.maxScrollExtent, greaterThan(20000));
     // One line high, however long.
-    expect(tester.getSize(_longLine).height, tester.getSize(_number(3)).height);
-    final number = tester.getRect(_number(3));
-    final line = tester.getRect(_longLine);
+    expect(_longRows(tester), 1);
+    final number = _numberRect(tester, 3);
+    final line = _longLeft(tester);
     across.jumpTo(400);
     await tester.pump();
-    expect(tester.getRect(_number(3)), number);
-    expect(tester.getRect(_longLine).left, line.left - 400);
+    expect(_numberRect(tester, 3), number);
+    expect(_longLeft(tester), line - 400);
     await render(tester, find.byType(NushiApp), 'preview_wrap_sideways');
 
     // Shift and the wheel go sideways, and so does a trackpad.
     final mouse = TestPointer(1, PointerDeviceKind.mouse);
-    final at = tester.getCenter(find.byType(SourceView));
+    final at = tester.getCenter(shownView);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendEventToBinding(mouse.hover(at));
     await tester.sendEventToBinding(mouse.scroll(const Offset(0, 120)));
@@ -290,35 +323,33 @@ void main() {
     await tester.sendEventToBinding(pad.panZoomEnd());
     await tester.pumpAndSettle();
     expect(across.pixels, greaterThan(600));
-    expect(tester.getRect(_number(3)), number);
+    expect(_numberRect(tester, 3), number);
     expect(tester.takeException(), isNull);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('wrapped, the long line takes many rows and nothing scrolls '
       'sideways', (tester) async {
     final d = await _app(tester);
-    expect(
-      tester.getSize(_longLine).height,
-      greaterThan(tester.getSize(_number(3)).height * 10),
-    );
+    expect(_longRows(tester), greaterThan(10));
     expect(_across(tester), isNull);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('a switch keeps the line on top', (tester) async {
     final d = await _app(tester);
-    final list = find.descendant(
-      of: find.byType(SourceView),
-      matching: find.byWidgetPredicate(
-        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-      ),
-    );
-    final top = tester.getRect(find.byType(SourceView)).top;
-    tester.state<ScrollableState>(list).position.jumpTo(3000);
+    final top = tester.getRect(shownView).top;
+    shownScroll(tester).jumpTo(3000);
     await tester.pumpAndSettle();
-    // The first line whose number is in sight under the top.
+    // The first line whose number is in sight under the top: in the code
+    // view, its top line's or the next when that one starts above it.
     int topLine() {
+      if (codeTextReadOnly) {
+        final c = shownController(tester);
+        final line = c.place.topLine;
+        final r = c.globalRectOfLines(line, line)!;
+        return r.top >= top ? line + 1 : line + 2;
+      }
       for (var n = 1; n <= 200; n++) {
         final f = _number(n);
         if (f.evaluate().isNotEmpty && tester.getRect(f).top >= top) return n;
@@ -341,7 +372,7 @@ void main() {
     await toggle();
     expect(topLine(), off);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('wrap off, a selection still copies the whole line', (
     tester,
@@ -351,8 +382,7 @@ void main() {
     final d = await _app(tester);
     _across(tester)!.jumpTo(2000);
     await tester.pump();
-    await tester.tap(find.byType(SourceView));
-    await tester.pumpAndSettle();
+    await _click(tester);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
@@ -364,7 +394,7 @@ void main() {
     expect(copied.last, startsWith('package main\n\n$_long\nline 4 '));
     expect(copied.last, contains('line 5 of the kettle\nline 6 of'));
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   for (final (name, brightness) in [
     ('dark', Brightness.dark),
@@ -479,10 +509,11 @@ void main() {
             await render(
               tester,
               find.byType(NushiApp),
-              'preview_wrap_${width.toInt()}_${wrap ? 'on' : 'off'}_$name',
+              'preview_wrap_${width.toInt()}_${wrap ? 'on' : 'off'}_'
+              '${codeTextReadOnly ? 'sumi_' : ''}$name',
             );
             await closeView(tester, d);
-          }, variant: onMac);
+          }, variant: macCodeViews);
         }
       }
     }

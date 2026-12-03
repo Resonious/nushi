@@ -6,13 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart' show wrapLines;
-import 'package:nushi/source_view.dart';
 import 'package:nushi/transcript_find.dart' show FindBar;
 import 'package:re_editor/re_editor.dart';
 
 import 'fake_desktop.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 // The right-click menu in a file's source in the Files pane (issue 75):
 // in the editor and in a read-only source, each row doing its job.
@@ -218,12 +218,15 @@ void main() {
       {'mixed.go': _mixed},
       open: const ['mixed.go'],
     );
-    expect(find.byType(SourceView), findsOneWidget);
+    expect(shownView, findsOneWidget);
     expect(find.byType(CodeEditor), findsNothing);
     Finder line(String text) => find.text(text, findRichText: true);
+    Offset at(String text, {double dx = 20}) => codeTextReadOnly
+        ? pointAt(tester, text, dx: dx)
+        : tester.getCenter(find.textContaining(text, findRichText: true).first);
 
     // Nothing selected: the line clicked.
-    await _rightClick(tester, tester.getCenter(line('func main() {')));
+    await _rightClick(tester, at('func main() {'));
     // Find is the source's own (issue 63); Cut and Paste the editor's.
     expect(find.text('Find…'), findsOneWidget);
     for (final label in ['Cut', 'Paste']) {
@@ -235,43 +238,48 @@ void main() {
     expect(copied, ['mixed.go:3']);
 
     // Lines 3 (from its second letter) and 4 selected by a drag; a
-    // right-click on line 1.
+    // right-click on line 1, or in the code view inside the selection: as
+    // in a text field, a press outside it puts the caret there. Its drag
+    // ends past the `}`, at its line's end, so the break isn't in it.
     final mouse = await tester.startGesture(
       // Inside `func`: a press at a line's very start can take the line
       // before's end.
-      Offset(
-        tester.getTopLeft(line('func main() {')).dx + 12,
-        tester.getCenter(line('func main() {')).dy,
-      ),
+      codeTextReadOnly
+          ? at('func main() {', dx: 1.3 * codeColumn(tester))
+          : Offset(
+              tester.getTopLeft(line('func main() {')).dx + 12,
+              tester.getCenter(line('func main() {')).dy,
+            ),
       kind: PointerDeviceKind.mouse,
     );
-    await mouse.moveTo(tester.getBottomRight(line('}')) + const Offset(0, -4));
+    await tester.pump();
+    await mouse.moveTo(
+      codeTextReadOnly
+          ? at('}', dx: 3 * codeColumn(tester))
+          : tester.getBottomRight(line('}')) + const Offset(0, -4),
+    );
+    await tester.pump();
     await mouse.up();
     await tester.pumpAndSettle();
-    await _rightClick(
-      tester,
-      tester.getCenter(find.textContaining('package main', findRichText: true)),
-    );
+    final menuAt = codeTextReadOnly ? at('main() {') : at('package main');
+    await _rightClick(tester, menuAt);
     expect(_on(tester, 'Copy'), isTrue);
     await _pick(tester, 'Copy');
-    expect(copied.last, 'unc main() {\n}\n');
-    await _rightClick(
-      tester,
-      tester.getCenter(find.textContaining('package main', findRichText: true)),
+    expect(
+      copied.last,
+      codeTextReadOnly ? 'unc main() {\n}' : 'unc main() {\n}\n',
     );
+    await _rightClick(tester, menuAt);
     await _pick(tester, 'Copy path');
     expect(copied.last, 'mixed.go:3');
-    await _rightClick(
-      tester,
-      tester.getCenter(find.textContaining('package main', findRichText: true)),
-    );
+    await _rightClick(tester, menuAt);
     await _pick(tester, 'Quote in reply');
     expect(
       chatC(d).draft.replies.value.single.quote,
       '`mixed.go`, lines 3–4:\n```go\nunc main() {\n}\n```',
     );
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('lines unwrapped: Copy path gives the line clicked, or the '
       'first line of a selection', (tester) async {
@@ -283,19 +291,28 @@ void main() {
       open: const ['mixed.go'],
     );
     Finder line(String text) => find.text(text, findRichText: true);
-    await _rightClick(tester, tester.getCenter(line('}')));
+    Offset at(String text, {double dx = 4}) => codeTextReadOnly
+        ? pointAt(tester, text, dx: dx)
+        : tester.getCenter(line(text));
+    await _rightClick(tester, at('}'));
     await _pick(tester, 'Copy path');
     expect(copied, ['mixed.go:4']);
     final mouse = await tester.startGesture(
-      tester.getTopLeft(line('func main() {')) + const Offset(12, 8),
+      codeTextReadOnly
+          ? at('func main() {', dx: 12)
+          : tester.getTopLeft(line('func main() {')) + const Offset(12, 8),
       kind: PointerDeviceKind.mouse,
     );
-    await mouse.moveTo(tester.getTopLeft(line('}')) + const Offset(30, 8));
+    await mouse.moveTo(
+      codeTextReadOnly
+          ? at('}', dx: 30)
+          : tester.getTopLeft(line('}')) + const Offset(30, 8),
+    );
     await mouse.up();
     await tester.pumpAndSettle();
-    await _rightClick(tester, tester.getCenter(line('}')));
+    await _rightClick(tester, at('}'));
     await _pick(tester, 'Copy path');
     expect(copied.last, 'mixed.go:3');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 }

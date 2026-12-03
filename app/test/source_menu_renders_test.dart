@@ -10,6 +10,7 @@ import 'package:re_editor/re_editor.dart';
 import 'fake_daemon.dart' show loadFonts;
 import 'file_edit_helpers.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 // The right-click menu in a file's source in the Files pane (issue 75),
 // looked at full size: over the editor with lines selected, and over a
@@ -69,9 +70,32 @@ void main() {
           await tester.tapAt(editor.bottomLeft + const Offset(40, -20));
           await tester.pumpAndSettle();
 
-          final plain = _spans(tester);
+          final plain = codeTextReadOnly ? 0 : _spans(tester);
           chatC(d).openInFiles('mixed.go');
           await tester.pumpAndSettle();
+          if (codeTextReadOnly) {
+            await settleSpans(tester);
+            // Its first three lines selected, and a right-click in them.
+            final col = codeColumn(tester);
+            final drag = await tester.startGesture(
+              pointAt(tester, 'package main', dx: 2 * col),
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pump();
+            await drag.moveTo(pointAt(tester, 'func main', dx: 6 * col));
+            await tester.pump();
+            await drag.up();
+            await tester.pumpAndSettle();
+            await tester.tapAt(
+              pointAt(tester, 'func main', dx: 3 * col),
+              buttons: kSecondaryButton,
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pumpAndSettle();
+            await render(tester, app, 'menu75_${w}_source_sumi_$theme');
+            await endEditor(tester, d);
+            return;
+          }
           // Its highlighting lands first: a selection made before it is
           // cleared as the lines' text changes (issue 100).
           await untilReal(
@@ -100,7 +124,7 @@ void main() {
           await render(tester, app, 'menu75_${w}_source_$theme');
           await endEditor(tester, d);
         },
-        variant: onMac,
+        variant: macCodeViews,
       );
     }
   }
