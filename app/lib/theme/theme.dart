@@ -107,10 +107,19 @@ class NushiTheme extends ThemeExtension<NushiTheme> {
   String get uiFamily => uiPicked ?? uiFont;
   List<String>? get uiFallback => uiPicked == null ? null : const [uiFont];
 
-  /// The same for code.
+  /// The same for code, and [debugCodeFallback] after it.
   String get codeFamily => codePicked ?? codeFont;
-  List<String>? get codeFallback =>
-      codePicked == null ? null : const [codeFont];
+  List<String>? get codeFallback {
+    final extra = debugCodeFallback;
+    if (codePicked == null) return extra;
+    return extra == null ? const [codeFont] : [codeFont, ...extra];
+  }
+
+  /// Tests: families code falls back to for what its fonts lack. A test
+  /// has no system fallback, so a golden or a render of Japanese code
+  /// names the bundled CJK test subset here; null in the app.
+  @visibleForTesting
+  static List<String>? debugCodeFallback;
 
   // Corner radii (ADR 0110): every rounded corner in the app is one of
   // these, or [inner] of one. A circle (a dot, an avatar), a scrollbar's

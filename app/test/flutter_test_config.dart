@@ -18,6 +18,7 @@ import 'package:nushi/pull_cache.dart';
 import 'package:nushi/review.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/theme/theme.dart' show NushiTheme;
 import 'package:nushi/theme_files.dart';
 import 'package:nushi/tile_mark.dart';
 import 'package:re_editor/re_editor.dart' show kIsAndroid, kIsIOS, kIsMacOS;
@@ -93,6 +94,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 /// (`test_setup_test.dart`), in the place of the test after it.
 void startAfresh() {
   clock = () => fixtureNow;
+  // Code draws in its bundled font alone, as the app's tests always have.
+  NushiTheme.debugCodeFallback = null;
   // The Mac's native edge, over channels a test may answer, but no
   // speller: one that sets its own gets it (ADR 0097); an install that
   // runs nothing; a file manager that opens nothing (the Mac's runs

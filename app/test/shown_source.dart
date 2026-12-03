@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/blame_gutter.dart' show BlameShown;
@@ -8,6 +11,7 @@ import 'package:nushi/source_menu.dart' show SourceActions;
 import 'package:nushi/source_spans.dart' show defaultTabSize;
 import 'package:nushi/source_view.dart';
 import 'package:nushi/sumi_view.dart';
+import 'package:nushi/theme/theme.dart' show NushiTheme;
 import 'package:sumi/sumi.dart';
 
 export 'package:nushi/preview.dart' show codeTextReadOnly;
@@ -260,3 +264,25 @@ Future<void> flushWork(WidgetTester tester) async {
     await tester.pump();
   }
 }
+
+/// The family the package's CJK test subset is loaded as.
+const cjkTestFamily = 'Noto Sans Mono CJK JP (sumi test subset)';
+
+/// Loads sumi's CJK test subset by path (the VM only; spec C.4.2), once
+/// a test process, and has code fall back to it: a test has no system
+/// fallback, so Japanese would draw as boxes. `startAfresh` takes the
+/// fallback away again after each test.
+Future<void> cjkFallback() async {
+  if (!_cjkLoaded) {
+    final bytes = File(
+      '../packages/sumi/test/fonts/NotoSansMonoCJKjp-subset.otf',
+    ).readAsBytesSync();
+    final loader = FontLoader(cjkTestFamily)
+      ..addFont(Future.value(ByteData.sublistView(bytes)));
+    await loader.load();
+    _cjkLoaded = true;
+  }
+  NushiTheme.debugCodeFallback = const [cjkTestFamily];
+}
+
+bool _cjkLoaded = false;
