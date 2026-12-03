@@ -31,18 +31,28 @@ void main() {
 
       // K3: wrapped at 40, 100 and 160 columns.
       for (final columns in [40, 100, 160]) {
-        CodeTextStats.reset();
-        CodeText.debugDeterministicCaret = true;
-        final c = testController(raw);
-        await pumpCode(t, c);
+        // A probe of as many lines measures the gutter and the advance;
+        // the counts start with the controller of the view measured.
+        final probe = testController('\n' * (n - 1));
+        await pumpCode(t, probe, wrap: false);
         final box = codeBox(t);
         final width =
             box.geometry!.gutter.right + columns * box.metrics!.narrowAdvance;
+        await t.pumpWidget(const SizedBox());
+        testExecutor.flush();
         CodeTextStats.reset();
         CodeText.debugDeterministicCaret = true;
+        final c = testController(raw);
+        // The model estimates once at the unmeasured metrics before any
+        // view (B.2.2); K3's two sources count from the view on.
+        expect(CoreStats.rowsEstimated, n);
+        CoreStats.rowsEstimated = 0;
+        CoreStats.indexWrites = 0;
         await pumpCode(t, c, size: Size(width, testSurface.height));
+        expect(codeBox(t).geometry!.gutter.right, box.geometry!.gutter.right);
         testExecutor.flush();
         await t.pump();
+        expect(CodeTextStats.linesShaped, greaterThan(0));
         expect(CodeTextStats.linesShaped, lessThanOrEqualTo(surfaceBudget));
         expect(CoreStats.rowsEstimated, lessThanOrEqualTo(2 * n));
         // 2 × (2n + 2B) with B ≤ n / 32.
