@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:nushi/change_marks.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/hover_card.dart';
@@ -11,7 +13,10 @@ import 'package:sumi/sumi.dart';
 // kept for them, so code starts at the same x with or without marks. It
 // paints today's bar and wedge ([paintChangeMark]) for the rows in view,
 // and over each marked line a target that opens its card, built in the
-// view's layout so it is there in the frame its mark is painted.
+// view's layout so it is there in the frame its mark is painted. A folded
+// header's row shows the strongest mark of its lines (ADR 0131's
+// amendment of 2026-12-04, spec C.1.3), so a change folded away still
+// shows; a press on it unfolds, then opens its card.
 
 /// The change marks' column of a code view of [controller]: each line's
 /// [cells] (`markCells`, none until set), painted in [tokens]' colours.
@@ -25,13 +30,47 @@ final class ChangeMarkColumn extends ChangeNotifier with GutterColumn {
   /// The column's width: the room between a number and its text.
   static const double width = markGap + markBar + markRoom;
 
+  /// Tests: how often a folded row's marks were looked up in, and the
+  /// look-ups built (once for each cell list), to bound a paint's work.
+  @visibleForTesting
+  static int debugSpanProbes = 0;
+  @visibleForTesting
+  static int debugSpansBuilt = 0;
+
   /// Each line's mark, null for a line with none.
   List<MarkCell?> get cells => _cells;
   List<MarkCell?> _cells = const [];
   set cells(List<MarkCell?> value) {
     if (identical(value, _cells)) return;
     _cells = value;
+    _spans = null;
+    _opened = null;
     notifyListeners();
+  }
+
+  /// Where the marks are, for a folded row's: built the first time one
+  /// is asked for after [cells] change, so a file never folded pays
+  /// nothing.
+  _Spans? _spans;
+
+  /// The folded row whose mark was pressed, and the mark it showed: its
+  /// fold is open now, and its target keeps that mark, so the card shows
+  /// what was folded away, until the card goes.
+  ({int line, MarkCell cell})? _opened;
+
+  /// [row]'s mark: its line's, or a folded header's strongest.
+  MarkCell? _markOf(GutterRow row) => row.lastLine > row.line
+      ? (_spans ??= _Spans(_cells)).strongest(row.line, row.lastLine)
+      : _cells.elementAtOrNull(row.line);
+
+  void _unfold(int line, MarkCell cell) {
+    _opened = (line: line, cell: cell);
+    controller.unfold(line);
+  }
+
+  void _closed() {
+    _opened = null;
+    notifyListeners(); // the row's target goes back to its own mark
   }
 
   /// The colours the marks are painted in.
@@ -57,7 +96,7 @@ final class ChangeMarkColumn extends ChangeNotifier with GutterColumn {
     GutterMetrics m,
   ) {
     for (final row in rows) {
-      final cell = _cells.elementAtOrNull(row.line);
+      final cell = _markOf(row);
       if (cell == null) continue;
       paintChangeMark(
         canvas,
@@ -75,21 +114,102 @@ final class ChangeMarkColumn extends ChangeNotifier with GutterColumn {
   }
 
   @override
-  Widget? cellOverlay(BuildContext context, GutterRow row, Rect cell) =>
-      switch (_cells.elementAtOrNull(row.line)) {
-        final mark? => _MarkTarget(cell: mark, controller: controller),
-        null => null,
-      };
+  Widget? cellOverlay(BuildContext context, GutterRow row, Rect cell) {
+    final folded = row.lastLine > row.line;
+    final opened = _opened?.line == row.line ? _opened : null;
+    final mark = !folded && opened != null ? opened.cell : _markOf(row);
+    if (mark == null) return null;
+    return _MarkTarget(
+      cell: mark,
+      controller: controller,
+      onPress: folded ? () => _unfold(row.line, mark) : null,
+      onHide: opened == null ? null : _closed,
+    );
+  }
+}
+
+/// Where a cell list's marks are, as counts up to each line, so a folded
+/// row's strongest mark is found in O(log lines) at any fold's size: a
+/// paint or a scroll does no work that grows with the hidden lines.
+final class _Spans {
+  new(this._cells)
+    : _changed = _upTo(_cells, (c) => c.bar?.kind == MarkKind.changed),
+      _added = _upTo(_cells, (c) => c.bar?.kind == MarkKind.added),
+      _removed = _upTo(_cells, (c) => c.top != null) {
+    ChangeMarkColumn.debugSpansBuilt++;
+  }
+
+  final List<MarkCell?> _cells;
+  final Int32List _changed;
+  final Int32List _added;
+  final Int32List _removed;
+
+  /// How many of [cells] up to each line (`[i]` counts lines before i)
+  /// [test] holds for.
+  static Int32List _upTo(List<MarkCell?> cells, bool Function(MarkCell) test) {
+    final out = Int32List(cells.length + 1);
+    for (var i = 0; i < cells.length; i++) {
+      final c = cells[i];
+      out[i + 1] = out[i] + (c != null && test(c) ? 1 : 0);
+    }
+    return out;
+  }
+
+  /// The first line of [first]..[last] [upTo] counts, or null.
+  static int? _firstIn(Int32List upTo, int first, int last) {
+    if (first > last || upTo[last + 1] == upTo[first]) return null;
+    var lo = first;
+    var hi = last;
+    while (lo < hi) {
+      ChangeMarkColumn.debugSpanProbes++;
+      final mid = (lo + hi) >> 1;
+      if (upTo[mid + 1] > upTo[first]) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    return lo;
+  }
+
+  /// The strongest mark of lines [line]..[last], a folded header's: a
+  /// bar if any line has one (a changed run's over an added one's, the
+  /// first of them), the header's own wedge on top, and a wedge at the
+  /// foot where lines went inside; null with none.
+  MarkCell? strongest(int line, int last) {
+    if (line >= _cells.length) return null;
+    final end = last < _cells.length ? last : _cells.length - 1;
+    final bar = _firstIn(_changed, line, end) ?? _firstIn(_added, line, end);
+    final went = _firstIn(_removed, line + 1, end);
+    final top = _cells[line]?.top;
+    final bottom = went != null ? _cells[went]!.top : _cells[end]?.bottom;
+    if (bar == null && top == null && bottom == null) return null;
+    return MarkCell(
+      bar: bar == null ? null : _cells[bar]!.bar,
+      top: top,
+      bottom: bottom,
+    );
+  }
 }
 
 /// Where the pointer finds a line's mark: hovered (after a moment) or
 /// clicked, its card, kept clear of its whole run's lines on screen so
 /// what they say now stays in sight beside what they were.
 class _MarkTarget extends StatelessWidget {
-  const new({required this.cell, required this.controller});
+  const new({
+    required this.cell,
+    required this.controller,
+    this.onPress,
+    this.onHide,
+  });
 
   final MarkCell cell;
   final CodeTextController controller;
+
+  /// A folded row's: runs as the press starts, so the fold is open by the
+  /// time the click shows the card.
+  final VoidCallback? onPress;
+  final VoidCallback? onHide;
 
   Rect _around(BuildContext context) {
     final box = context.findRenderObject();
@@ -108,10 +228,12 @@ class _MarkTarget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final against = MarksAgainst.maybeOf(context);
-    return HoverCard(
+    final press = onPress;
+    final card = HoverCard(
       showOnTap: true,
       above: 300,
       around: () => _around(context),
+      onHide: onHide,
       card: (_) => ChangeCard(
         marks: cell.marks,
         from: against?.from ?? MarksFrom.lastCommit,
@@ -122,6 +244,12 @@ class _MarkTarget extends StatelessWidget {
         cursor: SystemMouseCursors.click,
         child: SizedBox.expand(),
       ),
+    );
+    // A Listener on every row, so the target keeps its state (its card)
+    // as its row unfolds and its press goes.
+    return Listener(
+      onPointerDown: press == null ? null : (_) => press(),
+      child: card,
     );
   }
 }

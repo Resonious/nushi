@@ -531,7 +531,101 @@ void main() {
       expect(c.folds.at(9), isNull);
       expect(find.byType(ChangeCard), findsOneWidget);
     }, variant: codeViews);
-  }, skip: 'lane (c)');
+
+    // A header with no mark of its own: its folded row shows the hidden
+    // change; pressed, the fold opens and the card tells what was folded
+    // away, from the header's row, until it closes.
+    testWidgets('its card tells what was folded away, then goes', (
+      tester,
+    ) async {
+      if (!codeTextReadOnly) return;
+      await tester.pumpWidget(
+        _source(
+          base: 'func tally() {\n\tcount := 1\n\treturn\n}\n',
+          text: 'func tally() {\n\tcount := 7\n\treturn\n}\n',
+        ),
+      );
+      await flushWork(tester);
+      final c = tester.widget<CodeText>(find.byType(CodeText)).controller;
+      expect(c.fold(0), isTrue);
+      await tester.pumpAndSettle();
+      expect(_marks, findsOneWidget, reason: 'the folded row');
+      final header = tester.getTopLeft(_marks).dy;
+      await tester.tap(_marks);
+      await tester.pump();
+      expect(c.folds.isEmpty, isTrue);
+      expect(find.text('Before'), findsOneWidget);
+      expect(find.textContaining('count := 1'), findsOneWidget);
+      // The header's row keeps the card; line 1 has its own mark now.
+      expect(_marks, findsNWidgets(2));
+      expect(tester.getTopLeft(_marks.first).dy, header);
+      await tester.tapAt(const Offset(400, 300));
+      await tester.pump();
+      expect(find.byType(ChangeCard), findsNothing);
+      expect(_marks, findsOneWidget, reason: "line 1's own");
+      expect(tester.getTopLeft(_marks).dy, greaterThan(header));
+    }, variant: codeViews);
+
+    // A paint does no work that grows with a fold's hidden lines: a
+    // folded row's mark is found by binary searches over counts built
+    // once a cell list.
+    testWidgets('a folded row costs log lines to mark', (tester) async {
+      final c = CodeTextController('', readOnly: true);
+      addTearDown(c.dispose);
+      final column = ChangeMarkColumn(controller: c, tokens: Tokens.dark);
+      addTearDown(column.dispose);
+      const lines = 10000;
+      column.cells = markCells([
+        for (var i = 2; i < lines - 1; i += 3) LineMark(MarkKind.added, i, 1),
+        const LineMark(MarkKind.changed, 9000, 2, ['old one', 'old two']),
+        const LineMark(MarkKind.removed, 5000, 0, ['gone']),
+      ], lines);
+      const metrics = GutterMetrics(
+        lineHeight: 17,
+        column: 7,
+        textScaler: TextScaler.noScaling,
+        viewportWidth: 560,
+        lineCount: lines,
+      );
+      final probes = ChangeMarkColumn.debugSpanProbes;
+      final built = ChangeMarkColumn.debugSpansBuilt;
+      for (var frame = 0; frame < 2; frame++) {
+        final canvas = TestRecordingCanvas();
+        column.paint(
+          canvas,
+          const Rect.fromLTWH(0, 0, ChangeMarkColumn.width, 340),
+          const [
+            GutterRow(
+              line: 0,
+              lastLine: lines - 2,
+              top: 0,
+              height: 17,
+              lineHeight: 17,
+              hasCaret: false,
+            ),
+          ],
+          metrics,
+        );
+        final colors = [
+          for (final i in canvas.invocations)
+            for (final p in i.invocation.positionalArguments.whereType<Paint>())
+              p.color.toARGB32(),
+        ];
+        expect(
+          colors,
+          containsAll([
+            markColor(Tokens.dark, MarkKind.changed).toARGB32(),
+            markColor(Tokens.dark, MarkKind.removed).toARGB32(),
+          ]),
+          reason: 'changed over added, and the wedge of the lines gone',
+        );
+      }
+      // Three searches a paint (changed, added, removed), each at most
+      // ⌈log2 10000⌉ = 14 steps.
+      expect(ChangeMarkColumn.debugSpanProbes - probes, lessThanOrEqualTo(84));
+      expect(ChangeMarkColumn.debugSpansBuilt - built, 1);
+    });
+  });
 
   for (final (name, tokens) in [
     ('light', Tokens.light),
