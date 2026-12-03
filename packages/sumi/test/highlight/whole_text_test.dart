@@ -63,17 +63,19 @@ void main() {
       expect(c.debugSpansSettled, isTrue);
       final last = c.document.lineCount - 1;
       expect(c.highlights.spansAt(last, 0), isNotNull);
-    });
+      // No whole pass on the web.
+    }, skip: kIsWeb);
 
     // B-HL-5: on the web no call gets more than 20,000 units (on the VM
-    // the window is desktop's 200,000).
+    // the window is desktop's 200,000, and the engine's limit keeps the
+    // whole pass of this 650,000-unit text from running).
     testWidgets('web steps capped', (t) async {
       final ticks = _Ticks();
       final c = CodeTextController(
         codeLines(40000),
         readOnly: true,
         language: 'go',
-        syntax: recording,
+        syntax: recordingLimited,
         executor: SlicedExecutor(schedule: ticks.schedule),
       );
       addTearDown(c.dispose);
@@ -101,6 +103,8 @@ void main() {
       await settleWork(t);
       expect(CoreStats.wholePassesStarted, 0);
       expect(limited.highlights.spansAt(0, 0), isNotNull);
+      // The web never runs a whole pass.
+      if (kIsWeb) return;
 
       CoreStats.reset();
       final open = testController(raw, language: 'go', syntax: recording);
@@ -148,7 +152,11 @@ void main() {
       final windowOfSecond = engineCalls.indexWhere((c) => c.$1 <= 500);
       final wholeOfFirst = engineCalls.indexWhere((c) => c.$1 > 20000);
       expect(windowOfSecond, isNot(-1));
-      expect(windowOfSecond, lessThan(wholeOfFirst));
+      if (kIsWeb) {
+        expect(wholeOfFirst, -1, reason: 'no whole pass on the web');
+      } else {
+        expect(windowOfSecond, lessThan(wholeOfFirst));
+      }
     });
 
     // B-HL-12 (S2 part): in a 2 MB line every call is within the window;
@@ -165,6 +173,8 @@ void main() {
       for (final (_, units) in engineCalls) {
         expect(units, lessThanOrEqualTo(HighlightJob.windowUnits));
       }
+      // The web never runs a whole pass.
+      if (kIsWeb) return;
 
       engineCalls.clear();
       final line = oneLine(150000);
@@ -181,5 +191,5 @@ void main() {
       }
       expect(start, 150000);
     });
-  }, skip: 'lane (e)');
+  });
 }

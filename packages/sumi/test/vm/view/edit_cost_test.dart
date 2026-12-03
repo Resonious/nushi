@@ -43,5 +43,5 @@ void main() {
       }
       expect(splits, lessThanOrEqualTo(1000 ~/ 32 + 1));
     });
-  }, skip: 'lane (e)');
+  });
 }
