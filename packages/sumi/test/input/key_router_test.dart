@@ -8,6 +8,13 @@ import '../support/widget/editing.dart';
 import '../support/widget/keys.dart';
 import '../support/widget/surface.dart';
 
+/// The three desktops, each with its own key conventions.
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.linux,
+  TargetPlatform.windows,
+});
+
 void main() {
   group('B-KEY-2', () {
     // The app's keys reach an ancestor's shortcuts from a focused
@@ -56,9 +63,10 @@ void main() {
   });
 
   group('B-KEY (S4)', () {
-    // B-KEY-1: while composing, Escape, Enter, the arrows, Backspace, ⌘Z
-    // (Ctrl+Z) and ⌥⌘[ (Ctrl+-) skip: no ancestor hears them, nothing is
-    // undone or folded, and the text and caret stay.
+    // B-KEY-1: while composing, Escape, Enter, the four arrows, Backspace,
+    // Tab, Space, ⌘Z (Ctrl+Z) and ⌥⌘[ (Ctrl+-) skip: no ancestor hears
+    // them, nothing is undone or folded, and the text and caret stay, on
+    // each desktop's conventions.
     testWidgets('composing guard', (t) async {
       if (kIsWeb) return;
       final mac = defaultTargetPlatform == TargetPlatform.macOS;
@@ -112,6 +120,8 @@ void main() {
         LogicalKeyboardKey.escape,
         LogicalKeyboardKey.enter,
         LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowUp,
         LogicalKeyboardKey.arrowDown,
         LogicalKeyboardKey.backspace,
         LogicalKeyboardKey.tab,
@@ -131,7 +141,7 @@ void main() {
       expect(c.selection, selection);
       expect(c.folds.isEmpty, isTrue);
       expect(c.isComposing, isTrue);
-    }, variant: macAndLinux);
+    }, variant: _desktops);
 
     // B-KEY-2's editable half: ⌃Tab, ⌃⇧Tab, ⌘S, ⌘K and ⌥⌘↑ reach an
     // ancestor's shortcuts from a focused editable view.
