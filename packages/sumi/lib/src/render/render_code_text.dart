@@ -377,6 +377,7 @@ class RenderCodeText extends RenderBox with OverlayChildren {
         gutter: gutter,
         scrollX: _wrap ? 0 : _horizontal.pixels,
         scrollY: _vertical.pixels,
+        caretWidth: _theme.caretWidth,
       );
 
   @override
@@ -400,7 +401,7 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     final textWidth = math.max(0, size.width - _padding.right - gutter.right);
     final wrapMetrics = metrics.wrapMetrics(
       wrap: _wrap,
-      width: textWidth.toDouble(),
+      width: math.max(0, textWidth - _theme.caretWidth).toDouble(),
     );
     if (wrapMetrics != _wrapMetrics) {
       _wrapMetrics = wrapMetrics;

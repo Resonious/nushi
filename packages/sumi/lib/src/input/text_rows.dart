@@ -51,7 +51,7 @@ final class TextRows {
         metrics: box.metrics!,
         tabSize: _model.tabSize,
       );
-    final width = box.wrap ? box.geometry!.textWidth : null;
+    final width = box.wrap ? box.geometry!.wrapWidth : null;
     final layout = spare.layout(line, chunk: chunk, width: width);
     return (layout: layout, row: row, left: left);
   }

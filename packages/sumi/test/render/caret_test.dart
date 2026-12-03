@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
@@ -29,5 +30,59 @@ void main() {
       expect(box.caretBlink.value, isTrue);
       await t.pumpWidget(const SizedBox());
     });
+  });
+
+  group('B-SEL', () {
+    /// The caret's box in the box's coordinates.
+    Rect caretBox(WidgetTester t, CodeTextController c) {
+      final box = codeBox(t);
+      final g = box.geometry!;
+      final head = c.selection.primary.head;
+      final line = c.document.lineAt(head);
+      final column = head - c.document.lineStart(line);
+      final p = box.rowsInView.pieces.lastWhere(
+        (p) => p.line == line && column >= p.layout.start,
+      );
+      return p.layout
+          .caretRect(column, c.selection.primary.bias)
+          .translate(g.textLeft + p.left, p.top);
+    }
+
+    // B.6.2, B.5.3: the caret at the end of a line that fills the wrap
+    // width shows inside the text area.
+    testWidgets('a row end caret is inside the text area', (t) async {
+      final c = testController('${'x' * 40}\nnext');
+      final probe = testController('x');
+      await pumpCode(t, probe);
+      final narrow = codeBox(t).metrics!.narrowAdvance;
+      final gutter = codeBox(t).geometry!.gutter.right;
+      final focus = await pumpFocused(
+        t,
+        c,
+        size: Size(gutter + 40 * narrow, 300),
+      );
+      expect(focus.hasFocus, isTrue);
+      caretAt(c, 40);
+      await t.pump();
+      expect(
+        caretBox(t, c).right,
+        lessThanOrEqualTo(codeBox(t).geometry!.textArea.right),
+      );
+    });
+
+    // B.5.3: unwrapped, ⌘→ on the widest line brings its end caret into
+    // the text area with two columns to spare.
+    testWidgets("the widest line's end shows unwrapped", (t) async {
+      final c = testController('${'word ' * 400}end\nshort');
+      await pumpFocused(t, c, wrap: false);
+      caretAt(c, 0);
+      await t.pump();
+      await press(t, LogicalKeyboardKey.arrowRight, meta: true);
+      final g = codeBox(t).geometry!;
+      final narrow = codeBox(t).metrics!.narrowAdvance;
+      final caret = caretBox(t, c);
+      expect(caret.right, lessThanOrEqualTo(g.textArea.right));
+      expect(caret.left, lessThanOrEqualTo(g.textArea.right - 2 * narrow));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
 }

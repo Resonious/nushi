@@ -86,8 +86,8 @@ RowsInView layOutRows(LayoutInputs inputs, ScrollAnchor anchor) {
 /// padding.top + below` less the viewport, where `below` is
 /// `padding.bottom`, or with scroll past end the room that brings the last
 /// row to `padding.top` when larger (the read-only source's rule,
-/// `pastEndPadding`); horizontally the widest line less the text width (0
-/// while wrapping).
+/// `pastEndPadding`); horizontally the widest line with its end caret and
+/// two columns, less the text width (0 while wrapping).
 ({double maxY, double maxX}) scrollExtents(LayoutInputs inputs) {
   final g = inputs.geometry;
   final lh = g.lineHeight;
@@ -95,7 +95,13 @@ RowsInView layOutRows(LayoutInputs inputs, ScrollAnchor anchor) {
       ? math.max(g.padding.bottom, g.size.height - lh - g.padding.top)
       : g.padding.bottom;
   final height = inputs.model.rows.totalRows * lh + g.padding.top + below;
-  final width = inputs.wrap ? 0.0 : inputs.model.rows.maxLinePx;
+  // Unwrapped, the widest line's end caret shows with two columns to
+  // spare, as a reveal leaves it (B.5.3).
+  final width = inputs.wrap
+      ? 0.0
+      : inputs.model.rows.maxLinePx +
+            g.caretWidth +
+            2 * inputs.metrics.narrowAdvance;
   return (
     maxY: math.max(0, height - g.size.height),
     maxX: math.max(0, width - g.textWidth),

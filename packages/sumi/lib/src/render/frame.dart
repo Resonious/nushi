@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:meta/meta.dart';
 import 'package:sumi/src/layout/code_metrics.dart';
@@ -46,6 +48,7 @@ final class FrameGeometry {
     required this.gutter,
     required this.scrollX,
     required this.scrollY,
+    this.caretWidth = 0,
   });
 
   /// The box's size.
@@ -66,6 +69,10 @@ final class FrameGeometry {
   /// The vertical offset's pixels.
   final double scrollY;
 
+  /// The caret's width: room kept right of the text so a caret at a row's
+  /// end shows (B.6.2), as `EditableText` keeps it.
+  final double caretWidth;
+
   /// The text area: right of the gutter, inside the horizontal padding,
   /// the box's whole height. Layers 2 to 11 are clipped to it (B.3.2).
   Rect get textArea =>
@@ -74,8 +81,12 @@ final class FrameGeometry {
   /// The gutter's area, which layer 12 paints and clips to.
   Rect get gutterArea => Rect.fromLTRB(0, 0, gutter.right, size.height);
 
-  /// The text area's width: the wrap width.
+  /// The text area's width.
   double get textWidth => textArea.width;
+
+  /// The width lines wrap at: the text area's less the caret's, so a
+  /// caret at the end of a full row stays inside the text area.
+  double get wrapWidth => math.max(0, textWidth - caretWidth);
 
   /// Box x of the text's column 0, scrolled.
   double get textLeft => gutter.right - scrollX;
@@ -228,7 +239,7 @@ final class LayoutInputs {
   final bool scrollPastEnd;
 
   /// The wrap width, or null unwrapped.
-  double? get wrapWidth => wrap ? geometry.textWidth : null;
+  double? get wrapWidth => wrap ? geometry.wrapWidth : null;
 }
 
 /// Something a painter keeps that holds native memory (a paragraph).
