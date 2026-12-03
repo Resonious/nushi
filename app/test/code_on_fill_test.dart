@@ -4,7 +4,6 @@ import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/markdown.dart';
 import 'package:nushi/preview_find.dart';
-import 'package:nushi/source_view.dart';
 import 'package:nushi/syntax.dart';
 import 'package:nushi/theme/catppuccin.dart';
 import 'package:nushi/theme/contrast.dart';
@@ -12,10 +11,12 @@ import 'package:nushi/theme/nord.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/theme/tokyo_night.dart';
 import 'package:nushi/transcript_find.dart';
+import 'package:sumi/sumi.dart' show CodeText;
 
 import 'fake_daemon.dart' show loadFonts;
 import 'fill_pixels.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 // Code under the fills Nushi paints itself outside a diff (issue 117): a
 // find's hits and its current match in the file viewer and in a
@@ -54,7 +55,7 @@ Widget _viewer(Tokens tokens, FindSlot slot) => themed(
             height: 230,
             child: FindSlotScope(
               slot: slot,
-              child: const SourceView(_code, path: 'tally.go'),
+              child: readOnlyView(_code, path: 'tally.go'),
             ),
           ),
         ),
@@ -109,6 +110,19 @@ Future<void> _openViewer(
   viewport(tester, const Size(560, 260));
   final slot = FindSlot();
   await tester.pumpWidget(_viewer(tokens, slot));
+  if (codeTextReadOnly) {
+    await settleSpans(tester);
+  } else {
+    await _highlighted(tester);
+  }
+  slot.view!
+    ..open()
+    ..query = query;
+  await tester.pumpAndSettle();
+}
+
+/// Waits for `SourceView`'s highlighting.
+Future<void> _highlighted(WidgetTester tester) async {
   await untilReal(
     tester,
     () => tester
@@ -118,10 +132,6 @@ Future<void> _openViewer(
               r.text.toPlainText().contains('// total is') && _styled(r.text),
         ),
   );
-  slot.view!
-    ..open()
-    ..query = query;
-  await tester.pumpAndSettle();
 }
 
 /// Whether [span] has a run with a colour of its own (highlighted).
@@ -178,7 +188,12 @@ Future<void> _expectCommentReads(
     ('a hit', colors.hit),
     ('the current one', colors.now),
   ]) {
-    final fill = Color.alphaBlend(tint, background);
+    var fill = Color.alphaBlend(tint, background);
+    // The code view selects the current match, its selection drawn over
+    // it (sumi's paint order, B.3.2).
+    if (codeTextReadOnly && tint == colors.now && background == tokens.base) {
+      fill = Color.alphaBlend(tokens.textSelection, fill);
+    }
     expect(
       contrast(comment, fill),
       lessThan(own - 0.4),
@@ -206,10 +221,8 @@ Future<void> _expectCommentReads(
 /// Selects the viewer's lines from the start of the one holding [from]
 /// to the end of the one holding [to], by a drag.
 Future<void> _select(WidgetTester tester, String from, String to) async {
-  Rect line(String text) =>
-      tester.getRect(find.textContaining(text, findRichText: true).first);
-  final start = line(from);
-  final end = line(to);
+  final start = lineOf(tester, from);
+  final end = lineOf(tester, to);
   final drag = await tester.startGesture(
     start.topLeft + const Offset(1, 6),
     kind: PointerDeviceKind.mouse,
@@ -236,7 +249,7 @@ void main() {
   ) async {
     await _openViewer(tester, tokyoNightDark);
     await _expectCommentReads(tester, tokyoNightDark, tokyoNightDark.base);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets("a comment under a transcript code block's hits reads in "
       'Tokyo Night', (tester) async {
@@ -254,10 +267,15 @@ void main() {
     final colors = findColors(t);
     final selected = Color.alphaBlend(t.textSelection, t.base);
     final (pixels, width) = await boxPixels(tester);
+    // Over a hit: the hit over the selection in SourceView; in the code
+    // view the selection over the hit, as it paints them (B.3.2).
+    Color over(Color hit) => codeTextReadOnly
+        ? Color.alphaBlend(t.textSelection, Color.alphaBlend(hit, t.base))
+        : Color.alphaBlend(hit, selected);
     for (final (what, fill) in [
       ('the selection', selected),
-      ('a hit over it', Color.alphaBlend(colors.hit, selected)),
-      ('the current hit over it', Color.alphaBlend(colors.now, selected)),
+      ('a hit over it', over(colors.hit)),
+      ('the current hit over it', over(colors.now)),
     ]) {
       expect(
         contrast(comment, fill),
@@ -274,7 +292,7 @@ void main() {
         );
       }
     }
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('a selection whose find changes draws its code for the new '
       'one, as one opened with it does', (tester) async {
@@ -283,11 +301,13 @@ void main() {
     await _select(tester, 'is what Sum', 'the total so far');
     // "total" was found in the comments under the selection; "xs" is not
     // in them, so the comment is now on the plain selection again.
-    FindSlotScope.maybeOf(tester.element(find.byType(SourceView)))!
-            .view!
-            .query =
-        'xs';
+    FindSlotScope.maybeOf(tester.element(shownView))!.view!.query = 'xs';
     await tester.pumpAndSettle();
+    // The code view selects the new query's current match (ADR 0152):
+    // the same lines selected again.
+    if (codeTextReadOnly) {
+      await _select(tester, 'is what Sum', 'the total so far');
+    }
     final (changed, width) = await boxPixels(tester);
     await tester.pumpWidget(const SizedBox());
     await _openViewer(tester, t, query: 'xs');
@@ -313,7 +333,7 @@ void main() {
       if (pixelAt(changed, i) != pixelAt(fresh, i)) differ++;
     }
     expect(differ, 0, reason: "the old find's ink stayed on the selection");
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('code that already reads on a hit keeps its colour', (
     tester,
@@ -324,6 +344,16 @@ void main() {
     // `return`'s keyword: far over the floor on a hit, as published.
     final keyword = t.syntax[Capture.keyword]!.color;
     expect(contrast(keyword, fill), greaterThan(codeOnTintContrast));
+    if (codeTextReadOnly) {
+      // The code view's ink on a fill (sumi_theme_test's CodeOnFills):
+      // what reads keeps its colour, a comment that fades is redrawn.
+      final ink = tester.widget<CodeText>(find.byType(CodeText)).theme;
+      expect(ink.inkOnFill.inkOn(keyword, fill), keyword);
+      expect(ink.inkOnFill.inkOn(t.text, fill), t.text);
+      final comment = t.syntax[Capture.comment]!.color;
+      expect(ink.inkOnFill.inkOn(comment, fill), isNot(comment));
+      return;
+    }
     final spans = <TextSpan>[];
     for (final r in tester.widgetList<RichText>(find.byType(RichText))) {
       r.text.visitChildren((s) {
@@ -336,7 +366,7 @@ void main() {
     expect(spans, hasLength(5));
     final plain = spans.where((s) => s.style?.color == null).length;
     expect(plain, greaterThan(0), reason: 'the plain text is left alone');
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   for (final (name, tokens) in _themes) {
     renderTest('the file viewer and a code block under a find, $name', (
@@ -345,12 +375,17 @@ void main() {
       final stage = const String.fromEnvironment('STAGE').isEmpty
           ? 'after'
           : const String.fromEnvironment('STAGE');
+      final sumi = codeTextReadOnly ? 'sumi-' : '';
       await _openViewer(tester, tokens);
-      await render(tester, find.byKey(_box), '$stage-viewer-$name');
+      await render(tester, find.byKey(_box), '$stage-viewer-$sumi$name');
       await _select(tester, 'is what Sum', 'the total so far');
-      await render(tester, find.byKey(_box), '$stage-viewer-selected-$name');
+      await render(
+        tester,
+        find.byKey(_box),
+        '$stage-viewer-selected-$sumi$name',
+      );
       await _openMessage(tester, tokens);
       await render(tester, find.byKey(_box), '$stage-message-$name');
-    }, variant: onMac);
+    }, variant: macCodeViews);
   }
 }
