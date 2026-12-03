@@ -75,6 +75,10 @@ class RenderCodeText extends RenderBox with OverlayChildren {
   /// The rows the last layout laid out.
   RowsInView get rowsInView => _rows;
 
+  /// Tests: the measurer, once a layout made it.
+  @visibleForTesting
+  LineMeasurer? get debugMeasurer => _measurer;
+
   /// The last layout's geometry; null before the first.
   FrameGeometry? get geometry => _geometry;
 

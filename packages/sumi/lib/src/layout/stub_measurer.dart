@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:sumi/src/display/line_display.dart';
 import 'package:sumi/src/layout/code_metrics.dart';
+import 'package:sumi/src/layout/layout_cache.dart';
 import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/state/selection.dart';
@@ -94,6 +95,9 @@ final class StubMeasurer implements LineMeasurer {
 
   @override
   void dispose() {}
+
+  @override
+  LayoutCache? get debugCache => null;
 }
 
 final class _CellLine implements MeasuredLine {

@@ -1,7 +1,9 @@
 import 'dart:ui';
 
+import 'package:meta/meta.dart';
 import 'package:sumi/src/display/line_display.dart';
 import 'package:sumi/src/layout/code_metrics.dart';
+import 'package:sumi/src/layout/layout_cache.dart';
 import 'package:sumi/src/state/model_types.dart';
 import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/widget/theme.dart';
@@ -35,6 +37,11 @@ abstract interface class LineMeasurer {
 
   /// Drops every entry, disposing every paragraph (on detach).
   void dispose();
+
+  /// Tests: the paragraph cache behind it; null for a measurer without
+  /// one.
+  @visibleForTesting
+  LayoutCache? get debugCache;
 }
 
 /// One line, or one chunk of a long line, as laid out (B.2.5): its

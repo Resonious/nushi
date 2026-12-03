@@ -119,4 +119,8 @@ final class LayoutCache {
 
   /// Drops every entry, disposing every paragraph.
   void dispose() {}
+
+  /// Tests: the entries held.
+  @visibleForTesting
+  Iterable<CacheEntry> get debugEntries => const [];
 }
