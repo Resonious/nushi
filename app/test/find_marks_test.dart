@@ -1,370 +1,220 @@
-import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
+import 'package:find/find.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:markdown_view/markdown_view.dart';
-import 'package:nushi/chat_find.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/main.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/transcript_find.dart';
+import 'package:nushi/find_marks.dart';
+import 'package:nushi/later_find.dart';
+import 'package:sumi/sumi.dart';
+import 'package:sumi/testing.dart' show codeLines;
 
-import 'fake_daemon.dart';
-import 'harness.dart';
-import 'long_chat.dart';
+/// What a view is given for one line.
+final class _Sink implements MarkSink {
+  final marks = <CodeMark>[];
 
-// ⌘F's marks: the exact characters of each match, what's folded away, and
-// the text left as it was. The jump to a match is in find_jump_test.dart.
-
-const ItemKind _user = ItemKind.ITEM_KIND_USER_MESSAGE;
-const ItemKind _agentKind = ItemKind.ITEM_KIND_AGENT_MESSAGE;
-
-Item _agent(String id, String text) =>
-    Item(id: id, kind: _agentKind, text: text);
-
-Item _tool(String id, String kind, String title, {String text = ''}) => Item(
-  id: id,
-  kind: ItemKind.ITEM_KIND_TOOL_CALL,
-  toolKind: kind,
-  title: title,
-  text: text,
-  status: 'completed',
-);
-
-Future<Daemon> _app(
-  WidgetTester tester,
-  List<Item> items, {
-  Size size = const Size(1400, 900),
-  Brightness brightness = Brightness.dark,
-}) async {
-  showDetails.value = false;
-  final c = chat('c', 'claude', 'Flaky relay');
-  final fake = FakeDaemon([c])..chatItems['c'] = items;
-  final d = await openApp(tester, fake, size: size, brightness: brightness);
-  return d;
+  @override
+  void add(CodeMark mark) => marks.add(mark);
 }
 
-Future<void> _find(WidgetTester tester, String query) async {
-  await press(tester, LogicalKeyboardKey.keyF, cmd: true);
-  await tester.enterText(
-    find.descendant(
-      of: find.byType(FindBar),
-      matching: find.byType(EditableText),
-    ),
-    query,
-  );
-  await tester.pump(ChatFind.pause); // typing pauses, then it looks
-  await tester.pumpAndSettle();
+/// A find over [doc] as a code view holds one: its search, its marks.
+final class _Found {
+  new(this.doc) {
+    sliced = SlicedFind(find, key: (_, line, start) => '$line:$start');
+    marks = FindMarks(sliced, () => doc);
+  }
+
+  CodeDocument doc;
+  final find = LaterFind();
+  late final SlicedFind sliced;
+  late final FindMarks marks;
+
+  /// [typed] in the bar, its search started (its first slice only).
+  void type(String typed) {
+    find
+      ..open()
+      ..query = typed;
+    sliced.look(DocHaystack(doc), Query(typed));
+  }
+
+  List<CodeMark> on(int line, {int from = 0, int to = 1 << 20}) {
+    final sink = _Sink();
+    marks.collect(line, from, to, sink);
+    return sink.marks;
+  }
+
+  void dispose() {
+    sliced.cancel();
+    marks.dispose();
+    find.dispose();
+  }
 }
 
-List<TextMark> _marks(WidgetTester tester) =>
-    tester.widget<TextMarksScope>(find.byType(TextMarksScope)).marks.marks;
-
-/// A drag from [from] to [to], as a mouse makes it.
-Future<void> _drag(WidgetTester tester, Offset from, Offset to) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: from);
-  await tester.pump();
-  await mouse.down(from);
-  await tester.pump();
-  await mouse.moveTo(to);
-  await tester.pump();
-  await mouse.up();
-  await tester.pump();
-  await mouse.removePointer();
-  await tester.pump();
+/// Frames until [f]'s search ends: a slice a frame, failing past 200.
+Future<void> _counted(WidgetTester tester, LaterFind f) async {
+  for (var i = 0; f.looking; i++) {
+    if (i == 200) fail('not counted in 200 frames');
+    await tester.pump(const Duration(milliseconds: 1));
+  }
 }
 
-(Offset, Offset) _ends(WidgetTester tester, String word) {
-  final text = tester.renderObject<RenderParagraph>(
-    find.textContaining(word, findRichText: true).last,
-  );
-  final i = text.text.toPlainText().indexOf(word);
-  final box = text
-      .getBoxesForSelection(
-        TextSelection(baseOffset: i, extentOffset: i + word.length),
-      )
-      .first
-      .toRect();
-  return (
-    text.localToGlobal(box.centerLeft + const Offset(1, 0)),
-    text.localToGlobal(box.centerRight - const Offset(1, 0)),
-  );
-}
-
-/// A chat with a match of "relay" in each kind of thing a transcript shows.
-List<Item> _everything() => [
-  Item(id: 'u', kind: _user, text: 'Why does the relay drop?'),
-  _tool('r1', 'read', 'Read relay/notes.md', text: 'the Relay, read'),
-  _tool('r2', 'read', 'Read web/go.mod'),
-  _agent('a1', 'Reading.'),
-  _tool('x', 'execute', 'go test ./...', text: 'relay_test.go fails\nrelay'),
-  _agent('a2', 'Next.'),
-  Item(
-    id: 'sa',
-    kind: ItemKind.ITEM_KIND_TOOL_CALL,
-    agent: 'Explore',
-    agentId: 'ag',
-    title: 'Trace the socket',
-    status: 'completed',
-    subagent: Subagent(state: 'done'),
-  ),
-  Item(
-    id: 'sa-1',
-    parent: 'sa',
-    kind: ItemKind.ITEM_KIND_TOOL_CALL,
-    toolKind: 'read',
-    title: 'Read relay/conn.go',
-    status: 'completed',
-  ),
-  Item(
-    id: 't',
-    kind: ItemKind.ITEM_KIND_THOUGHT,
-    text: 'It may be the relay timing out.',
-  ),
-  _agent(
-    'a3',
-    '## The relay\n\nThe **re**lay and `relay.go` both, and [a link](https://example.com/relay).\n\n'
-        '| Relay | Why |\n| --- | --- |\n| relay.go | keeps a relay |\n\n'
-        '```go\nfunc relay() {\n\treturn // the Relay\n}\n```\n',
-  ),
-];
+/// [n] lines of one character each.
+String _oneCharLines(int n) => List.filled(n, 'a').join('\n');
 
 void main() {
-  setUpAll(loadFonts);
+  setUp(() {
+    DocHaystack.read = 0;
+    FindMarks.comparisons = 0;
+    Search.looked = 0;
+  });
 
-  testWidgets('every match is of the exact text shown, case aside', (
-    tester,
-  ) async {
-    final d = await _app(tester, [
-      _agent('a', 'The **re**lay and RELAY and [link](https://relay.example).'),
-    ]);
-    await _find(tester, 'relay');
-    expect(find.text('1 of 2'), findsOne, reason: "not the link's address");
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(FindBar),
-        matching: find.byType(EditableText),
-      ),
-      '**',
+  test('a snapshot as the haystack: its lines, each charged as a line', () {
+    final doc = CodeDocument.fromRaw('first line\r\nsecond\n\nlast');
+    final h = DocHaystack(doc);
+    expect(h.length, 4);
+    expect(
+      [for (var i = 0; i < 4; i++) h.textOf(i)],
+      ['first line', 'second', '', 'last'],
     );
-    await tester.pump(ChatFind.pause); // typing pauses, then it looks
-    await tester.pumpAndSettle();
-    expect(find.text('None'), findsOne, reason: "not the Markdown's syntax");
-    await closeView(tester, d);
-  }, variant: onMac);
+    expect(h.costOf(0), segmentCharge);
+    expect(DocHaystack.read, 4);
+  });
 
-  testWidgets("a match in each kind of text, and what's folded away", (
-    tester,
-  ) async {
-    final d = await _app(tester, _everything());
-    await _find(tester, 'relay');
-    final marks = _marks(tester);
-    expect(find.text('1 of ${marks.length}'), findsOne);
-    final by = <String, int>{};
-    for (final m in marks) {
-      final entry = m.key.split(' ').first;
-      by[entry] = (by[entry] ?? 0) + 1;
+  testWidgets('the kept hits of a line in the columns asked, the current '
+      'one marked current; none while the bar is shut', (tester) async {
+    final f = _Found(
+      CodeDocument.fromRaw('alpha beta alpha\nnone here\nALPHA end'),
+    );
+    addTearDown(f.dispose);
+    expect(f.on(0), isEmpty, reason: 'no query yet');
+    f.type('alpha');
+    await _counted(tester, f.find);
+    expect(f.find.count, '1 of 3');
+    expect(f.on(0), [
+      const CodeMark(0, 5, MarkRole.current),
+      const CodeMark(11, 16, MarkRole.hit),
+    ]);
+    expect(f.on(1), isEmpty);
+    expect(f.on(2), [const CodeMark(0, 5, MarkRole.hit)]);
+    // Only what touches the columns in sight.
+    expect(f.on(0, from: 8, to: 20), [const CodeMark(11, 16, MarkRole.hit)]);
+    f.find.step(1);
+    expect(f.on(0), [
+      const CodeMark(0, 5, MarkRole.hit),
+      const CodeMark(11, 16, MarkRole.current),
+    ]);
+    expect(f.marks.anyIn(1, 2, MarkRole.hit), isTrue);
+    expect(f.marks.anyIn(1, 1, MarkRole.hit), isFalse);
+    expect(f.marks.anyIn(0, 0, MarkRole.current), isTrue);
+    expect(f.marks.anyIn(1, 2, MarkRole.current), isFalse);
+    expect(f.marks.anyIn(0, 2, MarkRole.custom), isFalse);
+    f.find.close();
+    expect(f.on(0), isEmpty);
+    expect(f.marks.anyIn(0, 2, MarkRole.hit), isFalse);
+  });
+
+  testWidgets('the view is told as the find changes', (tester) async {
+    final f = _Found(CodeDocument.fromRaw('beta beta'));
+    addTearDown(f.dispose);
+    var told = 0;
+    f.marks.addListener(() => told++);
+    f.type('beta');
+    await _counted(tester, f.find);
+    expect(told, greaterThan(0));
+    told = 0;
+    f.find.step(1);
+    expect(told, 1);
+  });
+
+  testWidgets('while a new query is looked for, a line finds its own with '
+      "it, not the last query's hits", (tester) async {
+    final f = _Found(CodeDocument.fromRaw(codeLines(30000)));
+    addTearDown(f.dispose);
+    f.type('alpha');
+    await _counted(tester, f.find);
+    f.type(':= 2 +');
+    expect(f.find.looking, isTrue);
+    expect(f.doc.lineText(0), contains('alpha'));
+    expect(f.on(0), isEmpty, reason: "the last query's hits aren't shown");
+    final line = f.on(2);
+    expect(f.doc.lineText(2), contains(':= 2 +'));
+    expect(line, hasLength(1));
+    expect(
+      f.doc.lineText(2).substring(line.single.start, line.single.end),
+      ':= 2 +',
+    );
+    await _counted(tester, f.find);
+    expect(f.find.looking, isFalse);
+    expect(f.on(2), hasLength(1));
+  });
+
+  testWidgets('K11: a line finds its hits among the 10,000 kept in 14 '
+      'comparisons at most; one past them finds its own', (tester) async {
+    final f = _Found(CodeDocument.fromRaw(codeLines(300000)));
+    addTearDown(f.dispose);
+    f.type(':=');
+    await _counted(tester, f.find);
+    expect(f.find.count, '1 of 10,000+');
+    final kept = f.sliced.hits;
+    expect(kept.length, findCeiling);
+    final last = kept.segment(kept.length - 1);
+    for (final line in [0, 1, 5000, last - 1, last]) {
+      FindMarks.comparisons = 0;
+      final marks = f.on(line);
+      expect(FindMarks.comparisons, lessThanOrEqualTo(14), reason: '$line');
+      final text = f.doc.lineText(line);
+      expect(marks.length, ':='.allMatches(text).length, reason: '$line');
     }
-    expect(by['u'], 1);
-    // The run's closed: its title and its first call's output in its row.
-    expect(by['r1'], 2);
-    expect(by['x'], 2, reason: 'two in its output');
-    expect(by['agent'], 1, reason: 'a step of the subagent');
-    expect(by['t'], 1);
-    // The heading, two in the paragraph (not the link's address), the
-    // table's head and two in its row, two in the code block.
-    expect(by['a3'], 8);
-    expect(find.text('2 matches'), findsNWidgets(2));
-    expect(find.text('1 match'), findsNWidgets(2));
-    expect(marks.where((m) => m.folded), hasLength(6));
-    await closeView(tester, d);
-  }, variant: onMac);
-
-  testWidgets('a row opened shows its match, marked in place', (tester) async {
-    final d = await _app(tester, [
-      _tool('x', 'execute', 'go test ./...', text: 'relay_test.go fails'),
-      _agent('a', 'Done.'),
+    // Far past the 10,000th: in sight, it shows its own.
+    const far = 299990;
+    final text = f.doc.lineText(far);
+    expect(text, contains(':='));
+    final own = f.on(far);
+    expect(own, [
+      CodeMark(text.indexOf(':='), text.indexOf(':=') + 2, MarkRole.hit),
     ]);
-    await _find(tester, 'relay');
-    expect(find.text('1 match'), findsOne);
-    expect(_marks(tester).single.folded, isTrue);
-    await tester.tap(find.textContaining('go test', findRichText: true).first);
-    await tester.pumpAndSettle();
-    expect(find.text('1 match'), findsNothing);
-    expect(find.text('1 of 1'), findsOne);
-    expect(_marks(tester).single.folded, isFalse);
-    await closeView(tester, d);
-  }, variant: onMac);
+  });
 
-  testWidgets("a word cut off a row's title marks the row", (tester) async {
-    final long = '${'word ' * 400}needle';
-    final d = await _app(tester, [
-      _tool('x', 'execute', long),
-      _agent('a', 'Done.'),
-    ]);
-    await _find(tester, 'needle');
-    expect(find.text('1 of 1'), findsOne);
-    expect(_marks(tester).single.folded, isTrue);
-    await closeView(tester, d);
-  }, variant: onMac);
-
-  testWidgets('marks leave the text as it was: a drag and ⌘C take the same', (
-    tester,
-  ) async {
-    final copied = clipboardCopies(tester);
-    final d = await _app(tester, [
-      _agent('a', 'One relay here.\n\nAnd **relay** there.\n\nLast words.'),
-    ]);
-    await _find(tester, 'relay');
-    await _drag(
-      tester,
-      _ends(tester, 'One relay').$1,
-      _ends(tester, 'Last words').$2,
-    );
-    await tester.pump();
-    expect(_marks(tester), hasLength(2), reason: 'still marked');
-    await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
-    expect(
-      copied.lastOrNull,
-      'One relay here.\n\nAnd relay there.\n\nLast words',
-    );
-    await tester.tap(find.text('Reply').last);
-    await tester.pump();
-    expect(
-      tester.widget<ReplyBox>(find.byType(ReplyBox)).quote,
-      'One relay here.\n\nAnd relay there.\n\nLast words',
-    );
-    await closeView(tester, d);
-  }, variant: onMac);
-
-  testWidgets("a find coming and going leaves an entry's state alone", (
-    tester,
-  ) async {
-    final d = await _app(tester, [
-      _tool('x', 'execute', 'go test ./...', text: 'a relay'),
-      _agent('a', 'Done with the relay.'),
-    ]);
-    await tester.tap(find.textContaining('go test', findRichText: true).first);
-    await tester.pumpAndSettle();
-    final para = tester.renderObject<RenderParagraph>(
-      find.textContaining('Done with', findRichText: true).last,
-    );
-    await _find(tester, 'relay');
-    expect(para.attached, isTrue, reason: 'not built again');
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(para.attached, isTrue);
-    expect(_marks(tester), isEmpty);
-    expect(
-      find.textContaining('a relay', findRichText: true),
-      findsOne,
-      reason: 'the row is still open',
-    );
-    await closeView(tester, d);
-  }, variant: onMac);
-
-  testWidgets("closing the bar takes every mark, the rows' too", (
-    tester,
-  ) async {
-    final d = await _app(tester, _everything());
-    await _find(tester, 'relay');
-    expect(_marks(tester), isNotEmpty);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(_marks(tester), isEmpty);
-    expect(find.textContaining(RegExp(r'^\d+ match')), findsNothing);
-    expect(d.chats['c']!.find.hits, isEmpty);
-    await closeView(tester, d);
-  }, variant: onMac);
-
-  testWidgets('a chunk looks again only at the entry it changed', (
-    tester,
-  ) async {
-    final d = await _app(tester, longChat('a', turns: 12));
-    await _find(tester, 'session');
-    final before = _marks(tester);
-    final chat = d.chats['c']!;
-    final last = chat.items.last;
-    chat.apply(
-      EventsResponse(
-        chatId: 'c',
-        seq: Int64(1000),
-        item: ItemEvent(
-          item: Item(id: last.id, text: '\n\nA session more.'),
-          append: true,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final after = _marks(tester);
-    expect(after, hasLength(before.length + 1));
-    expect(identical(after.first, before.first), isTrue);
-    // The newest was current: it stays, and the new one after it is 1.
-    expect(
-      find.text('2 of ${after.length}'),
-      findsOne,
-      reason: 'the current one stays',
-    );
-    await closeView(tester, d);
-  }, variant: onMac);
-
-  testWidgets("a message's actions on hover aren't looked in", (tester) async {
-    final d = await _app(tester, [
-      Item(
-        id: 'a',
-        kind: _agentKind,
-        text: 'Words.',
-        sent: Int64(
-          fixtureNow.subtract(const Duration(hours: 1)).millisecondsSinceEpoch,
-        ),
-      ),
-    ]);
-    await _find(tester, 'ago');
-    expect(find.text('None'), findsOne);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: tester.getCenter(find.text('Words.')));
-    await tester.pumpAndSettle();
-    expect(find.text('None'), findsOne);
-    await mouse.removePointer();
-    await closeView(tester, d);
-  }, variant: onMac);
-
-  for (final (name, size) in [
-    ('wide', const Size(1700, 900)),
-    ('narrow', const Size(720, 900)),
-  ]) {
-    for (final (mode, theme) in [
-      (Brightness.dark, 'dark'),
-      if (rendering) (Brightness.light, 'light'),
-    ]) {
-      testWidgets('the marks in each kind of text, $name $theme', (
-        tester,
-      ) async {
-        final d = await _app(
-          tester,
-          _everything(),
-          size: size,
-          brightness: mode,
-        );
-        await _find(tester, 'relay');
-        // The current one a thought's row, among rows and text with marks.
-        for (var i = 0; i < 6; i++) {
-          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        }
-        await tester.pumpAndSettle();
-        expectTextInside(tester, size.width);
-        await render(
-          tester,
-          find.byType(NushiApp),
-          'find_marks_${name}_$theme',
-        );
-        await closeView(tester, d);
-      }, variant: onMac);
+  testWidgets('K16: a key looks at one slice, reading at most '
+      'sliceChars / segmentCharge lines, in code and in one-character '
+      'lines', (tester) async {
+    for (final text in [codeLines(300000), _oneCharLines(300000)]) {
+      final f = _Found(CodeDocument.fromRaw(text));
+      DocHaystack.read = 0;
+      Search.looked = 0;
+      f.type('zz');
+      // The key's own slice, before any frame.
+      expect(DocHaystack.read, lessThanOrEqualTo(sliceChars ~/ segmentCharge));
+      expect(Search.looked, lessThanOrEqualTo(sliceChars + segmentCharge + 64));
+      expect(f.find.looking, isTrue);
+      await _counted(tester, f.find);
+      expect(f.find.count, 'None');
+      expect(DocHaystack.read, f.doc.lineCount, reason: 'each line once');
+      f.dispose();
     }
-  }
+  });
+
+  testWidgets('K16: a re-read while the bar is open looks again from its '
+      'first changed line, the hits above it kept', (tester) async {
+    final raw = codeLines(300000);
+    final c = CodeTextController(raw, readOnly: true);
+    addTearDown(c.dispose);
+    final f = _Found(c.document);
+    addTearDown(f.dispose);
+    f.type('func gamma');
+    await _counted(tester, f.find);
+    final before = f.find.hits.length;
+    expect(before, greaterThan(1000));
+    expect(before, lessThan(findCeiling));
+    // The disk changes one line near the end: a func line goes.
+    final lines = raw.split('\n');
+    final at = lines.lastIndexWhere((l) => l.contains('func gamma'));
+    lines[at] = lines[at].replaceFirst('func gamma', 'func zeta');
+    c.replaceAll(lines.join('\n'));
+    final update = c.updates.value!;
+    expect(update.firstLine, at);
+    DocHaystack.read = 0;
+    f
+      ..doc = c.document
+      ..sliced.refresh(DocHaystack(c.document), from: update.firstLine);
+    await _counted(tester, f.find);
+    expect(DocHaystack.read, c.document.lineCount - at);
+    expect(f.find.hits.length, before - 1);
+  });
 }
