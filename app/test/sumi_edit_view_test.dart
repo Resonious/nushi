@@ -74,7 +74,11 @@ void main() {
       });
       await focusSumi(tester, offset: 0);
       final rebuilt = <Widget>[];
-      debugOnRebuildDirtyWidget = (e, _) => rebuilt.add(e.widget);
+      // Rebuilt, not built for the first time: the dot's own widgets
+      // come with it.
+      debugOnRebuildDirtyWidget = (e, builtOnce) {
+        if (builtOnce) rebuilt.add(e.widget);
+      };
       addTearDown(() => debugOnRebuildDirtyWidget = null);
       await typeDeltas(tester, 'a');
       expect(
@@ -87,5 +91,5 @@ void main() {
       expect(rebuilt.where((w) => w is! CodeText), isEmpty);
       await endEditor(tester, d);
     }, variant: onMac);
-  }, skip: 'lane (e)');
+  });
 }
