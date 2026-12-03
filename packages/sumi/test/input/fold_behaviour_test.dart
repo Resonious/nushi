@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
@@ -76,7 +77,59 @@ void main() {
       expect(d.lineAt(c.selection.primary.head), 7);
       expect(c.folds.at(2), isNotNull);
     }, variant: _both);
-  }, skip: 'lane (a)');
+  });
+
+  group('B-FOLD-6 (S3 view)', () {
+    // A folded header whose chip takes a row of its own: ↓ goes past the
+    // chip's row to the closer, ↑ back to the header; nothing opens.
+    testWidgets('arrows step over a chip row', (t) async {
+      final probe = testController('a');
+      await pumpCode(t, probe);
+      final advance = codeBox(t).rowsInView.pieces.first.layout.widthPx;
+      final fill = (codeBox(t).geometry!.wrapWidth / advance).floor();
+      final c = testController(
+        '${'a' * (fill - 2)} {\n\tvalue()\n}\ntail',
+        language: 'go',
+      );
+      await pumpFocused(t, c);
+      await settleWork(t);
+      expect(c.fold(0), isTrue);
+      await t.pump();
+      expect(modelOf(c).rows.displayRows(0), 2, reason: 'a chip row');
+      caretAt(c, 3);
+      await press(t, LogicalKeyboardKey.arrowDown);
+      expect(_caret(c).$1, 2);
+      await press(t, LogicalKeyboardKey.arrowUp);
+      expect(_caret(c).$1, 0);
+      expect(c.folds.at(0), isNotNull);
+    }, variant: _both);
+
+    // The semantics node's moves (B.10) take a fold as one unit too.
+    testWidgets('semantics moves step over', (t) async {
+      final handle = t.ensureSemantics();
+      final c = await _folded(t);
+      final d = c.document;
+      caretAt(c, d.lineEnd(2));
+      await t.pump();
+      final box = codeBox(t);
+      final owner = box.owner!.semanticsOwner!;
+      final id = box.debugSemantics!.id;
+      owner.performAction(
+        id,
+        SemanticsAction.moveCursorForwardByCharacter,
+        false,
+      );
+      expect(_caret(c), (6, 0));
+      owner.performAction(
+        id,
+        SemanticsAction.moveCursorBackwardByCharacter,
+        false,
+      );
+      expect(_caret(c), (2, d.lineText(2).length));
+      expect(c.folds.at(2), isNotNull);
+      handle.dispose();
+    }, variant: _both);
+  });
 
   // Rows the S1 core and S2 view already keep.
   group('B-FOLD-6', () {

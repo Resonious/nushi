@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/semantics.dart';
+import 'package:sumi/src/input/fold_moves.dart';
 import 'package:sumi/src/state/commands.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/state/selection.dart';
@@ -84,7 +85,7 @@ void _move(
   Unit unit, {
   required bool forward,
   required bool extend,
-}) => model.run((s) => moveBy(s, unit, forward: forward, extend: extend));
+}) => moveOverFolds(model, unit, forward: forward, extend: extend);
 
 void _select(CodeModel model, SelectionRange range) {
   final snapped = CodeSelection.single(range).snapped(model.doc);

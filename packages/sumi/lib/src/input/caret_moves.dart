@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import 'package:sumi/src/input/fold_moves.dart';
 import 'package:sumi/src/input/text_rows.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/src/state/commands.dart';
@@ -13,7 +14,10 @@ import 'package:sumi/src/state/state.dart';
 /// scroll-only keys. Horizontal, word, line and document moves are the
 /// core's (A.13.1); rows, pages and the goal x are this part's (B.6.2).
 /// After a move the view follows the caret with the least scroll, a row
-/// to spare.
+/// to spare. A fold is one unit (B.8.4, B-D10): a move whose end would
+/// land on a hidden line goes on past the fold, or back to its header's
+/// end, so these moves never open a fold; only the document moves land
+/// where they land and open what holds it.
 final class CaretMoves {
   /// Moves on [model] in [box]; [box] null (not laid out yet) leaves the
   /// row moves out.
@@ -92,7 +96,7 @@ final class CaretMoves {
   int get _page => math.max(1, (box?.geometry?.viewportRows ?? 2) - 1);
 
   void _core(Unit unit, {required bool forward, required bool extend}) {
-    model.run((s) => moveBy(s, unit, forward: forward, extend: extend));
+    moveOverFolds(model, unit, forward: forward, extend: extend);
     follow();
   }
 
@@ -105,7 +109,11 @@ final class CaretMoves {
         ? math.min(doc.length, head + 1)
         : math.max(0, head - 1);
     final line = doc.lineAt(from);
-    final to = forward ? doc.lineEnd(line) : doc.lineStart(line);
+    final to = outOfFolds(
+      model,
+      forward ? doc.lineEnd(line) : doc.lineStart(line),
+      forward: forward,
+    );
     _set(extend ? SelectionRange(_range.anchor, to) : SelectionRange.caret(to));
   }
 
@@ -120,8 +128,15 @@ final class CaretMoves {
       final caret = rows.caretOf(from, bias);
       final goal = r.goalX ?? caret.x;
       final index = model.rows;
-      final target = index.rowOfLine(caret.line) + caret.row + by;
-      final CaretAt to;
+      var target = index.rowOfLine(caret.line) + caret.row + by;
+      // A folded header's chip row is no text row: a move down goes on
+      // to the row below it, a move up takes the header's last row.
+      if (by > 0 &&
+          target < index.totalRows &&
+          _isChipRow(index.lineAtRow(target), rows)) {
+        target++;
+      }
+      CaretAt to;
       if (target < 0) {
         to = (offset: 0, bias: CaretBias.downstream);
       } else if (target >= index.totalRows) {
@@ -131,6 +146,8 @@ final class CaretMoves {
         final row = math.min(at.rowInLine, rows.rowsOf(at.line) - 1);
         to = rows.at(at.line, row, goal);
       }
+      final shown = outOfFolds(model, to.offset, forward: false);
+      if (shown != to.offset) to = (offset: shown, bias: to.bias);
       final anchor = extend ? r.anchor : to.offset;
       _set(
         SelectionRange(anchor, to.offset, goalX: goal, bias: to.bias),
@@ -142,6 +159,11 @@ final class CaretMoves {
       rows.dispose();
     }
   }
+
+  /// Whether [at] is a folded header's chip row (B.8.2): past its text
+  /// rows.
+  static bool _isChipRow(({int line, int rowInLine}) at, TextRows rows) =>
+      at.rowInLine > 0 && at.rowInLine >= rows.rowsOf(at.line);
 
   void _rowEdge({required bool end, required bool extend}) {
     final box = this.box;
