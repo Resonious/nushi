@@ -41,6 +41,18 @@ ScrollAnchor freshAnchor(LayoutInputs inputs) {
     chunk = at.chunk;
     column = inputs.model.doc.chunkStart(line, chunk);
     first = row - at.rowInChunk;
+    if (long.joined(chunk)) {
+      // The chunk's first row is the one it shares with the previous
+      // chunk; its start is there or, when its first word did not fit,
+      // on the next row (B.2.4).
+      final layout = inputs.measurer.layout(
+        line,
+        chunk: chunk,
+        width: inputs.wrapWidth,
+      );
+      final caret = layout.caretRect(column, CaretBias.downstream);
+      first += (caret.top / g.lineHeight).round() - 1;
+    }
   }
   final anchor = ScrollAnchor(
     line: line,
@@ -64,15 +76,16 @@ ScrollAnchor? caretAnchor(LayoutInputs inputs, int line, int column) {
   if (inputs.wrap) {
     final long = cursor.longLine;
     var chunk = 0;
-    if (long != null) {
-      chunk = inputs.model.doc.chunkAt(line, column);
-      rowInLine = long.rowOfChunk(chunk);
-    }
+    if (long != null) chunk = inputs.model.doc.chunkAt(line, column);
     final layout = inputs.measurer.layout(
       line,
       chunk: chunk,
       width: inputs.wrapWidth,
     );
+    if (long != null) {
+      // A chunk with a lead starts on its previous chunk's last row.
+      rowInLine = long.rowOfChunk(chunk) - (layout.lead > 0 ? 1 : 0);
+    }
     final rect = layout.caretRect(
       column.clamp(layout.start, layout.start + layout.length),
       CaretBias.downstream,
@@ -103,10 +116,19 @@ Rect? caretInRows(
   int line,
   int column,
 ) {
-  for (final p in rows.pieces) {
+  final pieces = rows.pieces;
+  for (var i = 0; i < pieces.length; i++) {
+    var p = pieces[i];
     if (p.line != line) continue;
     final end = p.layout.start + p.layout.length;
     if (column > end) continue;
+    // At a long line's chunk edge the later chunk holds the caret.
+    if (column == end &&
+        i + 1 < pieces.length &&
+        pieces[i + 1].line == line &&
+        pieces[i + 1].layout.start == column) {
+      p = pieces[i + 1];
+    }
     final rect = p.layout.caretRect(
       column.clamp(p.layout.start, end),
       CaretBias.downstream,

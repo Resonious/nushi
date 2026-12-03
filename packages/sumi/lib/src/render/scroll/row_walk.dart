@@ -197,29 +197,60 @@ final class RowWalk {
         down: laid.rows - r,
       );
     }
+    // Chunks are added above and below the anchor's, each chunk below a
+    // new one laid out again while its lead moved, so the pieces always
+    // go on along each other's rows (B.2.4).
+    _pinShown(long, line);
     final c = inputs.model.doc.chunkAt(line, column);
-    final anchor = _Piece(measureChunk(long, line, c));
+    final pieces = [_Piece(measureChunk(long, line, c))];
+    var lo = c;
+    int anchorRow() =>
+        long.paragraphRow(c) + _rowOf(pieces[c - lo].layout, column);
+    while (lo > 0 && anchorRow() - long.paragraphRow(lo) < needUp) {
+      lo--;
+      pieces.insert(0, _Piece(measureChunk(long, line, lo)));
+      _settle(long, line, pieces, lo);
+    }
+    var hi = c;
+    int bottom() => long.paragraphRow(hi) + pieces.last.layout.rows;
+    while (hi + 1 < long.chunkCount && bottom() - anchorRow() < needDown) {
+      hi++;
+      pieces.add(_Piece(measureChunk(long, line, hi)));
+    }
+    final anchor = pieces[c - lo];
     final r = _rowOf(anchor.layout, column);
-    final pieces = [anchor];
-    var up = r;
-    for (var k = c - 1; k >= 0 && up < needUp; k--) {
-      final p = _Piece(measureChunk(long, line, k));
-      pieces.insert(0, p);
-      up += p.layout.rows;
-    }
-    var down = anchor.layout.rows - r;
-    for (var k = c + 1; k < long.chunkCount && down < needDown; k++) {
-      final p = _Piece(measureChunk(long, line, k));
-      pieces.add(p);
-      down += p.layout.rows;
-    }
+    final at = anchorRow();
     return (
       laid: _Laid(cursor, pieces, long, wrapped: true),
       piece: anchor,
       rowInPiece: r,
-      up: up,
-      down: down,
+      up: at - long.paragraphRow(lo),
+      down: bottom() - at,
     );
+  }
+
+  /// Pins the chunks of long [line] the last layout showed inside the
+  /// viewport, so what is on screen keeps its rows (B.2.4).
+  void _pinShown(LongLineRows long, int line) {
+    final h = inputs.geometry.size.height;
+    var from = long.chunkCount;
+    var to = -1;
+    for (final p in inputs.place.rows.pieces) {
+      if (p.line != line || p.top >= h || p.top + p.rows * _lh <= 0) continue;
+      from = math.min(from, p.chunk);
+      to = math.max(to, p.chunk);
+    }
+    long.pinShown(from, to);
+  }
+
+  /// Lays out again the pieces of long [line] after its first, chunk
+  /// [first], whose lead is no longer the one they were laid out with,
+  /// down to the first that kept it.
+  void _settle(LongLineRows long, int line, List<_Piece> pieces, int first) {
+    for (var i = 1; i < pieces.length; i++) {
+      if (pieces[i].layout.lead == long.leadOf(first + i)) break;
+      pieces[i] = _Piece(measureChunk(long, line, first + i));
+    }
   }
 
   /// Lays out [cursor]'s line, or for a wrapped long line its chunks from
@@ -237,15 +268,29 @@ final class RowWalk {
     if (!_wrap) {
       return _Laid(cursor, _sideChunks(long, line), long, wrapped: false);
     }
-    final pieces = <_Piece>[];
-    var rows = 0;
+    _pinShown(long, line);
     final n = long.chunkCount;
-    for (var i = 0; i < n && rows < need; i++) {
-      final p = _Piece(measureChunk(long, line, fromTop ? i : n - 1 - i));
-      fromTop ? pieces.add(p) : pieces.insert(0, p);
-      rows += p.layout.rows;
+    final pieces = <_Piece>[];
+    var first = fromTop ? 0 : n;
+    while (pieces.length < n &&
+        (pieces.isEmpty || _rowsOf(long, pieces, first) < need)) {
+      if (fromTop) {
+        pieces.add(_Piece(measureChunk(long, line, pieces.length)));
+      } else {
+        first--;
+        pieces.insert(0, _Piece(measureChunk(long, line, first)));
+        _settle(long, line, pieces, first);
+      }
     }
     return _Laid(cursor, pieces, long, wrapped: true);
+  }
+
+  /// Rows [pieces] of [long], from chunk [first] on, show together.
+  static int _rowsOf(LongLineRows long, List<_Piece> pieces, int first) {
+    final last = first + pieces.length - 1;
+    return long.paragraphRow(last) +
+        pieces.last.layout.rows -
+        long.paragraphRow(first);
   }
 
   /// The chunks of unwrapped long [line] crossing the text area at the
@@ -269,24 +314,22 @@ final class RowWalk {
     return pieces;
   }
 
-  /// Lays out [chunk] of long [line], recording its rows (wrapped) or
-  /// width (unwrapped) when they are not what the index holds.
+  /// Lays out [chunk] of long [line] at its lead, recording its rows and
+  /// where its last row ends (wrapped) or its width (unwrapped) when they
+  /// are not what the index holds.
   MeasuredLine measureChunk(LongLineRows long, int line, int chunk) {
     final layout = inputs.measurer.layout(
       line,
       chunk: chunk,
       width: inputs.wrapWidth,
     );
-    final same = _wrap
-        ? long.chunkRows(chunk) == layout.rows
-        : long.chunkWidth(chunk) == layout.widthPx;
-    if (!long.chunkMeasured(chunk) || !same) {
-      long.setMeasured(
-        chunk,
-        layout.rows,
-        widthPx: _wrap ? null : layout.widthPx,
-      );
-    }
+    long.setMeasured(
+      chunk,
+      layout.rows,
+      widthPx: _wrap ? null : layout.widthPx,
+      lead: layout.lead,
+      endX: _wrap ? layout.endX : null,
+    );
     return layout;
   }
 
@@ -327,19 +370,18 @@ final class _Laid {
   /// The line's first row, set when the walk places it.
   int row = 0;
 
-  /// Rows of the laid-out pieces.
+  /// Rows the laid-out pieces show; a chunk going on along its previous
+  /// chunk's last row adds the rest of its rows.
   int get rows {
     if (!wrapped) return 1;
-    var n = 0;
-    for (final p in pieces) {
-      n += p.layout.rows;
-    }
-    return n;
+    final long = _long;
+    if (long == null) return pieces.first.layout.rows;
+    return rowOf(pieces.last) + pieces.last.layout.rows - rowOf(pieces.first);
   }
 
   /// [piece]'s first row within the line.
   int rowOf(_Piece piece) {
     final long = _long;
-    return long == null || !wrapped ? 0 : long.rowOfChunk(piece.layout.chunk);
+    return long == null || !wrapped ? 0 : long.paragraphRow(piece.layout.chunk);
   }
 }

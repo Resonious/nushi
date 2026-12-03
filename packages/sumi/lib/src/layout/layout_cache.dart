@@ -25,6 +25,7 @@ final class CacheKey {
     required this.theme,
     required this.fontSize,
     required this.startCells,
+    this.lead = 0,
   });
 
   /// The piece's model text.
@@ -52,6 +53,10 @@ final class CacheKey {
   /// or an earlier chunk changes.
   final int startCells;
 
+  /// Where the piece's first row starts: the x its long line's previous
+  /// chunk ends at, wrapped (B.2.4); 0 on a row of its own.
+  final double lead;
+
   /// Whether an entry built for [other] serves this key.
   bool matches(CacheKey other) =>
       identical(other.text, text) &&
@@ -60,7 +65,8 @@ final class CacheKey {
       other.width == width &&
       other.theme == theme &&
       other.fontSize == fontSize &&
-      other.startCells == startCells;
+      other.startCells == startCells &&
+      other.lead == lead;
 }
 
 /// One laid-out line or chunk (B.2.7): its display, plain paragraph,
@@ -90,6 +96,9 @@ final class CacheEntry {
 
   /// Its widest row in pixels.
   final double widthPx;
+
+  /// Where its last row's text ends, once asked (`LaidLine.endX`).
+  double? endX;
 
   /// Ink paragraphs by fill colour value (`Color.toARGB32()`).
   final Map<int, ui.Paragraph?> ink = {};

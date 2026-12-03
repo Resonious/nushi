@@ -71,6 +71,14 @@ abstract interface class MeasuredLine {
   /// Its widest row in pixels.
   double get widthPx;
 
+  /// The x its first row starts at: a wrapped long line's chunk goes on
+  /// along the row its previous chunk ends on (B.2.4); 0 otherwise.
+  double get lead;
+
+  /// The x its last row's text ends at, trailing spaces included: where
+  /// the next chunk of a wrapped long line goes on.
+  double get endX;
+
   /// Boxes of columns [from] to [to], each one row high (B.6.1), in order.
   List<Rect> boxesFor(int from, int to);
 

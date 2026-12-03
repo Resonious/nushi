@@ -201,10 +201,20 @@ final class PlaceState {
     final model = _model;
     if (focused && model != null) {
       final pos = model.doc.posAt(model.selection.primary.head);
-      for (final p in rows.pieces) {
+      final pieces = rows.pieces;
+      for (var i = 0; i < pieces.length; i++) {
+        final p = pieces[i];
         if (p.line != pos.line) continue;
         final end = p.layout.start + p.layout.length;
         if (pos.column < p.layout.start || pos.column > end) continue;
+        // At a chunk edge the later chunk holds it, as the walk lays the
+        // anchor out (B.5.1).
+        if (pos.column == end &&
+            i + 1 < pieces.length &&
+            pieces[i + 1].line == p.line &&
+            pieces[i + 1].layout.start == end) {
+          continue;
+        }
         final y =
             p.top + p.layout.caretRect(pos.column, CaretBias.downstream).top;
         if (y >= 0 && y + lh <= h) {

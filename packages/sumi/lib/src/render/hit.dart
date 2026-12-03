@@ -29,9 +29,11 @@ typedef GutterHit = ({int line, GutterPart part, int column});
 /// The nearest caret position to [local] (box coordinates) in [rows]: a
 /// point above the first row takes it, below the last the last; null when
 /// nothing is laid out. Of an unwrapped long line's chunks side by side,
-/// the one under the point's x. A point past a row's last glyph, or in
-/// its trailing spaces, on a row that is not its line's last puts the
-/// caret at that row's end, drawn there (`upstream`, B.6.2).
+/// the one under the point's x; on a row a wrapped long line's chunk
+/// shares with the one before it, that chunk from its lead on (B.2.4). A
+/// point past a row's last glyph, or in its trailing spaces, on a row
+/// that is not its line's last puts the caret at that row's end, drawn
+/// there (`upstream`, B.6.2).
 TextHit? hitText(
   RowsInView rows,
   FrameGeometry geometry,
@@ -49,11 +51,12 @@ TextHit? hitText(
     }
   }
   final x = local.dx - geometry.textLeft;
-  // Later chunks on the same rows sit to the right (B.2.6).
+  // Later chunks on the same rows sit to the right (B.2.4, B.2.6).
   while (at + 1 < pieces.length &&
       pieces[at + 1].line == pieces[at].line &&
-      pieces[at + 1].top == pieces[at].top &&
-      x >= pieces[at + 1].left) {
+      (pieces[at + 1].top == pieces[at].top ||
+          pieces[at + 1].top <= local.dy) &&
+      x >= pieces[at + 1].left + pieces[at + 1].layout.lead) {
     at++;
   }
   final piece = pieces[at];

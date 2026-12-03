@@ -28,8 +28,8 @@ LineMeasurer newLineMeasurer(CodeModel model, SpanLookup spans) =>
 /// is one paragraph of its display text (tabs expanded, specials shown as
 /// U+00A0, A.6) with spans sliced to it, the forced strut and the theme's
 /// locale, kept in a [LayoutCache] by (line, chunk) and checked against
-/// its text's identity, span version, tab size, width, theme, font size
-/// and start cells.
+/// its text's identity, span version, tab size, width, theme, font size,
+/// start cells and, for a wrapped long line's chunk, its lead.
 /// Internal.
 final class LineLayout implements LineMeasurer {
   /// A measurer of `model`'s current document, drawing `spans`.
@@ -62,11 +62,14 @@ final class LineLayout implements LineMeasurer {
     final doc = _model.doc;
     var start = 0;
     var startCells = 0;
+    var lead = 0.0;
     String text;
     if (doc.isLongLine(line)) {
       text = doc.lineChunks(line)[chunk];
       start = doc.chunkStart(line, chunk);
-      startCells = _model.rows.longLine(line)?.startCellsOf(chunk) ?? 0;
+      final long = _model.rows.longLine(line);
+      startCells = long?.startCellsOf(chunk) ?? 0;
+      if (width != null) lead = long?.leadOf(chunk) ?? 0;
     } else {
       RangeError.checkValueInInterval(chunk, 0, 0, 'chunk');
       text = doc.lineText(line);
@@ -79,6 +82,7 @@ final class LineLayout implements LineMeasurer {
       theme: styles.theme,
       fontSize: styles.metrics.fontSize,
       startCells: startCells,
+      lead: lead,
     );
     var entry = _cache.entryFor(line, chunk, key);
     if (entry == null) {
@@ -107,7 +111,12 @@ final class LineLayout implements LineMeasurer {
       _spans.spansAt(line, chunk),
       key.text.length,
     );
-    final paragraph = styles.build(display.text, runs, width: key.width);
+    final paragraph = styles.build(
+      display.text,
+      runs,
+      width: key.width,
+      lead: key.lead,
+    );
     CodeTextStats.linesShaped++;
     CodeTextStats.paragraphsBuilt++;
     final lh = styles.metrics.lineHeight;
@@ -149,6 +158,7 @@ final class LineLayout implements LineMeasurer {
         runs,
         width: entry.key.width,
         fill: opaque,
+        lead: entry.key.lead,
       );
       CodeTextStats.inkParagraphsBuilt++;
     }

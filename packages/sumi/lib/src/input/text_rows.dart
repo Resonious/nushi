@@ -39,7 +39,7 @@ final class TextRows {
   /// Piece [chunk] of [line] (0 for a line that is not long).
   LinePiece pieceOf(int line, int chunk) {
     final long = _model.rows.longLine(line);
-    final row = long != null && box.wrap ? long.rowOfChunk(chunk) : 0;
+    final row = long != null && box.wrap ? long.paragraphRow(chunk) : 0;
     for (final p in box.rowsInView.pieces) {
       if (p.line == line && p.chunk == chunk) {
         return (layout: p.layout, row: row, left: p.left);
@@ -93,7 +93,16 @@ final class TextRows {
     if (long != null && box.wrap) {
       final found = long.chunkAtRow(row.clamp(0, math.max(long.rows, 1) - 1));
       chunk = found.chunk;
-      inPiece = found.rowInChunk;
+      inPiece = found.rowInChunk + (long.joined(chunk) ? 1 : 0);
+      // A later chunk going on along this row holds what lies right of
+      // its lead (B.2.4).
+      while (chunk + 1 < long.chunkCount &&
+          long.joined(chunk + 1) &&
+          long.paragraphRow(chunk + 1) == row &&
+          x >= pieceOf(line, chunk + 1).layout.lead) {
+        chunk++;
+        inPiece = 0;
+      }
     } else if (long != null) {
       chunk = long.chunkAtX(x);
       inPiece = 0;

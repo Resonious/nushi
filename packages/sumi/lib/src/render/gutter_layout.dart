@@ -70,16 +70,18 @@ List<GutterRow> gutterRows(RowsInView rows, PaintContext context) {
   while (i < pieces.length) {
     final line = pieces[i].line;
     final top = pieces[i].top;
-    var count = 0;
+    var bottom = top;
+    // A long line's chunks may share a row (B.2.4): the line's rows run
+    // to its lowest piece's bottom.
     for (; i < pieces.length && pieces[i].line == line; i++) {
-      count += pieces[i].rows;
+      bottom = math.max(bottom, pieces[i].top + pieces[i].rows * lh);
     }
     out.add(
       GutterRow(
         line: line,
         lastLine: model.folds.at(line)?.lastHidden ?? line,
         top: top,
-        height: count * lh,
+        height: bottom - top,
         lineHeight: lh,
         hasCaret: line == caretLine,
       ),

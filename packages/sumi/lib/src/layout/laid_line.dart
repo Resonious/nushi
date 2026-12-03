@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:sumi/src/display/line_display.dart';
+import 'package:sumi/src/layout/code_paragraph.dart';
 import 'package:sumi/src/layout/layout_cache.dart';
 import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/state/selection.dart';
@@ -18,7 +19,9 @@ typedef InkLookup = ui.Paragraph? Function(
 /// A line, or a long line's chunk, as its cache entry holds it laid out
 /// (B.2.5): geometry from the plain paragraph, columns through the
 /// entry's display map. Rows are whole multiples of `lh` (forced strut,
-/// B.2.3), so a box's row is its middle's `y ~/ lh`. Internal.
+/// B.2.3), so a box's row is its middle's `y ~/ lh`. A chunk with a lead
+/// has a placeholder before its text in the paragraph; display offsets
+/// are shifted past it on the way in and back on the way out. Internal.
 final class LaidLine implements MeasuredLine {
   /// An entry as piece [chunk] of [line], starting at the line's column
   /// [start].
@@ -57,7 +60,29 @@ final class LaidLine implements MeasuredLine {
   @override
   double get widthPx => _entry.widthPx;
 
+  @override
+  double get lead => _entry.key.lead;
+
+  @override
+  double get endX => _entry.endX ??= _end();
+
+  double _end() {
+    final shown = _shown;
+    if (shown.isEmpty) return lead;
+    final last = previousClusterBoundary(shown, shown.length - 1);
+    final boxes = _plain.getBoxesForRange(_pre + last, _pre + shown.length);
+    final metrics = _plain.computeLineMetrics();
+    var x = metrics.isEmpty ? 0.0 : metrics.last.left + metrics.last.width;
+    for (final b in boxes) {
+      x = math.max(x, b.right);
+    }
+    return x;
+  }
+
   ui.Paragraph get _plain => _entry.plain;
+
+  /// Paragraph units before the display text: the lead's placeholder.
+  int get _pre => leadUnits(lead);
 
   String get _shown => _entry.display.text;
 
@@ -71,7 +96,7 @@ final class LaidLine implements MeasuredLine {
   /// The left (or, with [right], the right) edge of display units [from]
   /// to [to], and its row; null when the paragraph gives no box.
   ({double x, int row})? _edge(int from, int to, {required bool right}) {
-    final boxes = _plain.getBoxesForRange(from, to);
+    final boxes = _plain.getBoxesForRange(_pre + from, _pre + to);
     if (boxes.isEmpty) return null;
     final box = right ? boxes.last : boxes.first;
     return (x: right ? box.right : box.left, row: _rowOf(box));
@@ -79,7 +104,7 @@ final class LaidLine implements MeasuredLine {
 
   ({double x, int row}) _caretAt(int d, CaretBias bias) {
     final shown = _shown;
-    if (shown.isEmpty) return (x: 0, row: 0);
+    if (shown.isEmpty) return (x: lead, row: 0);
     final after = d < shown.length
         ? _edge(d, nextClusterBoundary(shown, d + 1), right: false)
         : null;
@@ -87,14 +112,16 @@ final class LaidLine implements MeasuredLine {
         ? _edge(previousClusterBoundary(shown, d - 1), d, right: true)
         : null;
     final pick = bias == CaretBias.upstream ? before ?? after : after ?? before;
-    return pick ?? (x: 0, row: 0);
+    return pick ?? (x: lead, row: 0);
   }
 
   @override
   List<ui.Rect> boxesFor(int from, int to) {
     final a = _toDisplay(from);
     final b = _toDisplay(to);
-    final boxes = b > a ? _plain.getBoxesForRange(a, b) : const <ui.TextBox>[];
+    final boxes = b > a
+        ? _plain.getBoxesForRange(_pre + a, _pre + b)
+        : const <ui.TextBox>[];
     if (boxes.isEmpty) {
       final c = caretRect(from, CaretBias.downstream);
       return [ui.Rect.fromLTWH(c.left, c.top, 0, _lh)];
@@ -127,7 +154,10 @@ final class LaidLine implements MeasuredLine {
     final hit = _plain.getPositionForOffset(
       ui.Offset(local.dx, (row + 0.5) * _lh),
     );
-    final d = previousClusterBoundary(shown, hit.offset.clamp(0, shown.length));
+    final d = previousClusterBoundary(
+      shown,
+      (hit.offset - _pre).clamp(0, shown.length),
+    );
     // At a soft wrap the end of this row is the start of the next one:
     // upstream keeps the caret on this row.
     final atRowEnd =

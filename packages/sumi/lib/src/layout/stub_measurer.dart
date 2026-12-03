@@ -134,6 +134,15 @@ final class _CellLine implements MeasuredLine {
   double get _total => _px[_px.length - 1];
 
   @override
+  double get lead => 0;
+
+  @override
+  double get endX {
+    final w = _wrap;
+    return w == null ? _total : _total - (rows - 1) * w;
+  }
+
+  @override
   int get rows {
     final w = _wrap;
     return w == null ? 1 : math.max(1, (_total / w).ceil());

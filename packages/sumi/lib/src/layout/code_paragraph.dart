@@ -31,6 +31,9 @@ List<StyleRun> styleRuns(LineDisplay display, LineSpans? spans, int length) {
   return runs;
 }
 
+/// The units a paragraph's lead placeholder takes before its text.
+int leadUnits(double lead) => lead > 0 ? 1 : 0;
+
 /// The text styles one view draws code with: the plain style and one per
 /// span style, at the metrics' scaled size, each with the theme's locale
 /// (B.2.3). A style id past the theme's list draws plain (B-THEME-3).
@@ -81,13 +84,16 @@ final class CodeStyles {
   /// (unwrapped at 1e7, B.2.4), with the forced strut and the theme's
   /// locale on the paragraph and every run. With [fill], each run's ink
   /// is `inkOn(ink, fill)` and the runs and their edges are the plain
-  /// paragraph's (B.3.3). Counts the units shaped and any style without a
-  /// locale.
+  /// paragraph's (B.3.3). A [lead] above 0 starts the first row that far
+  /// in, behind an empty placeholder of [leadUnits] before [text]: a long
+  /// line's chunk going on along the row its previous chunk ends on
+  /// (B.2.4). Counts the units shaped and any style without a locale.
   ui.Paragraph build(
     String text,
     List<StyleRun> runs, {
     double? width,
     Color? fill,
+    double lead = 0,
   }) {
     final paragraphStyle = plain.getParagraphStyle(
       textDirection: TextDirection.ltr,
@@ -96,6 +102,7 @@ final class CodeStyles {
     );
     final builder = ui.ParagraphBuilder(paragraphStyle)
       ..pushStyle(_ui(plain, fill));
+    if (lead > 0) builder.addPlaceholder(lead, 0, ui.PlaceholderAlignment.top);
     var at = 0;
     for (final r in runs) {
       if (r.start > at) builder.addText(text.substring(at, r.start));
