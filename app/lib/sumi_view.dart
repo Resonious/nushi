@@ -1,0 +1,300 @@
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:nushi/blame.dart';
+import 'package:nushi/blame_column.dart';
+import 'package:nushi/blame_gutter.dart';
+import 'package:nushi/change_mark_column.dart';
+import 'package:nushi/chat.dart';
+import 'package:nushi/file_places.dart';
+import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/line_changes.dart';
+import 'package:nushi/preview.dart' show baseName;
+import 'package:nushi/preview_find.dart' show FindInSlot, FindSlot;
+import 'package:nushi/preview_text.dart';
+import 'package:nushi/settings.dart' show showWhitespace;
+import 'package:nushi/source_menu.dart';
+import 'package:nushi/source_spans.dart' show defaultTabSize;
+import 'package:nushi/sumi_find.dart';
+import 'package:nushi/sumi_menu.dart';
+import 'package:nushi/sumi_theme.dart';
+import 'package:nushi/syntax.dart' show sourceLanguage;
+import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript_find.dart' show FindBar;
+import 'package:sumi/sumi.dart';
+
+/// A file's text in sumi's code view (ADR 0156): what the read-only
+/// `SourceView` shows on the desktop, with a caret the keys move, laid
+/// out only where it shows. Its language by [path]'s name or a `#!` line
+/// ([sourceLanguage]); JSON pretty-printed. With [wrap] off a long line
+/// runs on and scrolls sideways under the line numbers; a switch keeps
+/// the top line. With a [base] the lines that differ from it have change
+/// marks in the gutter (ADR 0131), with [blame] a Blame column left of
+/// the numbers (issue #78); pretty-printed JSON's lines aren't the
+/// file's, so it has neither. With [menu] a right-click opens its menu;
+/// under a [FindSlot] ⌘F finds in every line. In the Files pane it opens
+/// at the file's kept place (`file_places.dart`).
+class CodeTextView extends StatefulWidget {
+  const new(
+    this.text, {
+    required this.path,
+    super.key,
+    this.padding,
+    this.wrap = true,
+    this.tabSize = defaultTabSize,
+    this.guides = false,
+    this.pastEnd = false,
+    this.base,
+    this.menu,
+    this.blame,
+  });
+
+  /// The file's text, its own line endings kept.
+  final String text;
+
+  /// The file's path, as its tab names it.
+  final String path;
+
+  /// Space around the gutter and the text.
+  final EdgeInsets? padding;
+
+  /// Whether long lines wrap.
+  final bool wrap;
+
+  /// The columns between tab stops.
+  final int tabSize;
+
+  /// Whether its indent guides are drawn.
+  final bool guides;
+
+  /// Whether it scrolls on past its last line, to the top.
+  final bool pastEnd;
+
+  /// The last commit's text, its lines marked against; null marks none.
+  final String? base;
+
+  /// What its right-click menu does; null: it has none.
+  final SourceActions? menu;
+
+  /// Its Blame, while on; null: no column.
+  final BlameShown? blame;
+
+  @override
+  State<CodeTextView> createState() => _CodeTextViewState();
+}
+
+class _CodeTextViewState extends State<CodeTextView>
+    with FindInSlot<CodeTextView>, CodeFind<CodeTextView> {
+  /// The Files pane's chat it shows a file of, whose places it keeps.
+  late final ChatState? _chat = filesChatAt(context);
+  late CodeTextController _controller;
+  late String _shown; // the text shown: the file's, or JSON pretty-printed
+  late final ChangeMarkColumn _marks = ChangeMarkColumn(
+    controller: _controller,
+    tokens: NushiTheme.of(context).t,
+  );
+  late final BlameColumn _blameColumn = BlameColumn(
+    theme: NushiTheme.of(context),
+    onOpen: (_) {},
+  );
+  List<GutterColumn> _gutters = const [];
+  bool _read = false; // its marks and Blame worked out once
+  int _markings = 0; // marks land only for the latest base and text
+  int _blamings = 0; // blame lands only for the latest answer and text
+
+  @override
+  CodeTextController get findIn => _controller;
+
+  /// Whether the lines shown are the file's own (not reformatted JSON).
+  bool get _own => _shown.trimRight() == widget.text.trimRight();
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = _shownOf(widget);
+    _controller = _open();
+  }
+
+  String _shownOf(CodeTextView w) =>
+      w.path.toLowerCase().endsWith('.json') ? prettyJson(w.text) : w.text;
+
+  CodeTextController _open() {
+    final c = CodeTextController(
+      _shown,
+      readOnly: true,
+      place: placeOpening(_chat, widget.path),
+      tabSize: widget.tabSize,
+      language: sourceLanguage(widget.path, _shown),
+    );
+    c.updates.addListener(_updated);
+    followPlace(_chat, widget.path, c);
+    return c;
+  }
+
+  void _close(CodeTextController c, String path) {
+    leavePlace(_chat, path, c);
+    c.updates.removeListener(_updated);
+    c.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _marks.tokens = NushiTheme.of(context).t;
+    _blameColumn.theme = NushiTheme.of(context);
+    if (_read) return;
+    _read = true;
+    _mark();
+    _blame();
+  }
+
+  @override
+  void didUpdateWidget(CodeTextView old) {
+    super.didUpdateWidget(old);
+    if (old.path != widget.path) {
+      // Another file: a view of its own, at its own place.
+      _close(_controller, old.path);
+      _shown = _shownOf(widget);
+      _controller = _open();
+      _marks.controller = _controller;
+      findTextChanged(null);
+    } else if (old.text != widget.text) {
+      // The file changed: read again, the place and selection mapped.
+      _shown = _shownOf(widget);
+      _controller.replaceAll(_shown);
+    }
+    _controller.tabSize = widget.tabSize;
+    if (old.text != widget.text ||
+        old.path != widget.path ||
+        old.base != widget.base) {
+      _mark();
+    }
+    if (old.text != widget.text ||
+        old.path != widget.path ||
+        !identical(old.blame?.blamed, widget.blame?.blamed)) {
+      _blame();
+    }
+  }
+
+  @override
+  void dispose() {
+    _close(_controller, widget.path);
+    _marks.dispose();
+    _blameColumn.dispose();
+    super.dispose();
+  }
+
+  void _updated() {
+    final u = _controller.updates.value;
+    if (u != null && u.docChanged) findTextChanged(u.firstLine);
+  }
+
+  /// The gutter's columns: Blame while on, the change marks with a base;
+  /// a new list only when which ones changes, so a rebuild relays out
+  /// nothing. Called where a build follows.
+  void _columns() {
+    final now = <GutterColumn>[
+      if (widget.blame != null && _own) _blameColumn,
+      if (widget.base != null && _own) _marks,
+    ];
+    if (!listEquals(now, _gutters)) _gutters = now;
+  }
+
+  /// Its lines' change marks against [CodeTextView.base]: none without
+  /// one, or when the lines shown aren't the file's own; a long file's
+  /// once worked out, the last ones showing meanwhile.
+  void _mark() {
+    final marked = ++_markings;
+    final base = widget.base;
+    if (base == null || !_own) {
+      _marks.cells = const [];
+      _columns();
+      return;
+    }
+    final lines = _controller.document.lineCount;
+    void take(List<LineMark> marks) {
+      if (!mounted || marked != _markings) return;
+      _marks.cells = marks.isEmpty ? const [] : markCells(marks, lines);
+    }
+
+    switch (lineMarksSoon(base, _shown)) {
+      case final List<LineMark> marks:
+        take(marks);
+      case final Future<List<LineMark>> later:
+        later.then(take).ignore();
+    }
+    _columns();
+  }
+
+  /// Its lines' Blame while on: none when the lines aren't the file's own.
+  void _blame() {
+    final blamings = ++_blamings;
+    final shown = widget.blame;
+    _columns();
+    if (shown == null || !_own) {
+      _blameColumn.cells = const [];
+      return;
+    }
+    final column = _blameColumn..onOpen = shown.onOpen;
+    void take(List<BlameCell> cells) {
+      if (mounted && blamings == _blamings) column.cells = cells;
+    }
+
+    switch (blameCells(shown.blamed, _shown)) {
+      case final List<BlameCell> cells:
+        take(cells);
+      case final Future<List<BlameCell>> later:
+        later.then(take).ignore();
+    }
+  }
+
+  Widget _code(
+    BuildContext context, {
+    void Function(CodeTap tap)? onSecondaryTap,
+  }) => ListenableBuilder(
+    listenable: Listenable.merge([showWhitespace, roomAbove]),
+    builder: (context, _) {
+      final pad = widget.padding ?? EdgeInsets.zero;
+      return CodeText(
+        controller: _controller,
+        theme: codeTextTheme(context),
+        wrap: widget.wrap,
+        whitespace: showWhitespace.value,
+        indentGuides: widget.guides,
+        scrollPastEnd: widget.pastEnd,
+        padding: roomAbove.value
+            ? pad.copyWith(top: pad.top + FindBar.height)
+            : pad,
+        marks: findMarks,
+        gutters: _gutters,
+        onSecondaryTap: onSecondaryTap,
+        scrollbarBuilder: _scrollbar,
+        semanticsLabel: baseName(widget.path),
+      );
+    },
+  );
+
+  static Widget _scrollbar(
+    BuildContext context,
+    ScrollController controller,
+    Axis axis,
+    Widget child,
+  ) => MacScrollbar(
+    controller: controller,
+    notificationPredicate: (n) => n.metrics.axis == axis,
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final menu = widget.menu;
+    return findFrame(
+      menu == null
+          ? _code(context)
+          : CodeTextMenu(
+              controller: _controller,
+              actions: menu,
+              onFind: find?.open,
+              builder: (context, tap) => _code(context, onSecondaryTap: tap),
+            ),
+    );
+  }
+}

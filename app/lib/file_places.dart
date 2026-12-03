@@ -11,6 +11,7 @@ import 'package:nushi/settings.dart';
 import 'package:nushi/source_editor.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:re_editor/re_editor.dart';
+import 'package:sumi/sumi.dart' show CodePlace, CodeTextController;
 
 // Where each open file stands in the Files pane, kept across launches
 // (ADR 0027's amendment of 2026-12-02): Nushi restarts for each update,
@@ -18,7 +19,9 @@ import 'package:re_editor/re_editor.dart';
 // it lives here: each view's scrolling is made by [placedFloor] (the
 // editor) or [placedScroll] (the read-only view), which find the file they
 // show from the Files pane's [FileView] above them (none elsewhere: they
-// then scroll as any list does).
+// then scroll as any list does). The code view (sumi's CodeText) opens at
+// its place through its controller and tells it with one line each where
+// it opens and goes: [placeOpening], [followPlace], [leavePlace].
 
 /// A file's place in its view: the line at its top, a line number (not a
 /// pixel offset, which the font and the wrapping change), and the cursor
@@ -202,6 +205,46 @@ bool _same(Map<String, FilePlace> a, Map<String, FilePlace> b) =>
 /// The Files pane's file shown above [context], if it's there.
 ShownFile? _shownAt(BuildContext context) =>
     context.findAncestorWidgetOfExactType<FileView>()?.shown;
+
+/// The chat of the Files pane's file shown above [context], if it's
+/// there: whose places a code view there keeps.
+ChatState? filesChatAt(BuildContext context) => _shownAt(context)?.chat;
+
+/// Where [chat]'s file [path] opens in a code view: its kept place, else
+/// the last launch's; null at its start, or outside the Files pane (no
+/// [chat]). The controller takes it, top line and caret, before its view's
+/// first layout.
+CodePlace? placeOpening(ChatState? chat, String path) {
+  if (chat == null) return null;
+  final kept = _placesOf(chat).opening(path);
+  if (kept == null) return null;
+  return CodePlace(topLine: kept.top, line: kept.line, column: kept.column);
+}
+
+/// What tells each code view's place while it shows, by its controller.
+final _telling = Expando<FilePlace? Function()>('code view place');
+
+/// [chat]'s file [path] shows in a code view of [controller]: its place
+/// is the view's while it shows (what [keepFilePlaces] saves).
+void followPlace(ChatState? chat, String path, CodeTextController controller) {
+  if (chat == null) return;
+  FilePlace? now() {
+    final p = controller.place;
+    return FilePlace(top: p.topLine, line: p.line, column: p.column);
+  }
+
+  _placesOf(chat).follow(path, _telling[controller] = now);
+}
+
+/// [controller]'s view of [chat]'s file [path] goes: its place is kept
+/// for the file's next view, until its tab closes. Before the controller
+/// is disposed.
+void leavePlace(ChatState? chat, String path, CodeTextController controller) {
+  final now = _telling[controller];
+  if (chat == null || now == null) return;
+  _telling[controller] = null;
+  _placesOf(chat).leave(path, now, now());
+}
 
 /// The line at [edge] down a view whose laid-out lines are [lines]
 /// (index, top and height on the screen): the one across it, or the next
