@@ -42,5 +42,5 @@ void main() {
       calls = recordPaint(t);
       expect(rectsIn(calls, theme.selection), hasLength(1));
     });
-  }, skip: 'lane (c)');
+  });
 }
