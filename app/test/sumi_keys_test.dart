@@ -127,7 +127,8 @@ void main() {
 
   group('fold keys', () {
     // ⌥⌘[ folds the innermost range at the caret, again the next out;
-    // ⌥⌘] unfolds; on Linux Ctrl+- and Ctrl+=.
+    // ⌥⌘] unfolds the fold on the caret's row; on Linux Ctrl+- and
+    // Ctrl+=.
     testWidgets('fold and unfold in a focused code view', (tester) async {
       if (!codeTextReadOnly) return;
       final mac = defaultTargetPlatform == TargetPlatform.macOS;
@@ -145,6 +146,12 @@ void main() {
       await fold();
       expect([for (final b in c.folds.blocks) b.header], [0, 1]);
       await unfold();
+      expect([for (final b in c.folds.blocks) b.header], [1]);
+      // Unfold opens only the fold on the caret's row (spec B.8.3).
+      await unfold();
+      expect(c.folds.at(1), isNotNull);
+      c.selection = CodeSelection.caret(c.document.lineEnd(1));
+      await tester.pump();
       await unfold();
       expect(c.folds.isEmpty, isTrue);
     }, variant: const CodeViews({TargetPlatform.macOS, TargetPlatform.linux}));
