@@ -130,9 +130,12 @@ List<KeptFold> foldsOpening(ChatState? chat, String path) {
 /// [chat]'s file [path] shows in a code view of [controller]: its folds
 /// are the controller's `keptFolds`, read on each update with
 /// `foldsChanged`, kept for the file's next view until its tab closes.
-/// One line in the view's `initState` (and where it opens another file).
+/// One line in the view's `initState` (and where it opens another file);
+/// a controller already followed (an edit's, which outlives its views) is
+/// followed once.
 void followFolds(ChatState? chat, String path, CodeTextController controller) {
-  if (chat == null) return;
+  if (chat == null || _followed[controller] != null) return;
+  _followed[controller] = true;
   final folds = _foldsOf(chat);
   final n = folds.name(path);
   controller.updates.addListener(() {
@@ -141,6 +144,9 @@ void followFolds(ChatState? chat, String path, CodeTextController controller) {
     }
   });
 }
+
+/// The controllers whose folds are followed already.
+final Expando<bool> _followed = Expando('folds followed');
 
 /// [chat]'s file [path]'s folds now, as [keepFileFolds] would save them;
 /// null when none.

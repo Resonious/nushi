@@ -184,10 +184,7 @@ class _CodeTextViewState extends State<CodeTextView>
         ..tabSize = widget.tabSize
         ..updates.addListener(_updated);
       followPlace(_chat, widget.path, c);
-      if (_foldsFollowed[c] == null) {
-        _foldsFollowed[c] = true;
-        followFolds(_chat, widget.path, c);
-      }
+      followFolds(_chat, widget.path, c);
       return c;
     }
     final c = CodeTextController(
@@ -418,7 +415,3 @@ class _CodeTextViewState extends State<CodeTextView>
     );
   }
 }
-
-/// The edits' controllers whose folds are followed already: a controller
-/// outlives its views, and each view of it would otherwise follow again.
-final Expando<bool> _foldsFollowed = Expando('folds followed');
