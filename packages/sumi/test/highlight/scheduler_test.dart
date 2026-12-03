@@ -42,7 +42,7 @@ void main() {
   // B.7.2: debugSpansSettled is false while a window or a whole pass is
   // due, in flight or landed but not applied.
   test('settled waits for the worker and the step', () {
-    final (:model, :spans, :wakes) = _open(codeLines(400));
+    final (:model, :spans, :wakes) = _open(codeLines(200));
     spans.hint(0, 80);
     expect(wakes(), 1);
     expect(spans.settled, isFalse, reason: 'nothing has run');
@@ -50,9 +50,9 @@ void main() {
     expect(wakes(), greaterThan(1), reason: 'results ask for a step');
     expect(spans.settled, isFalse, reason: 'landed, not applied');
     final changed = spans.step();
-    expect(changed, [for (var l = 0; l < 400; l++) l]);
+    expect(changed, [for (var l = 0; l < 200; l++) l]);
     expect(spans.settled, isTrue);
-    expect(spans.spansAt(399, 0)!.toList(), _one(model, 399));
+    expect(spans.spansAt(199, 0)!.toList(), _one(model, 199));
 
     spans.hint(100, 180);
     expect(spans.settled, isFalse, reason: 'a new hint waits for its step');

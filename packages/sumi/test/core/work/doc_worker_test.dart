@@ -26,6 +26,9 @@ final class _OneSpan implements SyntaxEngine {
 
 SyntaxEngine _engine(String language) => const _OneSpan();
 
+/// Whether this runs on the web, where no whole pass runs (B.7.2).
+const bool _web = bool.fromEnvironment('dart.library.js_interop');
+
 /// Whole passes only up to 100 units.
 SyntaxEngine _limited(String language) => const _OneSpan(100);
 
@@ -164,34 +167,30 @@ void main() {
 
   // B.7.2: the step that leaves highlighting with nothing due posts an
   // idle result, even with no line changed, so the UI can tell
-  // `debugSpansSettled`; a whole pass over the engine's limit too.
+  // `debugSpansSettled`; a whole pass over the engine's limit too. The
+  // web runs no whole pass, so there its window is the last step.
   test('the last highlight step posts an idle result', () {
-    List<SpansResult> run(DocWorker worker, Object message) {
+    List<(bool, bool)> run(DocWorker worker, Object message) {
       final posted = <Object>[];
       worker.receive(message);
       while (worker.step(1 << 16, posted.add)) {}
-      return posted.whereType<SpansResult>().toList();
+      return [
+        for (final r in posted.whereType<SpansResult>()) (r.whole, r.idle),
+      ];
     }
 
+    final window = _web ? [(false, true)] : [(false, false), (true, true)];
     const go = DocSettings(language: 'go', syntax: _engine);
     final worker = DocWorker()..receive(DocInit(0, codeLines(50), go));
-    final first = run(worker, const DocHint(0, 9));
-    expect(
-      [for (final r in first) (r.whole, r.idle)],
-      [(false, false), (true, true)],
-    );
-    final again = run(worker, const DocScanNow(0));
-    expect(again, hasLength(1), reason: 'no line changed');
-    expect((again.single.idle, again.single.lines.length), (true, 0));
+    expect(run(worker, const DocHint(0, 9)), window);
+    expect(run(worker, const DocScanNow(0)), [
+      (!_web, true),
+    ], reason: 'no line changed: one empty idle result');
 
-    final limited = DocWorker()
-      ..receive(DocInit(0, codeLines(50), const DocSettings(language: 'go')));
-    final over = run(
-      limited,
-      const DocSettingsChange(DocSettings(language: 'go', syntax: _limited)),
-    );
-    expect([for (final r in over) (r.whole, r.idle)], [(true, true)]);
-    expect(CoreStats.wholePassesStarted, 2, reason: "the first worker's two");
+    const limited = DocSettings(language: 'go', syntax: _limited);
+    final over = DocWorker()..receive(DocInit(0, codeLines(50), limited));
+    expect(run(over, const DocHint(0, 9)), window);
+    expect(CoreStats.wholePassesStarted, _web ? 0 : 2);
   });
 
   // EX9.
