@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/src/input/key_tables.dart' show macKeys;
 import 'package:sumi/sumi.dart';
+import 'package:sumi/testing.dart';
 
 import '../support/widget/deltas.dart';
 import '../support/widget/editing.dart';
@@ -75,6 +76,22 @@ void main() {
         expect(c.document, same(doc));
       }, variant: onMac);
     }
+  });
+
+  group('C.4.5, Home and End', () {
+    // A known difference from re_editor, whose Mac map moved the caret to
+    // the line's start and end: Home and End scroll only, as in a Mac text
+    // field and the read-only view (B.9.3); the caret stays.
+    testWidgets('Home and End scroll only', (t) async {
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, codeLines(400), caret: 6);
+      await press(t, LogicalKeyboardKey.end);
+      expect(caretOf(c), 6);
+      expect(verticalOf(t).pixels, greaterThan(0));
+      await press(t, LogicalKeyboardKey.home);
+      expect(caretOf(c), 6);
+      expect(verticalOf(t).pixels, 0);
+    }, variant: onMac);
   });
 
   group('B-KEY-3', () {
