@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:sumi/core.dart';
+import 'package:sumi/src/display/wrap_metrics.dart';
 import 'package:sumi/src/fold/scan.dart';
 import 'package:sumi/src/work/doc_worker.dart';
 import 'package:sumi/src/work/messages.dart';
@@ -56,47 +57,81 @@ void main() {
 
   // EX6.
   test('stale results map or drop', () {
-    final m = CodeModel(
-      codeLines(400),
-      options: const CodeModelOptions(language: 'go'),
-    );
+    // Big enough that the scan takes several steps, so edits land while
+    // it runs and its result is for an older version.
+    final raw = codeLines(8000);
+    final m = CodeModel(raw, options: const CodeModelOptions(language: 'go'));
     addTearDown(m.dispose);
-    m.scanFolds();
-    executor.runOne();
+    while (CoreStats.foldScanUnits == 0) {
+      expect(executor.runOne(), isTrue);
+    }
+    final scanned = m.version;
     for (var i = 0; i < 3; i++) {
       m.run((s) => insertText(s, 'line $i\n'));
     }
-    executor.flush();
+    while (m.foldRanges.length == 0) {
+      expect(executor.runOne(), isTrue);
+    }
+    expect(m.foldRanges.version, scanned + 3);
+    expect(m.foldRanges.version, m.version);
+    // Mapped, not dropped and scanned again: the worker read the text of
+    // one scan, of the version the scan started on.
+    final units = CoreStats.foldScanUnits;
+    CoreStats.reset();
+    FoldScan(
+      CodeDocument.fromRaw(raw),
+      LanguageProfile.forLanguage('go'),
+      tabSize: 4,
+    ).run();
+    expect(units, CoreStats.foldScanUnits);
     final fresh = FoldScan(
       m.doc,
       LanguageProfile.forLanguage('go'),
       tabSize: 4,
     ).run();
-    final touched = m
-        .changesSince(0)!
-        .splices(CodeDocument.fromRaw(codeLines(400)));
+    final touched = m.changesSince(scanned)!.splices(CodeDocument.fromRaw(raw));
     for (var i = 0; i < fresh.headers.length; i++) {
       final h = fresh.headers[i];
       if (h < touched.firstLine + 4) continue;
       expect(m.foldRanges.startingAt(h)?.lastHidden, fresh.lastHidden[i]);
     }
 
-    final big = CodeModel(
-      [for (var i = 0; i < 400; i++) 'a\tb\t日本'].join('\n'),
-      options: const CodeModelOptions(tabSize: 8),
-    );
+    // Cells: 3,000 new lines take two steps; an edit inside the part
+    // already scanned splits the late result into two runs. Wrapped rows
+    // show which lines have exact cells (2 rows) and which the length
+    // estimate (1 row).
+    final big = CodeModel('end', options: const CodeModelOptions(tabSize: 8))
+      ..setWrapMetrics(
+        const WrapMetrics(
+          wrap: true,
+          width: 100,
+          narrowAdvance: 10,
+          wideAdvance: 17,
+        ),
+      );
     addTearDown(big.dispose);
-    big.run((s) => insertText(s, 'x\tz\n' * 100));
-    executor.runOne();
-    final mid = big.doc.lineStart(200);
-    big.dispatch(
-      big.state.update(
-        changes: ChangeSet([Change(mid, mid, '\t')], big.doc.length),
-      ),
-    );
-    final rowsBefore = big.rows.ownRows(200);
     executor.flush();
-    expect(big.rows.ownRows(200), rowsBefore);
+    big.run((s) => insertText(s, 'a\tb\t日本\n' * 3000));
+    CoreStats.reset();
+    while (CoreStats.cellScanUnits == 0) {
+      expect(executor.runOne(), isTrue);
+    }
+    expect(big.rows.ownRows(50), 1);
+    final mid = big.doc.lineStart(100);
+    big.run(
+      (s) =>
+          s.update(changes: ChangeSet([Change(mid, mid, 'x')], s.doc.length)),
+    );
+    final edited = big.rows.ownRows(100);
+    expect(executor.runOne(), isTrue);
+    expect(executor.runOne(), isTrue);
+    expect(big.rows.ownRows(50), 2);
+    expect(big.rows.ownRows(101), 2);
+    expect(big.rows.ownRows(100), edited);
+    executor.flush();
+    for (var l = 0; l < 3000; l++) {
+      expect(big.rows.ownRows(l), 2, reason: 'line $l');
+    }
   });
 
   // EX7.
@@ -125,23 +160,44 @@ void main() {
   // EX9.
   test('results never land mid-dispatch', () {
     final m = CodeModel(
-      codeLines(200),
+      codeLines(8000),
       options: const CodeModelOptions(language: 'go'),
     );
     addTearDown(m.dispose);
-    m.scanFolds();
-    final seen = <int>[];
-    m.addListener((u) {
-      seen.add(u.version);
-      expect(executor.runOne, returnsNormally);
-    });
+    while (CoreStats.foldScanUnits == 0) {
+      expect(executor.runOne(), isTrue);
+    }
     final v = m.version;
     m
       ..run((s) => insertText(s, 'func a() {\n}\n'))
       ..run((s) => insertText(s, 'x'));
     expect(m.version, v + 2);
-    executor.flush();
-    expect(m.foldRanges.version, m.version);
-    expect(seen.first, v + 1);
+    expect(m.foldRanges.length, 0);
+    while (m.foldRanges.length == 0) {
+      expect(executor.runOne(), isTrue);
+    }
+    expect(m.foldRanges.version, v + 2);
+
+    // A listener that runs the worker to idle inside a dispatch: the
+    // result posted there waits for the dispatch to end.
+    final late = CodeModel(
+      codeLines(8000),
+      options: const CodeModelOptions(language: 'go'),
+    );
+    addTearDown(late.dispose);
+    CoreStats.reset();
+    while (CoreStats.foldScanUnits == 0) {
+      expect(executor.runOne(), isTrue);
+    }
+    final seen = <int>[];
+    late.addListener((u) {
+      seen.add(u.version);
+      while (executor.runOne()) {}
+      expect(late.foldRanges.length, 0);
+    });
+    late.run((s) => insertText(s, 'x'));
+    expect(seen, [1]);
+    expect(late.foldRanges.length, greaterThan(0));
+    expect(late.foldRanges.version, late.version);
   });
 }
