@@ -190,8 +190,19 @@ Future<List<List<Uint32List?>?>> highlightSides(
   ];
 });
 
-List<Uint32List?>? _lines(Highlight h, String language, String text) {
-  if (text.length > _maxText) return null;
+List<Uint32List?>? _lines(Highlight h, String language, String text) =>
+    text.length > _maxText ? null : _lineSpans(h, language, text);
+
+/// The syntax spans of each line of [text] (split at `\n`) in [language],
+/// highlighted as a whole as [highlightSides] does each side, on this
+/// isolate's highlighter and with no cap; all null for a language it has
+/// no grammar for. For a highlighter that runs off the UI thread already.
+List<Uint32List?> textLineSpans(String language, String text) =>
+    _highlight.getLanguage(language) == null
+    ? List.filled('\n'.allMatches(text).length + 1, null)
+    : _lineSpans(_highlight, language, text);
+
+List<Uint32List?> _lineSpans(Highlight h, String language, String text) {
   final spans = _Spans();
   h.highlight(code: text, language: language).render(spans);
   final s = spans.out;
