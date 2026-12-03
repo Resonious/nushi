@@ -160,8 +160,11 @@ void main() {
       expect(c.isComposing, isFalse);
       expect(c.document.lineAt(caretOf(c)), 2);
       final sent = sentStates(t, from: from);
-      expect(sent.where((v) => v.composing == TextRange.empty), isNotEmpty);
-      expect(sent.first.composing, TextRange.empty);
+      // One send ends the composition on its own line; the move to
+      // another line then sends that line's window, as any caret move the
+      // input method did not make does.
+      expect(sent.map((v) => v.text), ['aにほb', 'ef']);
+      expect(sent.every((v) => v.composing == TextRange.empty), isTrue);
       c.undo();
       expect(c.document.text, 'ab\ncd\nef');
     }, variant: onMac);
