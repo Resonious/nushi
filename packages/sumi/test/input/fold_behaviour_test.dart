@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
+import '../support/widget/editing.dart';
 import '../support/widget/folds.dart';
 import '../support/widget/keys.dart';
 import '../support/widget/surface.dart';
@@ -212,4 +213,87 @@ void main() {
       expect(c.folds.blocks.single.lastHidden, 7);
     }, variant: _both);
   });
+
+  group('B-FOLD-6 (S4 edits)', () {
+    /// An editable view of [goFolds] with `2→5` folded.
+    Future<CodeTextController> foldedEditable(WidgetTester t) async {
+      final c = await pumpEditable(t, goFolds, language: 'go');
+      await settleWork(t);
+      expect(c.fold(2), isTrue);
+      await t.pump();
+      return c;
+    }
+
+    // Enter at a folded header's end opens the fold, then inserts (B-D9).
+    testWidgets('Enter at header end opens then inserts', (t) async {
+      final c = await foldedEditable(t);
+      caretAt(c, c.document.lineEnd(2));
+      await t.pump();
+      await enter(t);
+      expect(c.folds.isHidden(3), isFalse);
+      expect(c.document.lineText(3), '\t');
+      expect(c.document.lineText(4), '\tcount := 1');
+    }, variant: _both);
+
+    // Backspace at the start of the row after a fold, and Delete at a
+    // header's end, open it and delete nothing on that press.
+    testWidgets('Backspace and Delete open and delete nothing', (t) async {
+      var c = await foldedEditable(t);
+      final text = c.document.text;
+      caretAt(c, c.document.lineStart(6));
+      await t.pump();
+      await press(t, LogicalKeyboardKey.backspace);
+      expect(c.document.text, text);
+      expect(c.folds.isHidden(4), isFalse);
+
+      c = await foldedEditable(t);
+      caretAt(c, c.document.lineEnd(2));
+      await t.pump();
+      await press(t, LogicalKeyboardKey.delete);
+      expect(c.document.text, text);
+      expect(c.folds.isHidden(4), isFalse);
+    }, variant: _both);
+
+    // Typing on the header edits it; the fold stays.
+    testWidgets('typing on the header keeps the fold', (t) async {
+      final c = await foldedEditable(t);
+      caretAt(c, c.document.lineStart(2) + 5);
+      await t.pump();
+      await typeText(t, 'x');
+      expect(c.document.lineText(2), 'funcx reader() int {');
+      expect(c.folds.isHidden(4), isTrue);
+    }, variant: _both);
+
+    // Undo or redo changing hidden text opens that fold.
+    testWidgets('undo touching hidden text opens', (t) async {
+      final c = await pumpEditable(t, goFolds, language: 'go');
+      await settleWork(t);
+      caretAt(c, c.document.lineEnd(4));
+      await t.pump();
+      await typeText(t, ' // more');
+      caretAt(c, 0);
+      await t.pump();
+      expect(c.fold(2), isTrue);
+      await t.pump();
+      expect(c.folds.isHidden(4), isTrue);
+      c.undo();
+      await t.pump();
+      expect(c.document.lineText(4), '\tcount++');
+      expect(c.folds.isHidden(4), isFalse);
+    }, variant: _both);
+
+    // Typing over a selection that covers a fold replaces it, and the
+    // fold goes with its text.
+    testWidgets('typing over a fold replaces it', (t) async {
+      final c = await foldedEditable(t);
+      final d = c.document;
+      c.selection = CodeSelection.single(
+        SelectionRange(d.lineStart(2), d.lineEnd(6)),
+      );
+      await t.pump();
+      await typeText(t, 'gone');
+      expect(c.document.lineText(2), 'gone');
+      expect(c.folds.isEmpty, isTrue);
+    }, variant: _both);
+  }, skip: 'lane (c)');
 }

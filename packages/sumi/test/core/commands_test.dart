@@ -217,4 +217,75 @@ void main() {
     expect(typed.after.doc.toRawString(), 'ax\nyb');
     expect(typed.scrollIntoView, isTrue);
   });
+
+  // C-D8, a known difference kept as today (C.4.5): no auto-close.
+  test('typing ( inserts only (', () {
+    for (final open in ['(', '[', '{', '"', "'"]) {
+      expect(_after(insertText(_state('ab', 1), open)), ('a${open}b', 2));
+    }
+  });
+
+  // A.13.1's moveLines row (S4, P1): today's line move, endings and edges.
+  test('line move up and down', skip: 'lane (c)', () {
+    final down = moveLines(_state('one\ntwo\nthree', 1), up: false)!;
+    expect(down.after.doc.text, 'two\none\nthree');
+    expect(down.after.selection.primary.head, 5, reason: 'caret moves along');
+    expect(down.event, EditEvent.moveLines);
+    final up = moveLines(_state('one\ntwo\nthree', 9), up: true)!;
+    expect(up.after.doc.text, 'one\nthree\ntwo');
+    expect(up.after.selection.primary.head, 5);
+    // A selection over two lines moves them whole, still selected.
+    final block = moveLines(_state('a\nbb\ncc\nd', 2, 6), up: true)!;
+    expect(block.after.doc.text, 'bb\ncc\na\nd');
+    expect(block.after.selection.primary.range, const CodeRange(0, 4));
+    // A selection ending at a line's column 0 leaves that line out.
+    final edge = moveLines(_state('a\nb\nc', 0, 2), up: false)!;
+    expect(edge.after.doc.text, 'b\na\nc');
+    // At the document's edges: nothing.
+    expect(moveLines(_state('one\ntwo', 1), up: true), isNull);
+    expect(moveLines(_state('one\ntwo', 5), up: false), isNull);
+    // Each line keeps its ending; the line that becomes last takes none,
+    // the one that stops being last the dominant ending.
+    final endings = moveLines(_state('a\r\nb\nc\nlast', 7), up: true)!;
+    expect(endings.after.doc.toRawString(), 'a\r\nb\nlast\nc');
+    final crlf = moveLines(_state('x\r\ny\r\nz', 0), up: false)!;
+    expect(crlf.after.doc.toRawString(), 'y\r\nx\r\nz');
+    // One undo step: the inverse puts the text back.
+    final inverse = down.changes.invert(down.before.doc);
+    expect(inverse.apply(down.after.doc).toRawString(), 'one\ntwo\nthree');
+  });
+
+  // A.13.1's deleteToLineEdge row (S4, P1): today's line delete back and
+  // forward, to the logical line's edge.
+  test('line delete back and forward', skip: 'lane (c)', () {
+    final back = deleteToLineEdge(
+      _state('alpha beta\ngamma', 6),
+      forward: false,
+    )!;
+    expect(_after(back), ('beta\ngamma', 0));
+    expect(back.event, EditEvent.deleteLine);
+    final forward = deleteToLineEdge(
+      _state('alpha beta\ngamma', 6),
+      forward: true,
+    )!;
+    expect(_after(forward), ('alpha \ngamma', 6));
+    // At the line's start (end) it deletes one grapheme, joining lines.
+    final join = deleteToLineEdge(_state('ab\ncd', 3), forward: false)!;
+    expect(_after(join), ('abcd', 2));
+    final joinForward = deleteToLineEdge(_state('ab\r\ncd', 2), forward: true)!;
+    expect(_after(joinForward), ('abcd', 2));
+    // A selection is deleted instead.
+    final selected = deleteToLineEdge(_state('abcdef', 1, 4), forward: false)!;
+    expect(_after(selected), ('aef', 1));
+    // A 300-unit line is one logical line, wrapped or not.
+    final long = 'w' * 300;
+    final wrapped = deleteToLineEdge(
+      _state('$long\nnext', 250),
+      forward: false,
+    )!;
+    expect(_after(wrapped), ('${'w' * 50}\nnext', 0));
+    // Nothing at the document's edges.
+    expect(deleteToLineEdge(_state('ab', 0), forward: false), isNull);
+    expect(deleteToLineEdge(_state('ab', 2), forward: true), isNull);
+  });
 }
