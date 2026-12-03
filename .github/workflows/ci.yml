@@ -182,11 +182,17 @@ jobs:
           test -z "$(git status --porcelain -- internal/gen app/lib/gen)"
 
   packages:
-    name: Dart packages (Linux)
+    name: Dart packages (Linux, ${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # sumi's tests are most of the packages' time (2026-12-04: 6m45s of 8m30s, at the limit on a slow host), so its VM
+    # and Chrome runs each get a job beside the other packages'.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [other, sumi-vm, sumi-web]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -203,7 +209,7 @@ jobs:
           channel: stable
           flutter-version: ${{ env.NUSHI_FLUTTER_VERSION }}
           cache: true
-      - run: make test-packages
+      - run: make test-packages PARTS=${{ matrix.part }}
 
   goldens:
     name: App goldens (macOS, ${{ matrix.shard }}/${{ strategy.job-total }})

@@ -313,14 +313,28 @@ SUMI_WEB_DIRS = $(patsubst packages/sumi/%,%,$(wildcard $(addprefix packages/sum
 # The packages run anywhere with Go (daemon_transport's interop builds a
 # Go peer), and in Chrome where there's one. One flutter pub get resolves
 # the whole workspace first, so each package's dart test finds it current
-# and runs no pub get of its own.
+# and runs no pub get of its own. PARTS picks what runs: other (every
+# package but sumi), sumi-vm and sumi-web; all three unless given. CI
+# gives each its own job, since sumi's tests are most of the time.
+PARTS ?= other sumi-vm sumi-web
 test-packages:
 	flutter pub get
+ifneq ($(filter other,$(PARTS)),)
 	cd packages/noise && dart test $(if $(CHROME),&& dart test -p chrome)
 	cd packages/daemon_transport && dart test $(if $(CHROME),&& dart test -p chrome test/gzip_web_test.dart)
 	cd packages/markdown && flutter test --no-pub
 	cd packages/find && dart test
-	cd packages/sumi && flutter test --no-pub --test-randomize-ordering-seed=random $(if $(CHROME),$(if $(SUMI_WEB_DIRS),&& flutter test --no-pub --platform chrome $(SUMI_WEB_DIRS)) && dart test -p chrome --test-randomize-ordering-seed=random test/core_web.dart)
+endif
+ifneq ($(filter sumi-vm,$(PARTS)),)
+	cd packages/sumi && flutter test --no-pub --test-randomize-ordering-seed=random
+endif
+ifneq ($(filter sumi-web,$(PARTS)),)
+ifeq ($(CHROME),)
+	@if [ -n "$$CI" ]; then echo "test-packages: no Chrome on CI"; exit 1; fi; echo "test-packages: sumi-web skipped: no Chrome"
+else
+	cd packages/sumi && $(if $(SUMI_WEB_DIRS),flutter test --no-pub --platform chrome $(SUMI_WEB_DIRS) &&) dart test -p chrome --test-randomize-ordering-seed=random test/core_web.dart
+endif
+endif
 
 # The app's widget tests and goldens, the files tools/test-shards gives
 # (ADR 0129): SET=macos the files that need a Mac (goldens), SET=linux the
