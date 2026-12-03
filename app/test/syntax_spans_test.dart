@@ -1,12 +1,28 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/sumi_view.dart';
 import 'package:nushi/syntax.dart';
 import 'package:nushi/syntax_spans.dart';
+import 'package:nushi/theme/theme.dart';
 import 'package:sumi/core.dart';
+import 'package:sumi/sumi.dart' show CodePlace;
+
+import 'fill_pixels.dart';
+import 'harness.dart';
+import 'shown_source.dart';
 
 /// Invented sample files, by extension: multi-line comments and strings,
 /// so a line's colour depends on lines above it, and Go's parameters.
+/// Whether two ARGB colours are two steps apart at most per channel.
+bool _near(int a, int b) {
+  for (var shift = 0; shift < 32; shift += 8) {
+    if (((a >> shift & 0xFF) - (b >> shift & 0xFF)).abs() > 2) return false;
+  }
+  return true;
+}
+
 const Map<String, String> _samples = {
   'go': '''
 package sample
@@ -119,4 +135,52 @@ void main() {
       null,
     ]);
   });
+
+  // C.2 row 1.2c: a block comment opened far above the lines in view is
+  // coloured as a comment there once the view's highlighting settles, as
+  // today's whole-text pass colours it.
+  testWidgets('a comment over the edge of the lines in view is coloured as '
+      'today', (tester) async {
+    viewport(tester, const Size(560, 240));
+    final text = [
+      '/* opens here',
+      for (var i = 0; i < 3000; i++) 'inside the comment, value $i',
+      '*/',
+      'func after() {}',
+    ].join('\n');
+    const tokens = Tokens.dark;
+    await tester.pumpWidget(
+      themed(
+        banner: false,
+        Align(
+          alignment: Alignment.topLeft,
+          child: RepaintBoundary(
+            key: const ValueKey('box'),
+            child: SizedBox(
+              width: 520,
+              height: 200,
+              child: CodeTextView(text, path: 'far.go'),
+            ),
+          ),
+        ),
+      ),
+    );
+    shownController(tester).restore(const CodePlace(topLine: 2000));
+    await tester.pump();
+    await settleSpans(tester);
+    final comment = tokens.ink(Capture.comment).color.toARGB32();
+    final plain = tokens.text.toARGB32();
+    expect(comment, isNot(plain));
+    final (pixels, width) = await boxPixels(tester);
+    const left = 4 * 80; // clear of the gutter, at four times the size
+    var (inComment, inPlain) = (0, 0);
+    for (var i = 0; i < pixels.lengthInBytes ~/ 4; i++) {
+      if (i % width < left) continue;
+      final p = pixelAt(pixels, i);
+      if (_near(p, comment)) inComment++;
+      if (_near(p, plain)) inPlain++;
+    }
+    expect(inComment, greaterThan(500));
+    expect(inPlain, 0);
+  }, variant: onMac);
 }
