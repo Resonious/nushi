@@ -57,6 +57,15 @@ final class FakeMarks extends ChangeNotifier implements MarkSource {
   /// Every `collect` call, as (line, from, to).
   final List<(int, int, int)> asked = [];
 
+  /// `addListener` calls: how often a view subscribed.
+  int subscribed = 0;
+
+  @override
+  void addListener(VoidCallback listener) {
+    subscribed++;
+    super.addListener(listener);
+  }
+
   /// Tells the view the marks changed.
   void changed() => notifyListeners();
 
@@ -101,6 +110,15 @@ final class FakeColumn extends ChangeNotifier with GutterColumn {
 
   /// The rows of each `paint` call.
   final List<List<GutterRow>> painted = [];
+
+  /// `addListener` calls: how often a view subscribed.
+  int subscribed = 0;
+
+  @override
+  void addListener(VoidCallback listener) {
+    subscribed++;
+    super.addListener(listener);
+  }
 
   /// Tells the view the column changed.
   void changed() => notifyListeners();
