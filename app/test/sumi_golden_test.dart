@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/blame_gutter.dart' show BlameShown;
 import 'package:nushi/flutter_ui.dart';
@@ -16,12 +17,12 @@ import 'shown_source.dart';
 
 // The code view's goldens (spec C.4.3, TL9): 1 a mixed line with the
 // caret after a wide character; 2 a selection across scripts; 4 Japanese
-// wrapped at 720; 5 other scripts and a 6-digit gutter; 7 highlighting
-// in 5 languages; 8 whitespace, special marks and guides; 9 Blame and
-// change marks; each light and dark. B-PAINT-5: code on a find's fills
-// and the selection in Tokyo Night. B-HL-9: today's colours in every
-// built-in theme, Go's parameters among them. Japanese draws in sumi's
-// CJK test subset, loaded by path.
+// wrapped at 720; 5 other scripts and a 6-digit gutter; 6 a fold and its
+// chip; 7 highlighting in 5 languages; 8 whitespace, special marks and
+// guides; 9 Blame and change marks; each light and dark. B-PAINT-5:
+// code on a find's fills and the selection in Tokyo Night. B-HL-9:
+// today's colours in every built-in theme, Go's parameters among them.
+// Japanese draws in sumi's CJK test subset, loaded by path.
 
 const ValueKey<String> _key = ValueKey('sumi');
 
@@ -240,6 +241,45 @@ void main() {
       await _matches(tester, 'blame_marks_$name');
     }, variant: onMac);
   }
+
+  // 6: a fold and its chip (spec C.4.3, B.8.2): `reader` folded behind
+  // its `›` and its `…` chip, its closer on the row below; the pointer
+  // over the gutter, so `writer`'s open `⌄` shows beside it.
+  group('6', () {
+    for (final (name, tokens) in [
+      ('light', Tokens.light),
+      ('dark', Tokens.dark),
+    ]) {
+      testWidgets('6: a fold and its chip, $name', (tester) async {
+        const text =
+            'package beds\n'
+            '\n'
+            'func reader() int {\n'
+            '\tcount := 1\n'
+            '\treturn count\n'
+            '}\n'
+            '\n'
+            'func writer() {\n'
+            '\twrite()\n'
+            '}\n';
+        await _show(
+          tester,
+          const CodeTextView(text, path: 'beds.go'),
+          tokens: tokens,
+          size: const Size(420, 150),
+        );
+        expect(shownController(tester).fold(2), isTrue);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(
+          location:
+              tester.getTopLeft(find.byType(CodeText)) + const Offset(8, 8),
+        );
+        addTearDown(mouse.removePointer);
+        await tester.pump();
+        await _matches(tester, 'fold_$name');
+      }, variant: onMac);
+    }
+  }, skip: 'lane (a)');
 
   for (final (name, tokens) in [
     ('light', tokyoNightLight),
