@@ -72,46 +72,14 @@ void main() {
     // K9, B-FOLD-3: Fold all and Unfold all on 300,000 lines write the
     // index within hidden lines + headers + 2B, shape at most R lines,
     // leave the naive total of rows, and keep the anchor row's screen y
-    // (a hidden anchor line gives it to its outermost shown header).
+    // (a hidden anchor line gives it to its outermost shown header);
+    // wrapped and not.
     testWidgets('fold all', (t) async {
-      final c = await _scanned(t, wrap: false);
-      final v = verticalOf(t)..jumpTo(((_n ~/ 2) * 17 + 5).toDouble());
-      await t.pump();
-      final rows = modelOf(c).rows;
-      final top = c.place.topLine;
-      final y = rowY(t, top);
-      expect(v.pixels, greaterThan(0));
+      await _foldAll(t, wrap: false);
+    });
 
-      CodeTextStats.reset();
-      CodeText.debugDeterministicCaret = true;
-      c.foldAll();
-      await t.pump();
-      final folds = c.folds;
-      final hidden = _hidden(folds);
-      final headers = folds.blocks.length;
-      expect(hidden, greaterThan(_n ~/ 4));
-      expect(
-        CoreStats.indexWrites,
-        lessThanOrEqualTo(hidden + headers + 2 * _blocks),
-      );
-      expect(CodeTextStats.linesShaped, lessThanOrEqualTo(surfaceBudget));
-      expect(rows.totalRows, _n - hidden);
-      final anchor = folds.hiding(top)?.header ?? top;
-      expect(rowY(t, anchor), y);
-
-      final top2 = c.place.topLine;
-      final y2 = rowY(t, top2);
-      CodeTextStats.reset();
-      CodeText.debugDeterministicCaret = true;
-      c.unfoldAll();
-      await t.pump();
-      expect(
-        CoreStats.indexWrites,
-        lessThanOrEqualTo(hidden + headers + 2 * _blocks),
-      );
-      expect(CodeTextStats.linesShaped, lessThanOrEqualTo(surfaceBudget));
-      expect(rows.totalRows, _n);
-      expect(rowY(t, top2), y2);
+    testWidgets('fold all, wrapped', (t) async {
+      await _foldAll(t, wrap: true);
     });
   });
 
@@ -163,4 +131,47 @@ Future<({int touched, int shaped, int writes, int cycles})> _movesAndHovers(
     writes: CoreStats.indexWrites,
     cycles: CodeTextStats.layoutCycles - cycles,
   );
+}
+
+/// K9 on `codeLines(300000)`, lines wrapped or not: Fold all, then
+/// Unfold all, each within its counted bounds, the anchor held.
+Future<void> _foldAll(WidgetTester t, {required bool wrap}) async {
+  final c = await _scanned(t, wrap: wrap);
+  final v = verticalOf(t)..jumpTo(((_n ~/ 2) * 17 + 5).toDouble());
+  await t.pump();
+  final rows = modelOf(c).rows;
+  final top = c.place.topLine;
+  final y = rowY(t, top);
+  expect(v.pixels, greaterThan(0));
+
+  CodeTextStats.reset();
+  CodeText.debugDeterministicCaret = true;
+  c.foldAll();
+  await t.pump();
+  final folds = c.folds;
+  final hidden = _hidden(folds);
+  final headers = folds.blocks.length;
+  expect(hidden, greaterThan(_n ~/ 4));
+  expect(
+    CoreStats.indexWrites,
+    lessThanOrEqualTo(hidden + headers + 2 * _blocks),
+  );
+  expect(CodeTextStats.linesShaped, lessThanOrEqualTo(surfaceBudget));
+  expect(rows.totalRows, _n - hidden);
+  final anchor = folds.hiding(top)?.header ?? top;
+  expect(rowY(t, anchor), y);
+
+  final top2 = c.place.topLine;
+  final y2 = rowY(t, top2);
+  CodeTextStats.reset();
+  CodeText.debugDeterministicCaret = true;
+  c.unfoldAll();
+  await t.pump();
+  expect(
+    CoreStats.indexWrites,
+    lessThanOrEqualTo(hidden + headers + 2 * _blocks),
+  );
+  expect(CodeTextStats.linesShaped, lessThanOrEqualTo(surfaceBudget));
+  expect(rows.totalRows, _n);
+  expect(rowY(t, top2), y2);
 }
