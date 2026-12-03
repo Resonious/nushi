@@ -129,9 +129,43 @@ final class RowIndex {
   /// ⌈log2 B⌉ + 1 (RW2, RW11). A long line is measured per chunk, through
   /// [longLine].
   void setMeasured(int line, int rows, {double? widthPx}) {
-    RangeError.checkValueInInterval(rows, 1, rowsMask, 'rows');
     final (:block, :slot) = _locate(line);
-    final b = _blocks[block];
+    _measureAt(_blocks[block], slot, line, rows, widthPx);
+  }
+
+  /// A cursor at [line] for walking lines in order (the view's row walk):
+  /// one search to make, none a step or a measure.
+  RowCursor cursorAtLine(int line) {
+    final (:block, :slot) = _locate(line);
+    var row = _rowTree.prefix(block);
+    final display = _blocks[block].display;
+    for (var i = 0; i < slot; i++) {
+      row += display[i];
+    }
+    return RowCursor._(this, block, slot, line, row);
+  }
+
+  /// A cursor at the line showing [row] (0 <= row < totalRows), and the
+  /// row within that line: [lineAtRow] with a cursor.
+  ({RowCursor cursor, int rowInLine}) cursorAtRow(int row) {
+    RangeError.checkValueInInterval(row, 0, _totalRows - 1, 'row');
+    final at = _rowTree.find(row);
+    final b = _blocks[at.index];
+    var left = at.offset;
+    var slot = 0;
+    while (left >= b.display[slot]) {
+      left -= b.display[slot];
+      slot++;
+    }
+    final line = _lineTree.prefix(at.index) + slot;
+    return (
+      cursor: RowCursor._(this, at.index, slot, line, row - left),
+      rowInLine: left,
+    );
+  }
+
+  void _measureAt(RowBlock b, int slot, int line, int rows, double? widthPx) {
+    RangeError.checkValueInInterval(rows, 1, rowsMask, 'rows');
     if (b.cells[slot] == longCells) {
       throw ArgumentError.value(line, 'line', 'a long line: use longLine');
     }
@@ -522,4 +556,69 @@ final class RowIndex {
     }
     return bits;
   }
+}
+
+/// A walk over a [RowIndex]'s lines from one line, up or down (B.5.1's
+/// row walk): each step reads the line's entry in its block and each
+/// measure writes it, with no tree search, so a layout reads a few
+/// searches whatever the file's size (B-SCROLL-2, B-SCROLL-3). It stays
+/// valid through its own measures and long lines' chunk measures, not
+/// through any other change to the index.
+final class RowCursor {
+  new _(this._index, this._block, this._slot, this._line, this._row);
+
+  final RowIndex _index;
+  int _block;
+  int _slot;
+  int _line;
+  int _row;
+
+  RowBlock get _b => _index._blocks[_block];
+
+  /// The line.
+  int get line => _line;
+
+  /// The line's first row; a hidden line answers the rows above it.
+  int get row => _row;
+
+  /// Rows the line shows: 0 when hidden.
+  int get displayRows => _b.display[_slot];
+
+  /// The line's wrap rows unfolded.
+  int get ownRows => rowsOf(_b.own[_slot]);
+
+  /// Whether the line's rows were measured at the current metrics.
+  bool get isMeasured => _b.own[_slot] < 0;
+
+  /// The line's chunk rows when it is long, else null.
+  LongLineRows? get longLine => _b.longs?[_slot];
+
+  /// Steps to the next line; false at the last.
+  bool next() {
+    if (_line + 1 >= _index.lineCount) return false;
+    _row += displayRows;
+    _line++;
+    if (++_slot == _b.length) {
+      _block++;
+      _slot = 0;
+    }
+    return true;
+  }
+
+  /// Steps to the line before; false at the first.
+  bool previous() {
+    if (_line == 0) return false;
+    _line--;
+    if (--_slot < 0) {
+      _block--;
+      _slot = _b.length - 1;
+    }
+    _row -= displayRows;
+    return true;
+  }
+
+  /// [RowIndex.setMeasured] for the line: the rows of lines after it
+  /// move, its own [row] does not.
+  void setMeasured(int rows, {double? widthPx}) =>
+      _index._measureAt(_b, _slot, _line, rows, widthPx);
 }

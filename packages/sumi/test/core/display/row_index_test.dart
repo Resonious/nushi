@@ -248,6 +248,45 @@ void main() {
     }
   });
 
+  // The view's row walk: a cursor answers what the index does, measures
+  // through it as setMeasured does, and steps with no tree search.
+  test('a cursor walks lines without searching', () {
+    final r = Random(13);
+    final doc = CodeDocument.fromRaw(codeLines(5000));
+    final index = RowIndex(doc, _wrap);
+    var folds = FoldState.empty;
+    for (var h = 40; h < 4900; h += 97) {
+      folds = folds.fold(FoldRange(h, h + 30, FoldKind.indent), doc);
+    }
+    index.applyFolds(FoldState.empty, folds);
+    for (var i = 0; i < 40; i++) {
+      final from = r.nextInt(doc.lineCount);
+      CoreStats.reset();
+      final c = index.cursorAtLine(from);
+      final blocks = index.debugBlockCount;
+      final search = 2 * (log(blocks + 1) / ln2).ceil() + 1;
+      expect(CoreStats.indexReads, lessThanOrEqualTo(search));
+      final down = r.nextBool();
+      for (var step = 0; step < 300; step++) {
+        if (c.displayRows > 0 && r.nextInt(3) == 0) {
+          c.setMeasured(1 + r.nextInt(3), widthPx: r.nextDouble() * 900);
+        }
+        if (!(down ? c.next() : c.previous())) break;
+      }
+      expect(CoreStats.indexReads, lessThanOrEqualTo(search));
+      expect(c.row, index.rowOfLine(c.line), reason: 'walk $i');
+      expect(c.displayRows, index.displayRows(c.line));
+      expect(c.ownRows, index.ownRows(c.line));
+      expect(c.isMeasured, index.isMeasured(c.line));
+      expect(index.debugShapeError(), isNull);
+      final row = r.nextInt(index.totalRows);
+      final at = index.cursorAtRow(row);
+      final want = index.lineAtRow(row);
+      expect((at.cursor.line, at.rowInLine), (want.line, want.rowInLine));
+      expect(at.cursor.row, row - want.rowInLine);
+    }
+  });
+
   // RW12.
   test('tab cells compose across chunks', () {
     final r = Random(12);
