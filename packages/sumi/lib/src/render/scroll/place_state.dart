@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Offset;
 
 import 'package:meta/meta.dart';
 import 'package:sumi/src/change/splices.dart';
@@ -219,13 +220,18 @@ final class PlaceState {
       }
     }
     if (kept == null) {
+      // The row crossing the text area's top edge, by its first character.
+      final top = geometry.padding.top;
       for (final p in rows.pieces) {
-        if (p.top + p.rows * lh <= geometry.padding.top) continue;
+        if (p.top + p.rows * lh <= top) continue;
+        final rowIn = math.max(0, ((top - p.top) / lh).floor());
         kept = KeptAnchor(
           line: p.line,
-          column: p.chunk == 0 || !wrap ? 0 : p.layout.start,
-          dy: p.top,
-          span: p.rows * lh,
+          column: wrap
+              ? p.layout.offsetAt(Offset(0, (rowIn + 0.5) * lh)).column
+              : 0,
+          dy: p.top + rowIn * lh,
+          span: (p.rows - rowIn) * lh,
           at: geometry.scrollY,
         );
         break;
