@@ -3,7 +3,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:sumi/src/input/code_text_keys.dart';
 import 'package:sumi/src/input/drag_units.dart';
+import 'package:sumi/src/input/fold_tooltip.dart';
 import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/src/render/hit.dart';
 import 'package:sumi/src/render/render_code_text.dart';
@@ -13,6 +15,7 @@ import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/state/state.dart';
 import 'package:sumi/src/widget/controller.dart';
 import 'package:sumi/src/widget/host.dart';
+import 'package:sumi/src/widget/theme.dart';
 
 /// The mouse gestures over the text area and the gutter (B.9.5): click,
 /// double and triple click, drag with autoscroll, shift-click, a
@@ -26,8 +29,17 @@ class CodeGestures extends StatefulWidget {
     required this.focusNode,
     required this.onSecondaryTap,
     required this.child,
+    this.keys = const CodeTextKeys(),
+    this.theme,
     super.key,
   });
+
+  /// The host's bindings: the fold tooltips name their keys through
+  /// `tooltipFor`.
+  final CodeTextKeys keys;
+
+  /// The theme the fold tooltips are drawn with; null shows none.
+  final CodeTextTheme? theme;
 
   /// The controller.
   final CodeTextController controller;
@@ -52,6 +64,7 @@ class _CodeGesturesState extends State<CodeGestures>
     with SingleTickerProviderStateMixin {
   late final Ticker _autoscroll = createTicker(_tick);
   MouseCursor _cursor = SystemMouseCursors.text;
+  FoldTip? _tip;
 
   /// What the press that started this drag selected, and in what unit.
   DragOrigin? _origin;
@@ -296,12 +309,22 @@ class _CodeGesturesState extends State<CodeGestures>
     } else {
       cursor = SystemMouseCursors.text;
     }
-    if (cursor != _cursor) setState(() => _cursor = cursor);
+    final me = context.findRenderObject();
+    final tip = me is RenderBox
+        ? foldTipAt(box, me, widget.keys, local, hover.chevron)
+        : null;
+    if (cursor != _cursor || tip != _tip) {
+      setState(() {
+        _cursor = cursor;
+        _tip = tip;
+      });
+    }
   }
 
   void _exit(PointerExitEvent e) {
     final box = widget.box();
     if (box != null && box.attached) box.foldHover = FoldHover.none;
+    if (_tip != null) setState(() => _tip = null);
   }
 
   @override
@@ -333,7 +356,14 @@ class _CodeGesturesState extends State<CodeGestures>
               (r) => r.onSecondaryTapDown = _secondary,
             ),
       },
-      child: widget.child,
+      child: switch (widget.theme) {
+        null => widget.child,
+        final theme => FoldTooltip(
+          tip: _tip,
+          theme: theme,
+          child: widget.child,
+        ),
+      },
     ),
   );
 }

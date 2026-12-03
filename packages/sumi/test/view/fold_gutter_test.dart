@@ -1,5 +1,4 @@
-import 'dart:ui';
-
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
@@ -93,6 +92,53 @@ void main() {
       // The pointer away from the chevron: no tint.
       await hoverTo(t, p, chevronPoint(t, 0));
       expect(rectsIn(recordPaint(t), theme.foldHover), isEmpty);
+    });
+
+    // Under an Overlay, a chevron rested on says Fold or Unfold with the
+    // key the host names, and a chip its hidden lines; the tip goes when
+    // the pointer leaves.
+    testWidgets('tooltips', (t) async {
+      final c = testController(goFolds, language: 'go');
+      await pumpOnSurface(
+        t,
+        Overlay(
+          initialEntries: [
+            OverlayEntry(
+              builder: (_) => CodeText(
+                controller: c,
+                theme: testTheme(),
+                keys: CodeTextKeys(
+                  tooltipFor: (key, words) =>
+                      key == CodeKey.fold ? '$words (keys)' : words,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await settleWork(t);
+      final p = await mouse(t);
+      await hoverTo(t, p, chevronPoint(t, 2));
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('Fold (keys)'), findsOneWidget);
+      await hoverTo(t, p, chevronPoint(t, 0));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('Fold (keys)'), findsNothing);
+      c.fold(8);
+      await t.pump();
+      await hoverTo(t, p, chevronPoint(t, 8));
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('Unfold'), findsOneWidget);
+      final end = c.document.lineText(8).length;
+      await hoverTo(t, p, globalAt(t, 8, end, dx: 4 + 6));
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('1 line'), findsOneWidget);
+      await hoverTo(t, p, const Offset(999, 1019));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('1 line'), findsNothing);
     });
 
     // A hover moves nothing and builds nothing: it re-records the content
