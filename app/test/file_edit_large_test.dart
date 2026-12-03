@@ -7,7 +7,6 @@ import 'package:nushi/file_text.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/source_editor.dart';
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
@@ -29,9 +28,20 @@ void main() {
   testWidgets('an unsaved edit of a file grown past 5 MiB is kept, read '
       'only with its reason', (tester) async {
     final d = await FakeDaemon([]).connect(tester);
-    final (file, _) = decodeFile(utf8.encode('a log\n'));
-    final e = FileEdit(d, 'c', 'app.log', file!, 'sum');
-    e.controller.text = 'a log, edited\n';
+    final newEditor = onNewEngine;
+    final (file, _) = decodeFile(
+      utf8.encode('a log\n'),
+      perLineEndings: newEditor,
+    );
+    final e = FileEdit(d, 'c', 'app.log', file!, 'sum', newEditor: newEditor);
+    // An edit the buffer did not save: on sumi's engine a change from
+    // outside, which leaves the saved text as it was.
+    switch (e.code) {
+      case final c?:
+        c.replaceAll('a log, edited\n');
+      case null:
+        e.controller.text = 'a log, edited\n';
+    }
     expect(e.unsaved, isTrue);
 
     e.receive(
@@ -43,10 +53,11 @@ void main() {
     );
     expect(e.readOnly, 'it’s over 1 MiB.');
     expect(e.unsaved, isTrue);
-    expect(e.controller.text, 'a log, edited\n');
+    expect(e.text, 'a log, edited\n');
+    expect(e.buffer.readOnly, isTrue);
     e.dispose();
     d.dispose();
-  });
+  }, variant: onMacEngines);
 
   testWidgets('the pane shows the unsaved edit read only, with the limit, '
       'not "Too large to preview"', (tester) async {
@@ -65,7 +76,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Too large to preview'), findsNothing);
-    expect(find.byType(SourceEditor), findsOneWidget);
+    expect(editorView, findsOneWidget);
     expect(find.text('Read-only: it’s over 1 MiB.'), findsOneWidget);
     expect(e.text, '// mine\n$goSource');
     for (final width in [1700.0, 720.0]) {
@@ -75,9 +86,9 @@ void main() {
       await render(
         tester,
         find.byType(NushiApp),
-        'file_edit_too_large_${width.toInt()}',
+        'file_edit_too_large_${onNewEngine ? 'sumi_' : ''}${width.toInt()}',
       );
     }
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 }
