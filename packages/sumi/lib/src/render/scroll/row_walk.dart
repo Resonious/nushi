@@ -4,7 +4,6 @@ import 'package:sumi/src/display/long_line_rows.dart';
 import 'package:sumi/src/display/row_index.dart';
 import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/render/frame.dart';
-import 'package:sumi/src/render/scroll/chunks.dart';
 import 'package:sumi/src/state/selection.dart';
 
 /// Rows laid out above and below the viewport (B.2.1).
@@ -52,10 +51,10 @@ final class RowWalk {
     if (long == null) return _scrollX;
     final c = chunk.clamp(0, long.chunkCount - 1);
     for (var i = 0; i < 4; i++) {
-      final left = chunkLeft(long, c);
+      final left = long.chunkLeft(c);
       _scrollX = math.max(0, left - dx);
       _sideChunks(long, line);
-      if (chunkLeft(long, c) == left) break;
+      if (long.chunkLeft(c) == left) break;
     }
     return _scrollX;
   }
@@ -72,10 +71,10 @@ final class RowWalk {
       }
       at = layout.caretRect(column, CaretBias.downstream).left;
     } else {
-      final c = chunkAt(chunkStarts(inputs.model.doc, line), column);
+      final c = inputs.model.doc.chunkAt(line, column);
       final layout = measureChunk(long, line, c);
       at =
-          chunkLeft(long, c) +
+          long.chunkLeft(c) +
           layout.caretRect(column, CaretBias.downstream).left;
     }
     final spare = 2 * inputs.metrics.narrowAdvance;
@@ -198,7 +197,7 @@ final class RowWalk {
         down: laid.rows - r,
       );
     }
-    final c = chunkAt(chunkStarts(inputs.model.doc, line), column);
+    final c = inputs.model.doc.chunkAt(line, column);
     final anchor = _Piece(measureChunk(long, line, c));
     final r = _rowOf(anchor.layout, column);
     final pieces = [anchor];
@@ -256,17 +255,16 @@ final class RowWalk {
     final x = _scrollX;
     final right = x + inputs.geometry.textWidth;
     final pieces = <_Piece>[];
-    var left = 0.0;
-    for (var c = 0; c < long.chunkCount && left < right; c++) {
-      if (left + long.chunkWidth(c) > x) {
-        final layout = measureChunk(long, line, c);
-        if (left + long.chunkWidth(c) > x) pieces.add(_Piece(layout, left));
-      }
+    var c = long.chunkAtX(x);
+    var left = long.chunkLeft(c);
+    for (; c < long.chunkCount && left < right; c++) {
+      final layout = measureChunk(long, line, c);
+      if (left + long.chunkWidth(c) > x) pieces.add(_Piece(layout, left));
       left += long.chunkWidth(c);
     }
     if (pieces.isEmpty) {
       final last = long.chunkCount - 1;
-      pieces.add(_Piece(measureChunk(long, line, last), chunkLeft(long, last)));
+      pieces.add(_Piece(measureChunk(long, line, last), long.chunkLeft(last)));
     }
     return pieces;
   }

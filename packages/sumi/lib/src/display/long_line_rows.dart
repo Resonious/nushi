@@ -73,6 +73,7 @@ final class LongLineRows {
   WrapMetrics _metrics;
   int _tabSize;
   Fenwick _rowTree = Fenwick.build(const []);
+  WidthTree _pxTree = WidthTree.build(const []);
   List<CellRun> _runTree = const [];
   int _runLeaves = 1;
   int _total = 0;
@@ -116,7 +117,23 @@ final class LongLineRows {
   bool chunkMeasured(int chunk) => _rows[chunk] < 0;
 
   /// [chunk]'s width in pixels unwrapped: estimated, or measured.
-  double chunkWidth(int chunk) => _px[chunk];
+  /// Counted in indexReads.
+  double chunkWidth(int chunk) {
+    CoreStats.indexReads++;
+    return _px[chunk];
+  }
+
+  /// The x of [chunk]'s left edge from the line's column 0 unwrapped: the
+  /// widths of the chunks before it. O(log chunks), counted in indexReads.
+  double chunkLeft(int chunk) {
+    RangeError.checkValueInInterval(chunk, 0, _chunks.length, 'chunk');
+    return _pxTree.prefix(chunk);
+  }
+
+  /// The chunk under [x] unwrapped: the first whose right edge passes it,
+  /// chunk 0 before the line and the last chunk past its end. O(log
+  /// chunks), counted in indexReads.
+  int chunkAtX(double x) => x < 0 ? 0 : _pxTree.find(x);
 
   /// Records [chunk]'s laid-out rows, and its width when unwrapped.
   /// Unwrapped, chunks sit side by side on one row, so [rows] (1) is not
@@ -134,6 +151,7 @@ final class LongLineRows {
     _total += delta;
     if (widthPx != null) {
       _width += widthPx - _px[chunk];
+      _pxTree.add(chunk, widthPx - _px[chunk]);
       _px[chunk] = widthPx;
       CoreStats.indexWrites++;
     }
@@ -268,6 +286,7 @@ final class LongLineRows {
       _width += _px[i];
     }
     _rowTree = Fenwick.build(rows);
+    _pxTree = WidthTree.build(_px);
     var leaves = 1;
     while (leaves < n) {
       leaves *= 2;

@@ -1,6 +1,5 @@
 import 'package:flutter/rendering.dart';
 import 'package:sumi/src/render/frame.dart';
-import 'package:sumi/src/render/scroll/chunks.dart';
 import 'package:sumi/src/render/scroll/row_walk.dart';
 import 'package:sumi/src/state/selection.dart';
 
@@ -40,7 +39,7 @@ ScrollAnchor freshAnchor(LayoutInputs inputs) {
   if (long != null && inputs.wrap) {
     final at = long.chunkAtRow(rowInLine);
     chunk = at.chunk;
-    column = chunkStarts(inputs.model.doc, line)[chunk];
+    column = inputs.model.doc.chunkStart(line, chunk);
     first = row - at.rowInChunk;
   }
   final anchor = ScrollAnchor(
@@ -66,7 +65,7 @@ ScrollAnchor? caretAnchor(LayoutInputs inputs, int line, int column) {
     final long = cursor.longLine;
     var chunk = 0;
     if (long != null) {
-      chunk = chunkAt(chunkStarts(inputs.model.doc, line), column);
+      chunk = inputs.model.doc.chunkAt(line, column);
       rowInLine = long.rowOfChunk(chunk);
     }
     final layout = inputs.measurer.layout(

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
@@ -66,6 +67,39 @@ void main() {
       final after = codeBox(t).rowsInView.pieces
           .firstWhere((p) => p.chunk == anchor.chunk);
       expect(codeBox(t).geometry!.textLeft + after.left, x);
+    });
+
+    // B.2.6: a frame on a long line reads the index O(log chunks): one
+    // sideways step unwrapped and one screen down wrapped read the same
+    // at 500,000 units and at 5 MiB, but for the log term.
+    testWidgets('work a frame does not grow with the line', (t) async {
+      Future<({int side, int down})> readsAt(int units) async {
+        final c = testController(oneLine(units));
+        await pumpCode(t, c, wrap: false);
+        final h = horizontalOf(t);
+        h.jumpTo(h.maxScrollExtent / 2);
+        await t.pump();
+        CoreStats.indexReads = 0;
+        h.jumpTo(h.pixels + 50);
+        await t.pump();
+        final side = CoreStats.indexReads;
+        await pumpCode(t, c);
+        final v = verticalOf(t);
+        v.jumpTo((v.maxScrollExtent / 2).roundToDouble());
+        await t.pump();
+        CoreStats.indexReads = 0;
+        v.jumpTo(v.pixels + 17.0 * surfaceRows);
+        await t.pump();
+        final down = CoreStats.indexReads;
+        await t.pumpWidget(const SizedBox());
+        return (side: side, down: down);
+      }
+
+      final small = await readsAt(500000);
+      final large = await readsAt(5 << 20);
+      // The log term: about 4 more tree levels, a few dozen lookups.
+      expect(large.side - small.side, lessThanOrEqualTo(4 * 32));
+      expect(large.down - small.down, lessThanOrEqualTo(4 * 32));
     });
   });
 }

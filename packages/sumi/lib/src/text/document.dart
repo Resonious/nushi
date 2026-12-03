@@ -99,6 +99,23 @@ final class CodeDocument {
   /// O(log n), no join.
   List<String> lineChunks(int line) => entryChunks(_entry(line));
 
+  /// Where chunk [chunk] of line [line] starts in the line (0 for a line
+  /// that is not long). O(log n), no join.
+  @internal
+  int chunkStart(int line, int chunk) => switch (_entry(line)) {
+    final LongLine l => l.startOf(chunk),
+    _ => 0,
+  };
+
+  /// The chunk of line [line] holding [column]: a column on a chunk edge
+  /// belongs to the chunk it starts, the line's end to the last chunk (0
+  /// for a line that is not long). O(log n), no join.
+  @internal
+  int chunkAt(int line, int column) => switch (_entry(line)) {
+    final LongLine l => l.chunkAt(column),
+    _ => 0,
+  };
+
   /// Line [line]'s length in UTF-16 units. O(log n).
   int lineLength(int line) => entryLength(_entry(line));
 

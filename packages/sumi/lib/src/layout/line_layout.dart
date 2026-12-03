@@ -63,11 +63,8 @@ final class LineLayout implements LineMeasurer {
     var startCells = 0;
     String text;
     if (doc.isLongLine(line)) {
-      final chunks = doc.lineChunks(line);
-      for (var i = 0; i < chunk; i++) {
-        start += chunks[i].length;
-      }
-      text = chunks[chunk];
+      text = doc.lineChunks(line)[chunk];
+      start = doc.chunkStart(line, chunk);
       startCells = _model.rows.longLine(line)?.startCellsOf(chunk) ?? 0;
     } else {
       RangeError.checkValueInInterval(chunk, 0, 0, 'chunk');
