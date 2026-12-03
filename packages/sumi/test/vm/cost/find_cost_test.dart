@@ -6,7 +6,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // FN1.
-  test('reading in order walks each leaf once', skip: 'lane (a)', () {
+  test('reading in order walks each leaf once', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
     final reader = doc.lineReader();
     CoreStats.reset();

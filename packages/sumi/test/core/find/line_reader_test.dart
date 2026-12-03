@@ -4,13 +4,11 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (a)';
-
 void main() {
   setUp(CoreStats.reset);
 
   // FN2.
-  test('reader equals lineText', skip: _lane, () {
+  test('reader equals lineText', () {
     final doc = CodeDocument.fromRaw(
       '${codeLines(5000)}\n${oneLine(20000)}\n${japanese(30000)}',
     );
@@ -30,7 +28,7 @@ void main() {
   });
 
   // FN3.
-  test('a reader keeps its snapshot', skip: _lane, () {
+  test('a reader keeps its snapshot', () {
     final doc = CodeDocument.fromRaw(codeLines(2000));
     final reader = doc.lineReader();
     final old = doc.lineText(100);
