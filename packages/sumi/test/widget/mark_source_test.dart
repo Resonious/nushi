@@ -31,5 +31,5 @@ void main() {
       }
       expect(sight.asked.any((a) => a.$2 > 0), isTrue);
     });
-  }, skip: 'lane (d)');
+  });
 }

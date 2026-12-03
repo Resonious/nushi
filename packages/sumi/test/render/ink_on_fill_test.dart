@@ -87,5 +87,5 @@ void main() {
       expect(entry.ink[base.selection.toARGB32()], isNull);
       expect(CodeTextStats.inkParagraphsBuilt, built);
     });
-  }, skip: 'lane (d)');
+  }, skip: 'lane (a)');
 }

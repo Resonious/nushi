@@ -67,7 +67,10 @@ void main() {
       expect(order.contains(-1), isFalse, reason: '$order');
       expect(order, [...order]..sort());
     });
+    // Waits on lane (a)'s paragraphs and lane (c)'s selection and caret.
+  }, skip: 'lane (a)');
 
+  group('B-PAINT', () {
     // B-PAINT-9: a MarkSource notification records the content once and
     // builds no paragraph and no layout.
     testWidgets('mark notify records once', (t) async {
@@ -89,5 +92,5 @@ void main() {
       expect(CodeTextStats.paragraphsBuilt, built);
       expect(CodeTextStats.layoutCycles, cycles);
     });
-  }, skip: 'lane (d)');
+  });
 }

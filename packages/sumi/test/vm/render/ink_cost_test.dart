@@ -23,9 +23,11 @@ void main() {
           ..changed();
         await t.pump();
         built.add(CodeTextStats.inkParagraphsBuilt);
+        // At most a budget of rows asked a frame: the first frame's,
+        // then one a key.
         expect(
-          marks.asked.where((a) => a.$1 >= 0).length,
-          lessThanOrEqualTo(typed * surfaceBudget),
+          marks.asked.length,
+          lessThanOrEqualTo((typed + 1) * surfaceBudget),
         );
       }
       expect(built.first, lessThanOrEqualTo(inView));
@@ -58,5 +60,5 @@ void main() {
       expect(CodeTextStats.inkParagraphsBuilt, lessThanOrEqualTo(60));
       expect(CodeTextStats.paragraphsBuilt, 0);
     });
-  }, skip: 'lane (d)');
+  });
 }
