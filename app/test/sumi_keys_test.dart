@@ -78,13 +78,13 @@ void main() {
       expect(keys.overrides[CodeKey.unfold], isNotEmpty);
       expect(keys.tooltipFor?.call(CodeKey.fold, 'Fold'), 'Fold ⌥⌘[');
       expect(keys.tooltipFor?.call(CodeKey.unfold, 'Unfold'), 'Unfold ⌥⌘]');
-      shortcutKeys.value = {'fold': 'Alt+Cmd+9'};
+      shortcutKeys.value = {'fold': 'Alt+Cmd+F'};
       keys = codeTextKeys();
-      expect(keys.tooltipFor?.call(CodeKey.fold, 'Fold'), 'Fold ⌥⌘9');
+      expect(keys.tooltipFor?.call(CodeKey.fold, 'Fold'), 'Fold ⌥⌘F');
       final fold = keys.overrides[CodeKey.fold]!.single as SingleActivator;
       expect(
         (fold.trigger, fold.meta, fold.alt),
-        (LogicalKeyboardKey.digit9, true, true),
+        (LogicalKeyboardKey.keyF, true, true),
       );
     }, variant: onMac);
   }, skip: 'lane (c)');
@@ -114,9 +114,9 @@ void main() {
     // A key chosen in Settings folds in its place.
     testWidgets('a chosen key folds', (tester) async {
       if (!codeTextReadOnly) return;
-      shortcutKeys.value = {'fold': 'Alt+Cmd+9'};
+      shortcutKeys.value = {'fold': 'Alt+Cmd+F'};
       final c = await _focused(tester);
-      await press(tester, LogicalKeyboardKey.digit9, cmd: true, alt: true);
+      await press(tester, LogicalKeyboardKey.keyF, cmd: true, alt: true);
       expect(c.folds.at(1), isNotNull);
     }, variant: macCodeViews);
   }, skip: 'lane (finish)');
