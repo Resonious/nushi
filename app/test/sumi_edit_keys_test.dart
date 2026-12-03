@@ -108,5 +108,17 @@ void main() {
         expect(refusal(key), isNotNull, reason: '$key');
       }
     }, variant: onMac);
+
+    // The editor's own keys with no letter, as a Mac's text fields have
+    // them: ⌥⇥ types a tab and ⌘. is Esc. The editor passes a chosen key
+    // on to the app before its own, so it would lose them.
+    testWidgets('the editor’s ⌥⇥ and ⌘. are refused', (tester) async {
+      for (final key in const [
+        SingleActivator(LogicalKeyboardKey.tab, alt: true),
+        SingleActivator(LogicalKeyboardKey.period, meta: true),
+      ]) {
+        expect(refusal(key), 'A text field keeps it', reason: '$key');
+      }
+    }, variant: onMac);
   });
 }

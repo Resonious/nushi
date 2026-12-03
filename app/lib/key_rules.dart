@@ -60,6 +60,13 @@ const _macField = [
   SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true),
 ];
 
+/// Keys a Mac's text field and the code editor keep that hold no letter:
+/// ⌥⇥ types a tab, ⌘. is Esc.
+const _macEditor = [
+  SingleActivator(LogicalKeyboardKey.tab, alt: true),
+  SingleActivator(LogicalKeyboardKey.period, meta: true),
+];
+
 /// The letters ⌃ moves or edits with in a Mac's text field (Emacs's, in
 /// Flutter's map and Cocoa's text bindings).
 const _macControlLetters = <LogicalKeyboardKey>[
@@ -211,6 +218,10 @@ String? _macRefusal(SingleActivator k) {
       k.alt && !k.control && !k.meta && page) {
     return 'A text field keeps it';
   }
+  // The code editor's own (B.9.3), as in a Mac's text fields: ⌥⇥ types a
+  // tab, ⌘. cancels as Esc does. The editor passes the app's keys on
+  // before its own, so a chosen one would take them from it.
+  if (_among(k, _macEditor)) return 'A text field keeps it';
   if (k.alt &&
       !k.meta &&
       !k.control &&
