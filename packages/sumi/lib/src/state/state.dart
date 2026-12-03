@@ -180,9 +180,9 @@ final class CodeState {
     return mapped.snapped(next);
   }
 
-  /// A.3.3's line-and-column rule for an external change: an end strictly
-  /// inside a replaced range keeps its line, relative to its splice, and
-  /// its column, clamped. Null when neither end is inside one.
+  /// A.3.3's line-and-column rule for an external change: an end inside a
+  /// replaced range (its start included) keeps its line, relative to its
+  /// splice, and its column, clamped. Null when neither end is inside one.
   CodeSelection? _byLineAndColumn(
     ChangeSet set,
     CodeDocument next,
@@ -209,7 +209,16 @@ final class CodeState {
     CodeDocument next,
     int offset,
   ) {
-    final inside = set.textChanges.any((c) => c.from < offset && offset < c.to);
+    // A replacement's start is inside it (the first replaced line's
+    // start), and so is the document's end when it runs to it through a
+    // last line that is not empty (that line is among the replaced
+    // ones); a pure insertion holds nothing.
+    final inside = set.textChanges.any(
+      (c) =>
+          c.from < c.to &&
+          c.from <= offset &&
+          (offset < c.to || offset == c.to && _endsLastLine(offset)),
+    );
     if (!inside) return null;
     final pos = doc.posAt(offset);
     var delta = 0;
@@ -224,6 +233,11 @@ final class CodeState {
     }
     return null;
   }
+
+  /// Whether [offset] is the document's end, after a last line that is
+  /// not empty.
+  bool _endsLastLine(int offset) =>
+      offset == doc.length && doc.lineLength(doc.lineCount - 1) > 0;
 
   /// The composing range through [set]: start after, end before; null
   /// once the change removed it.
