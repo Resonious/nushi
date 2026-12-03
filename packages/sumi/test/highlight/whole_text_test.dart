@@ -145,8 +145,9 @@ void main() {
       expect(open.highlights.spansAt(last, 0), isNotNull);
     });
 
-    // B-HL-10, K25: 10 versions arriving while a whole pass is pending
-    // start at most 2 passes; a second document's window is served
+    // B-HL-10, K25: 10 versions of the first document, each served before
+    // the next arrives, start at most 2 whole passes of it (the first
+    // text's and the typing pause's); a second document's window is served
     // before the first's pending whole pass.
     testWidgets('passes coalesce', (t) async {
       final ticks = _Ticks();
@@ -161,10 +162,18 @@ void main() {
       addTearDown(first.dispose);
       await pumpCode(t, first);
       final raw = first.document.text;
+      // The first document's whole passes: the calls over all its lines.
+      int wholesOfFirst() => engineCalls.where((c) => c.$1 > 20000).length;
       for (var v = 0; v < 10; v++) {
         first.replaceAll('$raw\n// version $v');
         await t.pump();
+        ticks.drain();
+        await t.pump();
       }
+      expect(engineCalls, isNotEmpty);
+      // The typing pause makes the first's whole pass due; it waits.
+      await t.pump(const Duration(milliseconds: 300));
+      final before = wholesOfFirst();
       final second = CodeTextController(
         codeLines(500),
         readOnly: true,
@@ -173,18 +182,21 @@ void main() {
         executor: shared,
       );
       addTearDown(second.dispose);
-      engineCalls.clear();
       await pumpCode(t, second);
+      final served = engineCalls.length;
       ticks.drain();
       await t.pump();
       ticks.drain();
-      expect(CoreStats.wholePassesStarted, lessThanOrEqualTo(3));
-      final windowOfSecond = engineCalls.indexWhere((c) => c.$1 <= 500);
-      final wholeOfFirst = engineCalls.indexWhere((c) => c.$1 > 20000);
+      expect(wholesOfFirst(), lessThanOrEqualTo(2));
+      final calls = engineCalls.sublist(served);
+      final windowOfSecond = calls.indexWhere((c) => c.$1 <= 500);
+      final wholeOfFirst = calls.indexWhere((c) => c.$1 > 20000);
       expect(windowOfSecond, isNot(-1));
       if (kIsWeb) {
-        expect(wholeOfFirst, -1, reason: 'no whole pass on the web');
+        expect(wholesOfFirst(), 0, reason: 'no whole pass on the web');
       } else {
+        expect(before, 1, reason: "the first text's pass, then none");
+        expect(wholeOfFirst, isNot(-1), reason: 'the pause runs one');
         expect(windowOfSecond, lessThan(wholeOfFirst));
       }
     });
@@ -200,6 +212,7 @@ void main() {
       );
       await pumpCode(t, huge, wrap: false);
       await settleWork(t);
+      expect(engineCalls, isNotEmpty);
       for (final (_, units) in engineCalls) {
         expect(units, lessThanOrEqualTo(HighlightJob.windowUnits));
       }
