@@ -225,7 +225,7 @@ class _WorkflowCardState extends State<WorkflowCard> {
                                 call.id,
                                 size: 13,
                               )
-                            : TaskMark(w.state),
+                            : TaskMark(w.state, stalled: w.stalled),
                       ),
                     ),
                     if (!phone)

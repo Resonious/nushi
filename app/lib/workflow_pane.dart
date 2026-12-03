@@ -189,7 +189,7 @@ class _WorkflowPaneState extends State<WorkflowPane> {
                 ),
               ),
             ),
-            TaskMark(w.state),
+            TaskMark(w.state, stalled: w.stalled),
           ],
         ),
         if (workflowEndWords(w, widget.chat.agentName) case final words
