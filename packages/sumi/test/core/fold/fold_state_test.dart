@@ -110,6 +110,32 @@ void main() {
     expect(picked.at(4), isNotNull);
     expect(picked.at(0), isNull);
 
+    // A nearer twin with another body does not take it: ten twins with
+    // bodies plant(0..9), the one at line 6 folded, two lines added on
+    // top, so its old line 6 now heads plant(1)'s twin.
+    final ten = [for (var i = 0; i < 10; i++) 'func twin() {\n\tplant($i)\n}']
+        .join('\n');
+    final tenRanges = [for (var i = 0; i < 10; i++) (2 + 3 * i, 3 + 3 * i)];
+    KeptFold twinAt(int header, int body) => KeptFold(
+      header,
+      header + 1,
+      fnv1a32('func twin() {'),
+      fnv1a32('plant($body)'),
+    );
+    final shifted = FoldState.empty.restore(
+      [twinAt(6, 2)],
+      CodeDocument.fromRaw('added\nadded\n$ten'),
+      _ranges(1, tenRanges),
+    );
+    expect([for (final b in shifted.blocks) b.header], [8]);
+    // Two folded twins, three lines added: both keep their own bodies.
+    final three = FoldState.empty.restore(
+      [twinAt(3, 1), twinAt(9, 3)],
+      CodeDocument.fromRaw('added\nadded\nadded\n$ten'),
+      _ranges(1, [for (final (h, l) in tenRanges) (h + 1, l + 1)]),
+    );
+    expect([for (final b in three.blocks) b.header], [6, 12]);
+
     final far = List.filled(250, 'filler line').join('\n');
     final gone = FoldState.empty.restore(
       [kept],

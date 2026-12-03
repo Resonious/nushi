@@ -41,8 +41,10 @@ final int _blankHash = fnv1a32('');
 /// from header hash to lines over the union of the windows of
 /// [reanchorWindow] lines around the old headers, each line hashed once
 /// (CoreStats.linesHashed); each fold takes the matching line nearest its
-/// old header that starts a range, the body hash breaking a tie (then the
-/// upper line). Unmatched folds are dropped.
+/// old header that starts a range and whose body hash matches too, else
+/// the matching line nearest it (of two as near, the upper line), so a
+/// nearer twin header (`} else {`) does not take a moved fold. Unmatched
+/// folds are dropped.
 List<Span<FoldMark>> reanchor(
   List<KeptFold> kept,
   CodeDocument doc,
@@ -83,24 +85,29 @@ List<Span<FoldMark>> reanchor(
   for (final k in kept) {
     final candidates = lines[k.headHash];
     if (candidates == null) continue;
+    // The nearest matching header whose body matches too; the nearest
+    // matching header only when none does. Candidates ascend, so of two
+    // as near the upper one is kept.
     FoldRange? best;
     var bestDistance = reanchorWindow + 1;
-    var bestBody = false;
+    FoldRange? same;
+    var sameDistance = reanchorWindow + 1;
     for (final line in candidates) {
       final distance = (line - k.header).abs();
-      if (distance > reanchorWindow || distance > bestDistance) continue;
+      if (distance > reanchorWindow) continue;
+      if (distance >= bestDistance && distance >= sameDistance) continue;
       final range = ranges.startingAt(line);
       if (range == null) continue;
-      if (distance == bestDistance) {
-        if (bestBody || bodyOf(range) != k.bodyHash) continue;
+      if (distance < bestDistance) {
         best = range;
-        bestBody = true;
-        continue;
+        bestDistance = distance;
       }
-      best = range;
-      bestDistance = distance;
-      bestBody = bodyOf(range) == k.bodyHash;
+      if (distance < sameDistance && bodyOf(range) == k.bodyHash) {
+        same = range;
+        sameDistance = distance;
+      }
     }
+    best = same ?? best;
     if (best == null) continue;
     out.add((
       header: best.header,
