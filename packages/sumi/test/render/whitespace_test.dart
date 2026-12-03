@@ -88,5 +88,5 @@ void main() {
       expect(rectsIn(calls, theme.specialFill), hasLength(2));
       expect(rectsIn(calls, theme.special).length, greaterThanOrEqualTo(3));
     });
-  }, skip: 'lane (d)');
+  });
 }
