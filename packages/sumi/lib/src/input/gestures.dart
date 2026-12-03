@@ -238,8 +238,7 @@ class _CodeGesturesState extends State<CodeGestures>
     }
     final hit = box.hitTextAt(local);
     if (hit == null) return;
-    final r = _model.selection.primary;
-    final inside = !r.isEmpty && hit.offset >= r.start && hit.offset <= r.end;
+    final inside = box.selectionContains(local);
     if (!inside) {
       _select(SelectionRange.caret(hit.offset, bias: hit.bias));
     }

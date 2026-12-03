@@ -42,5 +42,35 @@ void main() {
       expect(taps.last.inGutter, isTrue);
       expect((taps.last.line, taps.last.column), (0, 0));
     });
+
+    // B.9.5: inside is where the selection is painted. A right click on
+    // the left half of the first glyph after it is outside, and on a
+    // selected break's stretch to the right edge inside.
+    testWidgets('inside by the painted boxes', (t) async {
+      final c = testController('first line\nsecond line\nthird');
+      final taps = <CodeTap>[];
+      await pumpCode(t, c, onSecondaryTap: taps.add);
+      c.selection = CodeSelection.single(const SelectionRange(0, 3));
+      await t.pump();
+      await click(t, globalAt(t, 0, 3, dx: 1), buttons: kSecondaryMouseButton);
+      expect(taps.last.insideSelection, isFalse);
+      expect(c.selection.primary.isEmpty, isTrue);
+
+      // A line selected with its break, then the second line's first
+      // glyph: outside. Right of the first line's text: inside.
+      c.selection = CodeSelection.single(const SelectionRange(0, 11));
+      await t.pump();
+      await click(t, globalAt(t, 1, 0, dx: 1), buttons: kSecondaryMouseButton);
+      expect(taps.last.insideSelection, isFalse);
+      c.selection = CodeSelection.single(const SelectionRange(0, 11));
+      await t.pump();
+      await click(
+        t,
+        globalAt(t, 0, 10, dx: 40),
+        buttons: kSecondaryMouseButton,
+      );
+      expect(taps.last.insideSelection, isTrue);
+      expect(c.selection.primary, const SelectionRange(0, 11));
+    });
   });
 }

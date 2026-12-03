@@ -16,6 +16,7 @@ import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/render/gutter_layout.dart';
 import 'package:sumi/src/render/hit.dart';
 import 'package:sumi/src/render/overlay_children.dart';
+import 'package:sumi/src/render/painters/selection_painter.dart';
 import 'package:sumi/src/render/rows_layout.dart';
 import 'package:sumi/src/render/semantics.dart';
 import 'package:sumi/src/state/model.dart';
@@ -98,6 +99,20 @@ class RenderCodeText extends RenderBox with OverlayChildren {
   TextHit? hitTextAt(Offset local) {
     final g = _geometry;
     return g == null ? null : hitText(_rows, g, _model.doc, local);
+  }
+
+  /// Whether [local] lies in the selection as painted: its boxes, a
+  /// selected break's stretch to the right edge included (B.9.5).
+  bool selectionContains(Offset local) {
+    final g = _geometry;
+    final r = _model.selection.primary;
+    if (g == null || r.isEmpty) return false;
+    return selectionRects(
+      _rows,
+      _paintContext(g),
+      r.start,
+      r.end,
+    ).any((rect) => rect.contains(local));
   }
 
   /// The gutter cell under [local], if any.
