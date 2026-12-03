@@ -74,6 +74,15 @@ const _coreNames = {
   'moveLines', 'deleteToLineEdge',
 };
 
+/// Part B's public names (B.9.3, B.11, B.12, B.15): all sumi.dart adds.
+const _sumiNames = {
+  'CodeText', 'CodeTextScope', 'CodeScrollbarBuilder', 'CodeTextController', //
+  'CodePlace', 'Revealed', 'CodeTextTheme', 'SpanStyle', 'InkOnFill',
+  'GutterSide', 'GutterRow', 'GutterMetrics', 'GutterColumn', 'MarkRole',
+  'CodeMark', 'MarkSink', 'MarkSource', 'CodeTap', 'CodeTextStats',
+  'CodeTextKeys', 'CodeKey',
+};
+
 void main() {
   // PK1.
   test('core imports no Flutter and no platform library', () {
@@ -164,7 +173,7 @@ void main() {
     }
     final sumi = File('lib/sumi.dart').readAsStringSync();
     expect(sumi, contains("export 'core.dart';"));
-    expect(_shown('lib/sumi.dart'), isEmpty);
+    expect(_shown('lib/sumi.dart'), _sumiNames);
   });
 
   // PK6.
