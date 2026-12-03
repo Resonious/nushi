@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/testing.dart';
@@ -7,9 +8,9 @@ import '../support/widget/surface.dart';
 void main() {
   group('B-A11Y', () {
     // B-A11Y-3: the text scaler drives size, row height and digits in
-    // both modes.
+    // both modes (the web is read-only, B.13).
     testWidgets('scales', (t) async {
-      for (final readOnly in [true, false]) {
+      for (final readOnly in [true, if (!kIsWeb) false]) {
         final c = testController(codeLines(200), readOnly: readOnly);
         await pumpCode(t, c);
         final plain = codeBox(t).geometry!;
