@@ -109,6 +109,8 @@ void main() {
   group('B-TABLE-1 (editable edits)', () {
     for (final e in _edits) {
       testWidgets(e.name, (t) async {
+        // The web reads only (decision 4).
+        if (kIsWeb) return;
         final c = await pumpEditable(t, e.text, language: 'go');
         c.selection = CodeSelection.single(
           SelectionRange(e.anchor, e.head ?? e.anchor),
@@ -126,6 +128,8 @@ void main() {
 
     // ⌘Z, ⇧⌘Z, ⌘X, ⌘V: the editor's own, by key.
     testWidgets('undo, redo, cut and paste keys', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       final board = fakeClipboard(t);
       final c = await pumpEditable(t, 'abc def', caret: 3);
       await typeText(t, 'X');
@@ -143,12 +147,13 @@ void main() {
       await press(t, LogicalKeyboardKey.keyV, meta: true);
       expect(c.document.text, 'X defabc');
     }, variant: onMac);
-  }, skip: 'lane (c)');
+  });
 
   group('B-TABLE-3', () {
     // ⌃K then ⌃Y restores the killed text; the clipboard is untouched;
     // the selectors work without their colon too.
     testWidgets('kill and yank', (t) async {
+      // The web reads only (decision 4).
       if (kIsWeb) return;
       final board = fakeClipboard(t)..text = 'on the clipboard';
       final c = await pumpEditable(t, 'keep this part\nnext', caret: 5);
@@ -174,6 +179,7 @@ void main() {
     // Not composing, ⌥⇥, ⌥⏎, ⌃⏎, ⌃O and ⌃Y insert once, also when
     // AppKit's own delta for the same key-down arrives after it.
     testWidgets('no double insert', (t) async {
+      // The web reads only (decision 4).
       if (kIsWeb) return;
       final c = await pumpEditable(t, '    ab', caret: 6);
       Future<void> withEcho(
@@ -222,6 +228,8 @@ void main() {
     // step each, nothing at the edges; read-only they stay paragraph
     // moves; ⌘⌫ ⌘⌦ delete to the logical line's edge on a wrapped line.
     testWidgets('line move and line delete', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, 'a\nb\nc\nd\ne', caret: 2);
       await press(t, LogicalKeyboardKey.arrowDown, alt: true);
       expect(c.document.text, 'a\nc\nb\nd\ne');
@@ -250,5 +258,5 @@ void main() {
       await press(t, LogicalKeyboardKey.delete, meta: true);
       expect(w.document.text, '\nnext');
     }, variant: onMac);
-  }, skip: 'lane (c)');
+  });
 }

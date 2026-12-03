@@ -226,18 +226,24 @@ void main() {
 
     // Enter at a folded header's end opens the fold, then inserts (B-D9).
     testWidgets('Enter at header end opens then inserts', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       final c = await foldedEditable(t);
       caretAt(c, c.document.lineEnd(2));
       await t.pump();
       await enter(t);
       expect(c.folds.isHidden(3), isFalse);
-      expect(c.document.lineText(3), '\t');
+      // The header's own indent, none: no extra indent after a lone
+      // opener (O2).
+      expect(c.document.lineText(3), '');
       expect(c.document.lineText(4), '\tcount := 1');
     }, variant: _both);
 
     // Backspace at the start of the row after a fold, and Delete at a
     // header's end, open it and delete nothing on that press.
     testWidgets('Backspace and Delete open and delete nothing', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       var c = await foldedEditable(t);
       final text = c.document.text;
       caretAt(c, c.document.lineStart(6));
@@ -256,8 +262,10 @@ void main() {
 
     // Typing on the header edits it; the fold stays.
     testWidgets('typing on the header keeps the fold', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       final c = await foldedEditable(t);
-      caretAt(c, c.document.lineStart(2) + 5);
+      caretAt(c, c.document.lineStart(2) + 4);
       await t.pump();
       await typeText(t, 'x');
       expect(c.document.lineText(2), 'funcx reader() int {');
@@ -266,13 +274,17 @@ void main() {
 
     // Undo or redo changing hidden text opens that fold.
     testWidgets('undo touching hidden text opens', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(t, goFolds, language: 'go');
       await settleWork(t);
       caretAt(c, c.document.lineEnd(4));
       await t.pump();
       await typeText(t, ' // more');
       caretAt(c, 0);
-      await t.pump();
+      // The typing pause rescans the fold ranges the edit touched.
+      await t.pump(const Duration(milliseconds: 300));
+      await settleWork(t);
       expect(c.fold(2), isTrue);
       await t.pump();
       expect(c.folds.isHidden(4), isTrue);
@@ -285,6 +297,8 @@ void main() {
     // Typing over a selection that covers a fold replaces it, and the
     // fold goes with its text.
     testWidgets('typing over a fold replaces it', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       final c = await foldedEditable(t);
       final d = c.document;
       c.selection = CodeSelection.single(
@@ -295,5 +309,5 @@ void main() {
       expect(c.document.lineText(2), 'gone');
       expect(c.folds.isEmpty, isTrue);
     }, variant: _both);
-  }, skip: 'lane (c)');
+  });
 }

@@ -95,17 +95,23 @@ void main() {
 
   group('B-TABLE-2 (edits)', () {
     testWidgets('Backspace and Delete', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       await _edit(t, 'ab日本', 3, LogicalKeyboardKey.backspace, 'ab本', 2);
       await _edit(t, 'ab日本', 2, LogicalKeyboardKey.delete, 'ab本', 2);
       await _edit(t, 'abcd', 1, LogicalKeyboardKey.backspace, 'ad', 1, head: 3);
     }, variant: _pc);
 
     testWidgets('Tab and Shift+Tab', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       await _edit(t, '\tx\n\ty', 0, LogicalKeyboardKey.tab, '\t\tx\n\ty', 1);
       await _edit(t, '\t\tx', 2, LogicalKeyboardKey.tab, '\tx', 1, shift: true);
     }, variant: _pc);
 
     testWidgets('Ctrl+/ toggles a comment', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       await _edit(
         t,
         'a\nb',
@@ -118,6 +124,8 @@ void main() {
     }, variant: _pc);
 
     testWidgets('undo, redo, cut and paste', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
       final board = fakeClipboard(t);
       final c = await pumpEditable(t, 'abc def', caret: 3);
       await typeText(t, 'X');
@@ -144,7 +152,7 @@ void main() {
       await press(t, LogicalKeyboardKey.insert, shift: true);
       expect(c.document.text, ' defXX');
     }, variant: _pc);
-  }, skip: 'lane (c)');
+  });
 
   group('B-TABLE-7', () {
     // Alt+↑ Alt+↓ move the caret's line and a three-line selection, one
