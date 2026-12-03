@@ -235,6 +235,8 @@ class _CodeTextState extends State<CodeText> {
   }
 
   void _controllerChanged() {
+    // A caret move or an edit shows the caret and restarts its blink.
+    if (_focused) _blink.restart();
     final scope = _scopeNow();
     if (scope == _scope) return;
     setState(() => _scope = scope);
