@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:sumi/core.dart';
+import 'package:sumi/src/work/messages.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
@@ -20,6 +21,22 @@ final class _LateSource implements FoldSource {
     return c.future;
   }
 }
+
+/// A stand-in highlighter: every line one span of style 1.
+final class _OneSpan implements SyntaxEngine {
+  @override
+  LineTokenizer? get lineTokenizer => null;
+
+  @override
+  int? get wholePassLimit => null;
+
+  @override
+  List<LineSpans?> highlightLines(List<String> lines) => [
+    for (final l in lines) LineSpans.fromList([0, l.length, 1]),
+  ];
+}
+
+SyntaxEngine _oneSpan(String language) => _OneSpan();
 
 void main() {
   late SyncExecutor executor;
@@ -250,5 +267,29 @@ void main() {
     stale.complete([const FoldRange(0, 1, FoldKind.host)]);
     await pumpEventQueue();
     expect(m.foldRanges.startingAt(0)?.kind, isNot(FoldKind.host));
+  });
+
+  // EX7 through the model, the seam B-API-12 builds on.
+  test('a syntax set later reaches the worker and its spans the listener', () {
+    final m = open(_blocks(20));
+    final spans = <SpansResult>[];
+    m.onSpans = spans.add;
+    executor.flush();
+    expect(spans, isEmpty);
+    m
+      ..syntax = _oneSpan
+      ..hint(0, 79);
+    executor.flush();
+    expect(m.syntax, same(_oneSpan));
+    expect(spans, isNotEmpty);
+    expect(spans.every((r) => r.version == m.version), isTrue);
+    expect(CoreStats.workerFullTexts, 1);
+    expect(CoreStats.engineBuilds, 1);
+
+    m.onSpans = null;
+    final before = spans.length;
+    m.syntax = null;
+    executor.flush();
+    expect(spans.length, before);
   });
 }

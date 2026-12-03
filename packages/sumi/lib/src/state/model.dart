@@ -100,7 +100,7 @@ final class CodeModel {
   late final WorkerHandle _worker;
   int _tabSize;
   String? _language;
-  final SyntaxFactory? _syntax;
+  SyntaxFactory? _syntax;
   final bool _autoIndent;
   final History _history;
   final ChangeLog _changes = ChangeLog();
@@ -167,6 +167,24 @@ final class CodeModel {
     _language = value;
     _worker.send(DocSettingsChange(_settings));
   }
+
+  /// Builds the highlight engine in the worker; null: no highlighting. A
+  /// change reaches the worker as new settings, never a new text (EX7,
+  /// B-API-12).
+  SyntaxFactory? get syntax => _syntax;
+
+  set syntax(SyntaxFactory? value) {
+    if (identical(value, _syntax)) return;
+    _syntax = value;
+    _worker.send(DocSettingsChange(_settings));
+  }
+
+  /// Where the worker's `SpansResult`s go, in arrival order and never
+  /// while a dispatch is on the stack: Part B's highlight scheduler, which
+  /// maps or drops a result for an older version itself (B.7.2). Null
+  /// drops them.
+  @internal
+  void Function(SpansResult result)? onSpans;
 
   /// Applies [tr]; false (and nothing changes) when read-only and it
   /// changes the document, or when it is stale (`tr.before` is not
@@ -566,6 +584,8 @@ final class CodeModel {
       case CellsResult():
         final hops = _splices.since(result.version);
         if (hops != null) setCellsThrough(_rows, result, hops);
+      case SpansResult():
+        onSpans?.call(result);
     }
   }
 
