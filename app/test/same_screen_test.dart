@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,11 +23,13 @@ import 'package:nushi/pull_viewed.dart' show FileHead, FoldedDiff;
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/workflow_pane.dart';
+import 'package:sumi/sumi.dart';
 
 import 'fake_daemon.dart';
 import 'github_fixture.dart' show item, pull, pullCommits, ref;
 import 'harness.dart';
 import 'jira_fixture.dart' show issue, testSite;
+import 'shown_source.dart';
 
 // The same screen after a relaunch (ADR 0027's amendment of 2026-12-02):
 // an update quits the app and opens the new one at once, and the window
@@ -64,6 +70,10 @@ RelatedWorktree _worktree(String name) => RelatedWorktree(
   state: 'present',
 );
 
+/// Chat c's files the Files pane can open, by path in its folder; none
+/// but in their tests.
+Map<String, String> _files = const {};
+
 /// The fake the app last launched on.
 late FakeDaemon _faked;
 
@@ -86,6 +96,7 @@ FakeDaemon _fake() =>
           workflow: Workflow(name: 'beds', state: 'done'),
         ),
       ]
+      ..streams = _watchFiles
       ..answer = (input) => switch (input) {
         GetRelatedWorktreesRequest() => GetRelatedWorktreesResponse(
           worktrees: _related,
@@ -178,8 +189,28 @@ FakeDaemon _fake() =>
         GetJiraIssueRequest(:final key) => GetJiraIssueResponse(
           issue: issue(key, 'The sidebar flickers', 'To Do', 'new'),
         ),
+        FindChatFilesRequest(:final paths) when _files.isNotEmpty =>
+          FindChatFilesResponse(found: paths),
         _ => null,
       };
+
+/// Chat c's file of [_files] a Files pane tab watches; closed after the
+/// test.
+Stream<Object>? _watchFiles(Object input) {
+  if (input is! WatchChatFileRequest) return null;
+  final text = _files[input.path];
+  if (text == null) return null;
+  final s = StreamController<WatchChatFileResponse>()
+    ..add(
+      WatchChatFileResponse(
+        path: '/Users/me/nushi/${input.path}',
+        data: utf8.encode(text),
+        size: Int64(text.length),
+      ),
+    );
+  addTearDown(s.close);
+  return s.stream;
+}
 
 /// The app on a new [_fake], nothing picked by the test.
 Future<Daemon> _launch(WidgetTester tester) async {
@@ -526,6 +557,48 @@ void main() {
     expect(find.byType(FoldedDiff), findsNothing);
     await closeView(tester, d);
   }, variant: onMac);
+
+  // A file in the Files pane comes back folded as it was, at its top
+  // line (B-FOLD-9, spec C.1.4): the code view's only, so nothing to check
+  // under `codeTextReadOnly` false.
+  group('a folded file', () {
+    const path = 'src/beds.go';
+    setUp(() {
+      _files = {
+        path: [for (var i = 0; i < 200; i++) 'func bed$i() {\n\tplant($i)\n}']
+            .join('\n'),
+      };
+      addTearDown(() => _files = const {});
+    });
+
+    /// The code view's controller.
+    CodeTextController code(WidgetTester tester) =>
+        tester.widget<CodeText>(find.byType(CodeText)).controller;
+
+    testWidgets('comes back folded at its top line', (tester) async {
+      if (!codeTextReadOnly) return;
+      filesChats.value = {'c'};
+      var d = await _launch(tester);
+      d
+        ..select('c')
+        ..chats['c']!.openInFiles(path);
+      await tester.pumpAndSettle();
+      await flushWork(tester);
+      var c = code(tester)..restore(const CodePlace(topLine: 120));
+      await tester.pumpAndSettle();
+      expect(c.fold(123), isTrue);
+      expect(c.fold(129), isTrue);
+      await tester.pumpAndSettle();
+      expect(c.place.topLine, 120);
+
+      d = await _relaunch(tester, d);
+      await flushWork(tester);
+      c = code(tester);
+      expect([for (final b in c.folds.blocks) b.header], [123, 129]);
+      expect(c.place.topLine, 120);
+      await closeView(tester, d);
+    }, variant: macCodeViews);
+  }, skip: 'lane (b)');
 
   // Where a plain list or page was scrolled comes back, by its pixels
   // (kept_scrolls.dart).
