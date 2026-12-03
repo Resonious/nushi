@@ -9,7 +9,8 @@ import 'package:sumi/sumi.dart';
 // The Blame gutter in the code view (issue #78): sumi's host column left
 // of the line numbers, painted with the read-only source's look
 // ([paintBlame], [BlameLook]) for the rows in view, and each run's entry
-// ([BlameEntry]) over its first line, built in the view's layout. Its
+// ([BlameEntry]) over its first line, built in the view's layout; a run
+// whose first lines a fold hides is named on its first shown row. Its
 // width hangs on the view's width and the text scaler alone, so the code
 // moves once, as Blame turns on.
 
@@ -22,6 +23,9 @@ final class BlameColumn extends ChangeNotifier with GutterColumn {
 
   /// What a press on a run's entry does with its commit's id.
   FutureOr<void> Function(String commit) onOpen;
+
+  /// The view whose folds it reads; null: nothing is folded.
+  CodeTextController? controller;
 
   /// Each line's cell.
   List<BlameCell> get cells => _cells;
@@ -80,7 +84,7 @@ final class BlameColumn extends ChangeNotifier with GutterColumn {
   ) {
     final look = _lookFor(m);
     for (final row in rows) {
-      final cell = _cells.elementAtOrNull(row.line);
+      final cell = _shown(row);
       if (cell == null) continue;
       paintBlame(
         canvas,
@@ -100,7 +104,7 @@ final class BlameColumn extends ChangeNotifier with GutterColumn {
 
   @override
   Widget? cellOverlay(BuildContext context, GutterRow row, Rect cell) {
-    final blamed = _cells.elementAtOrNull(row.line);
+    final blamed = _shown(row);
     final look = _look;
     if (blamed == null || !blamed.first || look == null) return null;
     return Align(
@@ -111,5 +115,18 @@ final class BlameColumn extends ChangeNotifier with GutterColumn {
         child: BlameEntry(cell: blamed, onOpen: onOpen),
       ),
     );
+  }
+
+  /// [row]'s cell as it shows: a run's first line, or the first shown
+  /// line of a run whose first lines a fold hides, which names its run
+  /// again (the row above stands for another run). O(log folds).
+  BlameCell? _shown(GutterRow row) {
+    final cell = _cells.elementAtOrNull(row.line);
+    if (cell == null || cell.first || row.line == 0) return cell;
+    final above = controller?.folds.hiding(row.line - 1);
+    if (above == null) return cell;
+    final over = _cells.elementAtOrNull(above.header);
+    if (identical(over?.run, cell.run)) return cell;
+    return BlameCell(cell.run, first: true);
   }
 }

@@ -101,7 +101,7 @@ class _CodeTextViewState extends State<CodeTextView>
   late final BlameColumn _blameColumn = BlameColumn(
     theme: NushiTheme.of(context),
     onOpen: (_) {},
-  );
+  )..controller = _controller;
   List<GutterColumn> _gutters = const [];
   bool _read = false; // its marks and Blame worked out once
   int _markings = 0; // marks land only for the latest base and text
@@ -170,6 +170,7 @@ class _CodeTextViewState extends State<CodeTextView>
       _show(widget);
       _controller = _open();
       _marks.controller = _controller;
+      _blameColumn.controller = _controller;
       findTextChanged(null);
     } else if (old.text != widget.text) {
       // The file changed: read again, the place and selection mapped.
