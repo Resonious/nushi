@@ -4,6 +4,7 @@
 /// helper that runs a test under both engines.
 library;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/settings.dart';
@@ -41,7 +42,7 @@ CodeTextController sumiController(WidgetTester tester) =>
 /// Clicks into the editable code view so it has focus and an input
 /// connection, the caret at [offset] when given.
 Future<CodeTextController> focusSumi(WidgetTester tester, {int? offset}) async {
-  await tester.tap(editableCode);
+  await tester.tap(editableCode, kind: PointerDeviceKind.mouse);
   await tester.pump();
   final c = sumiController(tester);
   if (offset != null) {
