@@ -399,9 +399,11 @@ class RenderCodeText extends RenderBox with OverlayChildren {
       height: size.height,
     );
     final textWidth = math.max(0, size.width - _padding.right - gutter.right);
+    // Unwrapped, the width changes no line's rows or width, so it is left
+    // out and a resize re-estimates nothing (B.2.4).
     final wrapMetrics = metrics.wrapMetrics(
       wrap: _wrap,
-      width: math.max(0, textWidth - _theme.caretWidth).toDouble(),
+      width: _wrap ? math.max(0, textWidth - _theme.caretWidth).toDouble() : 0,
     );
     if (wrapMetrics != _wrapMetrics) {
       _wrapMetrics = wrapMetrics;

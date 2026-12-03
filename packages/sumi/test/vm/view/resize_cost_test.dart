@@ -43,5 +43,23 @@ void main() {
       expect(CoreStats.rowsEstimated, n);
       expect(CodeTextStats.linesShaped, lessThanOrEqualTo(surfaceBudget));
     });
+
+    // B.2.4: unwrapped, a width changes no line's rows or width, so a
+    // resize re-estimates nothing (a window drag pays it every frame).
+    testWidgets('unwrapped resize estimates nothing', (t) async {
+      const n = 300000;
+      final c = testController(codeLines(n));
+      await pumpCode(t, c, wrap: false);
+      CodeTextStats.reset();
+      CodeText.debugDeterministicCaret = true;
+      await pumpCode(
+        t,
+        c,
+        wrap: false,
+        size: Size(testSurface.width - 10, testSurface.height),
+      );
+      expect(CoreStats.rowsEstimated, 0);
+      expect(CoreStats.indexWrites, lessThan(1000));
+    });
   });
 }
