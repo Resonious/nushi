@@ -1,7 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
 
+import '../../support/widget/folds.dart';
+import '../../support/widget/keys.dart';
 import '../../support/widget/rows.dart';
 import '../../support/widget/surface.dart';
 
@@ -111,4 +114,53 @@ void main() {
       expect(rowY(t, top2), y2);
     });
   });
+
+  group('fold view costs', () {
+    // A caret move over folds and a hover over the fold column do no work
+    // that grows with the file (B.8.4, B.8.2): 20 ↓ and 20 → after Fold
+    // all, then 20 chevrons hovered, shape no line and write no row; the
+    // hovers lay nothing out; the fold lookups of all of it (O(R log F) a
+    // frame) grow from 3,000 to 300,000 lines by the log term only.
+    testWidgets('moves and hovers after fold all', (t) async {
+      final small = await _movesAndHovers(t, 3000);
+      final big = await _movesAndHovers(t, _n);
+      for (final run in [small, big]) {
+        expect(run.shaped, lessThanOrEqualTo(surfaceBudget));
+        expect(run.writes, lessThanOrEqualTo(40));
+        expect(run.cycles, 0, reason: 'a hover lays out nothing');
+      }
+      expect(big.touched, lessThanOrEqualTo(3 * small.touched));
+    });
+  });
+}
+
+/// Moves and hovers over a folded file (B.8.4, B.8.2): the work each
+/// does, counted after Fold all on [n] lines.
+Future<({int touched, int shaped, int writes, int cycles})> _movesAndHovers(
+  WidgetTester t,
+  int n,
+) async {
+  final c = testController(codeLines(n), language: 'go');
+  await pumpFocused(t, c);
+  await settleWork(t);
+  c.foldAll();
+  await t.pump();
+  final p = await mouse(t);
+  CodeTextStats.reset();
+  CodeText.debugDeterministicCaret = true;
+  for (var i = 0; i < 20; i++) {
+    await press(t, LogicalKeyboardKey.arrowDown);
+    await press(t, LogicalKeyboardKey.arrowRight);
+  }
+  final cycles = CodeTextStats.layoutCycles;
+  final shown = codeBox(t).rowsInView.pieces;
+  for (final piece in shown.take(20)) {
+    await hoverTo(t, p, chevronPoint(t, piece.line));
+  }
+  return (
+    touched: CoreStats.foldEntriesTouched,
+    shaped: CodeTextStats.linesShaped,
+    writes: CoreStats.indexWrites,
+    cycles: CodeTextStats.layoutCycles - cycles,
+  );
 }
