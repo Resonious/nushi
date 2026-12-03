@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sumi/src/input/delta_edits.dart';
 import 'package:sumi/src/input/input_geometry.dart';
+import 'package:sumi/src/input/key_router.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/src/state/ime_window.dart';
 import 'package:sumi/src/state/model.dart';
@@ -245,10 +246,19 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     if (!attached || _window == null) return;
     var stale = false;
     var exact = true;
+    var echoed = false;
     _applying = true;
     try {
       for (final d in textEditingDeltas) {
         final w = _window!;
+        // AppKit's own text for a key the editor took by key (B-TABLE-6):
+        // dropped, and the engine gets the window back.
+        if (!_model.isComposing &&
+            d is! TextEditingDeltaNonTextUpdate &&
+            takeKeyEcho(controller)) {
+          echoed = true;
+          continue;
+        }
         stale = stale || d.oldText != w.text;
         if (stale) {
           // Not the window the engine was sent: an insertion lands at the
@@ -270,6 +280,8 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     }
     if (stale) {
       CodeTextStats.imeResyncs++;
+      _sendWindow(force: true);
+    } else if (echoed) {
       _sendWindow(force: true);
     } else if (!_model.isComposing && (!exact || _nearEdge())) {
       _sendWindow();

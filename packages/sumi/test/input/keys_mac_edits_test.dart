@@ -215,7 +215,7 @@ void main() {
       await withEcho(LogicalKeyboardKey.keyY, '\n', control: true);
       expect(c.document.lineCount, killed.split('\n').length + 1);
     }, variant: onMac);
-  }, skip: 'lane (b)');
+  });
 
   group('B-TABLE-7', () {
     // ⌥↑ ⌥↓ move the caret's line and a three-line selection, one undo
