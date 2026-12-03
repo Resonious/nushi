@@ -6,6 +6,7 @@ import 'package:nushi/plain_text.dart';
 import 'package:nushi/related_worktrees.dart';
 import 'package:nushi/review.dart';
 import 'package:nushi/review_cards.dart';
+import 'package:nushi/spell_check.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// Above the Changes view's files: the chat's review comments on no file it
@@ -36,7 +37,7 @@ class CommentsElsewhere extends StatefulWidget {
 
 class _CommentsElsewhereState extends State<CommentsElsewhere> {
   ReviewComment? _editing;
-  final _text = TextEditingController();
+  final ComposerText _text = ComposerText();
 
   @override
   void dispose() {

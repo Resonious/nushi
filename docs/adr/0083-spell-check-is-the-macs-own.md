@@ -13,7 +13,10 @@ Flutter has no spell service on macOS, so a prompt with a typo went out as typed
 - A failing or missing channel means no underlines and nothing else; `Speller` calls are never allowed to reach typing.
 - Which words count as wrong is macOS's call, not ours: on the Mac it was tried on "dosen't", "havent" and "Teh" pass.
 - Add to dictionary writes the macOS user dictionary, for every app; Ignore lasts until Nushi quits, across chats (one document tag).
-- A subagent's box, a reply box and a review comment have no spell check.
+- A subagent's box, a reply box and a review comment have no spell check (until the amendment below).
+
+## Amendment (2026-12-03): the boxes where prose goes to people
+The boxes where the user writes to people are checked as the composer is: a comment box (a pull request's conversation and Files changed, a thread's reply, an issue, Jira), a review comment in Changes, a reply to the transcript and its dialog, a review's summary, and a pull request's description. The wiring is one widget, `SpellField` (`lib/spell_field.dart`), which the composer uses too: it runs the `SpellCheck` on the box's `ComposerText`, puts the menu over the field, and takes the menu's keys before the box's own, so ⏎ or the box's send key (⌘⏎ where that posts) in the open menu picks a word and never sends, and Esc closes the menu, not the box. A box's known words are its chat's agent's: `SpellChat` marks a chat's tabs and a side chat's transcript, and a box in neither (a pull request or issue on its own page, Jira) has none. The composer's rewind lock is the composer's alone (`SpellCheck.locked`). The `ComposerText` also draws code in the code font in these boxes. Left out: a pull request's title (a name), Jira's transition fields (account ids, word lists), the commit and merge messages, a subagent's box and a question's note (prompts to an agent, not prose to people), and every search and settings field.
 
 ## Alternatives considered
 - **A word list in the app**: the mock's; a large asset, one language, and a dictionary of its own beside the Mac's.

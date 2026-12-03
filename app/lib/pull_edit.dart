@@ -13,6 +13,8 @@ import 'package:nushi/keys.dart';
 import 'package:nushi/markdown.dart';
 import 'package:nushi/pull_reactions.dart';
 import 'package:nushi/run_state.dart';
+import 'package:nushi/spell_check.dart';
+import 'package:nushi/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -64,7 +66,8 @@ abstract class _PullEdit<T extends StatefulWidget> extends State<T> {
   PullPart get part;
   Future<void> Function() get onSaved;
 
-  final text = TextEditingController();
+  /// What's written: the description's is spell checked, the title's not.
+  TextEditingController get text;
   final focus = FocusNode();
   bool saving = false;
 
@@ -309,6 +312,8 @@ class PullDescription extends StatefulWidget {
 
 class _PullDescriptionState extends _PullEdit<PullDescription> {
   @override
+  final ComposerText text = ComposerText();
+  @override
   Daemon get daemon => widget.daemon;
   @override
   GitHubPull get pull => widget.pull;
@@ -329,17 +334,23 @@ class _PullDescriptionState extends _PullEdit<PullDescription> {
           Focus(
             skipTraversal: true,
             onKeyEvent: (n, e) => keys(n, e, enterAlone: false),
-            child: TextField(
-              key: const ValueKey('description field'),
-              controller: text,
-              focusNode: focus,
-              readOnly: saving,
-              minLines: 6,
-              maxLines: 24,
-              style: theme.ui(t.text),
-              decoration: const InputDecoration(
-                hintText: 'Add a description',
-                isDense: true,
+            child: SpellField(
+              text,
+              focus: focus,
+              builder: (context, focus, menu) => TextField(
+                key: const ValueKey('description field'),
+                controller: text,
+                focusNode: focus,
+                readOnly: saving,
+                minLines: 6,
+                maxLines: 24,
+                style: theme.ui(t.text),
+                onTap: menu.tapped,
+                contextMenuBuilder: menu.toolbar,
+                decoration: const InputDecoration(
+                  hintText: 'Add a description',
+                  isDense: true,
+                ),
               ),
             ),
           ),
@@ -428,6 +439,8 @@ class PullTitle extends StatefulWidget {
 }
 
 class _PullTitleState extends _PullEdit<PullTitle> {
+  @override
+  final TextEditingController text = TextEditingController();
   @override
   Daemon get daemon => widget.daemon;
   @override

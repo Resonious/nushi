@@ -6,6 +6,8 @@ import 'package:nushi/chat_column.dart';
 import 'package:nushi/composer_parts.dart';
 import 'package:nushi/review.dart';
 import 'package:nushi/send_where.dart';
+import 'package:nushi/spell_check.dart';
+import 'package:nushi/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -123,7 +125,8 @@ class CommentCard extends StatelessWidget {
 }
 
 /// The box to write a comment in, under the lines it's on: the send key
-/// saves it, a line key adds a line ([isSendKey]), Escape drops it.
+/// saves it, a line key adds a line ([isSendKey]), Escape drops it. Its
+/// words are spell checked ([SpellField]), the chat's agent's known.
 class ReviewCommentBox extends StatefulWidget {
   const new({
     required this.lines,
@@ -139,7 +142,7 @@ class ReviewCommentBox extends StatefulWidget {
   final String hint;
 
   /// Its text, kept by the diff so it outlives the box.
-  final TextEditingController controller;
+  final ComposerText controller;
   final bool editing; // a comment made before, being changed
   final ValueChanged<String> onSave;
   final VoidCallback onCancel;
@@ -149,7 +152,7 @@ class ReviewCommentBox extends StatefulWidget {
 }
 
 class _ReviewCommentBoxState extends State<ReviewCommentBox> {
-  TextEditingController get _text => widget.controller;
+  ComposerText get _text => widget.controller;
   final _focus = FocusNode();
 
   @override
@@ -186,15 +189,21 @@ class _ReviewCommentBoxState extends State<ReviewCommentBox> {
             child: EnterSends(
               controller: _text,
               onEnter: _save,
-              child: TextField(
-                controller: _text,
-                focusNode: _focus,
-                minLines: 1,
-                maxLines: 8,
-                style: theme.ui(t.text),
-                decoration: InputDecoration(
-                  hintText: widget.hint,
-                  isDense: true,
+              child: SpellField(
+                _text,
+                focus: _focus,
+                builder: (context, focus, menu) => TextField(
+                  controller: _text,
+                  focusNode: focus,
+                  minLines: 1,
+                  maxLines: 8,
+                  style: theme.ui(t.text),
+                  onTap: menu.tapped,
+                  contextMenuBuilder: menu.toolbar,
+                  decoration: InputDecoration(
+                    hintText: widget.hint,
+                    isDense: true,
+                  ),
                 ),
               ),
             ),

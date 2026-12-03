@@ -5,9 +5,10 @@ import 'package:nushi/spell_check.dart';
 import 'package:nushi/spell_menu.dart';
 
 /// The chat a view is in, for its boxes' spell check: the agent's latest
-/// words count as known there ([SpellCheck.chat]). Set around a chat's area
-/// and a side chat's pane; a dialog, on a route of its own, gets it from
-/// the box that opened it (`SpellChat(SpellChat.of(context), …)`).
+/// words count as known there ([SpellCheck.chat]). Set around a chat's
+/// tabs (its transcript, Changes and pull request) and a side chat's
+/// transcript; a dialog, on a route of its own, gets it from the box that
+/// opened it (`SpellChat(SpellChat.of(context), …)`).
 class SpellChat extends InheritedWidget {
   const new(this.chat, {required super.child, super.key});
 

@@ -6,6 +6,8 @@ import 'package:nushi/markdown.dart';
 import 'package:nushi/run_text.dart';
 import 'package:nushi/sent_commands.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/spell_check.dart';
+import 'package:nushi/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -357,7 +359,7 @@ class ReplyBox extends StatefulWidget {
 }
 
 class _ReplyBoxState extends State<ReplyBox> {
-  final _text = TextEditingController();
+  final _text = ComposerText();
   final _focus = FocusNode();
 
   @override
@@ -444,7 +446,7 @@ class _ReplyBoxState extends State<ReplyBox> {
 /// A reply's text field, in the reply box and the dialog that edits it:
 /// it wraps and grows from one line to [lines], then scrolls; the send
 /// key runs [onEnter] and a line key starts a line, as in the composer
-/// ([isSendKey]).
+/// ([isSendKey]), and its words are spell checked ([SpellField]).
 class ReplyField extends StatelessWidget {
   const new(
     this.controller, {
@@ -457,7 +459,7 @@ class ReplyField extends StatelessWidget {
 
   static const lines = 8;
 
-  final TextEditingController controller;
+  final ComposerText controller;
   final VoidCallback onEnter;
   final InputDecoration decoration;
   final FocusNode? focus;
@@ -469,14 +471,20 @@ class ReplyField extends StatelessWidget {
     return EnterSends(
       controller: controller,
       onEnter: onEnter,
-      child: TextField(
-        controller: controller,
-        focusNode: focus,
-        autofocus: autofocus,
-        minLines: 1,
-        maxLines: lines,
-        style: theme.ui(theme.t.text),
-        decoration: decoration,
+      child: SpellField(
+        controller,
+        focus: focus,
+        builder: (context, focus, menu) => TextField(
+          controller: controller,
+          focusNode: focus,
+          autofocus: autofocus,
+          minLines: 1,
+          maxLines: lines,
+          style: theme.ui(theme.t.text),
+          onTap: menu.tapped,
+          contextMenuBuilder: menu.toolbar,
+          decoration: decoration,
+        ),
       ),
     );
   }

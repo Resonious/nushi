@@ -3,6 +3,8 @@ import 'package:nushi/comment_box.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/run_state.dart';
+import 'package:nushi/spell_check.dart';
+import 'package:nushi/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -56,9 +58,11 @@ Future<void> submitReview(
   required Future<void> Function() onDone,
   bool mine = false,
 }) async {
+  final chat = SpellChat.of(context); // the dialog's route is outside it
   final sent = await showDialog<bool>(
     context: context,
-    builder: (_) => _ReviewDialog(daemon, pull, mine: mine),
+    builder: (_) =>
+        SpellChat(chat, child: _ReviewDialog(daemon, pull, mine: mine)),
   );
   if (sent ?? false) await onDone();
 }
@@ -79,11 +83,12 @@ class _ReviewDialogState extends State<_ReviewDialog> {
   bool _busy = false;
   String? _error;
 
-  /// What the review says, kept (Cancel too) until it's submitted.
+  /// What the review says, kept (Cancel too) until it's submitted; spell
+  /// checked ([SpellField]).
   late final String _draft = githubDraft(widget.pull.item.ref, 'review');
-  late final TextEditingController _body = TextEditingController(
-    text: commentDraft(_draft),
-  )..addListener(() => keepCommentDraft(_draft, _body.text));
+  late final ComposerText _body = ComposerText()
+    ..text = commentDraft(_draft)
+    ..addListener(() => keepCommentDraft(_draft, _body.text));
 
   @override
   void dispose() {
@@ -159,15 +164,21 @@ class _ReviewDialogState extends State<_ReviewDialog> {
               ),
               const SizedBox(height: 10),
             ],
-            TextField(
-              controller: _body,
-              autofocus: true,
-              minLines: 3,
-              maxLines: 8,
-              enabled: !_busy,
-              decoration: const InputDecoration(
-                hintText: 'What the review says (Markdown)',
-                isDense: true,
+            SpellField(
+              _body,
+              builder: (context, focus, menu) => TextField(
+                controller: _body,
+                focusNode: focus,
+                autofocus: true,
+                minLines: 3,
+                maxLines: 8,
+                enabled: !_busy,
+                onTap: menu.tapped,
+                contextMenuBuilder: menu.toolbar,
+                decoration: const InputDecoration(
+                  hintText: 'What the review says (Markdown)',
+                  isDense: true,
+                ),
               ),
             ),
             const SizedBox(height: 8),

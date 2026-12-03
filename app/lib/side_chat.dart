@@ -14,6 +14,7 @@ import 'package:nushi/keys.dart';
 import 'package:nushi/pane_title.dart';
 import 'package:nushi/panes.dart';
 import 'package:nushi/side_toast.dart';
+import 'package:nushi/spell_field.dart';
 import 'package:nushi/status.dart';
 import 'package:nushi/text_width.dart';
 import 'package:nushi/theme/theme.dart';
@@ -69,10 +70,14 @@ class SideChat extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: Transcript(
-                      chat: side,
-                      daemon: daemon,
-                      onReply: side.draft.addReply,
+                    // A reply's spell check knows this agent's words.
+                    child: SpellChat(
+                      side,
+                      child: Transcript(
+                        chat: side,
+                        daemon: daemon,
+                        onReply: side.draft.addReply,
+                      ),
                     ),
                   ),
                   if (side.items.isEmpty) const _Empty(),

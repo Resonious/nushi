@@ -5,6 +5,7 @@ import 'package:nushi/composer.dart';
 import 'package:nushi/composer_parts.dart';
 import 'package:nushi/replies.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/spell_check.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -154,7 +155,7 @@ void main() {
   });
 
   testWidgets('a reply box continues lists too', (tester) async {
-    final text = TextEditingController();
+    final text = ComposerText();
     addTearDown(text.dispose);
     await tester.pumpWidget(
       themed(

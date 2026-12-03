@@ -131,6 +131,8 @@ Type in the box at the bottom and press **⏎** to send. **⇧⏎** starts a new
 
 Rather press Enter for new lines? Turn on **Enter starts a new line** in **Settings › General**. Then **⏎** starts a new line and **⌘⏎** (or the Send button) sends. This goes for every box where Enter sends: a reply, a review comment and a subagent's box too. The phone always sends with Return.
 
+Misspelled words get a dotted underline once you move on from them. Click one for suggestions, or press **⌘;** for the next one; **⏎** takes the first suggestion. The same goes for the boxes where you write to people: comments, replies, reviews and a pull request's description. Turn it off with **Check spelling while typing** in **Settings › General**.
+
 You don't have to click the box first. Start typing anywhere in the chat and the letters go into the box. (A menu, a dialog or another text field keeps what you type.)
 
 - **Attach files or images**: click the **+** in the box and pick **Add files or photos** (**⌘U**), drop files on the chat, or paste a picture. If the agent can't take pictures, Nushi says so and leaves the picture out.

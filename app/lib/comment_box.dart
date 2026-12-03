@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/run_state.dart';
+import 'package:nushi/spell_check.dart';
+import 'package:nushi/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -46,7 +48,8 @@ void forgetCommentDrafts() => _drafts.clear();
 
 /// A box to write a comment in and post it (Jira's and GitHub's, a
 /// conversation's, a reply's or a review's): ⌘⏎ or its button posts it,
-/// Esc cancels when it can; the button waits for some text. A post that
+/// Esc cancels when it can; the button waits for some text. Its words are
+/// spell checked as the composer's are ([SpellField]). A post that
 /// fails keeps the text and says why under it (in a toast when the
 /// box has gone meanwhile). With a [draft] key, what's
 /// written outlives the box until it's posted, emptied or cancelled.
@@ -87,7 +90,7 @@ class CommentBox extends StatefulWidget {
 }
 
 class _CommentBoxState extends State<CommentBox> {
-  final _text = TextEditingController();
+  final _text = ComposerText();
   bool _busy = false;
   String? _error;
   bool _keeping = false; // this box's own change
@@ -200,7 +203,8 @@ class _CommentBoxState extends State<CommentBox> {
     }
   }
 
-  /// ⌘⏎ and Esc, before the field reads ⌘⏎ as a line break.
+  /// ⌘⏎ and Esc, before the field reads ⌘⏎ as a line break; after the
+  /// spelling menu's, which takes them while it's open.
   KeyEventResult _key(FocusNode _, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     if (e.logicalKey == LogicalKeyboardKey.enter && cmdPressed()) {
@@ -226,15 +230,21 @@ class _CommentBoxState extends State<CommentBox> {
         Focus(
           skipTraversal: true,
           onKeyEvent: _key,
-          child: TextField(
-            controller: _text,
-            autofocus: widget.autofocus,
-            enabled: !_busy,
-            minLines: 2,
-            maxLines: 8,
-            style: theme.ui(t.text),
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(hintText: widget.hint, isDense: true),
+          child: SpellField(
+            _text,
+            builder: (context, focus, menu) => TextField(
+              controller: _text,
+              focusNode: focus,
+              autofocus: widget.autofocus,
+              enabled: !_busy,
+              minLines: 2,
+              maxLines: 8,
+              style: theme.ui(t.text),
+              onChanged: (_) => setState(() {}),
+              onTap: menu.tapped,
+              contextMenuBuilder: menu.toolbar,
+              decoration: InputDecoration(hintText: widget.hint, isDense: true),
+            ),
           ),
         ),
         if (_error case final e?)

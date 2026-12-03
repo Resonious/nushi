@@ -15,6 +15,7 @@ import 'package:nushi/review_cards.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/sent_comments.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/spell_check.dart';
 import 'package:nushi/syntax.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_find.dart';
@@ -136,7 +137,7 @@ class _DiffBoxState extends State<DiffBox> {
   bool _went = false; // went to [DiffBox.line] already
   LineSelection? _draft; // the lines a comment is being written for
   ReviewComment? _editing; // the comment being changed, if one is
-  final _comment = TextEditingController(); // its text; outlives a reload
+  final ComposerText _comment = ComposerText(); // its text; outlives a reload
   SyntaxLines? _source; // the lines of _controller
   final _found = DiffBoxFind(); // what ⌘F found in them
 

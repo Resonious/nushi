@@ -17,6 +17,7 @@ import 'package:nushi/preview_entry.dart';
 import 'package:nushi/pull_link.dart';
 import 'package:nushi/pull_tab.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/spell_field.dart';
 import 'package:nushi/terminal_panel.dart';
 import 'package:nushi/type_to_box.dart';
 
@@ -369,7 +370,8 @@ class _ChatAreaState extends State<ChatArea> {
                     context,
                     tab: tab,
                     head: head,
-                    main: main,
+                    // Its boxes' spell check knows the agent's words.
+                    main: SpellChat(chat, child: main),
                     foot: foot,
                     details: details,
                   ),

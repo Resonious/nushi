@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:nushi/images.dart';
 import 'package:nushi/replies.dart';
+import 'package:nushi/spell_check.dart';
+import 'package:nushi/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 
@@ -16,9 +18,10 @@ class ReplyCards extends StatelessWidget {
   final VoidCallback onDone;
 
   Future<void> _edit(BuildContext context, int i) async {
+    final chat = SpellChat.of(context); // the dialog's route is outside it
     final text = await showDialog<String>(
       context: context,
-      builder: (_) => _ReplyDialog(replies.value[i]),
+      builder: (_) => SpellChat(chat, child: _ReplyDialog(replies.value[i])),
     );
     onDone();
     if (text == null) return;
@@ -143,7 +146,7 @@ class _ReplyDialog extends StatefulWidget {
 }
 
 class _ReplyDialogState extends State<_ReplyDialog> {
-  late final _text = TextEditingController(text: widget.reply.text);
+  late final _text = ComposerText()..text = widget.reply.text;
 
   @override
   void dispose() {

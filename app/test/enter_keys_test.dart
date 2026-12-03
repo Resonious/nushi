@@ -8,6 +8,7 @@ import 'package:nushi/replies.dart';
 import 'package:nushi/reply_cards.dart';
 import 'package:nushi/review_cards.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/spell_check.dart';
 import 'package:nushi/subagent_pane.dart';
 
 import 'fake_daemon.dart';
@@ -68,7 +69,7 @@ void main() {
   testWidgets('a reply: ⇧, ⌥, ⌃ and ⌘⇧ with Enter start one line at the '
       'cursor or in place of the selection; ⏎ and ⌘⏎ send', (tester) async {
     final sent = <String>[];
-    final text = TextEditingController();
+    final text = ComposerText();
     addTearDown(text.dispose);
     await tester.pumpWidget(
       themed(
@@ -155,7 +156,7 @@ void main() {
       'Escape drops it', (tester) async {
     final saved = <String>[];
     var dropped = false;
-    final text = TextEditingController();
+    final text = ComposerText();
     addTearDown(text.dispose);
     await tester.pumpWidget(
       themed(
