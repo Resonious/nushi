@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
@@ -24,7 +25,8 @@ void main() {
         for (var i = 0; i < 150000; i++) 'merged ${i.toRadixString(36)}\n',
       ];
       for (final (top, shifted) in [(1000, 1000), (250000, 250000)]) {
-        final c = testController(raw, readOnly: false);
+        // Editable but on the web, which is read-only only (decision 4).
+        final c = testController(raw, readOnly: kIsWeb);
         await pumpCode(t, c, wrap: false);
         c.goTo(top);
         await t.pump();
