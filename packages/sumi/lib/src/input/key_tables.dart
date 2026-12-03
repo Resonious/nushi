@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sumi/src/input/code_text_keys.dart';
 import 'package:sumi/src/input/edit_commands.dart';
+import 'package:sumi/src/input/kill_buffer.dart';
 
 // B.9.3's key tables. Moves are named by their AppKit selector, so one
 // command table serves selectors (macOS editable, S4), keys by selector
@@ -125,13 +126,16 @@ final List<EditRow> macOwnKeys = [
   (_k(_K.keyD, control: true), EditCommand.deleteForward),
 ];
 
-/// The editing commands whose AppKit action would also insert text, so
-/// a delta AppKit sends for the same key-down is its echo (B-TABLE-6).
-const Set<EditCommand> insertingCommands = {
-  EditCommand.literalTab,
-  EditCommand.newline,
-  EditCommand.openLine,
-  EditCommand.yank,
+/// The text AppKit's own action of [command] would insert, so a delta
+/// inserting it for the same key-down is its echo (B-TABLE-6); null for a
+/// command whose action inserts nothing. ⌃⏎'s `insertLineBreak:` may send
+/// U+2028 (H6); ⌃Y's is the kill buffer as it stands.
+Set<String>? echoTexts(EditCommand command) => switch (command) {
+  EditCommand.literalTab => const {'\t'},
+  EditCommand.newline => const {'\n', '\u2028'},
+  EditCommand.openLine => const {'\n'},
+  EditCommand.yank => {KillBuffer.text},
+  _ => null,
 };
 
 /// Linux and Windows editable: the editing rows of B.9.3's table that are

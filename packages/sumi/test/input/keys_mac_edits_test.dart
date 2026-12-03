@@ -188,8 +188,12 @@ void main() {
         bool alt = false,
         bool control = false,
       }) async {
-        await press(t, key, alt: alt, control: control);
-        // AppKit's insertText: for the same key-down, after the key.
+        final held = alt
+            ? LogicalKeyboardKey.altLeft
+            : LogicalKeyboardKey.controlLeft;
+        await t.sendKeyDownEvent(held);
+        await t.sendKeyDownEvent(key);
+        // AppKit's insertText: for the same key-down, before its key-up.
         final v = lastSent(t);
         await sendDeltas(t, [
           TextEditingDeltaInsertion(
@@ -202,6 +206,9 @@ void main() {
             composing: TextRange.empty,
           ),
         ]);
+        await t.sendKeyUpEvent(key);
+        await t.sendKeyUpEvent(held);
+        await t.pump();
       }
 
       await withEcho(LogicalKeyboardKey.tab, '\t', alt: true);
@@ -220,6 +227,45 @@ void main() {
       final killed = c.document.text;
       await withEcho(LogicalKeyboardKey.keyY, '\n', control: true);
       expect(c.document.lineCount, killed.split('\n').length + 1);
+    }, variant: onMac);
+  });
+
+  group('B-TABLE-6, no echo', () {
+    // AppKit sends no echo for a key the editor took (the key never
+    // reaches it), so text that arrives later with no key-down of its own
+    // (the emoji picker, the Character Viewer, dictation) is applied.
+    testWidgets('text after a taken key with no echo is kept', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, 'ab', caret: 2);
+      await press(t, LogicalKeyboardKey.enter, control: true);
+      expect(c.document.text, 'ab\n');
+      await typeText(t, '🙂');
+      expect(c.document.text, 'ab\n🙂');
+
+      caretAt(c, 2);
+      await t.pump();
+      await press(t, LogicalKeyboardKey.tab, alt: true);
+      expect(c.document.text, 'ab\t\n🙂');
+      await compose(t, 'hello');
+      expect(c.document.text, 'ab\thello\n🙂');
+      expect(c.isComposing, isTrue);
+      await commit(t, 'hello');
+
+      await press(t, LogicalKeyboardKey.tab, alt: true);
+      await typeText(t, 'x');
+      expect(c.document.text, 'ab\thello\tx\n🙂');
+    }, variant: onMac);
+
+    // Even a delta with the echo's text is applied once the key is up: an
+    // echo belongs to its key-down.
+    testWidgets('the same text after the key-up is kept', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, 'ab', caret: 2);
+      await press(t, LogicalKeyboardKey.tab, alt: true);
+      await typeText(t, '\t');
+      expect(c.document.text, 'ab\t\t');
     }, variant: onMac);
   });
 

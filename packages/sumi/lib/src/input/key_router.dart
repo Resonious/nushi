@@ -23,8 +23,13 @@ import 'package:sumi/src/widget/controller.dart';
 
 /// Routes [event] through B.9.2's steps 0 to 7.
 KeyEventResult handleCodeKey(KeyInputs inputs, KeyEvent event) {
-  // An echo belongs to the key-down that took its key (B-TABLE-6).
-  if (event is KeyDownEvent) _echo[inputs.controller] = null;
+  // An echo belongs to the key-down that took its key (B-TABLE-6): AppKit
+  // sends it before that key's key-up, if at all.
+  final echo = _echo[inputs.controller];
+  if (event is KeyDownEvent ||
+      (event is KeyUpEvent && echo?.key == event.logicalKey)) {
+    _echo[inputs.controller] = null;
+  }
   return keyUpOrModifier(event) ??
       composingGuard(inputs, event) ??
       hostKeys(inputs, event) ??
@@ -158,14 +163,19 @@ bool performCodeSelector(KeyInputs inputs, String name) {
   return CaretMoves(modelOf(c), inputs.box()).run(selector);
 }
 
-/// Whether a text delta arriving now is AppKit's own text for a key the
-/// editor took by key since the last key-down (⌥⇥, ⌥⏎, ⌃⏎, ⌃O, ⌃Y;
-/// B-D21, B-TABLE-6): true once, and the input client drops that delta
-/// and re-sends its window, so the key inserts once.
-bool takeKeyEcho(CodeTextController controller) {
-  if (_echo[controller] != true) return false;
+/// Whether a delta inserting [text] at document offset [at] (null for a
+/// delta that inserts nothing or cannot be placed) is AppKit's own text
+/// for the key the editor took by key in this key-down (⌥⇥, ⌥⏎, ⌃⏎, ⌃O,
+/// ⌃Y; B-D21, B-TABLE-6): exactly that command's text, at the caret
+/// before or after the command. Any delta ends the wait, so a later one
+/// with no key of its own (the emoji picker, dictation) is never taken
+/// for it. The input client drops an echo and re-sends its window, so
+/// the key inserts once.
+bool takeKeyEcho(CodeTextController controller, {int? at, String text = ''}) {
+  final echo = _echo[controller];
+  if (echo == null) return false;
   _echo[controller] = null;
-  return true;
+  return at != null && echo.texts.contains(text) && echo.at.contains(at);
 }
 
 /// B.9.4: the host's `onEscape`, or `DismissIntent` from the view's
@@ -178,8 +188,11 @@ void runEscape(KeyInputs inputs) {
   }
 }
 
-/// Set while a key the editor took by key may still get AppKit's echo.
-final Expando<bool> _echo = Expando('key echo');
+/// What AppKit's echo of a key the editor took by key would insert, and
+/// where: set from that key-down until its key-up or the next delta.
+typedef _Echo = ({LogicalKeyboardKey key, Set<String> texts, Set<int> at});
+
+final Expando<_Echo> _echo = Expando('key echo');
 
 /// A newline selector waiting to see whether `moveBackward:` follows.
 final Expando<KeyInputs> _pendingNewline = Expando('pending newline');
@@ -213,8 +226,13 @@ KeyEventResult? _editableCommand(KeyInputs inputs, KeyEvent event) {
 KeyEventResult? _macOwnKey(KeyInputs inputs, KeyEvent event) {
   for (final (key, command) in macOwnKeys) {
     if (!key.accepts(event, HardwareKeyboard.instance)) continue;
+    final c = inputs.controller;
+    final before = c.selection.primary.start;
     runEdit(inputs, command);
-    if (insertingCommands.contains(command)) _echo[inputs.controller] = true;
+    if (echoTexts(command) case final texts?) {
+      final after = c.selection.primary.start;
+      _echo[c] = (key: event.logicalKey, texts: texts, at: {before, after});
+    }
     return KeyEventResult.handled;
   }
   return null;

@@ -91,6 +91,9 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
 
   TextInputConnection? _connection;
   ImeWindow? _window;
+
+  /// The window agreed before [_window]: a key's echo may come on it.
+  ImeWindow? _previous;
   bool _applying = false;
   bool _framesWatched = false;
   bool _disposed = false;
@@ -151,6 +154,7 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     controller.updates.removeListener(_changed);
     _connection = null;
     _window = null;
+    _previous = null;
     endCompositionHere(_model);
     connection.close();
   }
@@ -177,6 +181,7 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     final state = _model.state;
     final next = imeWindow(state.doc, state.selection, state.composing);
     if (!force && next == _window) return;
+    _previous = _window;
     _window = next;
     CodeTextStats.platformTextSent = math.max(
       CodeTextStats.platformTextSent,
@@ -253,9 +258,7 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
         final w = _window!;
         // AppKit's own text for a key the editor took by key (B-TABLE-6):
         // dropped, and the engine gets the window back.
-        if (!_model.isComposing &&
-            d is! TextEditingDeltaNonTextUpdate &&
-            takeKeyEcho(controller)) {
+        if (!_model.isComposing && _isEcho(d)) {
           echoed = true;
           continue;
         }
@@ -286,6 +289,22 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     } else if (!_model.isComposing && (!exact || _nearEdge())) {
       _sendWindow();
     }
+  }
+
+  /// Whether [d] is the echo of the key just taken: its text at the
+  /// caret, on the window agreed now or the one before the key's send.
+  bool _isEcho(TextEditingDelta d) {
+    final (from, _, text) = spanOf(d);
+    final on = [
+      _window,
+      _previous,
+    ].firstWhere((w) => w != null && w.text == d.oldText, orElse: () => null);
+    final placed = on != null && d is! TextEditingDeltaNonTextUpdate;
+    return takeKeyEcho(
+      controller,
+      at: placed ? on.start + from : null,
+      text: text,
+    );
   }
 
   /// Whether the caret left the agreed window, or came within [edgeRoom]

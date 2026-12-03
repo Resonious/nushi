@@ -67,6 +67,23 @@ TextEditingDelta deltaBetween(ImeWindow w, TextEditingValue value) {
   );
 }
 
+/// The window range [d] replaces and the text it puts there; (0, 0, '')
+/// for a selection-only update.
+(int from, int to, String text) spanOf(TextEditingDelta d) => switch (d) {
+  TextEditingDeltaInsertion() => (
+    d.insertionOffset,
+    d.insertionOffset,
+    d.textInserted,
+  ),
+  TextEditingDeltaDeletion() => (d.deletedRange.start, d.deletedRange.end, ''),
+  TextEditingDeltaReplacement() => (
+    d.replacedRange.start,
+    d.replacedRange.end,
+    d.replacementText,
+  ),
+  _ => (0, 0, ''),
+};
+
 /// Applies [d], made on [w], to [controller]'s document as one
 /// transaction: its range and selection at `w.start + o`, its composing
 /// range as the model's (`EditEvent.compose`), a composition it ends
@@ -79,24 +96,7 @@ ImeWindow? applyDelta(
   ImeWindow w,
   TextEditingDelta d,
 ) {
-  final (from, to, text) = switch (d) {
-    TextEditingDeltaInsertion() => (
-      d.insertionOffset,
-      d.insertionOffset,
-      d.textInserted,
-    ),
-    TextEditingDeltaDeletion() => (
-      d.deletedRange.start,
-      d.deletedRange.end,
-      '',
-    ),
-    TextEditingDeltaReplacement() => (
-      d.replacedRange.start,
-      d.replacedRange.end,
-      d.replacementText,
-    ),
-    _ => (0, 0, ''),
-  };
+  final (from, to, text) = spanOf(d);
   if (text.contains(_breaks)) {
     typeAt(controller, w.start + from, w.start + to, text);
     return null;
