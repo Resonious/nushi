@@ -60,5 +60,49 @@ void main() {
       // The view's cache held lines below the insertions and re-keyed.
       expect(rekeys, greaterThan(0));
     });
+
+    // K23 (S3, read-only part): the same 1,000 lines at the top arriving
+    // as re-reads of a read-only view (`replaceAll`) after Fold all: each
+    // side table within 3 × 128 + 2b a re-read (2B more on a block split
+    // or merge), the folds mapped within FD9, the cache re-keyed at most
+    // 1,500 entries a re-read.
+    testWidgets('read-only re-reads after fold all', (t) async {
+      var raw = codeLines(300000);
+      final c = testController(raw, language: 'go', syntax: oneSpan);
+      await pumpCode(t, c);
+      await settleWork(t);
+      c.foldAll();
+      await t.pump();
+      expect(c.folds.isEmpty, isFalse);
+      const tables = 2;
+      const perKey = tables * (3 * 128 + 2 * _b);
+      final rf = c.foldRanges.length;
+      expect(rf, greaterThan(64));
+      final mapBound = 2 * ((rf ~/ 64).bitLength + 2);
+      var splits = 0;
+      for (var i = 0; i < 1000; i++) {
+        final before = CoreStats.sideTableWrites;
+        final rekeysBefore = CodeTextStats.cacheRekeys;
+        final mappedBefore = CoreStats.foldBlocksMapped;
+        raw = 'line $i\n$raw';
+        c.replaceAll(raw);
+        await t.pump();
+        expect(
+          CodeTextStats.cacheRekeys - rekeysBefore,
+          lessThanOrEqualTo(1500),
+        );
+        expect(
+          CoreStats.foldBlocksMapped - mappedBefore,
+          lessThanOrEqualTo(mapBound),
+        );
+        final wrote = CoreStats.sideTableWrites - before;
+        if (wrote > perKey) {
+          splits++;
+          expect(wrote, lessThanOrEqualTo(perKey + tables * 2 * _blocks));
+        }
+      }
+      expect(splits, lessThanOrEqualTo(1000 ~/ 32 + 1));
+      expect(c.folds.isEmpty, isFalse, reason: 'a re-read keeps them');
+    });
   });
 }
