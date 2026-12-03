@@ -304,10 +304,9 @@ final class TextModel {
   }
 
   void _type(int s, int e, String ins, String rawBefore, (int, int) sel) {
-    final atCaret = s == e ? s : null;
     _replace(s, e, ins, dominantEnding);
     selection = (s + ins.length, s + ins.length);
-    _record(rawBefore, sel, typingAt: atCaret);
+    _record(rawBefore, sel, typingAt: s);
   }
 
   void _newline(int s, int e, String rawBefore, (int, int) sel) {
@@ -329,7 +328,7 @@ final class TextModel {
     _replace(s, e, ins, ending);
     final caret = s + (split ? middle.length : ins.length);
     selection = (caret, caret);
-    _record(rawBefore, sel, typingAt: s == e ? s : null);
+    _record(rawBefore, sel, typingAt: s);
   }
 
   /// The first offsets of the lines [s]..[e] covers, a last line reached
