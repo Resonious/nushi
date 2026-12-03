@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:sumi/src/fold/fold_range.dart';
+import 'package:sumi/src/fold/folded_block.dart';
 import 'package:sumi/src/fold/profiles.dart';
 import 'package:sumi/src/input/fold_moves.dart';
 import 'package:sumi/src/input/kill_buffer.dart';
@@ -7,6 +9,7 @@ import 'package:sumi/src/input/read_only_keys.dart';
 import 'package:sumi/src/state/commands.dart';
 import 'package:sumi/src/state/comment.dart';
 import 'package:sumi/src/state/indent.dart';
+import 'package:sumi/src/state/line_move.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/state/state.dart';
 import 'package:sumi/src/widget/controller.dart';
@@ -180,16 +183,41 @@ bool _opensFold(CodeTextController c, EditCommand command) {
   return true;
 }
 
-/// A line move (P1): folds on the lines it swaps open first (A.8.5), so
-/// no hidden line moves unseen.
+/// A line move (P1) that takes a folded block as one unit, as VS Code and
+/// JetBrains do: the covered lines grow by each folded block headed in
+/// them, the line they swap with grows to the whole folded block there,
+/// and every folded block moved is folded again at its new place (the
+/// move's one change would open it, A.8.5). O(lines covered × log F +
+/// lines moved).
 void _moveLines(CodeModel model, {required bool up}) {
   final doc = model.doc;
-  final (first, last) = coveredLines(doc, model.selection.primary.range);
-  final lo = up ? first - 1 : first;
-  final hi = up ? last : last + 1;
-  if (lo < 0 || hi >= doc.lineCount) return;
-  openFoldsOn(model, lo, hi);
-  model.run((s) => moveLines(s, up: up));
+  final folds = model.folds;
+  var (first, last) = coveredLines(doc, model.selection.primary.range);
+  for (var line = first; line <= last; line++) {
+    final block = folds.at(line);
+    if (block == null) continue;
+    if (block.lastHidden > last) last = block.lastHidden;
+    line = block.lastHidden;
+  }
+  if (up ? first == 0 : last + 1 >= doc.lineCount) return;
+  final other = up
+      ? folds.hiding(first - 1)?.header ?? first - 1
+      : folds.at(last + 1)?.lastHidden ?? last + 1;
+  final (lo, hi) = up ? (other, last) : (first, other);
+  final blocks = folds.blocksIn(lo, hi).toList();
+  final tr = moveLineBlock(model.state, first, last, other);
+  if (!model.dispatch(tr)) return;
+  // Lines of the moved block go by the other span's length, the other
+  // span's by the block's.
+  final blockShift = up ? lo - first : hi - last;
+  final otherShift = up ? last - first + 1 : first - last - 1;
+  FoldRange moved(FoldedBlock b) {
+    final inBlock = b.header >= first && b.header <= last;
+    final shift = inBlock ? blockShift : otherShift;
+    return FoldRange(b.header + shift, b.lastHidden + shift, b.kind);
+  }
+
+  model.refold(blocks.map(moved));
 }
 
 /// The core's transaction for [command] on [s] (A.13.1), with [model]'s

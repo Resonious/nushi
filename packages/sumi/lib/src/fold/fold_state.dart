@@ -129,6 +129,17 @@ final class FoldState {
     }
   }
 
+  /// The folded blocks whose headers lie in [first]..[last], nested ones
+  /// included, ascending. O(log F + blocks found).
+  @internal
+  Iterable<FoldedBlock> blocksIn(int first, int last) sync* {
+    for (var i = _spans.lastAtOrBefore(first - 1) + 1; i < _spans.length; i++) {
+      final s = _spans.at(i);
+      if (s.header > last) return;
+      yield _block(s);
+    }
+  }
+
   /// The folded block whose header is [header], or null.
   FoldedBlock? at(int header) {
     final i = _spans.indexOfHeader(header);

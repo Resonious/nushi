@@ -65,15 +65,3 @@ int? foldAtDeleteEdge(CodeModel model, int offset, {required bool forward}) {
   if (line == 0 || offset != doc.lineStart(line)) return null;
   return model.folds.hiding(line - 1)?.header;
 }
-
-/// Opens every fold holding a line of [first]..[last], or headed there:
-/// what a line move takes apart (A.13.1's `moveLines`, A.8.5). O(lines ×
-/// log F).
-void openFoldsOn(CodeModel model, int first, int last) {
-  for (var line = first; line <= last; line++) {
-    for (var h = model.unfoldTarget(line); h != null;) {
-      model.unfold(h);
-      h = model.unfoldTarget(line);
-    }
-  }
-}

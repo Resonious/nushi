@@ -320,6 +320,17 @@ final class CodeModel {
     return r != null && _setFolds(_folds.fold(r, doc));
   }
 
+  /// Folds each of [ranges] (a line move puts back the blocks it moved),
+  /// with one fold-only update.
+  @internal
+  bool refold(Iterable<FoldRange> ranges) {
+    var next = _folds;
+    for (final r in ranges) {
+      next = next.fold(r, doc);
+    }
+    return _setFolds(next);
+  }
+
   /// Opens the fold whose header is [line], else the innermost folded
   /// block hiding it.
   bool unfold(int line) {

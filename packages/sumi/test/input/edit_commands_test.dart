@@ -228,26 +228,46 @@ void main() {
       }
     });
 
-    // A line move swapping a line with a folded block's lines opens the
-    // fold first, so no hidden line moves unseen.
-    testWidgets('a line move opens what it swaps', (t) async {
+    // A line move takes a folded block as one unit and keeps it folded,
+    // as VS Code and JetBrains do: the line next to it swaps with the
+    // whole block, and the block on the caret's folded header moves whole.
+    testWidgets('a line move takes a folded block whole', (t) async {
       if (kIsWeb) return;
       final c = await _folded(t);
+      final lines = goFolds.split('\n');
       caretAt(c, c.document.lineStart(6));
       _run(t, c, EditCommand.moveLinesUp);
-      expect(c.folds.isEmpty, isTrue);
-      expect(c.document.lineText(5), '}');
-      expect(c.document.lineText(6), '\treturn count');
+      expect(c.document.lineText(2), '}');
+      expect(c.document.lineText(3), lines[2]);
+      expect(c.document.lineText(4), lines[3]);
+      expect(c.document.lineAt(caretOf(c)), 2);
+      expect(c.folds.at(3)?.lastHidden, 6);
       c.undo();
       expect(c.document.text, goFolds);
-      // The typing pause rescans the folds.
-      await t.pump(const Duration(milliseconds: 300));
-      await settleWork(t);
-      expect(c.fold(2), isTrue);
-      caretAt(c, c.document.lineStart(1));
-      _run(t, c, EditCommand.moveLinesDown);
-      expect(c.folds.isEmpty, isTrue, reason: 'the header moved');
-      expect(c.document.lineText(1), 'func reader() int {');
+
+      // ⌥↑ on the folded header: the block moves above the blank line.
+      final h = await _folded(t);
+      caretAt(h, h.document.lineStart(2));
+      _run(t, h, EditCommand.moveLinesUp);
+      expect(h.document.lineText(1), lines[2]);
+      expect(h.document.lineText(2), lines[3]);
+      expect(h.document.lineText(5), '');
+      expect(h.folds.at(1)?.lastHidden, 4);
+      expect(h.document.lineAt(caretOf(h)), 1);
+      // ⌥↓ takes it back down, still folded.
+      _run(t, h, EditCommand.moveLinesDown);
+      expect(h.document.text, goFolds);
+      expect(h.folds.at(2)?.lastHidden, 5);
+
+      // ⌥↓ on the line above a folded block swaps it with the whole block.
+      final above = await _folded(t);
+      caretAt(above, above.document.lineStart(1));
+      _run(t, above, EditCommand.moveLinesDown);
+      expect(above.document.lineText(1), lines[2]);
+      expect(above.document.lineText(4), lines[5]);
+      expect(above.document.lineText(5), '');
+      expect(above.folds.at(1)?.lastHidden, 4);
+      expect(above.document.lineAt(caretOf(above)), 5);
     });
   });
 }
