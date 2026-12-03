@@ -29,5 +29,5 @@ void main() {
       expect(box.caretBlink.value, isTrue);
       await t.pumpWidget(const SizedBox());
     });
-  }, skip: 'lane (c)');
+  });
 }
