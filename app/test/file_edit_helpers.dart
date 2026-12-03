@@ -330,3 +330,19 @@ Future<void> typeIn(WidgetTester tester, FileEdit e, String text) async {
   }
   await typeDeltas(tester, text);
 }
+
+/// Waits until [e]'s text is highlighted, before a golden or a render:
+/// re_editor's spans come from an isolate, on the real clock; sumi's from
+/// the test's `SyncExecutor`, run frame by frame (spec C.4.4), failing
+/// after 50 frames.
+Future<void> highlightedIn(WidgetTester tester, FileEdit e) async {
+  final c = e.code;
+  if (c == null) return await untilReal(tester, () => e.highlighted);
+  final executor = debugDefaultExecutor! as SyncExecutor;
+  for (var i = 0; i < 50; i++) {
+    executor.flush();
+    await tester.pump();
+    if (c.debugSpansSettled) return;
+  }
+  fail("the editor's highlighting never settled");
+}

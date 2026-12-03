@@ -12,8 +12,7 @@ import 'package:nushi/menu.dart';
 import 'package:nushi/palette.dart';
 import 'package:nushi/pane_tabs.dart';
 import 'package:nushi/settings.dart';
-import 'package:nushi/source_editor.dart';
-import 'package:re_editor/re_editor.dart';
+import 'package:nushi/source_editor.dart' show passing;
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
@@ -28,17 +27,13 @@ void main() {
     // A BOM, CRLF and no final newline, all kept.
     final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode('a\r\nb')];
     final (d, fake) = await openEditor(tester, {'main.go': bytes});
-    expect(find.byType(SourceEditor), findsOneWidget);
+    expect(editorView, findsOneWidget);
     final e = editOf(d);
     expect(e.text, 'a\nb');
-    await tester.tap(find.byType(CodeEditor));
-    await tester.pump();
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'editor');
+    await tapEditor(tester);
+    expect(editorFocused, isTrue);
     expect(unsavedDot, findsNothing);
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 1,
-      offset: 1,
-    );
+    placeCaret(e, 1, 1);
     await typeIn(tester, e, '2');
     expect(e.unsaved, isTrue);
     expect(unsavedDot, findsOneWidget);
@@ -54,14 +49,13 @@ void main() {
     expect(e.unsaved, isFalse);
     expect(unsavedDot, findsNothing);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('in the editor ⌥Z is a character, a chosen Wrap lines key '
       'wraps', (tester) async {
     final (d, _) = await openEditor(tester, {'main.go': utf8.encode('a\n')});
-    await tester.tap(find.byType(CodeEditor));
-    await tester.pump();
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'editor');
+    await tapEditor(tester);
+    expect(editorFocused, isTrue);
     final before = wrapLines.value;
     await press(tester, LogicalKeyboardKey.keyZ, alt: true, settle: false);
     expect(wrapLines.value, before);
@@ -76,10 +70,10 @@ void main() {
       shift: true,
       settle: false,
     );
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'editor');
+    expect(editorFocused, isTrue);
     expect(wrapLines.value, !before);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets(
     'the focus leaving for the prompt box saves; a palette, a menu and a '
@@ -89,18 +83,14 @@ void main() {
         'main.go': utf8.encode(goSource),
       });
       final e = editOf(d);
-      await tester.tap(find.byType(CodeEditor));
-      await tester.pump();
-      e.controller.selection = const CodeLineSelection.collapsed(
-        index: 0,
-        offset: 0,
-      );
+      await tapEditor(tester);
+      placeCaret(e, 0, 0);
       await typeIn(tester, e, '// ');
       // The palette, then Esc: back to the editor, nothing saved.
-      unawaited(showPalette(tester.element(find.byType(CodeEditor)), d));
+      unawaited(showPalette(tester.element(editorText), d));
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsOneWidget);
-      expect(FocusManager.instance.primaryFocus?.debugLabel, isNot('editor'));
+      expect(editorFocused, isFalse);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(fake.writes, isEmpty);
@@ -112,12 +102,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(fake.writes, isEmpty);
       // A selection in the transcript.
-      await tester.tap(find.byType(CodeEditor));
-      await tester.pump();
+      await tapEditor(tester);
       final message = find.text('I tidied the parser in main.go.');
       await tester.longPress(message);
       await tester.pumpAndSettle();
-      expect(FocusManager.instance.primaryFocus?.debugLabel, isNot('editor'));
+      expect(editorFocused, isFalse);
       expect(fake.writes, isEmpty);
       // The prompt box saves.
       await tester.tap(find.byType(EditableText).first);
@@ -126,14 +115,14 @@ void main() {
       expect(utf8.decode(fake.writes.single.data), '// $goSource');
       await endEditor(tester, d);
     },
-    variant: onMac,
+    variant: onMacEngines,
   );
 
   testWidgets('focus passing through a menu waits for where it goes', (
     tester,
   ) async {
     final (d, _) = await openEditor(tester, {'main.go': utf8.encode(goSource)});
-    final route = ModalRoute.of(tester.element(find.byType(CodeEditor)));
+    final route = ModalRoute.of(tester.element(editorText));
     expect(passing(null, route), isTrue);
     final scope = FocusScopeNode();
     addTearDown(scope.dispose);
@@ -176,7 +165,7 @@ void main() {
       expect(f, isNot(isA<FocusScopeNode>()));
       expect(passing(f, ModalRoute.of(f.context!)), isTrue);
     }
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a change on disk: taken when clean, merged into unsaved edits '
       '(with a note), undo cleared after each', (tester) async {
@@ -185,23 +174,17 @@ void main() {
     });
     final e = editOf(d);
     // Clean: taken as it is, the cursor kept, no undo past it.
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 2,
-      offset: 4,
-    );
+    placeCaret(e, 2, 4);
     fake.putFile('main.go', utf8.encode(goSource.replaceAll('hi', 'hello')));
     await tester.pumpAndSettle();
     expect(e.text, contains('hello'));
     expect(e.unsaved, isFalse);
-    expect(e.controller.selection.extentIndex, 2);
-    expect(e.controller.canUndo, isFalse);
+    expect(caretOf(e).$1, 2);
+    expect(e.buffer.canUndo, isFalse);
     // Unsaved, a change elsewhere: merged in, still unsaved.
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 0,
-      offset: 0,
-    );
+    placeCaret(e, 0, 0);
     await typeIn(tester, e, '// top\n');
-    expect(e.controller.canUndo, isTrue);
+    expect(e.buffer.canUndo, isTrue);
     fake.putFile(
       'main.go',
       utf8.encode('${goSource.replaceAll('hi', 'hello')}// end\n'),
@@ -210,13 +193,15 @@ void main() {
     expect(e.text, startsWith('// top\npackage main'));
     expect(e.text, endsWith('}\n// end\n'));
     expect(e.unsaved, isTrue);
-    expect(e.controller.canUndo, isFalse);
+    // A known difference (spec C.4.5, decision 11): sumi keeps the undo
+    // steps the merge does not touch; re_editor's history goes.
+    expect(e.buffer.canUndo, onNewEngine);
     expect(find.text('Merged a change from disk'), findsOneWidget);
     await tester.tap(find.byTooltip('Dismiss'));
     await tester.pumpAndSettle();
     expect(find.text('Merged a change from disk'), findsNothing);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('overlapping changes: the conflict bar’s three ways out', (
     tester,
@@ -226,10 +211,7 @@ void main() {
     });
     final e = editOf(d);
     Future<void> conflict(String theirs) async {
-      e.controller.selection = const CodeLineSelection.collapsed(
-        index: 3,
-        offset: 1,
-      );
+      placeCaret(e, 3, 1);
       await typeIn(tester, e, 'x');
       fake.putFile(
         'main.go',
@@ -264,10 +246,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(e.text, utf8.decode(fake.files['main.go']!));
     expect(e.unsaved, isFalse);
-    expect(e.controller.canUndo, isFalse);
+    expect(e.buffer.canUndo, isFalse);
     expect(fake.writes, hasLength(1));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets(
     'a watch message from before a save is ignored until another comes; '
@@ -294,7 +276,7 @@ void main() {
       expect(e.unsaved, isFalse);
       await endEditor(tester, d);
     },
-    variant: onMac,
+    variant: onMacEngines,
   );
 
   testWidgets('deleted on disk with unsaved edits: Save writes it again', (
@@ -308,7 +290,7 @@ void main() {
     fake.putFile('main.go', null);
     await tester.pumpAndSettle();
     expect(find.text('Deleted on disk'), findsOneWidget);
-    expect(find.byType(SourceEditor), findsOneWidget);
+    expect(editorView, findsOneWidget);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(fake.writes.single.mustNotExist, isTrue);
@@ -320,7 +302,7 @@ void main() {
     expect(find.text('The file isn’t there (yet).'), findsOneWidget);
     expect(chatC(d).edits, isEmpty);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('closing edits that can’t be saved asks: Cancel keeps them', (
     tester,
@@ -371,7 +353,7 @@ void main() {
     expect(chatC(d).fileNames, ['b.go']);
     expect(chatC(d).edits.containsKey('main.go'), isFalse);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets(
     'a failed save says so; discarded, the text is never written after',
@@ -415,7 +397,7 @@ void main() {
       expect(utf8.decode(fake.files['main.go']!), goSource);
       await endEditor(tester, d);
     },
-    variant: onMac,
+    variant: onMacEngines,
   );
 
   testWidgets(
@@ -430,10 +412,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(e.unsaved, isFalse);
       expect(find.text('Merged a change from disk'), findsNothing);
-      expect(e.controller.canUndo, isTrue);
+      expect(e.buffer.canUndo, isTrue);
       await endEditor(tester, d);
     },
-    variant: onMac,
+    variant: onMacEngines,
   );
 
   testWidgets('a subagent’s pane opens beside unsaved edits, not over them', (
@@ -447,7 +429,7 @@ void main() {
     expect(chatC(d).files.shown.value, isNotNull);
     chatC(d).pane.value = null;
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('what can’t be edited shows read-only with its reason', (
     tester,
@@ -457,11 +439,18 @@ void main() {
       {'mixed.txt': utf8.encode('a\r\nb\n')},
       open: ['mixed.txt'],
     );
-    expect(find.byType(SourceEditor), findsNothing);
-    expect(
-      find.text('Read-only: its lines end both in CRLF and LF.'),
-      findsOneWidget,
-    );
+    if (onNewEngine) {
+      // Each line keeps its own ending on the new engine (R6, R10), so
+      // mixed endings are editable there.
+      expect(editorView, findsOneWidget);
+      expect(find.textContaining('Read-only'), findsNothing);
+    } else {
+      expect(editorView, findsNothing);
+      expect(
+        find.text('Read-only: its lines end both in CRLF and LF.'),
+        findsOneWidget,
+      );
+    }
     // A hard-linked file, as the daemon says.
     fake.sendWatch(
       'mixed.txt',
@@ -476,7 +465,7 @@ void main() {
     );
     expect(chatC(d).edits, isEmpty);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   for (final brightness in Brightness.values) {
     testWidgets('the editing tab and the conflict bar (${brightness.name})', (
@@ -492,21 +481,23 @@ void main() {
         brightness: brightness,
       );
       final e = editOf(d);
-      e.controller.selection = const CodeLineSelection.collapsed(
-        index: 3,
-        offset: 1,
-      );
+      placeCaret(e, 3, 1);
       await typeIn(tester, e, 'x');
       fake.putFile(
         'main.go',
         utf8.encode(goSource.replaceAll('println', 'log')),
       );
       await tester.pump(const Duration(seconds: 1));
-      await untilReal(tester, () => e.highlighted);
+      await highlightedIn(tester, e);
       await tester.pumpAndSettle();
+      // The new engine's image has a name of its own until re_editor
+      // goes (spec C.4.6).
+      final sumi = onNewEngine ? 'sumi_' : '';
       await expectLater(
         find.byType(FilesPane),
-        matchesGoldenFile('goldens/file_edit_conflict_${brightness.name}.png'),
+        matchesGoldenFile(
+          'goldens/file_edit_conflict_$sumi${brightness.name}.png',
+        ),
       );
       for (final width in [1700.0, 720.0]) {
         viewport(tester, Size(width, 900), brightness: brightness);
@@ -515,10 +506,10 @@ void main() {
         await render(
           tester,
           find.byType(NushiApp),
-          'file_edit_${width.toInt()}_${brightness.name}',
+          'file_edit_$sumi${width.toInt()}_${brightness.name}',
         );
       }
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
   }
 }
