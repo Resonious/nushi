@@ -18,6 +18,8 @@ bool Function(RecordedInvocation) _in(Color color) =>
 bool _paragraph(RecordedInvocation c) =>
     c.invocation.memberName == #drawParagraph;
 
+bool _clipPath(RecordedInvocation c) => c.invocation.memberName == #clipPath;
+
 void main() {
   group('B-PAINT', () {
     // B-PAINT-4: background, fills, selection, guides, text, ink, marks,
@@ -51,6 +53,9 @@ void main() {
       );
       await t.pump();
       final calls = recordPaint(t);
+      // The gutter's background: the last fill in the background colour.
+      final gutter = calls.lastIndexWhere(_in(theme.background));
+      final clip = calls.indexWhere(_clipPath);
       final order = [
         _first(calls, _in(theme.background)),
         _first(calls, _in(theme.currentLine!)),
@@ -59,16 +64,15 @@ void main() {
         _first(calls, _in(theme.indentGuide)),
         _first(calls, _paragraph),
         // The ink paragraph of the hit: drawn under a clip to its fill.
-        calls.lastIndexWhere(_paragraph),
+        if (clip < 0) -1 else calls.indexWhere(_paragraph, clip + 1),
         _first(calls, _in(theme.special)),
-        calls.lastIndexWhere(_in(theme.background)),
+        gutter,
         _first(calls, _in(theme.caret)),
       ];
       expect(order.contains(-1), isFalse, reason: '$order');
       expect(order, [...order]..sort());
     });
-    // Waits on lane (a)'s paragraphs and lane (c)'s selection and caret.
-  }, skip: 'lane (a)');
+  });
 
   group('B-PAINT', () {
     // B-PAINT-9: a MarkSource notification records the content once and
