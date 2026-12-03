@@ -20,9 +20,11 @@ import 'shown_source.dart';
 // file of nested blocks with nothing folded and the pointer away, the
 // pointer over the gutter (the open chevrons show), an inner block
 // folded, an outer block folded with a change mark and a find hit inside
-// it, everything folded; and Markdown in Japanese and English with a
-// section folded. Each at 1700 and 720 wide, in dark. Only drawn: `make
-// renders TEST=test/sumi_fold_renders_test.dart RENDERS=<folder>`.
+// it, everything folded, the pointer resting on a chevron and on a chip
+// (the tint and the tooltips); and Markdown in Japanese and English with
+// a section folded. Each at 1700 and 720 wide, in dark, and the outer
+// fold in light too. Only drawn: `make renders
+// TEST=test/sumi_fold_renders_test.dart RENDERS=<folder>`.
 
 /// Invented Go: `Add` (15→27) holds an `if` (18→19) and a loop (21→24)
 /// with an `if` inside; `Clear` (38→45) holds a loop and an `if`.
@@ -117,6 +119,7 @@ Future<Daemon> _open(
   String text,
   double width, {
   String? base,
+  Brightness brightness = Brightness.dark,
 }) async {
   await cjkFallback();
   final (d, _) = await openEditor(
@@ -124,7 +127,7 @@ Future<Daemon> _open(
     {name: utf8.encode(text)},
     open: [name],
     width: width,
-    brightness: Brightness.dark,
+    brightness: brightness,
     readOnly: {name},
     fileDiffs: {
       if (base != null)
@@ -159,19 +162,50 @@ _states = {
     await mouse.moveTo(Offset(row.left - 30, row.center.dy));
     await tester.pumpAndSettle();
   },
+  'chevron_hover': (tester, c) async {
+    // The pointer resting on Add's chevron (15), past the tooltip's
+    // wait: its range tinted and its tooltip shown clear of the row.
+    final row = c.globalRectOfLines(15, 15)!;
+    await _rest(tester, Offset(row.left - 6, row.top + 8));
+    expect(find.textContaining('Fold'), findsOneWidget);
+  },
+  'chip_hover': (tester, c) async {
+    // Clear (38) folded, with a hit inside, and the pointer resting on
+    // its chip: the chip in the hit colour and its "N lines" tooltip.
+    _find(tester, 'limit');
+    await tester.pumpAndSettle();
+    expect(c.fold(38), isTrue);
+    await tester.pumpAndSettle();
+    final at = c.document.lineStart(36);
+    c.reveal(CodeRange(at, at));
+    await tester.pumpAndSettle();
+    final theme = tester.widget<CodeText>(find.byType(CodeText)).theme;
+    final cell = (TextPainter(
+      text: TextSpan(text: 'x', style: theme.text),
+      textDirection: TextDirection.ltr,
+    )..layout());
+    final advance = cell.width;
+    cell.dispose();
+    final row = c.globalRectOfLines(38, 38)!;
+    final width = c.document.lineText(38).length * advance;
+    final chip = advance + 12;
+    // Narrow, the chip takes a row of its own under the header.
+    final own = width + 4 + chip > row.width - 2;
+    await _rest(
+      tester,
+      own
+          ? Offset(row.left + chip / 2, row.bottom + 8)
+          : Offset(row.left + width + 4 + chip / 2, row.top + 8),
+    );
+    expect(find.text('7 lines'), findsOneWidget);
+  },
   'inner': (tester, c) async {
     expect(c.fold(21), isTrue);
   },
   'outer': (tester, c) async {
     // Find on "limit": the current match on line 11, two hits inside
     // Clear (38→45), whose line 43 changed.
-    tester
-          .element(find.byType(CodeText))
-          .findAncestorWidgetOfExactType<FindSlotScope>()!
-          .slot
-          .view!
-      ..open()
-      ..query = 'limit';
+    _find(tester, 'limit');
     await tester.pumpAndSettle();
     expect(c.fold(38), isTrue);
     // Brought into sight in a narrow window, where it is below.
@@ -182,6 +216,30 @@ _states = {
     c.foldAll();
   },
 };
+
+/// Opens the code view's find on [query].
+void _find(WidgetTester tester, String query) =>
+    tester
+          .element(find.byType(CodeText))
+          .findAncestorWidgetOfExactType<FindSlotScope>()!
+          .slot
+          .view!
+      ..open()
+      ..query = query;
+
+/// A mouse resting at [at] past the fold tooltip's wait and its fade.
+Future<void> _rest(WidgetTester tester, Offset at) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  addTearDown(mouse.removePointer);
+  await mouse.addPointer(location: Offset.zero);
+  await mouse.moveTo(at);
+  await tester.pump();
+  // The wait, the tip built, then its fade in.
+  await tester.pump(const Duration(milliseconds: 600));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
 
 void main() {
   setUpAll(loadFonts);
@@ -194,12 +252,31 @@ void main() {
         final d = await _open(tester, 'store.go', _go, width, base: _goBase);
         final c = shownController(tester);
         await bring(tester, c);
-        await tester.pumpAndSettle();
+        if (!state.endsWith('hover')) await tester.pumpAndSettle();
         expectTextInside(tester, width);
         await render(tester, find.byType(NushiApp), 'after/go_${state}_$w');
         await endEditor(tester, d);
       }, variant: onMac);
     }
+
+    // The outer fold in light: the chip in the hit colour and the change
+    // mark on the folded row, on a light pane.
+    renderTest('store.go outer, $w wide, light', (tester) async {
+      final d = await _open(
+        tester,
+        'store.go',
+        _go,
+        width,
+        base: _goBase,
+        brightness: Brightness.light,
+      );
+      final c = shownController(tester);
+      await _states['outer']!(tester, c);
+      await tester.pumpAndSettle();
+      expectTextInside(tester, width);
+      await render(tester, find.byType(NushiApp), 'after/go_outer_light_$w');
+      await endEditor(tester, d);
+    }, variant: onMac);
 
     renderTest('notes.md with a section folded, $w wide, dark', (tester) async {
       final d = await _open(tester, 'notes.md', _notes, width);
