@@ -24,12 +24,13 @@ const int _edge = 2048;
 /// breaks only by width, so row r holds columns `r × columns` on.
 Future<(CodeTextController, int)> _open(
   WidgetTester t, {
+  List<MarkSource> marks = const [],
   List<GutterColumn> gutters = const [],
 }) async {
   final c = testController(_text);
   final focus = FocusNode();
   addTearDown(focus.dispose);
-  await pumpCode(t, c, focusNode: focus, gutters: gutters);
+  await pumpCode(t, c, focusNode: focus, marks: marks, gutters: gutters);
   focus.requestFocus();
   await t.pump();
   await t.pump();
@@ -106,9 +107,12 @@ void main() {
       }
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets('the selection meets at the lead', (t) async {
+    testWidgets('selection and find marks meet at the lead', (t) async {
       final theme = testTheme();
-      final (c, _) = await _open(t);
+      final marks = FakeMarks({
+        0: [(_edge - 4, _edge + 4)],
+      });
+      final (c, _) = await _open(t, marks: [marks]);
       c.selection = const CodeSelection.single(
         SelectionRange(_edge - 6, _edge + 6),
       );
@@ -126,6 +130,9 @@ void main() {
       }
       final width = selected.last.right - selected.first.left;
       expect(width, closeTo(12 * advance, 0.5));
+      // The hit is one box, as on a row of one chunk.
+      final hit = rectsIn(calls, theme.hit).single;
+      expect(hit.width, closeTo(8 * advance + 2 * theme.markInflate, 0.5));
     });
 
     testWidgets("gutter rows and the lines' rect count the row once", (
