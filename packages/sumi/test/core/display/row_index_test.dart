@@ -296,8 +296,6 @@ void main() {
   });
 }
 
-/// [chips] of the old lines carried to their new lines through [splices];
-/// lines a splice replaced start without one.
 /// [own] rows through [splices] without the index: a line no splice
 /// touched keeps its rows, measured or not; a splice's new lines take the
 /// estimate from their cells (exact for a splice of at most 64 new lines,
@@ -325,6 +323,8 @@ List<int> _carryOwn(List<int> own, LineSplices splices, CodeDocument after) {
   return out;
 }
 
+/// [chips] of the old lines carried to their new lines through [splices];
+/// lines a splice replaced start without one.
 List<int> _mapChips(List<int> chips, LineSplices splices, int lineCount) {
   final out = List.filled(lineCount, 0);
   for (var x = 0; x < chips.length; x++) {
