@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
+import 'package:sumi/testing.dart';
 
 import '../../support/widget/surface.dart';
 
@@ -35,6 +36,33 @@ void main() {
       CodeTextStats.layoutCycles = 0;
       await t.pump();
       expect(CodeTextStats.layoutCycles, lessThanOrEqualTo(2));
+      final after = codeBox(t).rowsInView.pieces
+          .firstWhere((p) => p.chunk == anchor.chunk);
+      expect(codeBox(t).geometry!.textLeft + after.left, x);
+    });
+
+    // B.2.6: the same hold when a chunk left of the anchor takes a width
+    // its estimate did not (as a real font's fallback run can).
+    testWidgets('a wider chunk to the left moves nothing', (t) async {
+      final c = testController(oneLine(200000));
+      await pumpCode(t, c, wrap: false);
+      final h = horizontalOf(t);
+      h.jumpTo(h.maxScrollExtent / 2);
+      await t.pump();
+      final g = codeBox(t).geometry!;
+      final anchor = codeBox(t).rowsInView.pieces.firstWhere(
+        (p) => g.textLeft + p.left + p.layout.widthPx > g.textArea.left,
+      );
+      expect(anchor.chunk, greaterThan(0));
+      final x = g.textLeft + anchor.left;
+      final pixels = h.pixels;
+      final long = modelOf(c).rows.longLine(0)!;
+      long.setMeasured(0, 1, widthPx: long.chunkWidth(0) + 100);
+      CodeTextStats.layoutCycles = 0;
+      codeBox(t).markNeedsLayout();
+      await t.pump();
+      expect(CodeTextStats.layoutCycles, lessThanOrEqualTo(2));
+      expect(h.pixels, pixels + 100);
       final after = codeBox(t).rowsInView.pieces
           .firstWhere((p) => p.chunk == anchor.chunk);
       expect(codeBox(t).geometry!.textLeft + after.left, x);

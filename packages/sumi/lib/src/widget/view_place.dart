@@ -186,9 +186,11 @@ final class ViewPlace {
   /// taken once.
   ({int line, int column})? takeSideReveal() {
     final reveal = _state.sideReveal;
-    _state
-      ..sideReveal = null
-      ..side = null;
+    if (reveal != null) {
+      _state
+        ..sideReveal = null
+        ..side = null;
+    }
     return reveal;
   }
 
