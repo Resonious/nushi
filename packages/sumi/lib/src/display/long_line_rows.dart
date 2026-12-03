@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:sumi/src/display/cell_run.dart';
 import 'package:sumi/src/display/chunk_leads.dart';
 import 'package:sumi/src/display/fenwick.dart';
+import 'package:sumi/src/display/run_tree.dart';
 import 'package:sumi/src/display/wrap_metrics.dart';
 import 'package:sumi/src/stats.dart';
 import 'package:sumi/src/text/long_line.dart' show cutsAfter;
@@ -87,8 +88,7 @@ final class LongLineRows {
   int _tabSize;
   Fenwick _rowTree = Fenwick.build(const []);
   WidthTree _pxTree = WidthTree.build(const []);
-  List<CellRun> _runTree = const [];
-  int _runLeaves = 1;
+  RunTree _runTree = RunTree.empty;
   int _total = 0;
   int _measured = 0;
   double _width = 0;
@@ -264,7 +264,7 @@ final class LongLineRows {
   /// (RW12).
   int startCellsOf(int chunk) {
     RangeError.checkValueInInterval(chunk, 0, _chunks.length, 'chunk');
-    return _prefixRun(chunk).endCells(0, _tabSize);
+    return _runTree.before(chunk).endCells(0, _tabSize);
   }
 
   /// The line after an edit to [chunks]: chunks identical to this line's
@@ -313,7 +313,7 @@ final class LongLineRows {
       _metrics,
       _tabSize,
     );
-    var start = _prefixRun(head).endCells(0, _tabSize);
+    var start = _runTree.before(head).endCells(0, _tabSize);
     start = next._estimateFrom(head, n - tail, start);
     for (var i = n - tail; i < n; i++) {
       if (runs[i].tabbed) {
@@ -403,36 +403,6 @@ final class LongLineRows {
     }
     _rowTree = Fenwick.build(rows);
     _pxTree = WidthTree.build(_px);
-    var leaves = 1;
-    while (leaves < n) {
-      leaves *= 2;
-    }
-    const none = CellRun.plain(0);
-    final tree = List<CellRun>.filled(2 * leaves, none)
-      ..setRange(leaves, leaves + n, _runs);
-    for (var i = leaves - 1; i > 0; i--) {
-      tree[i] = tree[2 * i].then(tree[2 * i + 1], _tabSize);
-    }
-    _runTree = tree;
-    _runLeaves = leaves;
-  }
-
-  /// The runs of chunks before [chunk] composed. O(log chunks).
-  CellRun _prefixRun(int chunk) {
-    const none = CellRun.plain(0);
-    var acc = none;
-    final right = <CellRun>[];
-    var lo = _runLeaves;
-    var hi = _runLeaves + chunk;
-    while (lo < hi) {
-      if (lo.isOdd) acc = acc.then(_runTree[lo++], _tabSize);
-      if (hi.isOdd) right.add(_runTree[--hi]);
-      lo >>= 1;
-      hi >>= 1;
-    }
-    for (final run in right.reversed) {
-      acc = acc.then(run, _tabSize);
-    }
-    return acc;
+    _runTree = RunTree(_runs, _tabSize);
   }
 }
