@@ -349,7 +349,7 @@ class PreviewNote extends StatelessWidget {
 /// [SourceView]. Until re_editor goes it can be set false again, to bring
 /// [SourceView] back on the desktop, so tests run under both values.
 bool get codeTextReadOnly => _codeTextReadOnly;
-bool _codeTextReadOnly = false;
+bool _codeTextReadOnly = true;
 
 @visibleForTesting
 set codeTextReadOnly(bool on) => _codeTextReadOnly = on;
