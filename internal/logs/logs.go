@@ -51,12 +51,13 @@ func Handler(w io.Writer) slog.Handler {
 		default:
 			return a
 		}
-		return slog.String(a.Key, Redact(tilde(s, home)))
+		return slog.String(a.Key, Redact(Tilde(s, home)))
 	}})
 }
 
-// tilde writes home as ~ in s, where it is a whole folder name.
-func tilde(s, home string) string {
+// Tilde writes home as ~ in s, where it is a whole folder name: for a log
+// line, and for a reason the app shows a person.
+func Tilde(s, home string) string {
 	if home == "" || home == "/" {
 		return s
 	}

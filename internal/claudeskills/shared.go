@@ -84,8 +84,12 @@ func linkFor(folder, path string) (link, error) {
 		l.to = rel
 	} else {
 		dir := filepath.Dir(filepath.Dir(root)) // the folder holding .agents
-		if home, _ := os.UserHomeDir(); dir == home || skillfile.Linked(dir, ".claude/skills") {
-			return link{}, fmt.Errorf("Claude doesn't read %s's .claude/skills as the project's", dir)
+		if home, _ := os.UserHomeDir(); dir == home {
+			return link{}, errors.New("Claude reads ~/.claude/skills as your own skills, not the project's")
+		}
+		if skillfile.Linked(dir, ".claude/skills") {
+			return link{}, fmt.Errorf("Claude doesn't read %s as the project's skills: it goes through a link",
+				filepath.Join(dir, ".claude", "skills"))
 		}
 		l.base = cmp.Or(skillfile.Top(dir), dir)
 		at, err := filepath.Rel(l.base, filepath.Join(dir, ".claude", "skills", filepath.Base(path)))
@@ -94,10 +98,23 @@ func linkFor(folder, path string) (link, error) {
 		}
 		l.at, l.to = at, filepath.Join("..", "..", ".agents", "skills", filepath.Base(path))
 	}
-	if _, err := os.Lstat(filepath.Join(l.base, l.at)); !errors.Is(err, os.ErrNotExist) {
-		return link{}, fmt.Errorf("%s is already there", filepath.Join(l.base, l.at))
+	return l, taken(filepath.Join(l.base, l.at))
+}
+
+// taken says what is in the link's place, nil when nothing is: a link
+// whose target is gone is said as broken, the likeliest leftover (a skill
+// moved or deleted after it was linked).
+func taken(at string) error {
+	fi, err := os.Lstat(at)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return nil
+	case err == nil && fi.Mode()&os.ModeSymlink != 0:
+		if _, err := os.Stat(at); err != nil {
+			return fmt.Errorf("%s is already there, a broken link", at)
+		}
 	}
-	return l, nil
+	return fmt.Errorf("%s is already there", at)
 }
 
 // CanLink says why Link wouldn't give Claude the shared skill at path,

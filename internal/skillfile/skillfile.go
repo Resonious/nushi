@@ -229,7 +229,7 @@ func CanTrash(project, yours []string, path string) error {
 		return nil
 	}
 	if resolved, err := filepath.EvalSymlinks(root); err != nil || resolved != root {
-		return fmt.Errorf("%s is a symlink; not moving what's in it", root)
+		return fmt.Errorf("Nushi doesn't move a skill to the Trash from %s: it goes through a link", root)
 	}
 	return nil
 }

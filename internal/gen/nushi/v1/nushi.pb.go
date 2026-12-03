@@ -9529,7 +9529,13 @@ type Skill struct {
 	// LinkSkill would refuse to give the request's agent this shared skill
 	// (a file, one in a group, a link's place taken, an agent Nushi doesn't
 	// link for): no Link.
-	NoLink        bool `protobuf:"varint,14,opt,name=no_link,json=noLink,proto3" json:"no_link,omitempty"`
+	NoLink bool `protobuf:"varint,14,opt,name=no_link,json=noLink,proto3" json:"no_link,omitempty"`
+	// Why no_trash and no_link, as sentences for a person ("~/.claude/
+	// skills/torii is already there"), from API 162; link_why only from an
+	// agent Nushi links for. Empty from an older daemon: the app then
+	// leaves the row out, as before.
+	TrashWhy      string `protobuf:"bytes,15,opt,name=trash_why,json=trashWhy,proto3" json:"trash_why,omitempty"`
+	LinkWhy       string `protobuf:"bytes,16,opt,name=link_why,json=linkWhy,proto3" json:"link_why,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9660,6 +9666,20 @@ func (x *Skill) GetNoLink() bool {
 		return x.NoLink
 	}
 	return false
+}
+
+func (x *Skill) GetTrashWhy() string {
+	if x != nil {
+		return x.TrashWhy
+	}
+	return ""
+}
+
+func (x *Skill) GetLinkWhy() string {
+	if x != nil {
+		return x.LinkWhy
+	}
+	return ""
 }
 
 type SkillAgent struct {
@@ -29723,7 +29743,7 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"hasBuiltIn\x12\x1f\n" +
 	"\vhas_plugins\x18\n" +
 	" \x01(\bR\n" +
-	"hasPlugins\"\xfb\x02\n" +
+	"hasPlugins\"\xb3\x03\n" +
 	"\x05Skill\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x16\n" +
@@ -29741,7 +29761,9 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"\x06agents\x18\v \x03(\v2\x14.nushi.v1.SkillAgentR\x06agents\x12\x19\n" +
 	"\bone_file\x18\f \x01(\bR\aoneFile\x12\x19\n" +
 	"\bno_trash\x18\r \x01(\bR\anoTrash\x12\x17\n" +
-	"\ano_link\x18\x0e \x01(\bR\x06noLink\"a\n" +
+	"\ano_link\x18\x0e \x01(\bR\x06noLink\x12\x1b\n" +
+	"\ttrash_why\x18\x0f \x01(\tR\btrashWhy\x12\x19\n" +
+	"\blink_why\x18\x10 \x01(\tR\alinkWhy\"a\n" +
 	"\n" +
 	"SkillAgent\x12\x14\n" +
 	"\x05agent\x18\x01 \x01(\tR\x05agent\x12\x14\n" +

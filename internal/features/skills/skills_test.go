@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/afrase/nushi/internal/model"
+	"github.com/afrase/nushi/internal/testcheck"
 )
 
 type fakeReader struct {
@@ -274,5 +275,38 @@ func TestListSaysWhatTrashAndLinkRefuse(t *testing.T) {
 	}
 	if len(*calls) != 0 {
 		t.Errorf("calls = %q", *calls)
+	}
+}
+
+// A list says why Delete and Link would refuse, your home folder as ~,
+// so the app can show it; an agent Nushi doesn't link for has no Link to
+// explain.
+func TestListSaysWhyTrashAndLinkRefuse(t *testing.T) {
+	t.Setenv("HOME", "/r")
+	svc, codex, _ := fakesWithCodex()
+	claude, _ := svc.readers["claude"].(*fakeClaude)
+	codex.list.Skills = append(codex.list.Skills, model.Skill{Name: "c", Source: "shared", Path: "/r/.agents/skills/c"})
+	claude.refused = []string{"/r/.claude/skills/b", "/r/.agents/skills/c"}
+	why := func(agent string) map[string]string {
+		l, err := svc.List(context.Background(), agent, "/r")
+		testcheck.NoErr(t, err)
+		out := map[string]string{}
+		for _, s := range l.Skills {
+			out[s.Name] = fmt.Sprintf("trash %q link %q", s.TrashWhy, s.LinkWhy)
+		}
+		return out
+	}
+	want := map[string]string{
+		"own": `trash "" link ""`, "a": `trash "" link ""`,
+		"b": `trash "claude refuses ~/.claude/skills/b" link ""`,
+		"c": `trash "" link "claude refuses ~/.agents/skills/c"`,
+	}
+	if got := why("claude"); !reflect.DeepEqual(got, want) {
+		t.Errorf("claude's:\n%q\nwant\n%q", got, want)
+	}
+	want["mine"], want["c"] = `trash "" link ""`, `trash "" link ""`
+	delete(want, "own")
+	if got := why("codex"); !reflect.DeepEqual(got, want) {
+		t.Errorf("codex's:\n%q\nwant\n%q", got, want)
 	}
 }

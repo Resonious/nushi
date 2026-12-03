@@ -12,9 +12,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 
+	"github.com/afrase/nushi/internal/logs"
 	"github.com/afrase/nushi/internal/model"
 	"github.com/afrase/nushi/internal/realpath"
 )
@@ -148,15 +150,31 @@ func (s *Service) List(ctx context.Context, agent, folder string) (model.Skills,
 	}
 	out.Skills = slices.DeleteFunc(out.Skills, func(sk model.Skill) bool { return sk.Source == "shared" || vias[sk.Path] })
 	for i := range out.Skills {
-		out.Skills[i].NoTrash = s.canTrashOwn(r, folder, out.Skills[i].Path) != nil
+		err := s.canTrashOwn(r, folder, out.Skills[i].Path)
+		out.Skills[i].NoTrash, out.Skills[i].TrashWhy = err != nil, said(err)
 	}
+	_, links := r.(Linker)
 	for _, sk := range shared {
-		sk.NoTrash = s.canTrashShared(folder, sk) != nil
-		_, err := s.linker(ctx, r, agent, folder, sk.Path, shared)
+		err := s.canTrashShared(folder, sk)
+		sk.NoTrash, sk.TrashWhy = err != nil, said(err)
+		_, err = s.linker(ctx, r, agent, folder, sk.Path, shared)
 		sk.NoLink = err != nil
+		if links {
+			sk.LinkWhy = said(err)
+		}
 		out.Skills = append(out.Skills, sk)
 	}
 	return out, nil
+}
+
+// said is why a check refused, as the app shows it: your home folder
+// written as ~. "" when it passed.
+func said(err error) string {
+	if err == nil {
+		return ""
+	}
+	home, _ := os.UserHomeDir()
+	return logs.Tilde(err.Error(), home)
 }
 
 // shared is every shared skill some agent loads in folder, by path (its

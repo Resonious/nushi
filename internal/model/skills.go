@@ -75,6 +75,10 @@ type Skill struct {
 	// shared skill. The Skills service sets both, by the checks Trash and
 	// Link refuse by.
 	NoTrash, NoLink bool
+	// TrashWhy and LinkWhy are why, as a sentence for a person, when an
+	// agent Nushi links for would be refused; LinkWhy is empty for one it
+	// doesn't, which has no Link to explain.
+	TrashWhy, LinkWhy string
 }
 
 // SkillAgent is a shared skill as one agent has it.

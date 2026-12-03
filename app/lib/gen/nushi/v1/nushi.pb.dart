@@ -11873,6 +11873,8 @@ class Skill extends $pb.GeneratedMessage {
     $core.bool? oneFile,
     $core.bool? noTrash,
     $core.bool? noLink,
+    $core.String? trashWhy,
+    $core.String? linkWhy,
   }) {
     final result = Skill._();
     if (name != null) result.name = name;
@@ -11889,6 +11891,8 @@ class Skill extends $pb.GeneratedMessage {
     if (oneFile != null) result.oneFile = oneFile;
     if (noTrash != null) result.noTrash = noTrash;
     if (noLink != null) result.noLink = noLink;
+    if (trashWhy != null) result.trashWhy = trashWhy;
+    if (linkWhy != null) result.linkWhy = linkWhy;
     return result;
   }
 
@@ -11920,6 +11924,8 @@ class Skill extends $pb.GeneratedMessage {
     ..aOB(12, _omitFieldNames ? '' : 'oneFile')
     ..aOB(13, _omitFieldNames ? '' : 'noTrash')
     ..aOB(14, _omitFieldNames ? '' : 'noLink')
+    ..aOS(15, _omitFieldNames ? '' : 'trashWhy')
+    ..aOS(16, _omitFieldNames ? '' : 'linkWhy')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -12082,6 +12088,28 @@ class Skill extends $pb.GeneratedMessage {
   $core.bool hasNoLink() => $_has(13);
   @$pb.TagNumber(14)
   void clearNoLink() => $_clearField(14);
+
+  /// Why no_trash and no_link, as sentences for a person ("~/.claude/
+  /// skills/torii is already there"), from API 162; link_why only from an
+  /// agent Nushi links for. Empty from an older daemon: the app then
+  /// leaves the row out, as before.
+  @$pb.TagNumber(15)
+  $core.String get trashWhy => $_getSZ(14);
+  @$pb.TagNumber(15)
+  set trashWhy($core.String value) => $_setString(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasTrashWhy() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearTrashWhy() => $_clearField(15);
+
+  @$pb.TagNumber(16)
+  $core.String get linkWhy => $_getSZ(15);
+  @$pb.TagNumber(16)
+  set linkWhy($core.String value) => $_setString(15, value);
+  @$pb.TagNumber(16)
+  $core.bool hasLinkWhy() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearLinkWhy() => $_clearField(16);
 }
 
 class SkillAgent extends $pb.GeneratedMessage {

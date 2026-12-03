@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -161,5 +162,50 @@ func TestTheListSaysWhatTrashAndLinkRefuse(t *testing.T) {
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("the list says\n%v\nwant\n%v", got, want)
+	}
+}
+
+// The list says why Link for Claude would refuse a shared skill of yours,
+// as a sentence with your home folder as ~: something already in the
+// link's place, a broken link said as such, or a .claude/skills that goes
+// through a link.
+func TestTheListSaysWhyLinkRefuses(t *testing.T) {
+	home, _ := filepath.EvalSymlinks(t.TempDir())
+	t.Setenv("HOME", home)
+	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(home, ".claude"))
+	fakeClaude(t)
+	t.Setenv("FAKE_OUT", "[]")
+	top, deeper := repo(t)
+	yours, mine := filepath.Join(home, ".agents", "skills"), filepath.Join(home, ".claude", "skills")
+	var other others
+	for _, name := range []string{"lantern", "fennel", "plum"} {
+		skill(t, yours, name, "x")
+		other = append(other, model.Skill{Name: name, Source: "shared", Path: filepath.Join(yours, name), State: "on", Everywhere: true})
+	}
+	testcheck.NoErr(t, os.MkdirAll(mine, 0o700))
+	testcheck.NoErr(t, os.Symlink("../../gone/lantern", filepath.Join(mine, "lantern")))
+	testcheck.Write(t, filepath.Join(mine, "fennel", "notes.txt"), "x")
+	// The project's .claude/skills is a link to another folder.
+	skill(t, filepath.Join(top, ".agents", "skills"), "quill", "x")
+	other = append(other, model.Skill{Name: "quill", Source: "shared", Path: filepath.Join(top, ".agents", "skills", "quill"), State: "on"})
+	testcheck.NoErr(t, os.MkdirAll(filepath.Join(top, ".claude"), 0o700))
+	testcheck.NoErr(t, os.Symlink(t.TempDir(), filepath.Join(top, ".claude", "skills")))
+	svc := skills.New([]string{"claude", "codex"}, map[string]skills.Reader{"claude": Claude{}, "codex": other}, skillfile.CanTrash, skillfile.Trash)
+	l, err := svc.List(context.Background(), "claude", deeper)
+	testcheck.NoErr(t, err)
+	got := map[string]string{}
+	for _, s := range l.Skills {
+		if s.Source == "shared" {
+			got[s.Name] = s.LinkWhy
+		}
+	}
+	want := map[string]string{
+		"lantern": "~/.claude/skills/lantern is already there, a broken link",
+		"fennel":  "~/.claude/skills/fennel is already there",
+		"plum":    "",
+		"quill":   "Claude doesn't read " + filepath.Join(top, ".claude", "skills") + " as the project's skills: it goes through a link",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the list says\n%q\nwant\n%q", got, want)
 	}
 }

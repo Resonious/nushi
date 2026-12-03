@@ -2005,6 +2005,12 @@ message Skill {
   // (a file, one in a group, a link's place taken, an agent Nushi doesn't
   // link for): no Link.
   bool no_link = 14;
+  // Why no_trash and no_link, as sentences for a person ("~/.claude/
+  // skills/torii is already there"), from API 162; link_why only from an
+  // agent Nushi links for. Empty from an older daemon: the app then
+  // leaves the row out, as before.
+  string trash_why = 15;
+  string link_why = 16;
 }
 
 message SkillAgent {

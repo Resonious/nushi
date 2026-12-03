@@ -163,9 +163,11 @@ func TestTheAppHearsWhatEachAgentHas(t *testing.T) {
 		if r.HasBuiltIn != want || r.HasPlugins != want {
 			t.Errorf("%s: built in %v, plugins %v, want %v", agent, r.HasBuiltIn, r.HasPlugins, want)
 		}
-		// The file's place refuses it, and Nushi links nothing for Codex;
-		// Claude's fake has no Link either.
-		if len(r.Skills) != 1 || !r.Skills[0].OneFile || !r.Skills[0].NoTrash || !r.Skills[0].NoLink {
+		// The file's place refuses it, and says why; Nushi links nothing
+		// for Codex, and Claude's fake has no Link either, so no Link to
+		// explain.
+		if len(r.Skills) != 1 || !r.Skills[0].OneFile || !r.Skills[0].NoTrash || !r.Skills[0].NoLink ||
+			r.Skills[0].TrashWhy == "" || r.Skills[0].LinkWhy != "" {
 			t.Errorf("%s: skills %v, want one in one file with no Delete or Link", agent, r.Skills)
 		}
 	}
