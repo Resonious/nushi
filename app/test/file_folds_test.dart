@@ -47,6 +47,7 @@ Future<Daemon> _launch(
   WidgetTester tester,
   Map<String, String> files, {
   List<String> others = const [],
+  bool editable = false,
 }) async {
   viewport(tester, const Size(1700, 900));
   final fake = FakeDaemon([
@@ -77,6 +78,8 @@ Future<Daemon> _launch(
             path: '/Users/me/nushi/${input.path}',
             data: utf8.encode(text),
             size: Int64(text.length),
+            sha256: editable ? 'b5c6' : '',
+            editable: editable,
           ),
         );
       opened.add(s);
@@ -232,6 +235,45 @@ void main() {
       expect(c.keptFolds, all.take(mostFolds).toList());
       await closeView(tester, d);
     }, variant: macCodeViews);
+
+    // A file being edited in the new editor keeps its folds across a
+    // relaunch too (spec C.1.4), its edit's controller holding them until
+    // its first scan.
+    testWidgets('an edited file’s folds, back after a relaunch', (
+      tester,
+    ) async {
+      newCodeEditor.value = true;
+      final raw = _go(40, {4: ('dig', 'turn'), 20: ('sow', 'seed')});
+      var d = await _launch(tester, {_file: raw}, editable: true);
+      d.chats['c']!.openInFiles(_file);
+      await tester.pumpAndSettle();
+      await flushWork(tester);
+      CodeTextController edited() => tester
+          .widget<CodeText>(
+            find.byWidgetPredicate(
+              (w) => w is CodeText && !w.controller.readOnly,
+            ),
+          )
+          .controller;
+      var c = edited();
+      expect(d.chats['c']!.edits[_file], isNotNull);
+      expect(c.fold(20), isTrue);
+      await tester.pump();
+      final kept = c.keptFolds;
+      keepFileFolds(d);
+      expect(fileFoldsKept.value['c']![_file], kept);
+      await closeView(tester, d);
+      final saved = readSaved();
+      fileTabsKept.readFrom(saved);
+      fileFoldsKept.readFrom(saved);
+
+      d = await _launch(tester, {_file: raw}, editable: true);
+      await flushWork(tester);
+      c = edited();
+      expect(_headers(c), [20]);
+      expect(c.keptFolds, kept);
+      await closeView(tester, d);
+    }, variant: onMac);
 
     // The chats kept are the last 50 changed, in 64 KiB in all, this
     // chat's among them.
