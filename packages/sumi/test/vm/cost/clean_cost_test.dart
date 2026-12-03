@@ -2,8 +2,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (i)';
-
 void main() {
   late SyncExecutor executor;
   setUp(() {
@@ -13,7 +11,7 @@ void main() {
   });
 
   // TX7.
-  test('clean check builds no string', skip: _lane, () {
+  test('clean check builds no string', () {
     final m = CodeModel(codeLines(300000));
     addTearDown(m.dispose);
     m.markSaved(m.doc);
@@ -29,7 +27,7 @@ void main() {
   });
 
   // K12.
-  test('a save walks each leaf once', skip: _lane, () {
+  test('a save walks each leaf once', () {
     final raw = codeLines(60000);
     final m = CodeModel(raw);
     addTearDown(m.dispose);
@@ -41,7 +39,7 @@ void main() {
   });
 
   // K22, the package part.
-  test("replaceAll's counted cost", skip: _lane, () {
+  test("replaceAll's counted cost", () {
     final lines = [for (var i = 0; i < 10000; i++) 'value $i'];
     final m = CodeModel(lines.join('\n'));
     addTearDown(m.dispose);
@@ -59,7 +57,7 @@ void main() {
   });
 
   // K28.
-  test('clean check after a merge', skip: _lane, () {
+  test('clean check after a merge', () {
     final m = CodeModel(codeLines(100000));
     addTearDown(m.dispose);
     m

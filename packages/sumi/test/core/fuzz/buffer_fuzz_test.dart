@@ -50,30 +50,26 @@ void main() {
     debugDefaultExecutor = SyncExecutor();
   });
 
-  test(
-    'document, history and folds hold their invariants',
-    skip: 'lane (i)',
-    () {
-      for (var seed = 1; seed <= _seeds; seed++) {
-        List<Op> fails(List<Op> list) {
-          final d = Driver(mixedEndings(10, seed: seed));
-          for (final op in list) {
-            d.apply(op);
-            if (_invariants(d) != null) {
-              d.model.dispose();
-              return list;
-            }
+  test('document, history and folds hold their invariants', () {
+    for (var seed = 1; seed <= _seeds; seed++) {
+      List<Op> fails(List<Op> list) {
+        final d = Driver(mixedEndings(10, seed: seed));
+        for (final op in list) {
+          d.apply(op);
+          if (_invariants(d) != null) {
+            d.model.dispose();
+            return list;
           }
-          d.model.dispose();
-          return const [];
         }
-
-        final list = ops(seed, 200);
-        if (fails(list).isNotEmpty) {
-          final small = shrink(list, (l) => fails(l).isNotEmpty);
-          fail('seed $seed fails; shrunk: ${opsLiteral(small)}');
-        }
+        d.model.dispose();
+        return const [];
       }
-    },
-  );
+
+      final list = ops(seed, 200);
+      if (fails(list).isNotEmpty) {
+        final small = shrink(list, (l) => fails(l).isNotEmpty);
+        fail('seed $seed fails; shrunk: ${opsLiteral(small)}');
+      }
+    }
+  });
 }

@@ -14,14 +14,15 @@ void main() {
   });
 
   // TL3: the model's incremental state equals a rebuild after each op.
-  test('incremental equals from scratch', skip: 'lane (i)', () {
+  test('incremental equals from scratch', () {
     for (var seed = 1; seed <= 20; seed++) {
       final d = Driver(codeLines(80));
       addTearDown(d.model.dispose);
       for (final op in ops(seed, 120)) {
-        d.apply(op);
-        final m = d.model..scanFolds();
-        (debugDefaultExecutor! as SyncExecutor).flush();
+        d
+          ..apply(op)
+          ..scan();
+        final m = d.model;
         final doc = m.doc;
         final fresh = CodeDocument.fromRaw(doc.toRawString());
         expect(doc.sameText(fresh), isTrue);

@@ -6,8 +6,6 @@ import 'package:sumi/src/fold/scan.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (i)';
-
 int _log2(int x) => (log(x + 1) / ln2).ceil();
 
 FoldRanges _scan(CodeDocument doc) {
@@ -24,7 +22,7 @@ void main() {
   });
 
   // FD6.
-  test('fold all is linear in ranges', skip: _lane, () {
+  test('fold all is linear in ranges', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
     final ranges = _scan(doc);
     expect(ranges.length, greaterThan(30000));
@@ -35,7 +33,7 @@ void main() {
   });
 
   // FD8, K26.
-  test('pending folds re-anchor through one hash map', skip: _lane, () {
+  test('pending folds re-anchor through one hash map', () {
     final m = CodeModel(
       codeLines(300000),
       options: const CodeModelOptions(language: 'go'),
@@ -58,7 +56,7 @@ void main() {
   });
 
   // FD9.
-  test('mapping folds is local', skip: _lane, () {
+  test('mapping folds is local', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
     final ranges = _scan(doc);
     final all = FoldState.empty.foldAll(ranges, doc);
@@ -75,7 +73,7 @@ void main() {
   });
 
   // K23, the S1 part.
-  test('side tables after fold all', skip: _lane, () {
+  test('side tables after fold all', () {
     final m = CodeModel(
       codeLines(300000),
       options: const CodeModelOptions(language: 'go'),

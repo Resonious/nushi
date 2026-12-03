@@ -9,7 +9,7 @@ void main() {
   });
 
   // EX4.
-  test('one small message a key', skip: 'lane (i)', () {
+  test('one small message a key', () {
     final m = CodeModel(codeLines(300000));
     addTearDown(m.dispose);
     expect(CoreStats.workerFullTexts, 1);

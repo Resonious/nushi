@@ -7,7 +7,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // HI1.
-  test('undo and redo match the model', skip: 'lane (i)', () {
+  test('undo and redo match the model', () {
     for (var seed = 1; seed <= 50; seed++) {
       final opening = mixedEndings(12, seed: seed);
       final d = Driver(opening);

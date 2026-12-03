@@ -7,8 +7,6 @@ import 'package:sumi/src/work/messages.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (i)';
-
 /// A stand-in highlighter: every line one span of style 1.
 final class _OneSpan implements SyntaxEngine {
   @override
@@ -34,7 +32,7 @@ void main() {
   });
 
   // EX5.
-  test("the worker's copy stays in step", skip: _lane, () {
+  test("the worker's copy stays in step", () {
     final r = Random(5);
     final raw = codeLines(500);
     var doc = CodeDocument.fromRaw(raw);
@@ -57,7 +55,7 @@ void main() {
   });
 
   // EX6.
-  test('stale results map or drop', skip: _lane, () {
+  test('stale results map or drop', () {
     final m = CodeModel(
       codeLines(400),
       options: const CodeModelOptions(language: 'go'),
@@ -102,7 +100,7 @@ void main() {
   });
 
   // EX7.
-  test('syntax set later needs no new text', skip: _lane, () {
+  test('syntax set later needs no new text', () {
     final worker = DocWorker();
     final posted = <Object>[];
     worker
@@ -125,7 +123,7 @@ void main() {
   });
 
   // EX9.
-  test('results never land mid-dispatch', skip: _lane, () {
+  test('results never land mid-dispatch', () {
     final m = CodeModel(
       codeLines(200),
       options: const CodeModelOptions(language: 'go'),

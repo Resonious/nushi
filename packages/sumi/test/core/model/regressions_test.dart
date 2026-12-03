@@ -13,7 +13,7 @@ const List<(String, List<Op>)> _pinned = [
 void main() {
   setUp(CoreStats.reset);
 
-  test('pinned cases replay', skip: 'lane (i)', () {
+  test('pinned cases replay', () {
     for (final (raw, list) in _pinned) {
       final d = Driver(raw);
       addTearDown(d.model.dispose);

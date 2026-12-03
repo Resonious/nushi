@@ -1,8 +1,8 @@
-// Freeze stubs (stage S1): the lane building this file uses every
-// parameter and removes this line.
-// ignore_for_file: avoid_unused_constructor_parameters
+import 'dart:async';
+import 'dart:collection';
 
 import 'package:meta/meta.dart';
+import 'package:sumi/src/change/change_log.dart';
 import 'package:sumi/src/change/change_set.dart';
 import 'package:sumi/src/change/line_table.dart';
 import 'package:sumi/src/change/splices.dart';
@@ -14,117 +14,23 @@ import 'package:sumi/src/fold/fold_state.dart';
 import 'package:sumi/src/fold/kept_fold.dart';
 import 'package:sumi/src/highlight/syntax_engine.dart';
 import 'package:sumi/src/state/commands.dart';
+import 'package:sumi/src/state/disk_change.dart';
 import 'package:sumi/src/state/history.dart';
 import 'package:sumi/src/state/indent.dart';
+import 'package:sumi/src/state/model_folds.dart';
+import 'package:sumi/src/state/model_results.dart';
+import 'package:sumi/src/state/model_types.dart';
 import 'package:sumi/src/state/selection.dart';
+import 'package:sumi/src/state/splice_log.dart';
 import 'package:sumi/src/state/state.dart';
 import 'package:sumi/src/text/document.dart';
 import 'package:sumi/src/text/pos.dart';
-import 'package:sumi/src/words/script_words.dart';
-import 'package:sumi/src/words/word_breaker.dart';
+import 'package:sumi/src/work/doc_worker.dart';
 import 'package:sumi/src/work/executor.dart';
+import 'package:sumi/src/work/messages.dart';
+import 'package:sumi/src/work/platform_executor.dart';
 
-/// A raw line-level edit from outside (a disk change), in the current
-/// document's lines: lines [fromLine, toLine) become [rawLines], each with
-/// its terminator (only a line that becomes the document's last may lack
-/// one).
-typedef LineEdit = ({int fromLine, int toLine, List<String> rawLines});
-
-/// What one transaction, or one fold change, did, for listeners. A
-/// fold-only update (a fold action, Fold all, or a scan's `check` that
-/// opened or re-anchored folds) has empty changes, before == after and
-/// [foldsChanged] true.
-@immutable
-final class CodeUpdate {
-  /// Every field given; built by [CodeModel]. Internal.
-  @internal
-  const new({
-    required this.before,
-    required this.after,
-    required this.changes,
-    required this.splices,
-    required this.event,
-    required this.selectionChanged,
-    required this.foldsChanged,
-  });
-
-  /// The state before.
-  final CodeState before;
-
-  /// The state after.
-  final CodeState after;
-
-  /// The document changes; empty for a selection or fold update.
-  final ChangeSet changes;
-
-  /// The changes' line splices on [before]'s document.
-  final LineSplices splices;
-
-  /// What made it.
-  final EditEvent event;
-
-  /// Whether the document changed.
-  bool get docChanged => !changes.isEmpty;
-
-  /// Whether the selection changed.
-  final bool selectionChanged;
-
-  /// Whether the folds changed.
-  final bool foldsChanged;
-
-  /// `splices.firstLine`: where find re-searches and marks re-map from.
-  int get firstLine => splices.firstLine;
-
-  /// `after.version`.
-  int get version => after.version;
-}
-
-/// Options fixed at creation.
-@immutable
-final class CodeModelOptions {
-  /// The options; every one has a default.
-  const new({
-    this.readOnly = false,
-    this.indent,
-    this.tabSize = 4,
-    this.language,
-    this.syntax,
-    this.words = const ScriptWords(),
-    this.historyCapBytes = 32 << 20,
-    this.foldSources = const [],
-    this.folds = const [],
-  });
-
-  /// Whether the model starts read-only.
-  final bool readOnly;
-
-  /// The indent unit; null: `IndentUnit.detect(doc, tabSize:)` on the
-  /// opening text and on each new base.
-  final IndentUnit? indent;
-
-  /// Tab stops in cells.
-  final int tabSize;
-
-  /// The app's language id (highlight.js keys), for profiles and
-  /// highlighting.
-  final String? language;
-
-  /// Builds the highlight engine in the worker; null: no highlighting.
-  final SyntaxFactory? syntax;
-
-  /// Word edges for word moves and deletes.
-  final WordBreaker words;
-
-  /// The undo history's byte cap.
-  final int historyCapBytes;
-
-  /// Fold sources besides the built-in scanner.
-  final List<FoldSource> foldSources;
-
-  /// Kept folds to restore, held until the first scan lands
-  /// ([CodeModel.restoreFolds]).
-  final List<KeptFold> folds;
-}
+export 'package:sumi/src/state/model_types.dart';
 
 /// State, history, folds, rows and the worker of one document (A.13).
 /// Part B's `CodeTextController` wraps it one to one and reaches it through
@@ -140,6 +46,10 @@ final class CodeModelOptions {
 /// handled after the listeners. A result for an older version is mapped
 /// through the change log, or dropped and asked for again when the log no
 /// longer reaches it (A.11.3).
+///
+/// A fold change never leaves the caret hidden: a fold that would hide a
+/// selection end first moves the caret to its header's end, as a
+/// selection-only transaction of its own.
 final class CodeModel {
   /// A model of [raw] with [options]; [executor] null takes
   /// `platformExecutor()` (`debugDefaultExecutor` in tests); the caret at
@@ -149,60 +59,128 @@ final class CodeModel {
     CodeModelOptions options = const CodeModelOptions(),
     Executor? executor,
     CodePos? caret,
-  }) {
-    throw UnimplementedError();
+  }) : readOnly = options.readOnly,
+       _tabSize = options.tabSize,
+       _language = options.language,
+       _syntax = options.syntax,
+       _autoIndent = options.indent == null,
+       _history = History(capBytes: options.historyCapBytes),
+       _sources = List.unmodifiable(options.foldSources),
+       _ranges = ModelRanges(options.foldSources.length),
+       _held = options.folds.isEmpty ? null : options.folds {
+    final doc = CodeDocument.fromRaw(raw);
+    final at = caret == null ? 0 : doc.offsetAt(caret);
+    _state = CodeState(doc: doc, selection: CodeSelection.caret(at));
+    _saved = doc;
+    indent = options.indent ?? IndentUnit.detect(doc, tabSize: _tabSize);
+    _rows = RowIndex(doc, WrapMetrics.unmeasured, tabSize: _tabSize);
+    _columns = LineTable(doc.lineCount, _continuation);
+    _tables.add(_columns);
+    _worker = (executor ?? platformExecutor()).start(
+      DocWorker.create,
+      _onResult,
+      onError: (_, _) {},
+    )..send(DocInit(0, raw, _settings));
+    _askHosts();
   }
 
+  /// An indent column for a line the last scan has not seen.
+  static const int _continuation = 0xFFFE;
+
+  late CodeState _state;
+  late CodeDocument _saved;
+  late final RowIndex _rows;
+  late final LineTable<int> _columns;
+  late final WorkerHandle _worker;
+  int _tabSize;
+  String? _language;
+  final SyntaxFactory? _syntax;
+  final bool _autoIndent;
+  final History _history;
+  final ChangeLog _changes = ChangeLog();
+  final SpliceLog _splices = SpliceLog();
+  final List<LineTable<Object?>> _tables = [];
+  final List<void Function(CodeUpdate update)> _listeners = [];
+  final Queue<Object> _inbox = Queue();
+  FoldState _folds = FoldState.empty;
+  List<FoldSource> _sources;
+  final ModelRanges _ranges;
+  List<KeptFold>? _held;
+  int _generation = 0;
+  int _hostsAsked = -1;
+  int _depth = 0;
+  bool _disposed = false;
+  CodeDocument? _cleanDoc;
+  bool _clean = true;
+
+  DocSettings get _settings =>
+      DocSettings(tabSize: _tabSize, language: _language, syntax: _syntax);
+
   /// The current state.
-  CodeState get state => throw UnimplementedError();
+  CodeState get state => _state;
 
   /// `state.doc`.
-  CodeDocument get doc => throw UnimplementedError();
+  CodeDocument get doc => _state.doc;
 
   /// `state.selection`.
-  CodeSelection get selection => throw UnimplementedError();
+  CodeSelection get selection => _state.selection;
 
   /// `state.version`.
-  int get version => throw UnimplementedError();
+  int get version => _state.version;
 
-  /// Whether document changes are refused.
-  bool get readOnly => throw UnimplementedError();
-
-  /// Live: text, selection, folds, rows and history are kept (save
-  /// contract R7).
-  set readOnly(bool value) => throw UnimplementedError();
+  /// Whether document changes are refused. Live: text, selection, folds,
+  /// rows and history are kept when it flips (save contract R7).
+  bool readOnly;
 
   /// The indent unit commands use.
-  IndentUnit get indent => throw UnimplementedError();
-
-  set indent(IndentUnit value) => throw UnimplementedError();
+  late IndentUnit indent;
 
   /// Tab stops in cells; display only: no text, no history. A change
   /// re-estimates rows and asks the worker for cells and a fold scan.
-  int get tabSize => throw UnimplementedError();
+  int get tabSize => _tabSize;
 
-  set tabSize(int value) => throw UnimplementedError();
+  set tabSize(int value) {
+    if (value == _tabSize) return;
+    _tabSize = value;
+    _rows.setTabSize(value);
+    _worker.send(DocSettingsChange(_settings));
+  }
 
   /// The language id; a change picks the profile and rescans.
-  String? get language => throw UnimplementedError();
+  String? get language => _language;
 
-  set language(String? value) => throw UnimplementedError();
+  set language(String? value) {
+    if (value == _language) return;
+    _language = value;
+    _worker.send(DocSettingsChange(_settings));
+  }
 
   /// Applies [tr]; false (and nothing changes) when read-only and it
   /// changes the document, or when it is stale (`tr.before` is not
   /// [state]).
-  bool dispatch(Transaction tr) => throw UnimplementedError();
+  bool dispatch(Transaction tr) {
+    if (_disposed || !identical(tr.before, _state)) return false;
+    if (readOnly && tr.docChanged) return false;
+    _apply(tr);
+    return true;
+  }
 
   /// Runs [command] on the state and dispatches its transaction; false
   /// when it gives none or the dispatch is refused.
-  bool run(Command command) => throw UnimplementedError();
+  bool run(Command command) {
+    final tr = command(_state);
+    return tr != null && dispatch(tr);
+  }
 
   /// One external transaction (event `external`, not undoable); throws
   /// StateError while composing.
   void applyExternal(
     List<LineEdit> edits, {
     ExternalHistory history = ExternalHistory.keepMapped,
-  }) => throw UnimplementedError();
+  }) {
+    _refuseComposing();
+    _external(changesOfEdits(doc, edits), history);
+  }
 
   /// A clean change from disk, in either mode (the one path for it,
   /// A-D16): equal leading and trailing lines, compared by text without
@@ -214,111 +192,360 @@ final class CodeModel {
   void replaceAll(
     String raw, {
     ExternalHistory history = ExternalHistory.keepMapped,
-  }) => throw UnimplementedError();
+  }) {
+    _refuseComposing();
+    _external(rereadChanges(doc, raw), history);
+    if (_autoIndent) indent = IndentUnit.detect(doc, tabSize: _tabSize);
+  }
 
   /// Whether there is a step to undo.
-  bool get canUndo => throw UnimplementedError();
+  bool get canUndo => _history.canUndo;
 
   /// Whether there is a step to redo.
-  bool get canRedo => throw UnimplementedError();
+  bool get canRedo => _history.canRedo;
 
   /// Undoes one step; false when none or read-only or composing.
-  bool undo() => throw UnimplementedError();
+  bool undo() => _step(_history.undo);
 
   /// Redoes one step; false when none or read-only or composing.
-  bool redo() => throw UnimplementedError();
+  bool redo() => _step(_history.redo);
+
+  bool _step(Transaction? Function(CodeState state) make) {
+    if (_disposed || readOnly) return false;
+    final tr = make(_state);
+    if (tr == null) return false;
+    _apply(tr);
+    return true;
+  }
 
   /// Ends the open typing group.
-  void breakUndoGroup() => throw UnimplementedError();
+  void breakUndoGroup() => _history.breakGroup();
 
   /// Content equal to the saved snapshot (save contract D1).
-  bool get isClean => throw UnimplementedError();
+  bool get isClean {
+    final d = doc;
+    if (!identical(_cleanDoc, d)) {
+      _clean = d.sameText(_saved);
+      _cleanDoc = d;
+    }
+    return _clean;
+  }
 
   /// Takes [written] as the saved snapshot and breaks the typing group.
-  void markSaved(CodeDocument written) => throw UnimplementedError();
+  void markSaved(CodeDocument written) {
+    _saved = written;
+    _cleanDoc = null;
+    _history.breakGroup();
+  }
 
   /// `state.isComposing`.
-  bool get isComposing => throw UnimplementedError();
+  bool get isComposing => _state.isComposing;
 
   /// What is folded.
-  FoldState get folds => throw UnimplementedError();
+  FoldState get folds => _folds;
 
   /// The foldable ranges of the last scan, mapped to this version.
-  FoldRanges get foldRanges => throw UnimplementedError();
+  FoldRanges get foldRanges => _ranges.ranges;
 
   /// Folds the innermost range holding [line] not folded yet (again: the
   /// next one out).
-  bool fold(int line) => throw UnimplementedError();
+  bool fold(int line) {
+    final r = foldTarget(_ranges.ranges, _folds, line);
+    return r != null && _setFolds(_folds.fold(r, doc));
+  }
 
   /// Opens the fold whose header is [line], else the innermost folded
   /// block holding it.
-  bool unfold(int line) => throw UnimplementedError();
+  bool unfold(int line) {
+    final header = unfoldTarget(_folds, line);
+    return header != null && _setFolds(_folds.unfold(header));
+  }
 
   /// A chevron or chip press: unfolds a folded header, else folds the
   /// range starting at [header].
-  bool toggleFold(int header) => throw UnimplementedError();
+  bool toggleFold(int header) {
+    if (_folds.at(header) != null) return _setFolds(_folds.unfold(header));
+    final r = _ranges.ranges.startingAt(header);
+    return r != null && _setFolds(_folds.fold(r, doc));
+  }
 
   /// Folds every range, nested ones too.
-  void foldAll() => throw UnimplementedError();
+  void foldAll() => _setFolds(_folds.foldAll(_ranges.ranges, doc));
 
   /// Opens every fold.
-  void unfoldAll() => throw UnimplementedError();
+  void unfoldAll() {
+    if (!_folds.isEmpty) _setFolds(_folds.unfoldAll());
+  }
 
   /// Fold sources besides the built-in scanner.
-  List<FoldSource> get foldSources => throw UnimplementedError();
+  List<FoldSource> get foldSources => _sources;
 
   /// Replacing the list drops results still due from the old one.
-  set foldSources(List<FoldSource> value) => throw UnimplementedError();
+  set foldSources(List<FoldSource> value) {
+    _sources = List.unmodifiable(value);
+    _generation++;
+    _hostsAsked = -1;
+    _ranges.replaceSources(value.length);
+    _askHosts();
+  }
 
   /// `folds.kept`: what the app keeps across a relaunch.
-  List<KeptFold> get keptFolds => throw UnimplementedError();
+  List<KeptFold> get keptFolds => _folds.kept;
 
   /// May be called at any time: applied at once when a scan of the current
   /// version has landed, else held in `folds.pending` and applied inside
   /// the first FoldScanResult's handling. A later call replaces a pending
   /// list.
-  void restoreFolds(List<KeptFold> kept) => throw UnimplementedError();
+  void restoreFolds(List<KeptFold> kept) {
+    if (_ranges.scannedVersion == version) {
+      _setFolds(_folds.restore(kept, doc, _ranges.ranges));
+    } else {
+      _held = kept;
+    }
+  }
 
   /// The row index; read-only use by Part B, its mutators src-only.
   @internal
-  RowIndex get rows => throw UnimplementedError();
+  RowIndex get rows => _rows;
 
   /// The view's measured metrics: `RowIndex.setMetrics`. Until the first
   /// call the index runs on `WrapMetrics.unmeasured`.
   @internal
-  void setWrapMetrics(WrapMetrics metrics) => throw UnimplementedError();
+  void setWrapMetrics(WrapMetrics metrics) => _rows.setMetrics(metrics);
 
   /// Adds a side table that every dispatch shifts by its splices (A.3.2).
   /// Its line count must equal the document's.
   @internal
-  void registerTable(LineTable<Object?> table) => throw UnimplementedError();
+  void registerTable(LineTable<Object?> table) {
+    if (table.lineCount != doc.lineCount) {
+      throw ArgumentError.value(table, 'table', 'not one entry a line');
+    }
+    _tables.add(table);
+  }
 
   /// Indent columns per line from the last scan (0xFFFF blank, 0xFFFE
   /// continuation), a [LineTable] shifted by every splice, new lines
   /// 0xFFFE until the next scan.
   @internal
-  int indentColumn(int line) => throw UnimplementedError();
+  int indentColumn(int line) => _columns[line];
 
   /// Asks the worker for a fold scan of the current version.
-  void scanFolds() => throw UnimplementedError();
+  void scanFolds() {
+    if (_disposed) return;
+    _worker.send(DocScanNow(version));
+    _askHosts();
+  }
 
   /// The lines in view, for the worker's view-window work.
   @internal
-  void hint(int firstLine, int lastLine) => throw UnimplementedError();
+  void hint(int firstLine, int lastLine) {
+    if (!_disposed) _worker.send(DocHint(firstLine, lastLine));
+  }
 
   /// Changes from [version] to the current one; null when older than the
   /// change log keeps.
-  ChangeSet? changesSince(int version) => throw UnimplementedError();
+  ChangeSet? changesSince(int version) => _changes.since(version);
 
   /// Called after every applied transaction and every fold-only update, in
   /// order.
   void addListener(void Function(CodeUpdate update) listener) =>
-      throw UnimplementedError();
+      _listeners.add(listener);
 
   /// Removes [listener].
   void removeListener(void Function(CodeUpdate update) listener) =>
-      throw UnimplementedError();
+      _listeners.remove(listener);
 
   /// Stops the worker; later results and host fold results are dropped.
-  void dispose() => throw UnimplementedError();
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _worker.stop();
+    _listeners.clear();
+    _inbox.clear();
+  }
+
+  void _refuseComposing() {
+    if (isComposing) {
+      throw StateError('CodeModel: a change from outside while composing');
+    }
+  }
+
+  void _external(ChangeSet changes, ExternalHistory history) {
+    if (_disposed) return;
+    if (changes.isEmpty) {
+      // Nothing moves, but history still takes the change's rule: Use
+      // theirs clears it even when the disk holds the same text.
+      _history.external(changes, history);
+      return;
+    }
+    _apply(
+      _state.update(
+        changes: changes,
+        event: EditEvent.external,
+        addToHistory: false,
+      ),
+      history: history,
+    );
+  }
+
+  /// The orchestration of the class comment, for an accepted [tr].
+  void _apply(Transaction tr, {ExternalHistory? history}) {
+    _depth++;
+    try {
+      final before = _state;
+      final after = tr.after;
+      final changed = tr.docChanged;
+      final splices = changed ? tr.changes.splices(before.doc) : null;
+      _state = after;
+      var folds = _folds;
+      if (changed) {
+        folds = folds.map(
+          tr.changes,
+          before.doc,
+          after.doc,
+          external: tr.event == EditEvent.external,
+        );
+      }
+      if (changed || after.selection != before.selection) {
+        folds = folds.revealing(after.selection, after.doc);
+      }
+      if (splices != null && splices.list.isNotEmpty) {
+        _rows.applySplices(splices, after.doc);
+      }
+      final foldsChanged = !identical(folds, _folds);
+      if (foldsChanged) _rows.applyFolds(_folds, folds);
+      _folds = folds;
+      if (splices != null) {
+        _ranges.map(splices, after.version);
+        for (final t in _tables) {
+          t.applySplices(splices);
+        }
+      }
+      _history.record(tr);
+      if (history != null) _history.external(tr.changes, history);
+      if (splices != null) {
+        _changes.add(after.version, tr.changes);
+        _splices.add(after.version, splices);
+        _worker.send(DocChange(after.version, tr.changes));
+      }
+      _notify(
+        CodeUpdate(
+          before: before,
+          after: after,
+          changes: tr.changes,
+          splices: splices ?? LineSplices.none,
+          event: tr.event,
+          selectionChanged: after.selection != before.selection,
+          foldsChanged: foldsChanged,
+        ),
+      );
+    } finally {
+      _depth--;
+    }
+    _drain();
+  }
+
+  /// Takes [next] as the folds, first moving a caret it would hide to the
+  /// hiding header's end; one fold-only update. False when unchanged.
+  bool _setFolds(FoldState next) {
+    if (identical(next, _folds)) return false;
+    final r = selection.primary;
+    final block =
+        next.hiding(doc.lineAt(r.head)) ?? next.hiding(doc.lineAt(r.anchor));
+    if (block != null) {
+      _apply(
+        _state.update(
+          selection: CodeSelection.caret(doc.lineEnd(block.header)),
+          event: EditEvent.select,
+        ),
+      );
+    }
+    _depth++;
+    try {
+      _rows.applyFolds(_folds, next);
+      _folds = next;
+      _notify(
+        CodeUpdate(
+          before: _state,
+          after: _state,
+          changes: ChangeSet.empty(doc.length),
+          splices: LineSplices.none,
+          event: EditEvent.api,
+          selectionChanged: false,
+          foldsChanged: true,
+        ),
+      );
+    } finally {
+      _depth--;
+    }
+    _drain();
+    return true;
+  }
+
+  void _notify(CodeUpdate update) {
+    for (final listener in List.of(_listeners)) {
+      listener(update);
+    }
+  }
+
+  void _onResult(Object result) {
+    if (_disposed) return;
+    _inbox.add(result);
+    _drain();
+  }
+
+  /// Handles queued results unless a dispatch or a result is on the stack.
+  void _drain() {
+    if (_depth > 0) return;
+    _depth++;
+    try {
+      while (_inbox.isNotEmpty && !_disposed) {
+        _handle(_inbox.removeFirst());
+      }
+    } finally {
+      _depth--;
+    }
+  }
+
+  void _handle(Object result) {
+    switch (result) {
+      case FoldScanResult():
+        final hops = _splices.since(result.version);
+        if (hops == null) return scanFolds();
+        _columns.replaceAll(result.indentColumns);
+        hops.forEach(_columns.applySplices);
+        _ranges.scanned(rangesOfScan(result, hops), result.version);
+        var next = _folds.check(_ranges.ranges, doc);
+        final held = _held;
+        if (held != null) {
+          _held = null;
+          next = next.restore(held, doc, _ranges.ranges);
+        }
+        if (!sameFolds(next, _folds)) _setFolds(next);
+      case CellsResult():
+        final hops = _splices.since(result.version);
+        if (hops != null) setCellsThrough(_rows, result, hops);
+    }
+  }
+
+  /// Asks each host source for the current version's ranges, once a
+  /// version.
+  void _askHosts() {
+    if (_hostsAsked == version) return;
+    _hostsAsked = version;
+    final asked = version;
+    final generation = _generation;
+    final d = doc;
+    for (var i = 0; i < _sources.length; i++) {
+      final index = i;
+      unawaited(
+        _sources[i].rangesFor(d, asked).then((list) {
+          if (_disposed || generation != _generation) return;
+          final hops = _splices.since(asked);
+          if (hops == null) return;
+          _ranges.hosted(index, rangesOfHost(list, asked, d.lineCount, hops));
+        }, onError: (Object _) {}),
+      );
+    }
+  }
 }

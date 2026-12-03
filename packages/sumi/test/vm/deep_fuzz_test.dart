@@ -16,7 +16,7 @@ void main() {
     debugDefaultExecutor = SyncExecutor();
   });
 
-  test('deep fuzz', skip: 'lane (i)', () {
+  test('deep fuzz', () {
     for (var seed = 201; seed < 201 + _seeds; seed++) {
       final d = Driver(mixedEndings(10, seed: seed));
       final list = ops(seed, 200);

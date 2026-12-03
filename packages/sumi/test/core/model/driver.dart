@@ -8,11 +8,13 @@ final class Driver {
   /// A pair over [raw], indenting by [indent] at tab size [tabSize].
   new(String raw, {this.indent = const IndentUnit.spaces(4), this.tabSize = 4})
     : oracle = TextModel(raw, indent: indent, tabSize: tabSize),
-      model = CodeModel(
-        raw,
-        options: CodeModelOptions(indent: indent, tabSize: tabSize),
-        executor: SyncExecutor(),
-      );
+      executor = SyncExecutor() {
+    model = CodeModel(
+      raw,
+      options: CodeModelOptions(indent: indent, tabSize: tabSize),
+      executor: executor,
+    );
+  }
 
   /// The indent unit both use.
   final IndentUnit indent;
@@ -23,10 +25,16 @@ final class Driver {
   /// The oracle.
   final TextModel oracle;
 
-  /// The model under test.
-  final CodeModel model;
+  /// The model's executor: run only when a test flushes it.
+  final SyncExecutor executor;
 
-  ({String text, CodeSelection selection})? _beforeCompose;
+  /// The model under test.
+  late final CodeModel model;
+
+  /// The document and selection at ComposeStart, and the composition's
+  /// changes since.
+  ({CodeDocument doc, CodeSelection selection, ChangeSet? composed})?
+  _beforeCompose;
 
   static String _logical(String s) =>
       s.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
@@ -35,12 +43,12 @@ final class Driver {
   void apply(Op op) {
     final composing = oracle.composing != null;
     oracle.apply(op);
-    if (composing && op is! ComposeUpdate && op is! Commit && op is! Cancel) {
-      return;
-    }
+    final composeOp = op is ComposeUpdate || op is Commit || op is Cancel;
+    // The oracle ignores every other op while composing, and these three
+    // when not.
+    if (composing != composeOp) return;
     final m = model;
     final text = m.doc.text;
-    final sel = m.selection.primary;
     void change(int from, int to, String insert) => m.dispatch(
       m.state.update(
         changes: ChangeSet([Change(from, to, insert)], m.doc.length),
@@ -85,41 +93,61 @@ final class Driver {
       case Redo():
         m.redo();
       case ComposeStart():
-        _beforeCompose = (
-          text: text.substring(sel.start, sel.end),
-          selection: m.selection,
-        );
+        _beforeCompose = (doc: m.doc, selection: m.selection, composed: null);
       case ComposeUpdate(text: final t):
         _compose(t, done: false);
       case Commit(text: final t):
         _compose(t, done: true);
         _beforeCompose = null;
       case Cancel():
+        // Undoes the composition's changes, which keeps the endings of the
+        // breaks it replaced.
         final before = _beforeCompose!;
-        final range = m.state.composing ?? sel.range;
-        m.dispatch(
-          m.state.update(
-            changes: ChangeSet([
-              Change(range.start, range.end, before.text),
-            ], m.doc.length),
-            selection: before.selection,
-            clearComposing: true,
-            event: EditEvent.compose,
-            addToHistory: false,
-          ),
-        );
+        final composed = before.composed;
+        if (composed != null) {
+          m.dispatch(
+            m.state.update(
+              changes: composed.invert(before.doc),
+              selection: before.selection,
+              clearComposing: true,
+              event: EditEvent.compose,
+              addToHistory: false,
+            ),
+          );
+        }
         _beforeCompose = null;
       case External():
         m.applyExternal([
           op.resolve(m.doc.lineCount),
         ], history: ExternalHistory.clear);
       case Fold(:final line):
-        m.fold(resolveLine(line, m.doc.lineCount));
+        scan();
+        _followCaret(() => m.fold(resolveLine(line, m.doc.lineCount)));
       case Unfold(:final line):
         m.unfold(resolveLine(line, m.doc.lineCount));
       case Save():
         m.markSaved(m.doc);
     }
+  }
+
+  /// Scans the model's folds and lands every result.
+  void scan() => _followCaret(() {
+    model.scanFolds();
+    executor.flush();
+  });
+
+  /// Runs [action], a fold change. The oracle knows no folds, so when the
+  /// model moved a caret the fold would hide (`CodeModel`'s class
+  /// comment), the oracle takes the same selection and, as for any
+  /// selection change, ends its typing group (a Save does only that).
+  void _followCaret(void Function() action) {
+    final before = model.selection;
+    action();
+    final after = model.selection.primary;
+    if (model.selection == before) return;
+    oracle
+      ..selection = (after.anchor, after.head)
+      ..apply(const Save());
   }
 
   void _select(SelectionRange range) => model.dispatch(
@@ -134,11 +162,19 @@ final class Driver {
     final range = m.state.composing ?? m.selection.primary.range;
     final insert = _logical(t);
     final end = range.start + insert.length;
+    final set = ChangeSet([
+      Change(range.start, range.end, insert),
+    ], m.doc.length);
+    final before = _beforeCompose!;
+    final composed = before.composed;
+    _beforeCompose = (
+      doc: before.doc,
+      selection: before.selection,
+      composed: composed == null ? set : composed.compose(set),
+    );
     m.dispatch(
       m.state.update(
-        changes: ChangeSet([
-          Change(range.start, range.end, insert),
-        ], m.doc.length),
+        changes: set,
         selection: CodeSelection.caret(end),
         composing: done ? null : CodeRange(range.start, end),
         clearComposing: done,

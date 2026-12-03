@@ -4,8 +4,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (i)';
-
 /// `func fN() {` blocks of two body lines and a closer.
 String _blocks(int n) =>
     [for (var i = 0; i < n; i++) 'func f$i() {\n\tbody $i a\n\tbody $i b\n}']
@@ -43,36 +41,32 @@ void main() {
 
   void type(CodeModel m, String text) => m.run((s) => insertText(s, text));
 
-  test(
-    'read-only refuses every editing command and keeps the document '
-    'identical',
-    skip: _lane,
-    () {
-      final m = open(_blocks(3), caret: const CodePos(1, 2))..readOnly = true;
-      final doc = m.doc;
-      const unit = IndentUnit.tabs();
-      final commands = <Command>[
-        (s) => insertText(s, 'x'),
-        (s) => deleteBy(s, Unit.grapheme, forward: false),
-        (s) => insertNewlineAndIndent(s, indent: unit),
-        (s) => indentLines(s, unit),
-        (s) => outdentLines(s, unit, tabSize: 4),
-        (s) => toggleLineComment(s, LanguageProfile.forLanguage('go')),
-        transpose,
-        (s) => killToLineEnd(s)?.tr,
-        (s) => yank(s, 'y'),
-        openLine,
-      ];
-      for (final c in commands) {
-        expect(m.run(c), isFalse);
-        expect(identical(m.doc, doc), isTrue);
-      }
-      expect(m.run((s) => moveBy(s, Unit.line, forward: true)), isTrue);
-    },
-  );
+  test('read-only refuses every editing command and keeps the document '
+      'identical', () {
+    final m = open(_blocks(3), caret: const CodePos(1, 2))..readOnly = true;
+    final doc = m.doc;
+    const unit = IndentUnit.tabs();
+    final commands = <Command>[
+      (s) => insertText(s, 'x'),
+      (s) => deleteBy(s, Unit.grapheme, forward: false),
+      (s) => insertNewlineAndIndent(s, indent: unit),
+      (s) => indentLines(s, unit),
+      (s) => outdentLines(s, unit, tabSize: 4),
+      (s) => toggleLineComment(s, LanguageProfile.forLanguage('go')),
+      transpose,
+      (s) => killToLineEnd(s)?.tr,
+      (s) => yank(s, 'y'),
+      openLine,
+    ];
+    for (final c in commands) {
+      expect(m.run(c), isFalse);
+      expect(identical(m.doc, doc), isTrue);
+    }
+    expect(m.run((s) => moveBy(s, Unit.line, forward: true)), isTrue);
+  });
 
   // CM1.
-  test('clean is content equality with the saved snapshot', skip: _lane, () {
+  test('clean is content equality with the saved snapshot', () {
     final m = open('abc');
     final saved = m.doc;
     m.markSaved(saved);
@@ -89,7 +83,7 @@ void main() {
   });
 
   // CM2.
-  test('an external change maps caret and folds', skip: _lane, () {
+  test('an external change maps caret and folds', () {
     final m = open(_blocks(12), caret: const CodePos(20, 0))..scanFolds();
     executor.flush();
     m
@@ -107,7 +101,7 @@ void main() {
   });
 
   // CM3.
-  test('nothing from outside lands mid-composition', skip: _lane, () {
+  test('nothing from outside lands mid-composition', () {
     final m = open('ab');
     m.dispatch(
       m.state.update(
@@ -128,7 +122,7 @@ void main() {
   });
 
   // CM4.
-  test('read-only flips live', skip: _lane, () {
+  test('read-only flips live', () {
     final m = open(_blocks(4))..scanFolds();
     executor.flush();
     type(m, 'q');
@@ -146,7 +140,7 @@ void main() {
   });
 
   // CM5.
-  test('a re-read keeps the place', skip: _lane, () {
+  test('a re-read keeps the place', () {
     final lines = [for (var i = 0; i < 3000; i++) 'line $i'];
     final m = open(lines.join('\n'), caret: const CodePos(2000, 3));
     lines[1000] = 'line 1000 changed';
@@ -163,7 +157,7 @@ void main() {
   });
 
   // CM6.
-  test('one transaction, one update', skip: _lane, () {
+  test('one transaction, one update', () {
     final m = open('abc');
     final updates = <CodeUpdate>[];
     m.addListener(updates.add);
@@ -177,7 +171,7 @@ void main() {
   });
 
   // CM7.
-  test('kept folds wait for the first scan', skip: _lane, () {
+  test('kept folds wait for the first scan', () {
     final doc = CodeDocument.fromRaw(_blocks(3));
     KeptFold kept(int header) => KeptFold(
       header,
@@ -199,7 +193,7 @@ void main() {
   });
 
   // CM8.
-  test('fold changes notify', skip: _lane, () {
+  test('fold changes notify', () {
     final m = open(_blocks(3))..scanFolds();
     executor.flush();
     final updates = <CodeUpdate>[];
@@ -220,7 +214,7 @@ void main() {
   });
 
   // CM9.
-  test('late host folds map or drop', skip: _lane, () async {
+  test('late host folds map or drop', () async {
     final source = _LateSource();
     final m = open(
       _blocks(3),
