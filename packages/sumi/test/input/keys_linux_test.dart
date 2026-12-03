@@ -122,7 +122,7 @@ List<KeyRow> _moves() => [
 
 void main() {
   group('B-TABLE-2', () {
-    for (final r in _moves()) {
+    for (final r in [..._moves(), ...pcMoreMoves()]) {
       testWidgets(r.name, (t) => runRow(t, r), variant: _linux);
     }
   });

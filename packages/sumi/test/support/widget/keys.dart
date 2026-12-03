@@ -63,8 +63,9 @@ void caretAt(CodeTextController c, int offset) =>
     c.selection = CodeSelection.caret(offset);
 
 /// One row of a key table (B.9.3): the key with its modifiers, where the
-/// caret starts, the selection the core's command gives from there (null
-/// when the row moves no selection), and any further check.
+/// caret starts, how the view is placed before the key (`scrollTo`
+/// pixels, when given), the selection the core's command gives from there
+/// (null when the row moves no selection), and any further check.
 typedef KeyRow = ({
   String name,
   LogicalKeyboardKey key,
@@ -73,6 +74,7 @@ typedef KeyRow = ({
   bool alt,
   bool shift,
   int start,
+  double? scrollTo,
   SelectionRange? Function(CodeState before)? expect,
   void Function(WidgetTester t, CodeTextController c, double pixels)? check,
 });
@@ -86,6 +88,7 @@ KeyRow row(
   bool alt = false,
   bool shift = false,
   int start = 5,
+  double? scrollTo,
   SelectionRange? Function(CodeState before)? expect,
   void Function(WidgetTester t, CodeTextController c, double pixels)? check,
 }) => (
@@ -96,6 +99,7 @@ KeyRow row(
   alt: alt,
   shift: shift,
   start: start,
+  scrollTo: scrollTo,
   expect: expect,
   check: check,
 );
@@ -125,6 +129,10 @@ Future<void> runRow(WidgetTester t, KeyRow row, {bool wrap = false}) async {
   await pumpFocused(t, c, wrap: wrap);
   caretAt(c, row.start);
   await t.pump();
+  if (row.scrollTo case final to?) {
+    verticalOf(t).jumpTo(to);
+    await t.pump();
+  }
   final before = modelOf(c).state;
   final pixels = verticalOf(t).pixels;
   final expected = row.expect?.call(before);
@@ -143,3 +151,80 @@ Future<void> runRow(WidgetTester t, KeyRow row, {bool wrap = false}) async {
   row.check?.call(t, c, pixels);
   expect(c.document, same(before.doc), reason: 'read-only: no edit');
 }
+
+/// The caret's line.
+int caretLine(CodeTextController c) =>
+    c.document.lineAt(c.selection.primary.head);
+
+/// Rows of the Linux and Windows table (B.9.3) both platforms keep and
+/// their own lists leave out: the Shift forms and Page Up.
+List<KeyRow> pcMoreMoves() => [
+  row(
+    'Shift+↑',
+    LogicalKeyboardKey.arrowUp,
+    shift: true,
+    start: 40,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, 40);
+      expect(caretLine(c), 0);
+    },
+  ),
+  row(
+    'Shift+↓',
+    LogicalKeyboardKey.arrowDown,
+    shift: true,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, 5);
+      expect(caretLine(c), 1);
+    },
+  ),
+  row(
+    'Ctrl+Shift+←',
+    LogicalKeyboardKey.arrowLeft,
+    control: true,
+    shift: true,
+    start: 9,
+    expect: move(Unit.word, forward: false, extend: true),
+  ),
+  row(
+    'Shift+Home',
+    LogicalKeyboardKey.home,
+    shift: true,
+    expect: toOffset((d) => 0, extend: true),
+  ),
+  row(
+    'Ctrl+Shift+Home',
+    LogicalKeyboardKey.home,
+    control: true,
+    shift: true,
+    start: 60,
+    expect: toOffset((d) => 0, extend: true),
+  ),
+  row(
+    'Page Up',
+    LogicalKeyboardKey.pageUp,
+    start: pageUpStart,
+    check: (t, c, _) {
+      expect(c.selection.primary.isEmpty, isTrue);
+      expect(caretLine(c), pageUpLanding(c));
+    },
+  ),
+  row(
+    'Shift+Page Up',
+    LogicalKeyboardKey.pageUp,
+    shift: true,
+    start: pageUpStart,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, pageUpStart);
+      expect(caretLine(c), pageUpLanding(c));
+    },
+  ),
+];
+
+/// Where the Page Up rows start: about line 100 of [mixedFixture].
+const int pageUpStart = 2500;
+
+/// The line Page Up lands on from [pageUpStart], unwrapped: the rows in
+/// view less one above it (B.6.2).
+int pageUpLanding(CodeTextController c) =>
+    c.document.lineAt(pageUpStart) - (surfaceRows - 1);

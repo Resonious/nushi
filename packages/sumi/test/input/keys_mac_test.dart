@@ -50,6 +50,135 @@ final _rows = <KeyRow>[
     check: (t, c, _) => expect(_line(c), 1),
   ),
   row(
+    'moveUpAndModifySelection:',
+    LogicalKeyboardKey.arrowUp,
+    shift: true,
+    start: 40,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, 40);
+      expect(_line(c), 0);
+    },
+  ),
+  row(
+    'moveDownAndModifySelection:',
+    LogicalKeyboardKey.arrowDown,
+    shift: true,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, 5);
+      expect(_line(c), 1);
+    },
+  ),
+  row(
+    'moveWordLeftAndModifySelection:',
+    LogicalKeyboardKey.arrowLeft,
+    alt: true,
+    shift: true,
+    start: 9,
+    expect: move(Unit.word, forward: false, extend: true),
+  ),
+  row(
+    'moveWordRightAndModifySelection:',
+    LogicalKeyboardKey.arrowRight,
+    alt: true,
+    shift: true,
+    expect: move(Unit.word, forward: true, extend: true),
+  ),
+  row(
+    'moveToLeftEndOfLineAndModifySelection:',
+    LogicalKeyboardKey.arrowLeft,
+    meta: true,
+    shift: true,
+    expect: toOffset((d) => 0, extend: true),
+  ),
+  row(
+    'moveToRightEndOfLineAndModifySelection:',
+    LogicalKeyboardKey.arrowRight,
+    meta: true,
+    shift: true,
+    expect: toOffset((d) => d.lineEnd(0), extend: true),
+  ),
+  row(
+    'moveToBeginningOfDocumentAndModifySelection: (⌘⇧↑)',
+    LogicalKeyboardKey.arrowUp,
+    meta: true,
+    shift: true,
+    start: 60,
+    expect: toOffset((d) => 0, extend: true),
+  ),
+  row(
+    'moveToEndOfDocumentAndModifySelection: (⌘⇧↓)',
+    LogicalKeyboardKey.arrowDown,
+    meta: true,
+    shift: true,
+    expect: toOffset((d) => d.length, extend: true),
+  ),
+  row(
+    'moveToBeginningOfParagraphAndModifySelection:',
+    LogicalKeyboardKey.keyA,
+    control: true,
+    shift: true,
+    expect: toOffset((d) => 0, extend: true),
+  ),
+  row(
+    'moveToEndOfParagraphAndModifySelection:',
+    LogicalKeyboardKey.keyE,
+    control: true,
+    shift: true,
+    expect: toOffset((d) => d.lineEnd(0), extend: true),
+  ),
+  row(
+    'moveForwardAndModifySelection:',
+    LogicalKeyboardKey.keyF,
+    control: true,
+    shift: true,
+    expect: move(Unit.grapheme, forward: true, extend: true),
+  ),
+  row(
+    'moveBackwardAndModifySelection:',
+    LogicalKeyboardKey.keyB,
+    control: true,
+    shift: true,
+    expect: move(Unit.grapheme, forward: false, extend: true),
+  ),
+  row(
+    'moveDownAndModifySelection: (⇧⌃N)',
+    LogicalKeyboardKey.keyN,
+    control: true,
+    shift: true,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, 5);
+      expect(_line(c), 1);
+    },
+  ),
+  row(
+    'moveUpAndModifySelection: (⇧⌃P)',
+    LogicalKeyboardKey.keyP,
+    control: true,
+    shift: true,
+    start: 40,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, 40);
+      expect(_line(c), 0);
+    },
+  ),
+  row(
+    'moveWordForwardAndModifySelection:',
+    LogicalKeyboardKey.keyF,
+    control: true,
+    alt: true,
+    shift: true,
+    expect: move(Unit.word, forward: true, extend: true),
+  ),
+  row(
+    'moveWordBackwardAndModifySelection:',
+    LogicalKeyboardKey.keyB,
+    control: true,
+    alt: true,
+    shift: true,
+    start: 9,
+    expect: move(Unit.word, forward: false, extend: true),
+  ),
+  row(
     'moveWordLeft:',
     LogicalKeyboardKey.arrowLeft,
     alt: true,
@@ -176,8 +305,40 @@ final _rows = <KeyRow>[
   row(
     'scrollPageUp:',
     LogicalKeyboardKey.pageUp,
+    scrollTo: 17.0 * 150,
     expect: toOffset((d) => 5),
-    check: (t, c, pixels) => expect(verticalOf(t).pixels, pixels),
+    check: (t, c, pixels) =>
+        expect(verticalOf(t).pixels, pixels - 17.0 * (surfaceRows - 1)),
+  ),
+  row(
+    'pageUpAndModifySelection:',
+    LogicalKeyboardKey.pageUp,
+    shift: true,
+    start: pageUpStart,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, pageUpStart);
+      expect(caretLine(c), pageUpLanding(c));
+    },
+  ),
+  row(
+    'pageUp:',
+    LogicalKeyboardKey.pageUp,
+    alt: true,
+    start: pageUpStart,
+    check: (t, c, _) {
+      expect(c.selection.primary.isEmpty, isTrue);
+      expect(caretLine(c), pageUpLanding(c));
+    },
+  ),
+  row(
+    'pageDownAndModifySelection: (⇧⌃V)',
+    LogicalKeyboardKey.keyV,
+    control: true,
+    shift: true,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, 5);
+      expect(_line(c), greaterThanOrEqualTo(surfaceRows - 1));
+    },
   ),
   row(
     'pageDownAndModifySelection:',
@@ -213,8 +374,12 @@ final _rows = <KeyRow>[
   row(
     'scrollToBeginningOfDocument:',
     LogicalKeyboardKey.home,
+    scrollTo: 17.0 * 150,
     expect: toOffset((d) => 5),
-    check: (t, c, _) => expect(verticalOf(t).pixels, 0),
+    check: (t, c, pixels) {
+      expect(pixels, greaterThan(0));
+      expect(verticalOf(t).pixels, 0);
+    },
   ),
   row(
     'moveToEndOfDocumentAndModifySelection:',
@@ -233,8 +398,15 @@ final _rows = <KeyRow>[
     'centerSelectionInVisibleArea:',
     LogicalKeyboardKey.keyL,
     control: true,
-    start: 0,
-    check: (t, c, _) {},
+    start: 2500,
+    check: (t, c, _) {
+      // The caret's row at the middle of the viewport.
+      final line = _line(c);
+      final top = codeBox(t).rowsInView.pieces
+          .firstWhere((p) => p.line == line)
+          .top;
+      expect(top, 0.5 * testSurface.height);
+    },
   ),
   row(
     'selectAll (⌘A)',
@@ -249,6 +421,31 @@ void main() {
     for (final r in _rows) {
       testWidgets(r.name, (t) => runRow(t, r), variant: _mac);
     }
+  });
+
+  group('B-TABLE-1', () {
+    // B.5.2: ⌃G calls onGoToLine once, and moves nothing.
+    testWidgets('⌃G asks for a line', (t) async {
+      final c = testController(mixedFixture);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      var asked = 0;
+      await pumpOnSurface(
+        t,
+        CodeText(
+          controller: c,
+          theme: testTheme(),
+          focusNode: focus,
+          onGoToLine: () => asked++,
+        ),
+      );
+      focus.requestFocus();
+      await t.pump();
+      caretAt(c, 5);
+      await press(t, LogicalKeyboardKey.keyG, control: true);
+      expect(asked, 1);
+      expect(c.selection.primary.head, 5);
+    }, variant: _mac);
   });
 
   group('B-SEL-6', () {
