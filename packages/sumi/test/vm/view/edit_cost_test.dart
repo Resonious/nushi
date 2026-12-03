@@ -232,6 +232,10 @@ void main() {
       await t.pump();
       const tables = 2;
       const perKey = tables * (3 * 128 + 2 * _b);
+      // FD9: the fold ranges and the fold state map their blocks locally.
+      final rf = c.foldRanges.length;
+      expect(rf, greaterThan(64));
+      final mapBound = 2 * ((rf ~/ 64).bitLength + 2);
       var splits = 0;
       for (var i = 0; i < 1000; i++) {
         caretAt(c, 0);
@@ -239,7 +243,13 @@ void main() {
         final built = CodeTextStats.paragraphsBuilt;
         final before = CoreStats.sideTableWrites;
         final rekeys = CodeTextStats.cacheRekeys;
+        final mapped = CoreStats.foldBlocksMapped;
         await enter(t);
+        expect(
+          CoreStats.foldBlocksMapped - mapped,
+          lessThanOrEqualTo(mapBound),
+          reason: 'key $i',
+        );
         expect(CodeTextStats.paragraphsBuilt - built, lessThanOrEqualTo(2));
         expect(CodeTextStats.cacheRekeys - rekeys, lessThanOrEqualTo(1500));
         expect(verticalOf(t).pixels, 0);
