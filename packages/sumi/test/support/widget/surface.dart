@@ -164,3 +164,23 @@ CodeModel modelOf(CodeTextController controller) => controller.model;
 
 /// The first row's top line in view: the line at the top of the viewport.
 int topLine(WidgetTester t) => codeBox(t).controller.place.topLine;
+
+/// The test's executor: the fresh `SyncExecutor` the config sets.
+SyncExecutor get testExecutor => debugDefaultExecutor! as SyncExecutor;
+
+/// Runs every queued worker step, then pumps a frame so the controller's
+/// highlight step lands what came back.
+Future<void> settleWork(WidgetTester t) async {
+  testExecutor.flush();
+  await t.pump();
+  testExecutor.flush();
+  await t.pump();
+}
+
+/// The view's vertical scroll position.
+ScrollPosition verticalOf(WidgetTester t) =>
+    codeBox(t).vertical as ScrollPosition;
+
+/// The view's horizontal scroll position.
+ScrollPosition horizontalOf(WidgetTester t) =>
+    codeBox(t).horizontal as ScrollPosition;
