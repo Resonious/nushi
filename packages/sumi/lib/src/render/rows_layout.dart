@@ -82,6 +82,25 @@ RowsInView layOutRows(LayoutInputs inputs, ScrollAnchor anchor) {
   return fix;
 }
 
+/// Brings each offset inside `[0, max]` of the extents as the index has
+/// them now (B.5.1), so the anchor is taken where the frame can show it;
+/// true when one moved.
+bool clampOffsets(LayoutInputs inputs) {
+  final extents = scrollExtents(inputs);
+  var moved = false;
+  for (final (offset, max) in [
+    (inputs.vertical, extents.maxY),
+    if (!inputs.wrap) (inputs.horizontal, extents.maxX),
+  ]) {
+    final to = offset.pixels.clamp(0.0, max);
+    if (to != offset.pixels) {
+      offset.correctBy(to - offset.pixels);
+      moved = true;
+    }
+  }
+  return moved;
+}
+
 /// The largest scroll offsets (B.5.1): vertically `totalRows × lh +
 /// padding.top + below` less the viewport, where `below` is
 /// `padding.bottom`, or with scroll past end the room that brings the last

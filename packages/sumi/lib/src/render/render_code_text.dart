@@ -432,20 +432,24 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     // bug, asserted in debug and stopped in release.
     late LayoutInputs inputs;
     var rows = RowsInView.empty;
+    LayoutInputs inputsNow() => LayoutInputs(
+      model: model,
+      measurer: _lines,
+      metrics: metrics,
+      geometry: _geometryAt(gutter, metrics),
+      vertical: _vertical,
+      horizontal: _horizontal,
+      place: _controller.viewPlace,
+      wrap: _wrap,
+      focused: _focused,
+      scrollPastEnd: _scrollPastEnd,
+    );
     for (var cycle = 1; ; cycle++) {
       CodeTextStats.layoutCycles++;
-      inputs = LayoutInputs(
-        model: model,
-        measurer: _lines,
-        metrics: metrics,
-        geometry: _geometryAt(gutter, metrics),
-        vertical: _vertical,
-        horizontal: _horizontal,
-        place: _controller.viewPlace,
-        wrap: _wrap,
-        focused: _focused,
-        scrollPastEnd: _scrollPastEnd,
-      );
+      inputs = inputsNow();
+      // An offset past the extent (a shorter text, a narrower view) is
+      // brought inside it before the anchor is taken (B.5.1).
+      if (cycle == 1 && clampOffsets(inputs)) inputs = inputsNow();
       final anchor = takeAnchor(inputs);
       rows = layOutRows(inputs, anchor);
       final fix = anchorCorrection(inputs, anchor, rows);

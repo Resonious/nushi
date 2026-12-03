@@ -53,5 +53,28 @@ void main() {
         }
       }
     });
+
+    // B.5.1: an offset past the extent (here a shorter text swapped in)
+    // is clamped before the anchor is taken, so the frame lands in two
+    // layout cycles even when the lines above the end measure a row more
+    // than their estimate.
+    testWidgets('a shorter text lands in two cycles', (t) async {
+      String wrapping(int n) => [
+        for (var i = 0; i < n; i++)
+          [for (var j = 0; j < 7; j++) ('part$j$i' * 4).substring(0, 20)]
+              .join(' '),
+      ].join('\n');
+      final long = testController(wrapping(20000));
+      await pumpCode(t, long);
+      final v = verticalOf(t);
+      v.jumpTo(v.maxScrollExtent / 2);
+      await t.pump();
+      final short = testController(wrapping(600));
+      CodeTextStats.layoutCycles = 0;
+      await pumpCode(t, short);
+      expect(t.takeException(), isNull);
+      expect(CodeTextStats.layoutCycles, lessThanOrEqualTo(2));
+      expect(v.pixels, lessThanOrEqualTo(v.maxScrollExtent));
+    });
   });
 }
