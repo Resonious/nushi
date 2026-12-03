@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:diff_view/diff_view.dart' show EditOp, myersDiff;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sumi/core.dart' show LineEdit;
@@ -87,13 +89,151 @@ typedef LineMerge = ({List<LineEdit> intoMine, List<LineEdit> intoBase});
 /// without terminators (an endings-only change on disk is no text change
 /// for the diff), as edits (spec C5, C13); null when a change of one side
 /// overlaps or touches one of the other's, unless both made the same
-/// change there. Each list holds a file's raw lines with their
-/// terminators. Frozen at S4 as a signature; S4's lane (d) builds it.
+/// change there, or past the lines a merge tries. Each list holds a
+/// file's raw lines with their terminators. A line both kept with its
+/// text takes theirs' ending where theirs changed it and mine did not; a
+/// final newline added or taken away is a change of the last line's
+/// text, as no ending-only edit can carry it.
 LineMerge? mergeLineEdits(
   List<String> base,
   List<String> mine,
   List<String> theirs,
-) => throw UnimplementedError('mergeLineEdits arrives with S4 lane (d)');
+) {
+  mergeRuns++;
+  if (base.length + mine.length + theirs.length > _mostLines) return null;
+  final ids = <String, int>{};
+  List<int> idsOf(List<String> lines) => [
+    for (final l in lines) ids.putIfAbsent(_key(l), () => ids.length),
+  ];
+  final b = idsOf(base);
+  final m = _Side(base.length, myersDiff(b, idsOf(mine)), mine, mine: true);
+  final t = _Side(base.length, myersDiff(b, idsOf(theirs)), theirs);
+  final hunks = [...m.hunks, ...t.hunks]
+    ..sort((x, y) => x.start.compareTo(y.start));
+  final intoMine = <LineEdit>[];
+  final intoBase = <LineEdit>[
+    for (final h in t.hunks)
+      (fromLine: h.start, toLine: h.end, rawLines: h.lines),
+  ];
+  var shift = 0; // mine's lines less base's, before the run
+  var i = 0;
+  while (i < hunks.length) {
+    final start = hunks[i].start;
+    var end = hunks[i].end;
+    var j = i + 1;
+    while (j < hunks.length && hunks[j].start <= end) {
+      if (hunks[j].end > end) end = hunks[j].end;
+      j++;
+    }
+    final run = hunks.sublist(i, j);
+    final mines = [
+      for (final h in run)
+        if (h.mine) h,
+    ];
+    final theirsHere = [
+      for (final h in run)
+        if (!h.mine) h,
+    ];
+    if (mines.isEmpty) {
+      // One side's hunks never touch each other: one of theirs.
+      final h = theirsHere.single;
+      intoMine.add((
+        fromLine: start + shift,
+        toLine: end + shift,
+        rawLines: h.lines,
+      ));
+    } else if (theirsHere.isNotEmpty) {
+      final a = _apply(base, start, end, mines);
+      final c = _apply(base, start, end, theirsHere);
+      if (a.length != c.length || !_sameText(a, c)) return null;
+    }
+    for (final h in mines) {
+      shift += h.lines.length - (h.end - h.start);
+    }
+    i = j;
+  }
+  // Endings theirs changed on lines both kept.
+  for (var line = 0; line < base.length; line++) {
+    final k = t.match[line];
+    if (k < 0 || _ending(theirs[k]) == _ending(base[line])) continue;
+    intoBase.add((fromLine: line, toLine: line + 1, rawLines: [theirs[k]]));
+    final at = m.match[line];
+    if (at >= 0 && _ending(mine[at]) == _ending(base[line])) {
+      intoMine.add((fromLine: at, toLine: at + 1, rawLines: [theirs[k]]));
+    }
+  }
+  return (intoMine: _joined(intoMine), intoBase: _joined(intoBase));
+}
+
+/// A line's key for the diff: its text without its terminator; one with
+/// none (the file's last, no final newline) only matches another with
+/// none. Decoded text never holds a NUL (`decodeFile`).
+String _key(String line) => switch (_ending(line)) {
+  '' => '\u0000$line',
+  final e => line.substring(0, line.length - e.length),
+};
+
+/// [line]'s terminator: `\r\n`, `\n` or none.
+String _ending(String line) => line.endsWith('\r\n')
+    ? '\r\n'
+    : line.endsWith('\n')
+    ? '\n'
+    : '';
+
+/// [edits] sorted by line, those that meet joined into one, so no two
+/// start at one line (an insertion and the line after it).
+List<LineEdit> _joined(List<LineEdit> edits) {
+  edits.sort((x, y) => x.fromLine.compareTo(y.fromLine));
+  final out = <LineEdit>[];
+  for (final e in edits) {
+    if (out.isNotEmpty && out.last.toLine == e.fromLine) {
+      final last = out.removeLast();
+      out.add((
+        fromLine: last.fromLine,
+        toLine: e.toLine,
+        rawLines: [...last.rawLines, ...e.rawLines],
+      ));
+    } else {
+      out.add(e);
+    }
+  }
+  return out;
+}
+
+/// One side's diff from the base: its hunks, the side's raw lines in
+/// each, and for each base line the side's line it kept it as (-1 where
+/// it changed it).
+final class _Side {
+  new(int baseLines, List<EditOp> ops, List<String> lines, {this.mine = false})
+    : match = Int32List(baseLines)..fillRange(0, baseLines, -1) {
+    var i = 0;
+    var j = 0;
+    for (var k = 0; k < ops.length; k++) {
+      if (ops[k] == EditOp.equal) {
+        match[i++] = j++;
+        continue;
+      }
+      final start = i;
+      final from = j;
+      while (k < ops.length && ops[k] != EditOp.equal) {
+        if (ops[k] == EditOp.delete) i++;
+        if (ops[k] == EditOp.insert) j++;
+        k++;
+      }
+      k--;
+      hunks.add((
+        start: start,
+        end: i,
+        lines: lines.sublist(from, j),
+        mine: mine,
+      ));
+    }
+  }
+
+  final bool mine;
+  final Int32List match;
+  final List<_Hunk> hunks = [];
+}
 
 /// A change of one side: base's lines from start to end (none, for an
 /// insertion) become the side's lines.
@@ -140,6 +280,14 @@ List<String> _apply(List<String> b, int start, int end, List<_Hunk> hunks) {
 bool _equal(List<String> a, List<String> b) {
   for (var i = 0; i < a.length; i++) {
     if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Whether raw lines [a] and [b] hold the same text, terminators aside.
+bool _sameText(List<String> a, List<String> b) {
+  for (var i = 0; i < a.length; i++) {
+    if (_key(a[i]) != _key(b[i])) return false;
   }
   return true;
 }

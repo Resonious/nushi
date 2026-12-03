@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/file_text.dart';
@@ -132,7 +133,7 @@ void main() {
         raw('one\nTWO\nthree\nfour\nFIVE\n'),
       );
       expect(applied(base, merge.intoBase), theirs);
-    }, skip: 'lane (d)');
+    });
 
     // C13: a mixed-ending file, the disk edits line 10, the editor line 1:
     // merged, and every untouched line's bytes as they were.
@@ -149,7 +150,7 @@ void main() {
       for (var i = 0; i < 20; i++) {
         if (i != 1 && i != 10) expect(merged[i], base[i], reason: 'line $i');
       }
-    }, skip: 'lane (d)');
+    });
 
     // C13: an endings-only change on disk is no text change for the
     // diff: with a dirty edit it merges as ending-only edits.
@@ -161,7 +162,115 @@ void main() {
       final merged = applied(mine, merge.intoMine);
       expect(merged, ['a\r\n', 'B\n', 'c\r\n']);
       expect(applied(base, merge.intoBase), theirs);
-    }, skip: 'lane (d)');
+    });
+
+    // A final newline added or taken away changes the last line's text,
+    // which no ending-only edit can carry.
+    test('a final newline on disk merges as a change of the last line', () {
+      final base = ['a\n', 'b\n', 'c'];
+      final mine = ['A\n', 'b\n', 'c'];
+      final added = ['a\n', 'b\n', 'c\n', ''];
+      final merge = mergeLineEdits(base, mine, added)!;
+      expect(applied(mine, merge.intoMine), ['A\n', 'b\n', 'c\n', '']);
+      expect(applied(base, merge.intoBase), added);
+      // Mine's change apart from theirs: a line between.
+      final longer = ['a\n', 'x\n', 'b\n', 'c'];
+      final gone = ['a\n', 'x\n', 'b'];
+      final taken = mergeLineEdits(longer, ['A\n', ...longer.skip(1)], gone)!;
+      expect(applied(['A\n', ...longer.skip(1)], taken.intoMine), [
+        'A\n',
+        'x\n',
+        'b',
+      ]);
+      expect(applied(longer, taken.intoBase), gone);
+    });
+
+    // Edits meeting at a line are one, and none overlaps another: an
+    // insertion before a line whose ending changed, and lines added at
+    // the end beside an ending changed on the line above.
+    test('edits that meet are joined', () {
+      final base = ['a\n', '\n', 'c\n', ''];
+      final mine = ['a\n', '\n', 'C\n', ''];
+      final theirs = ['a\n', 'new\n', '\r\n', 'c\n', ''];
+      final merge = mergeLineEdits(base, mine, theirs)!;
+      expect(merge.intoMine, hasLength(1));
+      expect(applied(mine, merge.intoMine), [
+        'a\n',
+        'new\n',
+        '\r\n',
+        'C\n',
+        '',
+      ]);
+      expect(merge.intoBase, hasLength(1));
+      expect(applied(base, merge.intoBase), theirs);
+    });
+
+    // A change of mine's own ending stays: theirs' ending lands only
+    // where mine kept the base's.
+    test('mine’s own ending change is kept', () {
+      final base = ['a\n', 'b\n', ''];
+      final mine = ['a\r\n', 'b\n', ''];
+      final theirs = ['a\r\n', 'b\r\n', ''];
+      final merge = mergeLineEdits(base, mine, theirs)!;
+      expect(applied(mine, merge.intoMine), theirs);
+      expect(merge.intoMine.single.fromLine, 1);
+    });
+
+    // Past the lines a merge tries, no merge: a conflict.
+    test('too many lines is a conflict', () {
+      final big = [for (var i = 0; i < 10001; i++) 'l$i\n'];
+      expect(mergeLineEdits(big, [...big]..[0] = 'x\n', [...big]), isNull);
+    });
+
+    // On LF text ending in a newline the edits merge as mergeLines does,
+    // conflicts included, and theirs' edits make theirs of the base.
+    test('agrees with mergeLines on random edits', () {
+      const pool = ['a', 'b', 'c', '', '{', '}', 'return x;'];
+      for (var seed = 1; seed <= 200; seed++) {
+        final r = Random(seed);
+        List<String> edited(List<String> from) {
+          final out = [...from];
+          for (var n = r.nextInt(3); n >= 0; n--) {
+            final at = r.nextInt(out.length);
+            switch (r.nextInt(3)) {
+              case 0:
+                out.insert(at, pool[r.nextInt(pool.length)]);
+              case 1 when out.length > 1:
+                out.removeAt(at);
+              default:
+                out[at] = pool[r.nextInt(pool.length)];
+            }
+          }
+          return out;
+        }
+
+        final base = [
+          for (var i = 0; i < 12; i++) pool[r.nextInt(pool.length)],
+        ];
+        final mine = edited(base);
+        final theirs = edited(base);
+        String text(List<String> lines) => lines.map((l) => '$l\n').join();
+        final want = mergeLines(text(base), text(mine), text(theirs));
+        final got = mergeLineEdits(
+          raw(text(base)),
+          raw(text(mine)),
+          raw(text(theirs)),
+        );
+        final reason = 'seed $seed';
+        expect(got == null, want == null, reason: reason);
+        if (got == null) continue;
+        expect(
+          applied(raw(text(mine)), got.intoMine).join(),
+          want,
+          reason: reason,
+        );
+        expect(
+          applied(raw(text(base)), got.intoBase).join(),
+          text(theirs),
+          reason: reason,
+        );
+      }
+    });
 
     // C6 on raw lines: changes that overlap still conflict.
     test('overlapping changes conflict', () {
@@ -174,6 +283,6 @@ void main() {
         ),
         isNull,
       );
-    }, skip: 'lane (d)');
+    });
   });
 }
