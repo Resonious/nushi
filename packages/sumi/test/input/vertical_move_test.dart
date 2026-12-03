@@ -35,5 +35,5 @@ void main() {
       await press(t, LogicalKeyboardKey.arrowUp);
       expect(c.selection.primary.head, c.document.lineStart(1) + best);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-  }, skip: 'lane (c)');
+  });
 }

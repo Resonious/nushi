@@ -56,5 +56,5 @@ void main() {
       expect(c.document, same(doc));
       expect(next.hasFocus, isTrue);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-  }, skip: 'lane (c)');
+  });
 }

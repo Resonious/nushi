@@ -137,5 +137,5 @@ void main() {
         ),
       );
     }, variant: _windows);
-  }, skip: 'lane (c)');
+  });
 }

@@ -125,7 +125,7 @@ void main() {
     for (final r in _moves()) {
       testWidgets(r.name, (t) => runRow(t, r), variant: _linux);
     }
-  }, skip: 'lane (c)');
+  });
 
   group('B-KEY', () {
     // B-KEY-6: Linux Alt+← and Alt+→ are the editor's line start and end,
@@ -184,5 +184,5 @@ void main() {
         ),
       );
     }, variant: _linux);
-  }, skip: 'lane (c)');
+  });
 }

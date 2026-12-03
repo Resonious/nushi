@@ -58,5 +58,5 @@ void main() {
       await press(t, LogicalKeyboardKey.insert, control: true);
       expect(copied, ['alpha', 'alpha']);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-  }, skip: 'lane (c)');
+  });
 }

@@ -51,5 +51,5 @@ void main() {
       expect(heard, ['⌃Tab', '⌃⇧Tab', '⌘S', '⌘K', '⌥⌘↑']);
       expect(focus.hasFocus, isTrue);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-  }, skip: 'lane (c)');
+  });
 }

@@ -249,7 +249,7 @@ void main() {
     for (final r in _rows) {
       testWidgets(r.name, (t) => runRow(t, r), variant: _mac);
     }
-  }, skip: 'lane (c)');
+  });
 
   group('B-SEL-6', () {
     // ⌘→ twice on a wrapped row that is not the line's last stays at that
@@ -267,7 +267,7 @@ void main() {
       final piece = codeBox(t).rowsInView.pieces.first.layout;
       expect(piece.caretRect(first.head, CaretBias.upstream).top, 0);
     }, variant: _mac);
-  }, skip: 'lane (c)');
+  });
 
   group('B-KEY-7', () {
     // Under a WidgetsApp (whose ⌘ arrows are ScrollIntents) ⌘↓ moves the
@@ -306,5 +306,5 @@ void main() {
       await press(t, LogicalKeyboardKey.arrowDown, meta: true, alt: true);
       expect(ancestor, 1);
     }, variant: _mac);
-  }, skip: 'lane (c)');
+  });
 }

@@ -40,5 +40,5 @@ void main() {
       await press(t, LogicalKeyboardKey.f6);
       expect(asked, 1);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-  }, skip: 'lane (c)');
+  });
 }
