@@ -52,6 +52,8 @@ Future<FocusNode> pumpFocused(
   addTearDown(focus.dispose);
   await pumpCode(t, controller, focusNode: focus, wrap: wrap, size: size);
   focus.requestFocus();
+  // The focus change lands after this frame; the view shows it in the next.
+  await t.pump();
   await t.pump();
   return focus;
 }
