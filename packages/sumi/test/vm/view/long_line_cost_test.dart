@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumi/src/highlight/highlight_job.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
 
+import '../../highlight/engines.dart';
 import '../../support/widget/editing.dart';
 import '../../support/widget/keys.dart';
 import '../../support/widget/surface.dart';
@@ -99,24 +101,49 @@ void main() {
   });
 
   group('K24', () {
-    // A 2 MB line, editable: 100 each of typing, Backspace, ←, ⌥→ (Ctrl+→
-    // on Linux), ⌥⌫ (Ctrl+Backspace) and a double-click join nothing, scan
-    // at most 4,096 units of cells and shape at most two chunks a key.
+    // A 2 MB line with a language, editable, the caret where the spans
+    // are: 100 each of typing, Backspace, ←, ⌥→ (Ctrl+→ on Linux), ⌥⌫
+    // (Ctrl+Backspace) and a double-click join nothing, and scan cells and
+    // rewrite spans only in the chunks the key's edit meets (one, or two
+    // at a chunk's edge), and shape at most two chunks a key; every engine
+    // call, as the worker's answers land between keys, stays within the
+    // highlight window.
     testWidgets('editing keys in a long line', (t) async {
       final mac = defaultTargetPlatform == TargetPlatform.macOS;
       final c = await pumpEditable(
         t,
         oneLine(2000000),
-        caret: 1000000,
+        caret: 100000,
         wrap: false,
+        language: 'go',
+        syntax: recordingLimited,
       );
+      await settleWork(t);
+      engineCalls.clear();
+      final spans = highlightsOf(c);
+      List<LineSpans?> spansNow() => [
+        for (var k = 0; k < c.document.lineChunks(0).length; k++)
+          spans.spansAt(0, k),
+      ];
+      expect(spansNow().whereType<LineSpans>(), isNotEmpty);
       Future<void> counted(Future<void> Function() key) async {
         final cells = CoreStats.cellScanUnits;
         final shaped = CodeTextStats.unitsShaped;
+        final joined = CoreStats.unitsJoined;
+        final before = spansNow();
         await key();
-        expect(CoreStats.unitsJoined, 0);
-        expect(CoreStats.cellScanUnits - cells, lessThanOrEqualTo(4096));
+        expect(CoreStats.unitsJoined - joined, 0);
+        // An edit at a chunk's edge meets the chunk on each side: its
+        // cells are scanned and its spans remapped in both (K24 counts one
+        // chunk, the spec's bound for an edit inside a chunk).
+        expect(CoreStats.cellScanUnits - cells, lessThanOrEqualTo(2 * 4096));
         expect(CodeTextStats.unitsShaped - shaped, lessThanOrEqualTo(4096));
+        final after = spansNow();
+        var rewritten = 0;
+        for (var k = 0; k < after.length && k < before.length; k++) {
+          if (!identical(after[k], before[k])) rewritten++;
+        }
+        expect(rewritten, lessThanOrEqualTo(2));
       }
 
       for (var i = 0; i < 100; i++) {
@@ -138,8 +165,14 @@ void main() {
           await t.tapAt(at);
           await t.pump(const Duration(milliseconds: 500));
         });
+        // The typing pause passed: the worker answers between keys.
+        if (i % 10 == 9) await settleWork(t);
       }
       expect(c.document.lineCount, 1);
+      expect(engineCalls, isNotEmpty);
+      for (final (_, units) in engineCalls) {
+        expect(units, lessThanOrEqualTo(HighlightJob.windowUnits));
+      }
     }, variant: macAndLinux);
   });
 }
