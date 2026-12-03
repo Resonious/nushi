@@ -1,0 +1,112 @@
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sumi/sumi.dart';
+
+import '../support/widget/folds.dart';
+import '../support/widget/paint.dart';
+import '../support/widget/rows.dart';
+import '../support/widget/surface.dart';
+
+/// The chevron strokes drawn in [color] inside the fold column.
+List<Rect> _chevrons(WidgetTester t, Color color) {
+  final fold = codeBox(t).geometry!.gutter.fold;
+  return [
+    for (final r in strokesIn(recordPaint(t), color))
+      if (fold.inflate(0.75).contains(r.center)) r,
+  ];
+}
+
+/// The chevron drawn on [line]'s first row in [color], as one box (its
+/// strokes' bounds together), or null.
+Rect? _chevronOn(WidgetTester t, int line, Color color) {
+  final top = rowY(t, line);
+  Rect? out;
+  for (final r in _chevrons(t, color)) {
+    if (r.center.dy < top || r.center.dy >= top + 17) continue;
+    out = out == null ? r : out.expandToInclude(r);
+  }
+  return out;
+}
+
+void main() {
+  group('B-FOLD-5', () {
+    // `›` always shows on a folded header; `⌄` only while the pointer is
+    // anywhere over the gutter; the text never moves when either shows.
+    testWidgets('chevrons', (t) async {
+      final c = await pumpScanned(t, goFolds);
+      final theme = testTheme();
+      c.fold(8);
+      await t.pump();
+      final textLeft = codeBox(t).geometry!.textLeft;
+      expect(_chevronOn(t, 8, theme.foldChevronFolded), isNotNull);
+      expect(_chevrons(t, theme.foldChevron), isEmpty, reason: 'no hover');
+
+      final p = await mouse(t);
+      final box = codeBox(t);
+      final numbers = box.geometry!.gutter.numbers;
+      await hoverTo(t, p, box.localToGlobal(Offset(numbers.center.dx, 4)));
+      expect(_chevronOn(t, 2, theme.foldChevron), isNotNull);
+      expect(_chevronOn(t, 8, theme.foldChevronFolded), isNotNull);
+      expect(_chevronOn(t, 0, theme.foldChevron), isNull, reason: 'no range');
+      expect(codeBox(t).geometry!.textLeft, textLeft);
+
+      // Over the text, the open ones go; the folded one stays.
+      await hoverTo(t, p, box.localToGlobal(Offset(textLeft + 40, 4)));
+      expect(_chevrons(t, theme.foldChevron), isEmpty);
+      expect(_chevronOn(t, 8, theme.foldChevronFolded), isNotNull);
+      expect(codeBox(t).geometry!.textLeft, textLeft);
+    });
+
+    // A chevron stays exactly where it is when pressed: the folded `›`
+    // sits in the same box, centred on the same point, as the open `⌄`.
+    testWidgets('a pressed chevron stays put', (t) async {
+      final c = await pumpScanned(t, goFolds);
+      final theme = testTheme();
+      final p = await mouse(t);
+      await hoverTo(t, p, chevronPoint(t, 2));
+      final open = _chevronOn(t, 2, theme.foldChevron)!;
+      c.toggleFold(2);
+      await t.pump();
+      final folded = _chevronOn(t, 2, theme.foldChevronFolded)!;
+      expect((folded.center.dx - open.center.dx).abs(), lessThan(1));
+      expect((folded.center.dy - open.center.dy).abs(), lessThan(1));
+      final fold = codeBox(t).geometry!.gutter.fold;
+      expect(fold.contains(folded.center), isTrue);
+    });
+
+    // Hovering a chevron tints its range's rows with `foldHover`, a fill
+    // over the text area, never a stripe; the tint goes with the pointer.
+    testWidgets('a hovered chevron tints its range', (t) async {
+      await pumpScanned(t, goFolds);
+      final theme = testTheme();
+      final p = await mouse(t);
+      await hoverTo(t, p, chevronPoint(t, 2));
+      final tint = rectsIn(recordPaint(t), theme.foldHover);
+      expect(tint, isNotEmpty);
+      final all = tint.reduce((a, b) => a.expandToInclude(b));
+      final textArea = codeBox(t).geometry!.textArea;
+      expect(all.left, textArea.left, reason: 'across the text, a fill');
+      expect(all.width, textArea.width);
+      expect(all.top, rowY(t, 2));
+      expect(all.bottom, rowY(t, 5) + 17);
+      // The pointer away from the chevron: no tint.
+      await hoverTo(t, p, chevronPoint(t, 0));
+      expect(rectsIn(recordPaint(t), theme.foldHover), isEmpty);
+    });
+
+    // A hover moves nothing and builds nothing: it re-records the content
+    // once, with no layout.
+    testWidgets('a hover lays out nothing', (t) async {
+      await pumpScanned(t, goFolds);
+      final p = await mouse(t);
+      final cycles = CodeTextStats.layoutCycles;
+      final records = CodeTextStats.contentRecords;
+      final built = CodeTextStats.paragraphsBuilt;
+      await hoverTo(t, p, chevronPoint(t, 2));
+      expect(CodeTextStats.layoutCycles, cycles);
+      expect(CodeTextStats.contentRecords, records + 1);
+      expect(CodeTextStats.paragraphsBuilt, built);
+    });
+  }, skip: 'lane (a)');
+}

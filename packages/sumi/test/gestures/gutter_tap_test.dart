@@ -1,8 +1,10 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
+import '../support/widget/folds.dart';
 import '../support/widget/rows.dart';
 import '../support/widget/surface.dart';
 
@@ -49,4 +51,52 @@ void main() {
       );
     });
   });
+
+  group('B-MOUSE-7 (S3)', () {
+    // A click on a chevron toggles its fold, without the pointer having
+    // hovered first; the header row keeps its screen y and the content
+    // below moves (B.8.4); the pointer is `click` over it.
+    testWidgets('chevron', (t) async {
+      final c = await pumpScanned(t, goFolds);
+      final header = rowY(t, 2);
+      final closer = rowY(t, 6);
+      await click(t, chevronPoint(t, 2));
+      expect(c.folds.at(2), isNotNull);
+      expect(rowY(t, 2), header);
+      expect(rowY(t, 6), lessThan(closer));
+      await click(t, chevronPoint(t, 2));
+      expect(c.folds.at(2), isNull);
+      expect(rowY(t, 6), closer);
+      // A press on a line heading no range does nothing.
+      await click(t, chevronPoint(t, 0));
+      expect(c.folds.isEmpty, isTrue);
+      expect(c.selection.primary.isEmpty, isTrue, reason: 'no line taken');
+      final p = await mouse(t);
+      await hoverTo(t, p, chevronPoint(t, 2));
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.click,
+      );
+    });
+
+    // A click on a folded header's chip unfolds it; the pointer is
+    // `click` over the chip.
+    testWidgets('chip', (t) async {
+      final c = await pumpScanned(t, goFolds);
+      c.fold(8);
+      await t.pump();
+      final end = c.document.lineText(8).length;
+      // Inside the pill: past the 4 px gap and its 6 px padding.
+      final at = globalAt(t, 8, end, dx: 4 + 6);
+      final p = await mouse(t);
+      await hoverTo(t, p, at);
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.click,
+      );
+      await click(t, at);
+      expect(c.folds.at(8), isNull);
+      expect(pieceOf(t, 9), isNotNull);
+    });
+  }, skip: 'lane (a)');
 }
