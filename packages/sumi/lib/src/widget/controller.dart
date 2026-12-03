@@ -187,7 +187,7 @@ class CodeTextController extends ChangeNotifier {
   void commitComposing() {
     if (!isComposing) return;
     _model.dispatch(
-      _model.state.update(clearComposing: true, event: EditEvent.type),
+      _model.state.update(clearComposing: true, event: EditEvent.compose),
     );
     _input?.endComposing();
   }
