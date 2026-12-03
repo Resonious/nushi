@@ -301,12 +301,14 @@ lint-dart:
 test-go:
 	GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 XDG_CONFIG_HOME=$(CURDIR)/internal/testcheck/noconfig go test -race -timeout 5m $(GOTESTFLAGS) ./...
 
-# sumi's web-safe test folders (every one but test/vm, which reads files
-# and starts isolates), those that exist: flutter test in Chrome compiles
-# every file it is given into one bundle before any @TestOn is read, so
-# it is given these by path. test/core_web.dart is the one dart2js compile
-# of the core's tests. Without Chrome (CHROME empty) only the VM runs.
-SUMI_WEB_DIRS = $(patsubst packages/sumi/%,%,$(wildcard $(addprefix packages/sumi/test/,core layout render view highlight input gestures a11y widget)))
+# sumi's widget test folders that also run in Chrome, those that exist:
+# flutter test in Chrome compiles every file it is given into one bundle
+# before any @TestOn is read, so it is given these by path. The core's
+# tests (test/core) run in Chrome once, compiled by dart2js through
+# test/core_web.dart: the same files file by file through flutter test
+# took 7 minutes and tested nothing more. test/vm reads files and starts
+# isolates and never runs there. Without Chrome only the VM runs.
+SUMI_WEB_DIRS = $(patsubst packages/sumi/%,%,$(wildcard $(addprefix packages/sumi/test/,layout render view highlight input gestures a11y widget)))
 
 # The packages run anywhere with Go (daemon_transport's interop builds a
 # Go peer), and in Chrome where there's one. One flutter pub get resolves
@@ -318,7 +320,7 @@ test-packages:
 	cd packages/daemon_transport && dart test $(if $(CHROME),&& dart test -p chrome test/gzip_web_test.dart)
 	cd packages/markdown && flutter test --no-pub
 	cd packages/find && dart test
-	cd packages/sumi && flutter test --no-pub --test-randomize-ordering-seed=random $(if $(CHROME),&& flutter test --no-pub --platform chrome $(SUMI_WEB_DIRS) && dart test -p chrome --test-randomize-ordering-seed=random test/core_web.dart)
+	cd packages/sumi && flutter test --no-pub --test-randomize-ordering-seed=random $(if $(CHROME),$(if $(SUMI_WEB_DIRS),&& flutter test --no-pub --platform chrome $(SUMI_WEB_DIRS)) && dart test -p chrome --test-randomize-ordering-seed=random test/core_web.dart)
 
 # The app's widget tests and goldens, the files tools/test-shards gives
 # (ADR 0129): SET=macos the files that need a Mac (goldens), SET=linux the
