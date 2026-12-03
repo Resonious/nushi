@@ -2,6 +2,7 @@
 /// stepping, and the routing of ⌘F between a preview and the chat.
 library;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/composer.dart';
@@ -53,15 +54,16 @@ bool inSight(WidgetTester tester, Rect r) {
       (bar == null || !bar.overlaps(r));
 }
 
-/// ⌘F with the preview focused (by a tap on [inPreview]) opens the file's
-/// bar, not the chat's; Esc closes it and the focus is the preview's
-/// again; with the prompt box focused, ⌘F is the chat's.
+/// ⌘F with the preview focused (by a tap of [kind] on [inPreview]) opens
+/// the file's bar, not the chat's; Esc closes it and the focus is the
+/// preview's again; with the prompt box focused, ⌘F is the chat's.
 Future<void> expectRouting(
   WidgetTester tester,
   Daemon d,
-  Finder inPreview,
-) async {
-  await tester.tap(inPreview);
+  Finder inPreview, {
+  PointerDeviceKind kind = PointerDeviceKind.touch,
+}) async {
+  await tester.tap(inPreview, kind: kind);
   await tester.pumpAndSettle();
   final before = FocusManager.instance.primaryFocus;
   await press(tester, LogicalKeyboardKey.keyF, cmd: true);
@@ -92,7 +94,7 @@ Future<void> expectRouting(
   // Back in the preview, its own again, the chat's left as it was.
   chatC(d).find.close();
   await tester.pumpAndSettle();
-  await tester.tap(inPreview);
+  await tester.tap(inPreview, kind: kind);
   await tester.pumpAndSettle();
   await press(tester, LogicalKeyboardKey.keyF, cmd: true);
   expect(paneBar, findsOne);

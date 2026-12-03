@@ -64,6 +64,10 @@ final class FindMarks extends ChangeNotifier implements MarkSource {
   @visibleForTesting
   static int comparisons = 0;
 
+  /// Marks handed to the view since a test last set it to 0.
+  @visibleForTesting
+  static int marked = 0;
+
   LaterHits get _find => sliced.find;
 
   bool get _shown => _find.query != null && !sliced.query.isEmpty;
@@ -108,6 +112,7 @@ final class FindMarks extends ChangeNotifier implements MarkSource {
         final (start, end) = (hits.start(i), hits.end(i));
         if (end < from) continue;
         if (start > to) break;
+        marked++;
         sink.add(CodeMark(start, end, role(start)));
       }
       return;
@@ -125,6 +130,7 @@ final class FindMarks extends ChangeNotifier implements MarkSource {
     for (final (s, e) in sliced.query.hitsIn(part)) {
       final (start, end) = (s + a, e + a);
       if (end < from || start > to) continue;
+      marked++;
       sink.add(CodeMark(start, end, role(start)));
     }
   }

@@ -6,11 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/later_find.dart';
 import 'package:nushi/preview_find.dart';
-import 'package:nushi/source_view.dart';
+import 'package:sumi/sumi.dart'
+    show CodeMark, CodeRange, CodeText, MarkRole, MarkSink;
 
 import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'preview_find_fixture.dart';
+import 'shown_source.dart';
 
 // ⌘F in a read-only source with more matches than it keeps (10,000): ⏎
 // and ⇧⏎ still reach every one, the search looking on past those kept.
@@ -46,8 +48,10 @@ Future<Daemon> _open(WidgetTester tester) async {
     open: const ['rows.txt'],
     readOnly: const {'rows.txt'},
   );
-  expect(find.byType(SourceView), findsOne);
-  await tester.tap(find.textContaining('line 00001:', findRichText: true));
+  expect(shownView, findsOne);
+  // The code view's caret goes where the tap is, and its find starts
+  // there: at the file's start, its first match is the first.
+  await tapSource(tester, codeTextReadOnly ? 'line 00000:' : 'line 00001:');
   await tester.pumpAndSettle();
   await press(tester, LogicalKeyboardKey.keyF, cmd: true);
   await look(tester, _q);
@@ -69,6 +73,21 @@ void _expectAt(WidgetTester tester, int k, String count) {
   expect(f.count, count);
   final line = k ~/ _each;
   expect(f.current, '$line:${_startOf(k)}');
+  if (codeTextReadOnly) {
+    // Selected, marked current, and its line in sight.
+    final c = shownController(tester);
+    final start = c.document.lineStart(line) + _startOf(k);
+    expect(c.selection.primary.range, CodeRange(start, start + _q.length));
+    final sink = _Marks();
+    tester
+        .widget<CodeText>(find.byType(CodeText))
+        .marks
+        .single
+        .collect(line, 0, 1 << 20, sink);
+    expect(sink.current, [_startOf(k)]);
+    expect(c.globalRectOfLines(line, line), isNotNull);
+    return;
+  }
   final now = find.byWidgetPredicate(
     (w) => w is LineHits && w.hits.any((h) => h.now),
   );
@@ -79,6 +98,16 @@ void _expectAt(WidgetTester tester, int k, String count) {
   expect(p.text.toPlainText(), startsWith('line ${'$line'.padLeft(5, '0')}:'));
   final box = hitBoxes(p, hit.start, hit.end).first;
   expect(inSight(tester, box.shift(p.localToGlobal(Offset.zero))), isTrue);
+}
+
+/// The current marks' starts a line's marks hold.
+final class _Marks implements MarkSink {
+  final current = <int>[];
+
+  @override
+  void add(CodeMark mark) {
+    if (mark.role == MarkRole.current) current.add(mark.start);
+  }
 }
 
 void main() {
@@ -96,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     _expectAt(tester, 10000, '10001 of 20,000+');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets("⇧⏎ from the first match goes to the file's last; ⏎ from "
       'there, round to the first', (tester) async {
@@ -108,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
     _expectAt(tester, 0, '1 of 10,000+');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('steps pressed while it looks on are each taken once, in '
       'order, from where it lands', (tester) async {
@@ -132,5 +161,5 @@ void main() {
     // Landed on the 15,000th, then one more back: the three taken once.
     _expectAt(tester, 14998, '14999 of 15,000+');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 }
