@@ -197,11 +197,22 @@ void main() {
     final m = open(_blocks(3))..scanFolds();
     executor.flush();
     final updates = <CodeUpdate>[];
+    void expectOneFoldUpdate(String what) {
+      expect(updates, hasLength(1), reason: what);
+      final u = updates.single;
+      expect(u.foldsChanged, isTrue, reason: what);
+      expect(u.changes.isEmpty, isTrue, reason: what);
+      expect(identical(u.before, u.after), isTrue, reason: what);
+      updates.clear();
+    }
+
     m
       ..addListener(updates.add)
-      ..toggleFold(0)
-      ..foldAll()
-      ..replaceAll(_blocks(3).replaceFirst('func f2() {', 'func f2()'));
+      ..toggleFold(0);
+    expectOneFoldUpdate('toggle');
+    m.foldAll();
+    expectOneFoldUpdate('fold all');
+    m.replaceAll(_blocks(3).replaceFirst('func f2() {', 'func f2()'));
     updates.clear();
     m.scanFolds();
     executor.flush();

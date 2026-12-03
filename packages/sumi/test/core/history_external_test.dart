@@ -71,6 +71,11 @@ void main() {
     s = run(h, h.undo(s)!);
     s = typeAt(h, s, 2, 'b');
     s = run(h, h.undo(s)!);
+    s = typeAt(h, s, 3, 'c');
+    h.breakGroup();
+    s = typeAt(h, s, 4, 'd');
+    s = run(h, h.undo(s)!);
+    expect(h.canUndo, isTrue);
     expect(h.canRedo, isTrue);
     h.external(
       ChangeSet(const [Change(0, 0, 'x')], s.doc.length),
