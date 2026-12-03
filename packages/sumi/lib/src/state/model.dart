@@ -458,6 +458,9 @@ final class CodeModel {
   void _apply(Transaction tr, {ExternalHistory? history}) {
     _depth++;
     try {
+      if (tr.event != EditEvent.external && _folds.count > 0) {
+        _openUnderBreaks(tr);
+      }
       final before = _state;
       final after = tr.after;
       final changed = tr.docChanged;
@@ -515,6 +518,17 @@ final class CodeModel {
       _depth--;
     }
     _drain();
+  }
+
+  /// A.8.5, B-D9: a fold whose header an own edit adds a line under opens
+  /// first, in a fold-only update of its own, so no line is ever added
+  /// inside a hidden range unseen. Opening hides nothing, so the state,
+  /// and with it [tr], stays current.
+  void _openUnderBreaks(Transaction tr) {
+    final headers = folding.headersUnderBreaks(_folds, doc, tr.changes);
+    for (final header in headers.toList()) {
+      _setFolds(_folds.unfold(header));
+    }
   }
 
   /// Takes [next] as the folds, moving a caret it would hide to the

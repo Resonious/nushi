@@ -129,4 +129,53 @@ void main() {
     expect(u.after, same(m.state));
     expect(m.folds.at(1), isNotNull);
   });
+
+  // A.8.5, B-D9: a break typed, pasted or undone at a folded header's end
+  // (or inside its line) opens the fold first, in a fold-only update of
+  // its own, then lands; one at the header's line start pushes the fold
+  // down folded.
+  test('a break under a folded header opens it first', () {
+    final updates = <CodeUpdate>[];
+    final m = scanned(_blocks(2))..addListener(updates.add);
+    expect(m.toggleFold(1), isTrue);
+    updates.clear();
+    m
+      ..run((s) => s.update(selection: CodeSelection.caret(s.doc.lineEnd(1))))
+      ..run((s) => insertText(s, '\n'));
+    expect(m.folds.isEmpty, isTrue);
+    expect(updates.map((u) => (u.foldsChanged, u.docChanged)), [
+      (false, false),
+      (true, false),
+      (false, true),
+    ]);
+    expect(m.doc.lineText(2), '');
+    expect(m.doc.lineText(3), '\tbody 0 a');
+
+    m.scanFolds();
+    executor.flush();
+    expect(m.toggleFold(1), isTrue);
+    m
+      ..run((s) => s.update(selection: CodeSelection.caret(s.doc.lineStart(1))))
+      ..run((s) => insertText(s, 'x\n'));
+    expect(m.folds.at(2), isNotNull, reason: 'pushed down, still folded');
+
+    m
+      ..run((s) => s.update(selection: CodeSelection.caret(s.doc.lineEnd(2))))
+      ..run((s) => insertText(s, 'tail'));
+    expect(m.folds.at(2), isNotNull, reason: 'typing on the header');
+    m
+      ..run(
+        (s) => s.update(selection: CodeSelection.caret(s.doc.lineStart(2) + 4)),
+      )
+      ..run((s) => insertText(s, '\n'));
+    expect(m.folds.isEmpty, isTrue, reason: 'a break inside the header');
+    expect(m.undo(), isTrue);
+    m.scanFolds();
+    executor.flush();
+    expect(m.toggleFold(2), isTrue);
+    expect(m.undo(), isTrue, reason: 'undo of the typed tail');
+    expect(m.folds.at(2), isNotNull);
+    expect(m.redo(), isTrue);
+    expect(m.folds.at(2), isNotNull);
+  });
 }

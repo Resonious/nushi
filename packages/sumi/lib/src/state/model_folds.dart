@@ -1,5 +1,7 @@
+import 'package:sumi/src/change/change_set.dart';
 import 'package:sumi/src/fold/fold_range.dart';
 import 'package:sumi/src/fold/fold_state.dart';
+import 'package:sumi/src/text/document.dart';
 
 /// The range `CodeModel.fold` folds for [line]: the innermost range of
 /// [ranges] holding it that [folds] has not folded yet, going out one
@@ -43,4 +45,21 @@ bool _same(List<Object> a, List<Object> b) {
     if (a[i] != b[i]) return false;
   }
   return true;
+}
+
+/// The folded headers an own edit of [changes] on [doc] would add a line
+/// under (A.8.5, B-D9): a text change inserting a break whose replaced
+/// range ends on a folded header's line after its start, so the line it
+/// makes would land inside the hidden range unseen. Each opens before the
+/// edit applies. O(inserted units + log n + log F) a change.
+Iterable<int> headersUnderBreaks(
+  FoldState folds,
+  CodeDocument doc,
+  ChangeSet changes,
+) sync* {
+  for (final c in changes.textChanges) {
+    if (!c.insert.contains('\n')) continue;
+    final line = doc.lineAt(c.to);
+    if (c.to > doc.lineStart(line) && folds.at(line) != null) yield line;
+  }
 }
