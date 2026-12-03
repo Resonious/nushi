@@ -9,7 +9,8 @@ import 'package:nushi/flutter_ui.dart';
 /// until a second click, or one elsewhere. With [above], it opens over
 /// [child] instead when the window has less than that much room under it.
 /// With [around], it keeps clear of that box (global, [child]'s own
-/// lines and those it speaks of) instead of [child]'s alone. It never
+/// lines and those it speaks of) instead of [child]'s alone. [onHide]
+/// runs when a shown card goes. It never
 /// runs past the window's right edge: it narrows to the room there, down
 /// to [minWidth], and moves left past that.
 class HoverCard extends StatefulWidget {
@@ -21,6 +22,7 @@ class HoverCard extends StatefulWidget {
     this.showOnTap = false,
     this.above,
     this.around,
+    this.onHide,
   });
 
   final Widget child;
@@ -29,6 +31,7 @@ class HoverCard extends StatefulWidget {
   final bool showOnTap;
   final double? above;
   final Rect Function()? around;
+  final VoidCallback? onHide;
 
   /// The least room a card keeps from the window's edges.
   static const double margin = 8;
@@ -68,7 +71,9 @@ class _HoverCardState extends State<HoverCard> {
 
   void _hide() {
     _tapped = false;
-    if (mounted && _portal.isShowing) _portal.hide();
+    if (!mounted || !_portal.isShowing) return;
+    _portal.hide();
+    widget.onHide?.call();
   }
 
   void _tap() {
