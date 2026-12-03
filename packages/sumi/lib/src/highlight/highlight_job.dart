@@ -25,7 +25,9 @@ const bool _web = bool.fromEnvironment('dart.library.js_interop');
 /// after a new hint, an edit, a settings change and a typing pause; the
 /// whole pass (desktop only, within the engine's `wholePassLimit`) after
 /// the first text, a settings change and a typing pause, on the newest
-/// document when it starts, so a superseded pass never starts.
+/// document when it starts, so a superseded pass never starts. The step
+/// that leaves no window and no whole pass due posts a result marked
+/// idle, empty if no line changed, so the UI knows the version is done.
 final class HighlightJob implements DocJob {
   /// A job with no engine yet.
   new();
@@ -106,7 +108,11 @@ final class HighlightJob implements DocJob {
     if (!hasWhole) return 0;
     _wholeWanted = false;
     final limit = engine.wholePassLimit;
-    if (limit != null && _doc.length > limit) return 0;
+    if (limit != null && _doc.length > limit) {
+      // No pass, but the UI still learns this version is done.
+      _post(SpanPost(_hashes), post, whole: true);
+      return 0;
+    }
     return _whole(engine, post);
   }
 
@@ -190,8 +196,9 @@ final class HighlightJob implements DocJob {
     void Function(Object result) post, {
     required bool whole,
   }) {
-    if (out.isEmpty) return;
+    final idle = !hasWindow && !hasWhole;
+    if (out.isEmpty && !idle) return;
     CoreStats.spanLinesPosted += out.length;
-    post(out.build(_version, whole: whole));
+    post(out.build(_version, whole: whole, idle: idle));
   }
 }

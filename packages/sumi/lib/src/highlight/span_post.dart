@@ -85,14 +85,16 @@ final class SpanPost {
   }
 
   /// The result, its arrays its own.
-  SpansResult build(int version, {required bool whole}) => SpansResult(
-    version,
-    Int32List.fromList(_lines),
-    Int32List.fromList(_chunks),
-    Int32List.fromList(_offsets),
-    Uint32List.fromList(_spans),
-    whole: whole,
-  );
+  SpansResult build(int version, {required bool whole, required bool idle}) =>
+      SpansResult(
+        version,
+        Int32List.fromList(_lines),
+        Int32List.fromList(_chunks),
+        Int32List.fromList(_offsets),
+        Uint32List.fromList(_spans),
+        whole: whole,
+        idle: idle,
+      );
 }
 
 /// The triples of [spans] inside `[start, end)`, cut at its edges and

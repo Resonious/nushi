@@ -117,7 +117,9 @@ final class FoldScanResult {
 /// [lines] ascending, [chunks] parallel to [lines] (the chunk index, 0 for
 /// a line that is not long), [offsets] into [spans] (`lines.length + 1`
 /// entries), the spans packed as LineSpans triples; a long line has one
-/// entry per chunk, (line, chunk) ascending (B.7.2).
+/// entry per chunk, (line, chunk) ascending (B.7.2). One with [idle] set
+/// is posted even when no line changed, so the UI knows when highlighting
+/// of [version] is done (`debugSpansSettled`).
 final class SpansResult {
   /// Spans of [version].
   const new(
@@ -127,6 +129,7 @@ final class SpansResult {
     this.offsets,
     this.spans, {
     required this.whole,
+    required this.idle,
   });
 
   /// The version highlighted.
@@ -134,6 +137,10 @@ final class SpansResult {
 
   /// Whether this is a whole-document pass's result.
   final bool whole;
+
+  /// Whether the highlight job had no view window or whole pass left
+  /// after it.
+  final bool idle;
 
   /// The lines, ascending.
   final Int32List lines;

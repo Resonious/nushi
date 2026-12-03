@@ -10,11 +10,13 @@ import 'package:test/test.dart';
 
 /// A stand-in highlighter: every line one span of style 1.
 final class _OneSpan implements SyntaxEngine {
+  const new([this.wholePassLimit]);
+
   @override
   LineTokenizer? get lineTokenizer => null;
 
   @override
-  int? get wholePassLimit => null;
+  final int? wholePassLimit;
 
   @override
   List<LineSpans?> highlightLines(List<String> lines) => [
@@ -22,7 +24,10 @@ final class _OneSpan implements SyntaxEngine {
   ];
 }
 
-SyntaxEngine _engine(String language) => _OneSpan();
+SyntaxEngine _engine(String language) => const _OneSpan();
+
+/// Whole passes only up to 100 units.
+SyntaxEngine _limited(String language) => const _OneSpan(100);
 
 void main() {
   late SyncExecutor executor;
@@ -155,6 +160,38 @@ void main() {
     addTearDown(m.dispose);
     executor.flush();
     expect(CoreStats.workerFullTexts, 1);
+  });
+
+  // B.7.2: the step that leaves highlighting with nothing due posts an
+  // idle result, even with no line changed, so the UI can tell
+  // `debugSpansSettled`; a whole pass over the engine's limit too.
+  test('the last highlight step posts an idle result', () {
+    List<SpansResult> run(DocWorker worker, Object message) {
+      final posted = <Object>[];
+      worker.receive(message);
+      while (worker.step(1 << 16, posted.add)) {}
+      return posted.whereType<SpansResult>().toList();
+    }
+
+    const go = DocSettings(language: 'go', syntax: _engine);
+    final worker = DocWorker()..receive(DocInit(0, codeLines(50), go));
+    final first = run(worker, const DocHint(0, 9));
+    expect(
+      [for (final r in first) (r.whole, r.idle)],
+      [(false, false), (true, true)],
+    );
+    final again = run(worker, const DocScanNow(0));
+    expect(again, hasLength(1), reason: 'no line changed');
+    expect((again.single.idle, again.single.lines.length), (true, 0));
+
+    final limited = DocWorker()
+      ..receive(DocInit(0, codeLines(50), const DocSettings(language: 'go')));
+    final over = run(
+      limited,
+      const DocSettingsChange(DocSettings(language: 'go', syntax: _limited)),
+    );
+    expect([for (final r in over) (r.whole, r.idle)], [(true, true)]);
+    expect(CoreStats.wholePassesStarted, 2, reason: "the first worker's two");
   });
 
   // EX9.

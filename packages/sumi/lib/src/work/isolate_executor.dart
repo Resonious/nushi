@@ -212,6 +212,7 @@ final class _SpansWire {
   new(SpansResult r)
     : version = r.version,
       whole = r.whole,
+      idle = r.idle,
       lines = TransferableTypedData.fromList([r.lines]),
       chunks = TransferableTypedData.fromList([r.chunks]),
       offsets = TransferableTypedData.fromList([r.offsets]),
@@ -219,6 +220,7 @@ final class _SpansWire {
 
   final int version;
   final bool whole;
+  final bool idle;
   final TransferableTypedData lines;
   final TransferableTypedData chunks;
   final TransferableTypedData offsets;
@@ -231,6 +233,7 @@ final class _SpansWire {
     offsets.materialize().asInt32List(),
     spans.materialize().asUint32List(),
     whole: whole,
+    idle: idle,
   );
 }
 
