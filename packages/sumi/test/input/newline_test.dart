@@ -34,6 +34,25 @@ void main() {
     }, variant: macAndLinux);
   });
 
+  group('B.9.1, carriage returns', () {
+    // A CRLF or a lone CR in a delta (an input method or dictation on
+    // Windows) is a line break: each runs the newline command with the
+    // split line's own ending, never a CR kept in the text.
+    testWidgets('CR and CRLF in a delta are breaks', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, 'ab\ncd', caret: 2);
+      await typeText(t, 'x\r\ny');
+      expect(c.document.toRawString(), 'abx\ny\ncd');
+      await typeText(t, 'p\rq');
+      expect(c.document.toRawString(), 'abx\nyp\nq\ncd');
+      expect(c.document.lineText(1), 'yp');
+      final crlf = await pumpEditable(t, 'ab\r\ncd', caret: 2);
+      await typeText(t, 'x\ry');
+      expect(crlf.document.toRawString(), 'abx\r\ny\r\ncd');
+    }, variant: macAndLinux);
+  });
+
   group('B-IME-12', () {
     // A dead key's accent marked, then a delta inserting "\n" that ends
     // the composition: the accent is kept and one break with indent

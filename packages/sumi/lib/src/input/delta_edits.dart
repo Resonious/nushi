@@ -15,8 +15,9 @@ import 'package:sumi/src/widget/controller.dart';
 // command; composing goes through `Transaction.composing` and stays out
 // of history until it ends. Internal.
 
-/// A line break an input method may insert: `\n`, or U+2028 from ⌃⏎ (H6).
-final RegExp _breaks = RegExp('[\n ]');
+/// A line break an input method may insert: `\n`, a CRLF or a lone CR
+/// (Windows), each one break, or U+2028 from ⌃⏎ (H6).
+final RegExp _breaks = RegExp('\r\n|[\r\n\u2028]');
 
 /// The document each model's open composition started on, to tell a
 /// composition cancelled back to it (nothing recorded) from a commit.
