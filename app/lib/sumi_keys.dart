@@ -101,30 +101,29 @@ final class _Held extends SingleActivator {
 /// to do, and all off with no code view focused.
 List<AppAction> codeFoldActions() {
   final c = _focusedCode();
-  final ranges = c != null && c.foldRanges.length > 0;
   final folded = c != null && !c.folds.isEmpty;
-  int caret() => c!.document.lineAt(c.selection.primary.head);
+  final caret = c?.document.lineAt(c.selection.primary.head) ?? 0;
   return [
     AppAction(
       Act.fold,
       'Fold',
-      enabled: ranges,
+      enabled: c != null && c.canFold(caret),
       run: () {
-        c!.fold(caret());
+        c!.fold(caret);
       },
     ),
     AppAction(
       Act.unfold,
       'Unfold',
-      enabled: folded,
+      enabled: c != null && c.canUnfold(caret),
       run: () {
-        c!.unfold(caret());
+        c!.unfold(caret);
       },
     ),
     AppAction(
       Act.foldAll,
       'Fold all',
-      enabled: ranges,
+      enabled: c != null && c.canFoldAll,
       run: () => c!.foldAll(),
     ),
     AppAction(

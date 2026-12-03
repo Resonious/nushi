@@ -114,7 +114,7 @@ class _CodeTextMenuState extends State<CodeTextMenu> {
       folds: [
         MenuEntry(
           'Fold all',
-          onPick: c.foldRanges.length == 0 ? null : c.foldAll,
+          onPick: c.canFoldAll ? c.foldAll : null,
         ),
         MenuEntry('Unfold all', onPick: c.folds.isEmpty ? null : c.unfoldAll),
       ],

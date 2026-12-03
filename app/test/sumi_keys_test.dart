@@ -109,8 +109,19 @@ void main() {
       expect(c.folds.isEmpty, isTrue);
       await rows()['Fold all']!.run();
       expect(c.folds.blocks.length, 2);
+      // Everything folded: Fold all has nothing left, and with the caret
+      // on line 0 Fold has no range left to fold either.
+      expect(rows()['Fold all']!.enabled, isFalse);
+      expect(c.document.lineAt(c.selection.primary.head), 0);
+      expect(rows()['Fold']!.enabled, isFalse);
+      expect(rows()['Unfold']!.enabled, isTrue);
       await rows()['Unfold all']!.run();
       expect(c.folds.isEmpty, isTrue);
+      // The caret on a line in no range: Fold and Unfold are off.
+      c.selection = CodeSelection.caret(c.document.length);
+      expect(rows()['Fold']!.enabled, isFalse);
+      expect(rows()['Unfold']!.enabled, isFalse);
+      expect(rows()['Fold all']!.enabled, isTrue);
     }, variant: onMac);
   });
 

@@ -222,7 +222,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(c.folds.at(2), isNotNull);
       await m.press(tester, 0);
-      expect(_on(tester, 'Fold all'), isTrue);
+      expect(_on(tester, 'Fold all'), isFalse, reason: 'all folded');
       expect(_on(tester, 'Unfold all'), isTrue);
       await tester.tap(_row('Unfold all'));
       await tester.pumpAndSettle();
