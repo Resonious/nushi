@@ -2,8 +2,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (g)';
-
 /// A state of [text] with the selection [anchor]..[head] (a caret at
 /// [anchor] when [head] is null).
 CodeState _state(String text, int anchor, [int? head]) => CodeState(
@@ -20,7 +18,7 @@ CodeState _state(String text, int anchor, [int? head]) => CodeState(
 void main() {
   setUp(CoreStats.reset);
 
-  test('Backspace removes a whole cluster', skip: _lane, () {
+  test('Backspace removes a whole cluster', () {
     for (final cluster in ['👩‍💻', 'ｶﾞ', 'é', 'が']) {
       final text = 'a$cluster';
       final back = deleteBy(
@@ -43,7 +41,7 @@ void main() {
     expect(_after(pair), (')', 0), reason: 'no pair delete (C-D8)');
   });
 
-  test('Backspace in leading spaces removes one unit', skip: _lane, () {
+  test('Backspace in leading spaces removes one unit', () {
     final s = _state('      x', 6);
     final back = deleteBy(
       s,
@@ -68,7 +66,7 @@ void main() {
     expect(_after(forward), ('   x', 0), reason: 'Delete stays one unit');
   });
 
-  test('decomposing delete', skip: _lane, () {
+  test('decomposing delete', () {
     for (final (text, left) in [
       ('が', 'か'),
       ('が', 'か'),
@@ -85,7 +83,7 @@ void main() {
     }
   });
 
-  test('line ends are logical', skip: _lane, () {
+  test('line ends are logical', () {
     final s = _state('first line\nsecond', 3);
     expect(_after(moveBy(s, Unit.line, forward: true)).$2, 10);
     expect(_after(moveBy(s, Unit.line, forward: false)).$2, 0);
@@ -95,7 +93,7 @@ void main() {
     expect(_after(moveBy(s, Unit.document, forward: true)).$2, 17);
   });
 
-  test('Tab indents as tab_indent does', skip: _lane, () {
+  test('Tab indents as tab_indent does', () {
     const tab = IndentUnit.tabs();
     final lines = indentLines(_state('a\n\tb\nc\n', 0, 5), tab)!;
     expect(lines.after.doc.toRawString(), '\ta\n\t\tb\nc\n');
@@ -111,7 +109,7 @@ void main() {
     expect(_after(whole).$1, '\tabcd\nx');
   });
 
-  test('Shift-Tab outdents', skip: _lane, () {
+  test('Shift-Tab outdents', () {
     const tab = IndentUnit.tabs();
     final back = outdentLines(_state('\ta\n\t\tb\nc\n', 0, 7), tab, tabSize: 4);
     expect(back!.after.doc.toRawString(), 'a\n\tb\nc\n');
@@ -130,7 +128,7 @@ void main() {
     expect(outdentLines(_state('x', 0), tab, tabSize: 4), isNull);
   });
 
-  test('Return keeps the indent and splits a pair', skip: _lane, () {
+  test('Return keeps the indent and splits a pair', () {
     const tab = IndentUnit.tabs();
     final pair = insertNewlineAndIndent(
       CodeState(
@@ -158,7 +156,7 @@ void main() {
     expect(insertNewlineAndIndent(composing, indent: tab), isNull);
   });
 
-  test('comment toggles like JetBrains', skip: _lane, () {
+  test('comment toggles like JetBrains', () {
     const go = LanguageProfile(lineComment: '//');
     final on = toggleLineComment(_state('  a\n\n    b', 0, 10), go)!;
     expect(on.after.doc.text, '  // a\n\n  //   b');
@@ -173,7 +171,7 @@ void main() {
     expect(toggleLineComment(_state('x', 0), LanguageProfile.generic), isNull);
   });
 
-  test('emacs keys as AppKit', skip: _lane, () {
+  test('emacs keys as AppKit', () {
     final t = transpose(_state('ab日', 2))!;
     expect(t.after.doc.text, 'a日b');
     expect(t.event, EditEvent.api);
@@ -193,7 +191,7 @@ void main() {
     expect(o.event, EditEvent.newline);
   });
 
-  test('indent unit detection', skip: _lane, () {
+  test('indent unit detection', () {
     IndentUnit detect(String text) =>
         IndentUnit.detect(CodeDocument.fromRaw(text), tabSize: 4);
 
@@ -209,7 +207,7 @@ void main() {
     );
   });
 
-  test('selection commands', skip: _lane, () {
+  test('selection commands', () {
     expect(_after(selectAll(_state('ab\ncd', 1))).$2, 5);
     final word = selectWordAt(_state('foo.bar', 0), 5)!;
     expect(word.after.selection.primary.range, const CodeRange(4, 7));

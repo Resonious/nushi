@@ -4,7 +4,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (g)';
 const _tab = IndentUnit.tabs();
 
 CodeState _at(String raw, int caret) => CodeState(
@@ -16,37 +15,33 @@ void main() {
   setUp(CoreStats.reset);
 
   // LE1.
-  test(
-    "editing one line of a mixed file keeps every other line's ending",
-    skip: _lane,
-    () {
-      final raw = mixedEndings(50, seed: 3);
-      final doc = CodeDocument.fromRaw(raw);
-      final at = doc.lineEnd(20);
-      final after = ChangeSet([
-        Change(at, at, ' edited'),
-      ], doc.length).apply(doc).toRawString();
-      final cut = doc.rawLines(0, 20).join().length + doc.lineLength(20);
-      expect(after, '${raw.substring(0, cut)} edited${raw.substring(cut)}');
-    },
-  );
+  test("editing one line of a mixed file keeps every other line's ending", () {
+    final raw = mixedEndings(50, seed: 3);
+    final doc = CodeDocument.fromRaw(raw);
+    final at = doc.lineEnd(20);
+    final after = ChangeSet([
+      Change(at, at, ' edited'),
+    ], doc.length).apply(doc).toRawString();
+    final cut = doc.rawLines(0, 20).join().length + doc.lineLength(20);
+    expect(after, '${raw.substring(0, cut)} edited${raw.substring(cut)}');
+  });
 
   // LE2.
-  test("Return copies the split line's ending", skip: _lane, () {
+  test("Return copies the split line's ending", () {
     final s = _at('a\nb\r\nc\nd\n', 3);
     final tr = insertNewlineAndIndent(s, indent: _tab)!;
     expect(tr.after.doc.toRawString(), 'a\nb\r\n\r\nc\nd\n');
   });
 
   // LE3.
-  test('pasted breaks take the dominant ending', skip: _lane, () {
+  test('pasted breaks take the dominant ending', () {
     final s = _at('x\ny\nz', 1);
     final tr = insertText(s, 'a\r\nb\rc\nd', event: EditEvent.paste);
     expect(tr.after.doc.toRawString(), 'xa\nb\nc\nd\ny\nz');
   });
 
   // LE5.
-  test('Return on the last line takes the dominant ending', skip: _lane, () {
+  test('Return on the last line takes the dominant ending', () {
     final end = insertNewlineAndIndent(_at('a\r\nb', 3), indent: _tab)!;
     expect(end.after.doc.toRawString(), 'a\r\nb\r\n');
     expect(end.after.doc.lineEnding(2), LineEnding.none);
@@ -59,7 +54,7 @@ void main() {
   });
 
   // LE6 (also a fuzz invariant).
-  test('none only at the end', skip: _lane, () {
+  test('none only at the end', () {
     final r = Random(6);
     var s = _at(mixedEndings(20, seed: 6), 0);
     for (var i = 0; i < 2000; i++) {

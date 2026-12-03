@@ -4,13 +4,11 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (g)';
-
 void main() {
   setUp(CoreStats.reset);
 
   // TX8, K1's edits.
-  test('a keystroke copies a path, not the document', skip: _lane, () {
+  test('a keystroke copies a path, not the document', () {
     final r = Random(8);
     var s = CodeState(doc: CodeDocument.fromRaw(codeLines(300000)));
     for (var i = 0; i < 1000; i++) {
@@ -38,7 +36,7 @@ void main() {
   });
 
   // WB4.
-  test('word moves in a long line stay in its chunks', skip: _lane, () {
+  test('word moves in a long line stay in its chunks', () {
     final doc = CodeDocument.fromRaw(oneLine(2000000));
     var s = CodeState(doc: doc, selection: CodeSelection.caret(1000000));
     void step(Transaction? Function(CodeState) command) {
