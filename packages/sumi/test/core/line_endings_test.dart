@@ -47,14 +47,14 @@ void main() {
 
   // LE5.
   test('Return on the last line takes the dominant ending', skip: _lane, () {
-    final end = insertNewlineAndIndent(_at('a\r\nb', 4), indent: _tab)!;
+    final end = insertNewlineAndIndent(_at('a\r\nb', 3), indent: _tab)!;
     expect(end.after.doc.toRawString(), 'a\r\nb\r\n');
     expect(end.after.doc.lineEnding(2), LineEnding.none);
     final empty = insertNewlineAndIndent(_at('a\r\n', 2), indent: _tab)!;
     expect(empty.after.doc.toRawString(), 'a\r\n\r\n');
-    final pair = insertNewlineAndIndent(_at('a\r\n{}', 4), indent: _tab)!;
+    final pair = insertNewlineAndIndent(_at('a\r\n{}', 3), indent: _tab)!;
     expect(pair.after.doc.toRawString(), 'a\r\n{\r\n\t\r\n}');
-    final open = openLine(_at('a\r\nbc', 4))!;
+    final open = openLine(_at('a\r\nbc', 3))!;
     expect(open.after.doc.toRawString(), 'a\r\nb\r\nc');
   });
 
