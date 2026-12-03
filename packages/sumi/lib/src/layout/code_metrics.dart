@@ -1,8 +1,14 @@
+// The measure counts its work in CodeTextStats, marked for tests so hosts
+// never read it (B.15).
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 import 'package:sumi/src/display/wrap_metrics.dart';
+import 'package:sumi/src/widget/stats.dart';
 import 'package:sumi/src/widget/theme.dart';
 
 /// The vertical grid and the advances one view lays out with (B.2.1,
@@ -27,21 +33,24 @@ final class CodeMetrics {
   /// height)`, at least 1, and the advances laid out once per (family,
   /// fallback chain, size, scaler), counted in
   /// `CodeTextStats.wideFactorMeasured`.
-  // Stub until lane (a): the row height is B.2.1's, the advances are
-  // JetBrains Mono's em fractions instead of laid-out widths.
   factory measure(CodeTextTheme theme, TextScaler scaler) {
     final text = theme.text;
     final size = scaler.scale(text.fontSize!);
     final lh = math.max(1, (size * text.height!).round());
-    final style = text.copyWith(fontSize: size, locale: theme.locale);
+    final advances = _Advances.of(theme, scaler);
     return CodeMetrics(
       lineHeight: lh,
       fontSize: size,
-      narrowAdvance: size * 0.6,
-      wideAdvance: size,
-      digitWidth: size * 0.6,
+      narrowAdvance: advances.narrow,
+      wideAdvance: advances.wide,
+      digitWidth: advances.digit,
       textScaler: scaler,
-      style: style,
+      // Runs take the strut's height too, so no run asks for more (B.2.3).
+      style: text.copyWith(
+        fontSize: size,
+        height: lh / size,
+        locale: theme.locale,
+      ),
       strut: StrutStyle(
         fontFamily: text.fontFamily,
         fontFamilyFallback: text.fontFamilyFallback,
@@ -110,4 +119,73 @@ final class CodeMetrics {
     style,
     strut,
   );
+}
+
+/// The three measured widths, laid out once per measuring style (B.2.3).
+final class _Advances {
+  const new({required this.narrow, required this.wide, required this.digit});
+
+  /// The widths of [theme]'s faces under [scaler], measured once.
+  factory of(CodeTextTheme theme, TextScaler scaler) {
+    if (CodeTextStats.wideFactorMeasured == 0) _measured.clear();
+    _watchFonts();
+    final text = theme.text;
+    final code = _bare(text, scaler, theme.locale);
+    final numbers = _bare(text.merge(theme.lineNumber), scaler, theme.locale);
+    return _measured.putIfAbsent((code, numbers), () {
+      CodeTextStats.wideFactorMeasured++;
+      return _Advances(
+        narrow: _width('0', code),
+        wide: _width('漢', code),
+        digit: _width('0', numbers),
+      );
+    });
+  }
+
+  final double narrow;
+  final double wide;
+  final double digit;
+
+  /// Measured widths by (code style, number style), both without colour,
+  /// so only a font, size or scaler change measures again. Shared by every
+  /// view; dropped when the system's fonts change, and when the stats are
+  /// reset (each test counts its own measurements, B-STRUT-2).
+  static final Map<(TextStyle, TextStyle), _Advances> _measured = {};
+  static bool _watchingFonts = false;
+
+  static void _watchFonts() {
+    if (_watchingFonts) return;
+    _watchingFonts = true;
+    PaintingBinding.instance.systemFonts.addListener(_measured.clear);
+  }
+
+  /// [style]'s face at its scaled size: what a glyph's advance depends on.
+  static TextStyle _bare(TextStyle style, TextScaler scaler, Locale locale) =>
+      TextStyle(
+        fontFamily: style.fontFamily,
+        fontFamilyFallback: style.fontFamilyFallback,
+        fontSize: scaler.scale(style.fontSize!),
+        fontWeight: style.fontWeight,
+        fontStyle: style.fontStyle,
+        fontFeatures: style.fontFeatures,
+        fontVariations: style.fontVariations,
+        locale: locale,
+      );
+
+  static double _width(String glyph, TextStyle style) {
+    final builder =
+        ui.ParagraphBuilder(
+            ui.ParagraphStyle(
+              textDirection: ui.TextDirection.ltr,
+              locale: style.locale,
+            ),
+          )
+          ..pushStyle(style.getTextStyle())
+          ..addText(glyph);
+    final paragraph = builder.build()
+      ..layout(const ui.ParagraphConstraints(width: double.infinity));
+    final width = paragraph.maxIntrinsicWidth;
+    paragraph.dispose();
+    return width;
+  }
 }

@@ -64,5 +64,5 @@ void main() {
       // No grid snapping: a kanji is about 1.667 cells (F14), not 2.
       expect(m.wideAdvance, isNot(2 * m.narrowAdvance));
     });
-  }, skip: 'lane (a)');
+  });
 }
