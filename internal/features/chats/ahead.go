@@ -119,7 +119,7 @@ func (s *Service) needsCopy(sess model.ChatRecord) bool {
 	k, err := s.kindOf(sess.Agent)
 	return err == nil && k.Name == sess.Agent && k.Expires != "" && k.historyChecker != nil && !k.noLoad.Load() &&
 		sess.HasMessages && sess.SessionID != "" && !sess.CopyCleared.After(sess.Updated) &&
-		folderGone(sess) == nil && !s.copies.Has(sess.ID)
+		s.folderGone(sess) == nil && !s.copies.Has(sess.ID)
 }
 
 // copyOne opens a chat for its copy and puts it back, and says whether an
@@ -190,6 +190,7 @@ func (s *Service) copyOne(ctx context.Context, id string) bool {
 	c.mu.Lock()
 	c.letGoLocked()
 	c.mu.Unlock()
+	s.clearScratch(c) // an archived chat's, made again for the load
 	if gone {
 		s.expire(ctx, c, "the agent says so")
 	}

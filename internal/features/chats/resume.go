@@ -248,7 +248,7 @@ func (c *chat) failedLocked(err error) {
 	c.reopenFailed = true
 	reason := model.NoticeReopenFailed
 	var options []model.Option
-	if gone := folderGone(c.record); gone != nil {
+	if gone := c.svc.folderGone(c.record); gone != nil {
 		reason, err = model.NoticeFolderGone, gone
 	} else if ready := c.kind.ready(); ready != nil {
 		reason, err = model.NoticeNotReady, ready
@@ -280,7 +280,7 @@ func (s *Service) Reopen(id string) error {
 		c.wantedLocked()
 	}
 	if c.reopenFailed && c.agent == nil && !c.busyLocked() && !c.sessionGone {
-		if err := cmp.Or(folderGone(c.record), c.kind.ready()); err != nil {
+		if err := cmp.Or(s.folderGone(c.record), c.kind.ready()); err != nil {
 			c.failedLocked(err)
 			return nil
 		}
@@ -317,7 +317,7 @@ func (s *Service) AgentReady(agent string) {
 func (s *Service) load(ctx context.Context, c *chat) (mode, err error) {
 	c.mu.Lock()
 	c.itemsBackLocked()
-	sid, folder, fresh, gone := c.sid, c.record.Folder, !c.record.HasMessages, folderGone(c.record)
+	sid, folder, fresh, gone := c.sid, c.record.Folder, !c.record.HasMessages, s.folderGone(c.record)
 	old := c.retiring
 	// A transcript that outlived its agent stays; else the replay is merged
 	// with the copy, which has everything shown till now.
@@ -375,8 +375,12 @@ func (s *Service) load(ctx context.Context, c *chat) (mode, err error) {
 }
 
 // folderGone says why a chat can't run when its folder no longer exists
-// (removed outside Nushi), or returns nil.
-func folderGone(sess model.ChatRecord) error {
+// (removed outside Nushi), or returns nil. A scratch folder is never gone:
+// it is made again before an agent or a shell starts there (scratchBack).
+func (s *Service) folderGone(sess model.ChatRecord) error {
+	if s.isScratch(sess.Folder) {
+		return nil
+	}
 	if _, err := os.Stat(sess.Folder); !errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}

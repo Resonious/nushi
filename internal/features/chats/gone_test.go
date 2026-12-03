@@ -82,7 +82,7 @@ func goneService(t *testing.T, loadErr error, gone func(sid, folder string) bool
 		testHarness
 		historyGone
 	}{testHarness{Name: "fake", Title: "Fake", gone: true, Expires: "it deletes old ones"}, there}}
-	if folderGone(sess) != nil { // the sweep doesn't look
+	if (&Service{}).folderGone(sess) != nil { // the sweep doesn't look
 		first.Do(func() { close(swept) })
 	}
 	o.Sessions, o.Worktrees, o.Scratch, o.Publish = sessions, stateWorktrees{}, t.TempDir(), ev.publish

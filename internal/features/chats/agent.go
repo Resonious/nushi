@@ -80,6 +80,10 @@ func (c *chat) openSession(ctx context.Context, sid, folder string, fork bool, a
 	clear(c.tasks)    // and its word on background commands, which a replay tells again (ADR 0130)
 	c.opening = true
 	c.mu.Unlock()
+	if err := c.svc.scratchBack(folder); err != nil { // an archived chat's, removed while empty
+		c.notOpeningLocked()
+		return opened{}, err
+	}
 	// The agent's lines name the sessions it opens (see internal/agentproc).
 	agent, init, err := initialize(ctx, c.kind, c, c.logger("", folder))
 	if err != nil {

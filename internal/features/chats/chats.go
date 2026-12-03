@@ -400,9 +400,6 @@ func (s *Service) List() ([]model.ChatRecord, error) {
 	return list, err
 }
 
-// isScratch says whether folder is a chat's scratch folder.
-func (s *Service) isScratch(folder string) bool { return filepath.Dir(folder) == s.scratch }
-
 // Status returns whether a chat works or waits on the user, without
 // reopening it. One not opened since the daemon started sleeps, unless it
 // is archived.

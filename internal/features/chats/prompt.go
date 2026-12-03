@@ -168,7 +168,7 @@ func (s *Service) refusesLocked(c *chat) error {
 	if err := c.closedLocked(); err != nil {
 		return err
 	}
-	if err := folderGone(c.record); err != nil {
+	if err := s.folderGone(c.record); err != nil {
 		return fmt.Errorf("the chat can't go on: %w", err)
 	}
 	if c.sessionGone {

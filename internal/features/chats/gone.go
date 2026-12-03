@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -48,7 +49,7 @@ func (c *chat) isGone(err error) bool {
 	c.mu.Lock()
 	sid, sess := c.sid, c.record
 	c.mu.Unlock()
-	if !sess.HasMessages || sid == "" || folderGone(sess) != nil {
+	if !sess.HasMessages || sid == "" || c.svc.folderGone(sess) != nil {
 		return false
 	}
 	return c.kind.historyChecker == nil || c.kind.historyChecker.HistoryGone(sid, sess.Folder)
@@ -125,7 +126,7 @@ func (s *Service) keeps(ctx context.Context, sess model.ChatRecord) string {
 		}
 	}
 	if sess.Scratch {
-		if files, err := os.ReadDir(sess.Folder); err != nil || len(files) > 0 {
+		if files, err := os.ReadDir(sess.Folder); err != nil && !errors.Is(err, fs.ErrNotExist) || len(files) > 0 { // one removed was empty
 			return "its scratch folder has files"
 		}
 	}
@@ -150,7 +151,7 @@ func (s *Service) sweep(ctx context.Context) {
 			return
 		}
 		k, err := s.kindOf(sess.Agent)
-		if err != nil || k.historyChecker == nil || !sess.HasMessages || sess.SessionID == "" || folderGone(sess) != nil {
+		if err != nil || k.historyChecker == nil || !sess.HasMessages || sess.SessionID == "" || s.folderGone(sess) != nil {
 			continue
 		}
 		s.mu.Lock()

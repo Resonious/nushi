@@ -65,9 +65,11 @@ func (s *Service) Session(id string) (model.ChatRecord, error) {
 	return c.record, nil
 }
 
-// Archive stops a chat's agent and marks the chat archived; its transcript
-// stays readable until the daemon restarts. Unarchiving (archived false)
-// reopens it through session/load, which replays the transcript.
+// Archive stops a chat's agent and marks the chat archived, and removes its
+// scratch folder if it is empty (clearScratch); its transcript stays
+// readable until the daemon restarts. Unarchiving (archived false) reopens
+// it through session/load, which replays the transcript, in its scratch
+// folder made again.
 func (s *Service) Archive(chatID string, archived bool) error {
 	c, err := s.stored(chatID)
 	if err != nil {
@@ -101,6 +103,7 @@ func (s *Service) Archive(chatID string, archived bool) error {
 	c.mu.Unlock()
 	if archived {
 		s.stop(c)
+		s.clearScratch(c)
 	}
 	_, err = s.open(chatID)
 	return err
@@ -256,7 +259,9 @@ func (c *chat) throwawayLocked(ids []string, deleted bool) {
 }
 
 // Folder returns the folder a chat runs in (in its worktree, for a worktree
-// chat). An archived chat has none to work in.
+// chat), for a terminal or a command to start in: a scratch folder removed
+// while the chat was archived is made again. An archived chat has none to
+// work in.
 func (s *Service) Folder(chatID string) (string, error) {
 	sess, err := s.Session(chatID)
 	if err != nil {
@@ -265,7 +270,7 @@ func (s *Service) Folder(chatID string) (string, error) {
 	if sess.Archived {
 		return "", errors.New("the chat is archived")
 	}
-	return sess.Folder, nil
+	return sess.Folder, s.scratchBack(sess.Folder)
 }
 
 // Roots returns the folders a chat's files may be read from: its folder

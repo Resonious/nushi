@@ -158,6 +158,7 @@ func New(ctx context.Context, agents []Kind, o Options) *Service {
 	if o.Sleep != nil || o.Record != nil || o.Copies != nil {
 		s.loops.Go(s.eachMinute)
 	}
+	s.clearOrphans() // before any chat can start in <scratch>
 	s.loops.Go(func() { s.eachHour(o.CopyDays) })
 	return s
 }
