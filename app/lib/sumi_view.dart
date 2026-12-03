@@ -213,7 +213,10 @@ class _CodeTextViewState extends State<CodeTextView>
       _columns();
       return;
     }
-    final lines = _controller.document.lineCount;
+    // The lines the marks count, as `textLines` does: a last break ends
+    // the last line, so a removal at the end marks its foot, not the
+    // empty row the document has after it.
+    final lines = textLines(_shown).length;
     void take(List<LineMark> marks) {
       if (!mounted || marked != _markings) return;
       _marks.cells = marks.isEmpty ? const [] : markCells(marks, lines);

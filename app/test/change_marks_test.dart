@@ -159,6 +159,27 @@ void main() {
     }, variant: codeViews);
   }
 
+  testWidgets("lines removed at the end mark the last line's foot", (
+    tester,
+  ) async {
+    // The text ends in a break, so the code view's document has an empty
+    // row after the last line; the wedge stays on the last text line.
+    await tester.pumpWidget(_source(base: '${changeShown}func gone() {}\n'));
+    final last = _cells(tester).last;
+    expect(last.bottom?.old, ['func gone() {}']);
+    expect(last.top, isNull);
+    if (codeTextReadOnly) {
+      final column = tester
+          .widget<CodeText>(find.byType(CodeText))
+          .gutters
+          .whereType<ChangeMarkColumn>()
+          .single;
+      final lines = textLines(changeShown).length;
+      expect(column.cells.elementAtOrNull(lines - 1), same(last));
+      expect(column.cells.elementAtOrNull(lines), isNull);
+    }
+  }, variant: codeViews);
+
   testWidgets('the code starts where it did, marks or not', (tester) async {
     for (final wrap in [true, false]) {
       await tester.pumpWidget(_source(base: null, wrap: wrap));
