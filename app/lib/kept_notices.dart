@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 
 import 'package:nushi/kept_trouble.dart';
 import 'package:nushi/toast.dart';

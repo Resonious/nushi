@@ -5,9 +5,9 @@
 // them is made up.
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/background_mark.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/status.dart';

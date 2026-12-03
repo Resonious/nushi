@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 
 import 'package:nushi/motion.dart';
 import 'package:nushi/native.dart';

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 
 import 'package:nushi/kept_scrolls.dart';
 import 'package:nushi/settings_scroll.dart';

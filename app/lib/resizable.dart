@@ -2,9 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/app_log.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/theme/theme.dart';
 

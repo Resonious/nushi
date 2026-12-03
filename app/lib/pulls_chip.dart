@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/github_card.dart';
 import 'package:nushi/github_items.dart';
 import 'package:nushi/github_parts.dart' show ItemBadges;

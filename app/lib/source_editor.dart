@@ -1,12 +1,9 @@
 import 'dart:async';
-
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/app_actions.dart' show findKey;
 import 'package:nushi/blame.dart';
 import 'package:nushi/blame_gutter.dart';
@@ -16,6 +13,7 @@ import 'package:nushi/editor_find.dart';
 import 'package:nushi/editor_floor.dart';
 import 'package:nushi/file_edit.dart';
 import 'package:nushi/file_places.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/indent_guides.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/line_changes.dart';

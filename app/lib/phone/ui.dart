@@ -1,7 +1,7 @@
 import 'dart:async' show FutureOr;
 
-import 'package:flutter/material.dart';
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
 

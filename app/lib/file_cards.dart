@@ -1,10 +1,10 @@
 import 'dart:async' show FutureOr;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:nushi/attached_files.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/conventions.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show Item;
 import 'package:nushi/history_table.dart' show diskSize;
 import 'package:nushi/images.dart';

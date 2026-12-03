@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/commits.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/errors.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/slow_toast.dart';
 import 'package:nushi/spinner.dart';

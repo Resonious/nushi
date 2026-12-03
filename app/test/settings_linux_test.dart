@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/conventions.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/fonts_linux.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/place.dart';

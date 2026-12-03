@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/acts.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/run_action.dart';
 import 'package:nushi/spinner.dart';

@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_column.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/disclosure.dart';
 import 'package:nushi/drawn.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/status.dart';

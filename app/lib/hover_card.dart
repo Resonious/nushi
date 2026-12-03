@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 
 /// Shows [card] floating under [child] after the pointer has been on it
 /// for 400 ms ([onShow] runs then), held while the pointer is on either.

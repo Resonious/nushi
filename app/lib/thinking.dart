@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:markdown_view/markdown_view.dart';
-
 import 'package:nushi/disclosure.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folds.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';

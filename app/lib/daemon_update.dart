@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/slides.dart';
 import 'package:nushi/status_bar.dart';
 import 'package:nushi/theme/theme.dart';

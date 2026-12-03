@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:daemon_transport/remote_transport.dart' show PairingRefused;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/phone/connection_bar.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/scan_screen.dart';

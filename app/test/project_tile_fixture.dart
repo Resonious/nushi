@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 
 // The project rail's tests' folders and pictures (`project_rail_test.dart`,
 // `project_tile_test.dart`): `sidebar_fixture.dart`'s chats are in these.

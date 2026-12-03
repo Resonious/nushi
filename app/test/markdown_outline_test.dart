@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/file_view.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/markdown_outline.dart';
 import 'package:nushi/preview.dart';
 import 'package:nushi/preview_path.dart';

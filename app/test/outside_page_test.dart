@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/browser_page.dart';
 import 'package:nushi/browser_pane.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/outside_page.dart';
 import 'package:nushi/preview_entry.dart';
 import 'package:nushi/theme/theme.dart';

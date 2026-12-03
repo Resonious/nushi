@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/beside_fit.dart';
 import 'package:nushi/browser_pane.dart';
 import 'package:nushi/chat_panes.dart';
 import 'package:nushi/files_pane.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/panes.dart';
 import 'package:nushi/side_chat.dart';

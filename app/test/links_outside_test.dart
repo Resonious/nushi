@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/markdown.dart' show openWeb, openWebLink;
 import 'package:nushi/native.dart';
 import 'package:nushi/terminal_find.dart' show openLink;

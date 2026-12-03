@@ -4,12 +4,12 @@
 // diff and every section of Settings, each wide and narrow: nothing
 // overflows its box (Flutter's striped edge), and no text runs past the
 // window. Renders to look at (`make renders TEST=test/wide_font_test.dart`).
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/collapsible.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/settings.dart';

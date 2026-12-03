@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/disclosure.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/sidebar.dart';
 import 'package:nushi/status.dart';
 import 'package:nushi/theme/theme.dart';

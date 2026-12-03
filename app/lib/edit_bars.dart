@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/diff_box.dart';
 import 'package:nushi/file_edit.dart';
 import 'package:nushi/files_open.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/preview.dart' show ReadOnlyLine, baseName;
 import 'package:nushi/preview_entry.dart';

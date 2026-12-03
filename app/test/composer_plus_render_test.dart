@@ -5,12 +5,12 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/attached_files.dart';
 import 'package:nushi/composer_plus.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/file_cards.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/phone_app.dart';

@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/draft.dart';
 import 'package:nushi/file_cards.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/images.dart';
 import 'package:nushi/output_card.dart';
 import 'package:nushi/reply_cards.dart';

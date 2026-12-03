@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/arrangement.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/project_rail.dart';
 import 'package:nushi/settings.dart';

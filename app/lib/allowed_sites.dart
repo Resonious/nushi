@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/browser_address.dart';
 import 'package:nushi/browser_local.dart';
 import 'package:nushi/browser_page.dart';
 import 'package:nushi/conventions.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart' show localNetworkSites;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';

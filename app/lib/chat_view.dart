@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/attached_files.dart';
 import 'package:nushi/chat.dart';
@@ -11,6 +10,7 @@ import 'package:nushi/checks_watch.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/composer_parts.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github_link_chip.dart';
 import 'package:nushi/github_view.dart' show showItem;

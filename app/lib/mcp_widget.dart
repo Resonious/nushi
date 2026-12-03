@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/agents.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_view.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/mcp_actions.dart';
 import 'package:nushi/mcp_servers.dart';
 import 'package:nushi/panel_widgets.dart';

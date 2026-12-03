@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/paced.dart';
 import 'package:nushi/pasted_files.dart';
 import 'package:nushi/phone/paste.dart';

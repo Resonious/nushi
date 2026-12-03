@@ -1,8 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// Whether nothing should move: macOS's Reduce Motion, or the browser's

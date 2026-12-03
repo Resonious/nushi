@@ -1,12 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/chat_files.dart';
 import 'package:nushi/completions.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/file_filter.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/palette.dart';
 import 'package:nushi/picker.dart';

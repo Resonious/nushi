@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
+import 'package:markdown_view/flutter_ui.dart';
 import 'package:markdown_view/src/blocks.dart';
 
 /// Text just revealed, from `start` to `end` of the whole message, drawn

@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:nushi/app_install.dart';
 import 'package:nushi/conventions.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/widgets.dart';
 

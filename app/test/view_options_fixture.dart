@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/chat_header.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/files_bar.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart';
 
 import 'harness.dart';

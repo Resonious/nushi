@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/blame.dart';
 import 'package:nushi/chat.dart' show relativeIn;
 import 'package:nushi/chat_files.dart' show chatWrote;
 import 'package:nushi/controls.dart';
 import 'package:nushi/file_view.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/line_base.dart';
 import 'package:nushi/preview.dart' show PreviewKind;
 import 'package:nushi/theme/theme.dart';

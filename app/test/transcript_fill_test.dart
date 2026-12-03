@@ -2,10 +2,10 @@
 // (ADR 0026), never all at once: a page that ends inside a run of calls,
 // one while a find looks (a pin near the start and ⌘F's Load all:
 // transcript_pages_test.dart).
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/message_pins.dart';

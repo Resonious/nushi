@@ -1,8 +1,8 @@
 // A few of the component gallery's sheets as goldens (docs/design.md), so
 // a change to a shared control shows in review; `make gallery` draws them
 // all.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

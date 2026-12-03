@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/app_actions.dart' show secondKeys;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/key_rules.dart';
 import 'package:nushi/keys.dart';

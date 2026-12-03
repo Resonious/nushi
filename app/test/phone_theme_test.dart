@@ -1,7 +1,7 @@
 // The phone's theme (ADR 0086): one of the built-ins, its own setting, kept
 // in the browser's storage and read before anything shows.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/phone/chats_screen.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/phone_app.dart';

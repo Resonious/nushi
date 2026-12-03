@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/phone/diagram_screen.dart';
 import 'package:nushi/phone/page_frame.dart';
 import 'package:nushi/phone/ui.dart';

@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_column.dart';
 import 'package:nushi/composer_parts.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/review.dart';
 import 'package:nushi/send_where.dart';
 import 'package:nushi/spell_check.dart';

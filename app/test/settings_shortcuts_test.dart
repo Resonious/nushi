@@ -4,8 +4,8 @@
 // resets: settings_shortcuts_reset_test.dart; the rows' layout and
 // goldens: settings_shortcuts_rows_test.dart; renders:
 // settings_shortcuts_renders_test.dart).
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/settings_rows.dart';
 import 'package:nushi/shortcut_row.dart';

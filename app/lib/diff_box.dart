@@ -2,13 +2,12 @@ import 'dart:math';
 
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/back_swipe.dart';
 import 'package:nushi/diff_box_find.dart';
 import 'package:nushi/diff_comment_button.dart';
 import 'package:nushi/diff_places.dart';
 import 'package:nushi/diff_presses.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/review.dart';
 import 'package:nushi/review_cards.dart';

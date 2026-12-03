@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/material.dart';
 import 'package:nushi/daemon.dart' show dataDir;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/outside_page.dart';
 import 'package:nushi/theme/tokens.dart';
 import 'package:nushi/web_find.dart';

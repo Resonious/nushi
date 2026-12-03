@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:markdown_view/flutter_ui.dart';
 import 'package:markdown_view/markdown_view.dart';
 
 // What a code block's ink costs in a large block (ADR 0086's amendment):

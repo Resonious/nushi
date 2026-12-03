@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/widgets.dart';
 

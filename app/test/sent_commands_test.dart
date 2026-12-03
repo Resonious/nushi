@@ -5,9 +5,9 @@
 //
 // The messages' tags meet their text with no space between, as sent.
 // ignore_for_file: missing_whitespace_between_adjacent_strings
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/replies.dart';

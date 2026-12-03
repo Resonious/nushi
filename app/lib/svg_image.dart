@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:xml/xml.dart';
 

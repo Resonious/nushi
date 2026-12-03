@@ -1,9 +1,9 @@
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/comment_box.dart';
 import 'package:nushi/diff_box.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/replies.dart';

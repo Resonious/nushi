@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/disclosure.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion.dart';
 
 /// The newest sentence of [text] (the last one, finished or not), plain:

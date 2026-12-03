@@ -5,9 +5,9 @@
 // (Waits.pressInScroll), so a touch that turns into a scroll tints
 // nothing, and a quick tap still shows its press as it lifts.
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/phone/artifacts_screen.dart';
 import 'package:nushi/phone/chat_screen.dart';

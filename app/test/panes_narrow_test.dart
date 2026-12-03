@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls.dart';
@@ -7,6 +6,7 @@ import 'package:nushi/files_bar.dart';
 import 'package:nushi/files_pane.dart';
 import 'package:nushi/files_split.dart' show filesTreeFolds;
 import 'package:nushi/files_tree.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_tree.dart';
 import 'package:nushi/settings.dart' show filesTree;
 

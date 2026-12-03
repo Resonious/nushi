@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 
 import 'package:nushi/hover_card.dart';
 import 'package:nushi/line_base.dart';

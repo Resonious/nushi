@@ -1,12 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_files.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/commits.dart' show ago;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/palette.dart';
 import 'package:nushi/panel_widgets.dart';
 import 'package:nushi/plain_text.dart';

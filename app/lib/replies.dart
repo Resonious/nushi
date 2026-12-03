@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/composer_parts.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/markdown.dart';
 import 'package:nushi/run_text.dart';
 import 'package:nushi/sent_commands.dart';

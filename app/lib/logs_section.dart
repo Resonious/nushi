@@ -1,12 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-
 import 'package:nushi/app_install.dart';
 import 'package:nushi/bundled_daemon.dart';
 import 'package:nushi/commits.dart' show dateTime;
 import 'package:nushi/daemon.dart';
 import 'package:nushi/daemon_settings.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/settings_rows.dart';
 import 'package:nushi/status_bar.dart' show restartDaemonAsking;

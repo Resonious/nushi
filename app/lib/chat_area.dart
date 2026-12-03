@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:nushi/beside.dart';
 import 'package:nushi/beside_fit.dart' show PaneSpec;
 import 'package:nushi/changes_view.dart';
@@ -11,6 +10,7 @@ import 'package:nushi/chat_view.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/details_panel.dart';
 import 'package:nushi/files_open.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/panes.dart' show Pane;
 import 'package:nushi/preview.dart';
 import 'package:nushi/preview_entry.dart';

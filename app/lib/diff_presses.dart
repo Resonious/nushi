@@ -1,8 +1,7 @@
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/type_to_box.dart';

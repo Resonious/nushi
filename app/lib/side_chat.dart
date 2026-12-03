@@ -1,14 +1,13 @@
 import 'dart:async' show FutureOr;
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/composer_parts.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/fork_chat.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/pane_title.dart';

@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:nushi/flutter_ui.dart';
 
 /// A menu row that opens more rows beside it: Flutter's [SubmenuButton],
 /// its menu placed as macOS places one. A submenu with room under its row

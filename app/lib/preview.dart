@@ -3,12 +3,11 @@ import 'dart:convert';
 
 import 'package:connectrpc/connect.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/blame_gutter.dart' show BlameShown;
 import 'package:nushi/chat_images.dart' show bytesOf;
 import 'package:nushi/conventions.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/history_table.dart' show diskSize;
 import 'package:nushi/images.dart';

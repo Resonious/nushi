@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/chat.dart' show relativeIn;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_button.dart' show tildePath;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/tool_parts.dart' show plainPath;

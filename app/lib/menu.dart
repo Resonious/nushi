@@ -2,10 +2,9 @@ import 'dart:async' show FutureOr;
 import 'dart:math';
 
 import 'package:flutter/gestures.dart' show kPrimaryButton, kTouchSlop;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/picker.dart';
 import 'package:nushi/run_action.dart';
 import 'package:nushi/run_state.dart';

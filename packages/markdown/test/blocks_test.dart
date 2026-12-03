@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:markdown_view/flutter_ui.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:markdown_view/src/blocks.dart';
 

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:nushi/cards.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_column.dart';
@@ -9,6 +8,7 @@ import 'package:nushi/file_cards.dart';
 import 'package:nushi/file_links.dart';
 import 'package:nushi/findings.dart';
 import 'package:nushi/findings_card.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_button.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/history_mark.dart';

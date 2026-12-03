@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_view/markdown_view.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/markdown.dart';
 import 'package:nushi/preview_find.dart';
 import 'package:nushi/source_view.dart';

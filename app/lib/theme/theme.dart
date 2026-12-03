@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 
 import 'package:nushi/theme/scrollbar.dart';
 import 'package:nushi/theme/sizes.dart';

@@ -1,12 +1,12 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/allowed_sites.dart';
 import 'package:nushi/browser_menu.dart';
 import 'package:nushi/browser_pane.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/preview_entry.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/theme/theme.dart';

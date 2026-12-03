@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/commits.dart' show agoAt;
 import 'package:nushi/conventions.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/remote_reset.dart';

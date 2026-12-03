@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/agents.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/commits.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_button.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/theme/theme.dart';

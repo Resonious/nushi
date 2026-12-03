@@ -2,10 +2,9 @@ import 'dart:math';
 
 import 'package:find/find.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:markdown_view/markdown_view.dart';
-
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/theme/theme.dart';

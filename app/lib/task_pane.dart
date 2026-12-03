@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/background_commands.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/panes.dart';
 import 'package:nushi/subagent_pane.dart';
 import 'package:nushi/subagents.dart';

@@ -2,10 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:find/find.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-
 import 'package:nushi/csv_cells.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/later_find.dart';
 import 'package:nushi/preview_find.dart';
 import 'package:nushi/theme/theme.dart';

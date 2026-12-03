@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:nushi/background_tasks_widget.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_files.dart';
 import 'package:nushi/drawn.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/panel_widgets.dart';
 import 'package:nushi/plain_text.dart';

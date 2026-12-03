@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/arrangement.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_keys.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/list_motion.dart';
 import 'package:nushi/project_tile.dart';
 import 'package:nushi/project_tile_dialog.dart';

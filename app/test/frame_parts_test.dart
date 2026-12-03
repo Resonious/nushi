@@ -1,12 +1,12 @@
 // The new look's own parts (ADR 0111): the card-filled wide button with its
 // key's cap, the filled segmented control, a state's pill, a link's pill and
 // a chat's color chip, on the fills they sit on.
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_colors.dart';
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/phase_pill.dart';
 import 'package:nushi/theme/theme.dart';
 

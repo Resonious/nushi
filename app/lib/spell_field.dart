@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/spell_check.dart';
 import 'package:nushi/spell_menu.dart';
 

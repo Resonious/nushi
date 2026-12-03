@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:nushi/changes_bar.dart';
 import 'package:nushi/changes_place.dart';
 import 'package:nushi/changes_span.dart';
@@ -13,6 +12,7 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/diff_box.dart';
 import 'package:nushi/diff_places.dart';
 import 'package:nushi/file_tree.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/motion.dart';

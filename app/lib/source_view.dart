@@ -4,13 +4,12 @@ import 'dart:typed_data';
 import 'dart:ui' show BoxHeightStyle;
 
 import 'package:find/find.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-
 import 'package:nushi/blame.dart';
 import 'package:nushi/blame_gutter.dart';
 import 'package:nushi/change_marks.dart';
 import 'package:nushi/file_places.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/indent_guides.dart';
 import 'package:nushi/later_find.dart';
 import 'package:nushi/line_changes.dart';

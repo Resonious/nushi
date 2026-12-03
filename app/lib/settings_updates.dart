@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/clock.dart';
 import 'package:nushi/commits.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/daemon_settings.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings_rows.dart';
 import 'package:nushi/update_toast.dart';
 import 'package:nushi/widgets.dart';

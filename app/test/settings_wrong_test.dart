@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart' show ThemeMode;
 import 'package:nushi/settings.dart';
 
 /// Values of every JSON type, each the wrong one for some pref.

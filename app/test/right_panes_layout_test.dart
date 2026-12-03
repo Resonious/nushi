@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/agent_mark.dart';
@@ -19,6 +18,7 @@ import 'package:nushi/file_view.dart';
 import 'package:nushi/files_bar.dart';
 import 'package:nushi/files_pane.dart';
 import 'package:nushi/files_tree.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/pane_tabs.dart';

@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/chat.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/review.dart' show reviewToBox;
 import 'package:nushi/side_chat.dart' show showSide;

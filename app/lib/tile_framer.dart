@@ -2,9 +2,8 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/tile_crop.dart';
 import 'package:nushi/tile_frames.dart';

@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/app_actions.dart';
@@ -12,6 +11,7 @@ import 'package:nushi/files_bar.dart';
 import 'package:nushi/files_pane.dart';
 import 'package:nushi/files_top_row.dart';
 import 'package:nushi/files_tree.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_tree.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/panes.dart';

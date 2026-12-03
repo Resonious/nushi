@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-
 import 'package:nushi/field_outline.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/run_state.dart';
 

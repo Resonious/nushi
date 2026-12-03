@@ -1,13 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/chat_view.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/panes.dart';
 import 'package:nushi/project_rail.dart';

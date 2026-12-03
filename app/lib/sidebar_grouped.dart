@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/agent_mark.dart';
 import 'package:nushi/arrangement.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/sidebar_group_header.dart';
 import 'package:nushi/sidebar_rows.dart';

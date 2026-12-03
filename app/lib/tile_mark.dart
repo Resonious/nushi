@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/run_state.dart';
 
 /// The fonts an emoji in a mark is set in, by name, so it's the same font

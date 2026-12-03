@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:markdown_view/markdown_view.dart';
-
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/markdown.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/preview_find.dart';

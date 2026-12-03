@@ -2,10 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/card_list.dart' show reordered;
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_button.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/project_tile.dart';

@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/paced.dart';
 import 'package:nushi/replies.dart';
 import 'package:nushi/selection_lines.dart';

@@ -1,8 +1,8 @@
 // A theme built again from the same tokens equals the last one: an unequal
 // one makes MaterialApp blend the two for 200 ms, rebuilding the whole
 // transcript on each frame (a sidebar toggle did, from e0bad690 on).
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/theme/theme_file.dart';
 

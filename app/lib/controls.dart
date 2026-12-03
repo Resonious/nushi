@@ -2,9 +2,8 @@ import 'dart:async' show FutureOr, Timer, unawaited;
 import 'dart:math' show max;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/line_icons.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/motion.dart';
@@ -14,8 +13,8 @@ import 'package:nushi/widgets.dart' show tryOrShow;
 
 export 'package:nushi/line_icons.dart';
 
-part 'controls_buttons.dart';
 part 'controls_busy.dart';
+part 'controls_buttons.dart';
 part 'controls_gives_way.dart';
 part 'controls_keys.dart';
 part 'controls_menus.dart';
@@ -23,9 +22,9 @@ part 'controls_pills.dart';
 part 'controls_press.dart';
 part 'controls_segmented.dart';
 part 'controls_slider.dart';
+part 'controls_small.dart';
 part 'controls_split.dart';
 part 'controls_tap.dart';
-part 'controls_small.dart';
 part 'controls_toggle.dart';
 
 // The app's controls: one look for each kind of thing that can be

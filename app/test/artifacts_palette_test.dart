@@ -1,13 +1,13 @@
 // Artifacts… as a palette: past the widget's 50 rows it's the only way to
 // a workflow's files, which sit in a worktree beside the chat's folder, so
 // each row's name shows whole and its folder gives way from its start.
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat_files.dart';
 import 'package:nushi/chat_header.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/palette.dart';

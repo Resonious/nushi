@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:markdown_view/flutter_ui.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:markdown_view/src/nested_fences.dart'
     show debugNestedFenceLines;

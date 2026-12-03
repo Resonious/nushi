@@ -3,11 +3,10 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:markdown_view/markdown_view.dart';
-
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/plain_tabs.dart';
 import 'package:nushi/run_state.dart';

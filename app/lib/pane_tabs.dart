@@ -1,12 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_files.dart';
 import 'package:nushi/double_clicks.dart';
 import 'package:nushi/edit_bars.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/path_name.dart';
 import 'package:nushi/plain_tabs.dart';
 import 'package:nushi/preview.dart';

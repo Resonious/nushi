@@ -2,8 +2,8 @@
 // fluidity review's idea 9): a chat that starts needing you leaves its
 // project, fading and folding, and comes into "Needs you", which grows in
 // with it and folds once none needs you; with Reduce Motion, at once.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/list_motion.dart';
 import 'package:nushi/motion.dart';

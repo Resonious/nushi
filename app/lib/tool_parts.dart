@@ -4,11 +4,10 @@ library;
 
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:markdown_view/markdown_view.dart';
-
 import 'package:nushi/browser_address.dart' show isWebPage;
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/preview.dart';
 import 'package:nushi/preview_entry.dart';

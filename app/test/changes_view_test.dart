@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:connectrpc/connect.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes_view.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/spinner.dart';
 import 'package:nushi/widgets.dart';

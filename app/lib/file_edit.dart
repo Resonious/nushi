@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
-
 import 'package:nushi/daemon.dart';
 import 'package:nushi/errors.dart';
 import 'package:nushi/file_text.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/indent_guides.dart' show indents;
 import 'package:nushi/merge_lines.dart';

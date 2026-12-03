@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/change_marks.dart' show markBar, markGap;
 import 'package:nushi/file_edit.dart';
 import 'package:nushi/file_text.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/source_editor.dart';
 import 'package:nushi/source_spans.dart';

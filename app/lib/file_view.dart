@@ -1,8 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/app_actions.dart' show findKey;
 import 'package:nushi/blame.dart';
 import 'package:nushi/blame_gutter.dart';
@@ -13,6 +11,7 @@ import 'package:nushi/diagram_page.dart';
 import 'package:nushi/edit_bars.dart';
 import 'package:nushi/file_edit.dart';
 import 'package:nushi/file_text.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/line_base.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/preview.dart';

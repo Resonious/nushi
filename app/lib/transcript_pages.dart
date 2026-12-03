@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_column.dart';
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/top_notices.dart';

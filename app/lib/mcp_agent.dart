@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/agent_mark.dart';
 import 'package:nushi/agents.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/disclosure.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/mcp_servers.dart';
 import 'package:nushi/mcp_summary.dart';
 import 'package:nushi/settings.dart';

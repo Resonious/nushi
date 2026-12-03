@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:nushi/branch_dialogs.dart';
 import 'package:nushi/branch_menu.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_changes.dart';
 import 'package:nushi/cleanup_parts.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_button.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';

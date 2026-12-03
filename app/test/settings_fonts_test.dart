@@ -3,11 +3,11 @@
 // a filter for hundreds), set and cleared, kept, and shown at once in
 // everything the theme draws; the terminal and the phone as they were.
 import 'package:diff_view/diff_view.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/collapsible.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/fonts.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';

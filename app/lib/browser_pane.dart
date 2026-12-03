@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/app_actions.dart' show findKey;
 import 'package:nushi/browser_address.dart';
@@ -12,6 +11,7 @@ import 'package:nushi/controls.dart';
 import 'package:nushi/conventions.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/edit_bars.dart' show BrowserTabsFocus;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/pane_tabs.dart';
 import 'package:nushi/panes.dart';

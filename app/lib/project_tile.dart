@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/chat_colors.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_button.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/theme/theme.dart';

@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/clock.dart';
 import 'package:nushi/commits.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/history_table.dart' show diskSize;
 import 'package:nushi/preview.dart';
 import 'package:nushi/theme/theme.dart';

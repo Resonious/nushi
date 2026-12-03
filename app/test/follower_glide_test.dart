@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/bottom_follower.dart';
+import 'package:nushi/flutter_ui.dart';
 
 /// A list of rows of 20 px under [f], as many as [count] says.
 Widget _rows(BottomFollower f, int Function() count) => MaterialApp(

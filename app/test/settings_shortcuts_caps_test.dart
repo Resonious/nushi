@@ -3,10 +3,10 @@
 // where it has no room beside it, the caps and the search growing with the
 // text, and a pointed-at row tinting its cap.
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls.dart' show Tap;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

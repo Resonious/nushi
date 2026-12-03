@@ -3,9 +3,9 @@
 // socket would carry). A measure, printed, with loose bounds: a debug
 // widget test is several times slower than a release build. Before the
 // recent part (ADR 0026) it laid out all 2,007 items over 39 frames.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/items.dart';
 import 'package:nushi/main.dart';

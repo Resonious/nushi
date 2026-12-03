@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/review.dart';
 import 'package:nushi/theme/theme.dart';

@@ -1,10 +1,7 @@
 import 'dart:async' show FutureOr;
-
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/blame.dart';
 import 'package:nushi/changes_span.dart';
 import 'package:nushi/chat.dart';
@@ -12,6 +9,7 @@ import 'package:nushi/clock.dart';
 import 'package:nushi/commits.dart' show agoShort, agoShortLongest, dateTime;
 import 'package:nushi/controls.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/toast.dart';

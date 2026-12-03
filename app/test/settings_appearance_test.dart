@@ -4,12 +4,12 @@
 // card as goldens, and renders with a theme of the user's.
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/arrangement.dart';
 import 'package:nushi/controls.dart' show Segmented;
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/settings_appearance.dart';

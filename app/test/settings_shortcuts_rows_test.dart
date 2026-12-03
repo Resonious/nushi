@@ -4,11 +4,11 @@
 // through each, a line under the name for a clash, a refusal or a note,
 // narrow and on Linux; and goldens of a group in each state.
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls.dart' show KeyCapButton, Tap;
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/settings_rows.dart';

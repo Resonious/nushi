@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:daemon_transport/remote_transport.dart' show PairingOffer;
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/phone/scanner.dart';
 import 'package:nushi/phone/ui.dart';
 import 'package:nushi/theme/theme.dart';

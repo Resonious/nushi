@@ -1,12 +1,11 @@
 import 'dart:math';
 
 import 'package:diff_view/diff_view.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/call_times.dart';
 import 'package:nushi/chat_images.dart';
 import 'package:nushi/collapsible.dart';
 import 'package:nushi/diff_box.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/images.dart';
 import 'package:nushi/markdown.dart';

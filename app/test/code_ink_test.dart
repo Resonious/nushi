@@ -2,8 +2,8 @@
 // text, the user's band, a finding and the composer (composer_code_test has
 // the composer's own rules), on the Mac and the phone. Its ink holds AA on
 // every fill its chip can sit on.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/markdown.dart';

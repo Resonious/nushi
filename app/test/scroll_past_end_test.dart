@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/indent_guides.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/source_editor.dart';

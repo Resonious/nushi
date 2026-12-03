@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show ThemeMode;
-
 import 'package:nushi/app_log.dart';
 import 'package:nushi/arrangement.dart';
 import 'package:nushi/chat_looks.dart';
@@ -12,6 +10,7 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/file_mode.dart';
 import 'package:nushi/file_places.dart';
 import 'package:nushi/file_tabs.dart' show KeptTabs;
+import 'package:nushi/flutter_ui.dart' show ThemeMode;
 import 'package:nushi/folds.dart' show foldsKept;
 import 'package:nushi/fonts.dart';
 import 'package:nushi/github_place.dart' show GitHubShown;

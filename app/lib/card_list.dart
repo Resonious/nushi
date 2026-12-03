@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/disclosure.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/kept_scrolls.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/mermaid.dart';
 import 'package:nushi/phone/page_frame.dart';
 import 'package:nushi/phone/ui.dart';

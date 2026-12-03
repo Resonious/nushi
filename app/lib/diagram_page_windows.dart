@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:nushi/daemon.dart' show dataDir;
 import 'package:nushi/diagram_page.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/mermaid.dart' show cssColor;
 import 'package:nushi/web_view_windows.dart';
 

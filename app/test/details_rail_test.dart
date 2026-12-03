@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/artifacts_widget.dart';
 import 'package:nushi/background_tasks_widget.dart';
@@ -10,6 +9,7 @@ import 'package:nushi/clock.dart';
 import 'package:nushi/context_report.dart';
 import 'package:nushi/controls.dart' show Button;
 import 'package:nushi/details_panel.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/motion.dart';

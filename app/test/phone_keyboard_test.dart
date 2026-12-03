@@ -2,8 +2,8 @@
 // app's box): its height comes in as the bottom view inset, and the
 // composer, the transcript and every text field keep clear of it.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/phone/keyboard.dart';
 import 'package:nushi/phone/phone.dart';

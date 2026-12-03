@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:nushi/cleanup_job.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/github_items.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/panel_widgets.dart';

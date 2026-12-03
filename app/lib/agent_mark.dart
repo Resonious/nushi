@@ -3,10 +3,10 @@
 // ignore_for_file: missing_whitespace_between_adjacent_strings
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:nushi/agents.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
 import 'package:path_parsing/path_parsing.dart';

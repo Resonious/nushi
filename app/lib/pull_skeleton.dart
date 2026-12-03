@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/pull_header.dart' show pullPad;
 import 'package:nushi/theme/theme.dart';
 

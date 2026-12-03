@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/file_filter.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_tree.dart';
 import 'package:nushi/phone/preview_screen.dart';
 import 'package:nushi/phone/ui.dart';

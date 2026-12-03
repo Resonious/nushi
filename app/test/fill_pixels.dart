@@ -4,9 +4,9 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/contrast.dart';
 
 /// Where [fill] is painted in [pixels] (an image [width] wide, RGBA):

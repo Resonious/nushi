@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:nushi/chat_images.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/errors.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/images.dart' show ClickableImage;
 import 'package:nushi/spinner.dart';

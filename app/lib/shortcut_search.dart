@@ -1,9 +1,8 @@
 import 'dart:math' show max;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/conventions.dart' show CommandKey;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/theme/theme.dart';

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 
 import 'fake_daemon.dart';
 import 'github_fixture.dart' show openView;

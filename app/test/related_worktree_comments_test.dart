@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes_bar.dart';
 import 'package:nushi/changes_span.dart';
@@ -13,6 +12,7 @@ import 'package:nushi/commit_box.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/diff_box.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/related_worktrees.dart';
 import 'package:nushi/replies.dart';

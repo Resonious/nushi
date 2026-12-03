@@ -1,10 +1,10 @@
 // Settings › Keyboard shortcuts (ADR 0146): the keys refused and why, a
 // key another action has offered with Take it, and saved keys that
 // aren't used.
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/theme/theme.dart';
 

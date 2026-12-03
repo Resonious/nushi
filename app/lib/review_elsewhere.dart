@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-
 import 'package:nushi/changes_span.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/plain_text.dart';
 import 'package:nushi/related_worktrees.dart';

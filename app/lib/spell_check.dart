@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/command_mode.dart';
 import 'package:nushi/composer_code.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show ItemKind;
 import 'package:nushi/motion.dart';
 import 'package:nushi/settings.dart';

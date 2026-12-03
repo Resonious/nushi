@@ -7,9 +7,7 @@ import 'package:connectrpc/http2.dart';
 import 'package:connectrpc/protobuf.dart';
 import 'package:connectrpc/protocol/connect.dart' as protocol;
 import 'package:daemon_transport/uds_transport.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-
 import 'package:nushi/alerts.dart';
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/app_log.dart';
@@ -26,6 +24,7 @@ import 'package:nushi/drafts.dart';
 import 'package:nushi/drafts_mac.dart';
 import 'package:nushi/file_edit.dart';
 import 'package:nushi/file_places.dart' show keepFilePlaces;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_button.dart';
 import 'package:nushi/github_view.dart';
 import 'package:nushi/images.dart' show limitImageCache;

@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
+import 'package:markdown_view/flutter_ui.dart';
 import 'package:markdown_view/src/blocks.dart';
 import 'package:markdown_view/src/heal.dart';
 import 'package:markdown_view/src/nested_fences.dart';

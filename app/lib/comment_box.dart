@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/spell_check.dart';

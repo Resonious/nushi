@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/panes.dart';
 import 'package:nushi/settings_view.dart';
 import 'package:nushi/theme/theme.dart';

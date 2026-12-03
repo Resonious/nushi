@@ -1,11 +1,10 @@
 import 'dart:math';
 
 import 'package:diff_view/diff_view.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-
 import 'package:nushi/controls.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A diff that takes comments ([child], a `UnifiedDiff` or a

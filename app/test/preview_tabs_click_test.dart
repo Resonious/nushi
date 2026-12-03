@@ -1,10 +1,10 @@
 import 'package:flutter/gestures.dart' show kDoubleTapSlop, kDoubleTapTimeout;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat_files.dart';
 import 'package:nushi/files_pane.dart';
 import 'package:nushi/files_top_row.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_tree.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/pane_tabs.dart';

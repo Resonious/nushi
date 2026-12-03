@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/file_mode.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/kept_notices.dart';
 import 'package:nushi/kept_trouble.dart';
 import 'package:nushi/main.dart';

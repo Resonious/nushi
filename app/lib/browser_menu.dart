@@ -2,14 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/material.dart';
-
 import 'package:nushi/allowed_sites.dart';
 import 'package:nushi/browser_address.dart';
 import 'package:nushi/browser_local.dart';
 import 'package:nushi/browser_page.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/conventions.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/preview_entry.dart';

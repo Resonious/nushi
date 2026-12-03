@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-
 import 'package:nushi/disclosure.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion.dart';
 
 // Rows that arrive, leave and move (the fluidity review's idea 9): a new

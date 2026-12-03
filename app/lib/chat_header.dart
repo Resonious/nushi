@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-
 import 'package:nushi/agent_mark.dart';
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/beside.dart';
@@ -12,6 +10,7 @@ import 'package:nushi/chat_keys.dart';
 import 'package:nushi/chat_menu.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/files_pane.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/github_parts.dart';
 import 'package:nushi/github_view.dart' show showItem;
 import 'package:nushi/jira_view.dart';

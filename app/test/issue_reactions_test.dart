@@ -1,8 +1,8 @@
 // An issue's comments show their reactions as a pull request's do, and
 // a pill or the picker reacts on GitHub the same way (#88).
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github_issue.dart';
 import 'package:nushi/pull_reactions.dart';

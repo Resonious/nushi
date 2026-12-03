@@ -1,8 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/controls.dart';
@@ -14,6 +12,7 @@ import 'package:nushi/files_open.dart';
 import 'package:nushi/files_split.dart';
 import 'package:nushi/files_top_row.dart';
 import 'package:nushi/files_tree.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_tree.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/open_file.dart' show openFileKey;

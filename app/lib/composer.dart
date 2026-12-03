@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:file_selector/file_selector.dart' show XFile;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/attached_files.dart';
 import 'package:nushi/chat.dart';
@@ -17,6 +16,7 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/draft.dart';
 import 'package:nushi/draft_cards.dart';
 import 'package:nushi/fences.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/grow.dart';
 import 'package:nushi/images.dart';

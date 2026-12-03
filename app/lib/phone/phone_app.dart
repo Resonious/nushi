@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/mermaid.dart';
 import 'package:nushi/phone/chats_screen.dart';
 import 'package:nushi/phone/diagram_screen.dart';

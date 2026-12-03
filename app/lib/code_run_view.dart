@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/code_runs.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/run_text.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/spinner.dart';

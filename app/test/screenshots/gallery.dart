@@ -3,8 +3,8 @@
 // (`make gallery`), drawn with shadows as the app draws them. Not part of
 // `make test` (the name doesn't end in _test.dart); `gallery_test.dart`
 // keeps a few sheets as goldens.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 
 import '../fake_daemon.dart';

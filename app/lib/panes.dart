@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:nushi/controls.dart';
-
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/sidebar_button.dart';
 import 'package:nushi/theme/theme.dart';

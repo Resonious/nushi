@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show immutable, kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:nushi/agents.dart' show agentTitle;
 import 'package:nushi/chat.dart';
 import 'package:nushi/draft.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show FileUpload;
 import 'package:nushi/images.dart';
 import 'package:nushi/native.dart';

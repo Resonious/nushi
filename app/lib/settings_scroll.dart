@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 
 /// A Settings page's scroll: [builder] told whether the page's list has
 /// scrolled from its top, and given `room`, the sliver that ends the

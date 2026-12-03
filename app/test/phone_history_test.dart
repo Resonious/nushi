@@ -3,8 +3,8 @@
 // back (iOS's edge swipe) takes a screen away, the app's own back takes
 // the history back with it, and neither answers the other in a loop.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/platform.dart';

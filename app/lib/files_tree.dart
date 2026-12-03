@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/double_clicks.dart';
 import 'package:nushi/file_filter.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_tree.dart';
 import 'package:nushi/menu.dart';
 import 'package:nushi/settings.dart';

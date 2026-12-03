@@ -1,8 +1,7 @@
 import 'dart:async' show FutureOr;
 
-import 'package:flutter/material.dart';
-
 import 'package:nushi/chat.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/replies.dart';

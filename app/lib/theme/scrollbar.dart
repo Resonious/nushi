@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 
 /// Says the lists below reach the corners of a container rounded by
 /// [corner]: their scrollbars' ends keep half of it off the list's ends,

@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:daemon_transport/remote_transport.dart' show Unreachable;
-import 'package:flutter/material.dart';
 import 'package:nushi/clock.dart';
 import 'package:nushi/conventions.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/phone/link.dart';
 import 'package:nushi/phone/phone.dart';

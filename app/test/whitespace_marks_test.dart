@@ -3,11 +3,11 @@
 // source and the editor both mark spaces and tabs, the text as it was.
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/change_marks.dart' show markBar, markGap;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/place.dart';
 import 'package:nushi/settings.dart';

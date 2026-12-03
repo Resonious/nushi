@@ -3,13 +3,13 @@
 // shuts (Esc, Close, ⌘, and a click on the dim) leaving the window as it
 // was and the focus where it was, the focus and the keys kept inside, and
 // what starts work elsewhere shutting it first; renders at full size.
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/palette.dart';
 import 'package:nushi/settings_modal.dart';

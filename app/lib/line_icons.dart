@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:nushi/flutter_ui.dart';
 
 /// The few icons drawn as light strokes, where Material's glyphs are too heavy
 /// beside the chat header's words (ADR 0072) and in the composer's + menu,

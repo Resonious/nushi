@@ -2,9 +2,9 @@
 // by (its name, its group's, its keys as shown or in words), the list it
 // leaves, × and Esc, a row being worked on never going from under the
 // user, and the head kept in view while the list scrolls.
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/settings_rows.dart';

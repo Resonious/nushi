@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/browser_address.dart' show isWebPage;
 import 'package:nushi/browser_local.dart' show isLocalNetwork;
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/github_link_chip.dart';
 import 'package:nushi/images.dart';
 import 'package:nushi/mermaid.dart';
