@@ -1,12 +1,24 @@
+import 'dart:async';
+
+import 'package:sumi/src/fold/profiles.dart';
+import 'package:sumi/src/input/fold_moves.dart';
+import 'package:sumi/src/input/kill_buffer.dart';
 import 'package:sumi/src/input/read_only_keys.dart';
+import 'package:sumi/src/state/commands.dart';
+import 'package:sumi/src/state/comment.dart';
+import 'package:sumi/src/state/indent.dart';
+import 'package:sumi/src/state/model.dart';
+import 'package:sumi/src/state/state.dart';
+import 'package:sumi/src/widget/controller.dart';
 
 // The editing half of B.9.3's command table: what each editing command
 // does to the text, as the routing (key_router.dart) names it. The
 // routing maps keys (Linux, Windows; the Mac's own keys of step 3) and
 // AppKit selectors (macOS editable) to these commands; this file runs
 // them through part A's pure commands (A.13.1), the kill buffer and the
-// controller's clipboard. Frozen at S4 as a signature; S4's lane (c)
-// fills `runEdit`.
+// controller's clipboard. Each does work local to the caret's lines, so
+// a key in a 300,000-line file or a 2 MB line costs what the core's
+// command costs (K24).
 
 /// An editing command of B.9.3, by what it does. Moves are not here: they
 /// are the caret moves of `caret_moves.dart`, by selector name.
@@ -109,4 +121,136 @@ enum EditCommand {
 /// (it may change nothing, as Backspace at the document's start). Every
 /// command reveals the caret (A.13.1's `scrollIntoView`), and the
 /// clipboard ones return before their clipboard call completes.
-bool runEdit(KeyInputs inputs, EditCommand command) => false;
+bool runEdit(KeyInputs inputs, EditCommand command) {
+  final c = inputs.controller;
+  final model = modelOf(c);
+  if (inputs.readOnly || readOnlyIn(c) || model.isComposing) return false;
+  if (_opensFold(c, command)) return true;
+  switch (command) {
+    case EditCommand.undo:
+      c.undo();
+    case EditCommand.redo:
+      c.redo();
+    case EditCommand.cut:
+      unawaited(c.cut());
+    case EditCommand.paste:
+      unawaited(c.paste());
+    case EditCommand.moveLinesUp || EditCommand.moveLinesDown:
+      _moveLines(model, up: command == EditCommand.moveLinesUp);
+    case EditCommand.kill:
+      final kill = killToLineEnd(model.state);
+      if (kill != null && model.dispatch(kill.tr)) {
+        KillBuffer.text = kill.killed;
+      }
+    case _:
+      model.run((s) => _transaction(model, s, command));
+  }
+  return true;
+}
+
+/// Backward deletes, those that reach back from a caret.
+const Set<EditCommand> _back = {
+  EditCommand.deleteBackward,
+  EditCommand.deleteDecomposing,
+  EditCommand.deleteWordBackward,
+  EditCommand.deleteToLineStart,
+};
+
+/// Forward deletes, ⌃K among them.
+const Set<EditCommand> _forward = {
+  EditCommand.deleteForward,
+  EditCommand.deleteWordForward,
+  EditCommand.deleteToLineEnd,
+  EditCommand.kill,
+};
+
+/// B.8.4: a delete from a caret at the start of the row after a fold, or
+/// forward from a folded header's end, opens that fold and deletes
+/// nothing on this press; the caret's row keeps its place on screen.
+bool _opensFold(CodeTextController c, EditCommand command) {
+  final back = _back.contains(command);
+  if (!back && !_forward.contains(command)) return false;
+  final model = modelOf(c);
+  final r = model.selection.primary;
+  if (!r.isEmpty) return false;
+  final header = foldAtDeleteEdge(model, r.head, forward: !back);
+  if (header == null) return false;
+  model.unfold(header);
+  viewPlaceOf(c).holdRow(model.doc.lineAt(r.head));
+  return true;
+}
+
+/// A line move (P1): folds on the lines it swaps open first (A.8.5), so
+/// no hidden line moves unseen.
+void _moveLines(CodeModel model, {required bool up}) {
+  final doc = model.doc;
+  final (first, last) = coveredLines(doc, model.selection.primary.range);
+  final lo = up ? first - 1 : first;
+  final hi = up ? last : last + 1;
+  if (lo < 0 || hi >= doc.lineCount) return;
+  openFoldsOn(model, lo, hi);
+  model.run((s) => moveLines(s, up: up));
+}
+
+/// The core's transaction for [command] on [s] (A.13.1), with [model]'s
+/// indent unit, tab size, word rule, language and kill buffer.
+Transaction? _transaction(CodeModel model, CodeState s, EditCommand command) {
+  final words = model.words;
+  return switch (command) {
+    EditCommand.deleteBackward => deleteBy(
+      s,
+      Unit.grapheme,
+      forward: false,
+      words: words,
+      indent: model.indent,
+    ),
+    EditCommand.deleteForward => deleteBy(
+      s,
+      Unit.grapheme,
+      forward: true,
+      words: words,
+    ),
+    EditCommand.deleteDecomposing => deleteBy(
+      s,
+      Unit.component,
+      forward: false,
+      words: words,
+    ),
+    EditCommand.deleteWordBackward => deleteBy(
+      s,
+      Unit.word,
+      forward: false,
+      words: words,
+    ),
+    EditCommand.deleteWordForward => deleteBy(
+      s,
+      Unit.word,
+      forward: true,
+      words: words,
+    ),
+    EditCommand.deleteToLineStart => deleteToLineEdge(s, forward: false),
+    EditCommand.deleteToLineEnd => deleteToLineEdge(s, forward: true),
+    EditCommand.yank => yank(s, KillBuffer.text),
+    EditCommand.transpose => transpose(s),
+    EditCommand.openLine => openLine(s),
+    EditCommand.newline => insertNewlineAndIndent(s, indent: model.indent),
+    EditCommand.indent => indentLines(s, model.indent),
+    EditCommand.outdent => outdentLines(
+      s,
+      model.indent,
+      tabSize: model.tabSize,
+    ),
+    EditCommand.literalTab => insertText(s, '\t'),
+    EditCommand.toggleComment => toggleLineComment(
+      s,
+      LanguageProfile.forLanguage(model.language),
+    ),
+    EditCommand.kill ||
+    EditCommand.moveLinesUp ||
+    EditCommand.moveLinesDown ||
+    EditCommand.undo ||
+    EditCommand.redo ||
+    EditCommand.cut ||
+    EditCommand.paste => null,
+  };
+}

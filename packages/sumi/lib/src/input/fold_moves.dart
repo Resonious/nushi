@@ -50,3 +50,30 @@ int outOfFolds(CodeModel model, int offset, {required bool forward}) {
   }
   return doc.lineEnd(block.header);
 }
+
+/// The header of the fold a delete from a caret at [offset] would reach
+/// into (B.8.4): going back, from the start of the row after a fold;
+/// going [forward], from a folded header's end. Null when no fold sits
+/// there. O(log n + log F).
+int? foldAtDeleteEdge(CodeModel model, int offset, {required bool forward}) {
+  final doc = model.doc;
+  final line = doc.lineAt(offset);
+  if (forward) {
+    final folded = offset == doc.lineEnd(line) && model.folds.at(line) != null;
+    return folded ? line : null;
+  }
+  if (line == 0 || offset != doc.lineStart(line)) return null;
+  return model.folds.hiding(line - 1)?.header;
+}
+
+/// Opens every fold holding a line of [first]..[last], or headed there:
+/// what a line move takes apart (A.13.1's `moveLines`, A.8.5). O(lines ×
+/// log F).
+void openFoldsOn(CodeModel model, int first, int last) {
+  for (var line = first; line <= last; line++) {
+    for (var h = model.unfoldTarget(line); h != null;) {
+      model.unfold(h);
+      h = model.unfoldTarget(line);
+    }
+  }
+}
