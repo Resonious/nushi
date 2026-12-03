@@ -107,11 +107,11 @@ Right-click in a file's text in the Files pane to get an editor's menu.
 - **Find…** (⌘F): find in the file.
 - **Show in Finder** (Show in Folder on Linux, Show in Explorer on Windows) and **Open in your editor**, your default text editor.
 
-While you're editing, **Cut** and **Paste** are there too. Copy, Cut and Quote in reply need a selection. Right-clicking keeps your selection where it is.
+While you're editing, **Cut** and **Paste** are there too. Copy, Cut and Quote in reply need a selection. Right-clicking inside your selection keeps it; in a read-only file, right-clicking outside it moves the cursor there, as in any text field.
 
 ## Find in a file
 
-Press ⌘F with a file in the Files pane to find text in it, the same way you find in the chat, but from the top down. Click in the file first: ⌘F finds in whatever has the focus, so with the message box focused it finds in the chat.
+Press ⌘F with a file in the Files pane to find text in it, the same way you find in the chat, but downward from the cursor. The current match is selected, so it stays selected when you close the bar. Click in the file first: ⌘F finds in whatever has the focus, so with the message box focused it finds in the chat.
 
 1. Click in the file, then press ⌘F. The find bar opens at the file's top right.
 2. Type. Every match is marked, the current one in the accent, and the bar counts them ("2 of 7", or "None").
@@ -168,6 +168,6 @@ In the chat, your message shows each command it carried as a card with its exit.
 - ⌥⌘1 to ⌥⌘9 switch between terminals, and ⌘F searches a terminal's scrollback. On Linux, use Alt+1 to Alt+9 and Ctrl+Shift+F. As in the chat, it starts at the latest match ("1 of 5"): ⏎ goes up to older output and ⇧⏎ back down.
 - Restarting the daemon (an update does) closes what runs in your terminals, but their tabs come back, with their names and folders. Each starts a new shell when you look at it, under a dim line saying its earlier output wasn't kept. A command that was running isn't run again. Archiving or deleting a chat closes its terminals for good, and so does closing a tab.
 - On Linux, HTML pages, SVG, PDFs and browser tabs show a placeholder with an **Open in** button for your default browser. Mermaid diagrams show as source, in files and in messages.
-- Some files are read-only in the Files pane, for example files over 1 MB or files you don't have permission to write. The reason shows above the text.
+- Some files are read-only in the Files pane, for example files over 1 MB or files you don't have permission to write. The reason shows above the text. You can still click to put the cursor in them, move it with the arrow keys, select with Shift and the arrows or the mouse (a triple-click selects a line), and copy. A very long line shows whole.
 - ⌥Z turns line wrapping on or off in a code preview.
 - On the [Phone](Phone), previews open full screen, with no tabs and no editing.
