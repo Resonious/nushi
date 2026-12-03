@@ -1,12 +1,9 @@
-// Freeze stubs (stage S1): the lane building this file uses every
-// parameter and removes this line.
-// ignore_for_file: avoid_unused_constructor_parameters
-
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
 import 'package:sumi/src/change/splices.dart';
+import 'package:sumi/src/fold/span_blocks.dart';
 
 /// Where a fold range came from. The order is the tie-break: a later kind
 /// wins.
@@ -66,6 +63,8 @@ final class FoldRange {
 /// shifts what follows it without touching every range.
 @immutable
 final class FoldRanges {
+  const new _(this.version, this._spans);
+
   /// Takes ownership of the arrays (the worker never reuses an array it
   /// posted). Headers ascending.
   factory fromArrays(
@@ -73,7 +72,17 @@ final class FoldRanges {
     Int32List headers,
     Int32List lastHidden,
     Uint8List kinds,
-  ) => throw UnimplementedError();
+  ) => FoldRanges._(
+    version,
+    SpanBlocks.fromSorted([
+      for (var i = 0; i < headers.length; i++)
+        (
+          header: headers[i],
+          last: lastHidden[i],
+          data: FoldKind.values[kinds[i]],
+        ),
+    ]),
+  );
 
   /// No range, version -1: before any scan.
   static final FoldRanges none = FoldRanges.fromArrays(
@@ -84,29 +93,53 @@ final class FoldRanges {
   );
 
   /// The document version they were scanned on (or mapped to).
-  int get version => throw UnimplementedError();
+  final int version;
+
+  final SpanBlocks<FoldKind> _spans;
 
   /// Rf, the number of ranges.
-  int get length => throw UnimplementedError();
+  int get length => _spans.length;
 
   /// The [i]th range by header.
-  FoldRange operator [](int i) => throw UnimplementedError();
+  FoldRange operator [](int i) =>
+      FoldRange(_spans.header(i), _spans.last(i), _spans.data(i));
 
   /// The range whose header is [line], or null. O(log Rf).
-  FoldRange? startingAt(int line) => throw UnimplementedError();
+  FoldRange? startingAt(int line) {
+    final i = _spans.indexOfHeader(line);
+    return i < 0 ? null : this[i];
+  }
 
   /// The innermost range that holds [line] (header or hidden).
   /// O(log Rf + depth).
-  FoldRange? innermostHolding(int line) => throw UnimplementedError();
+  FoldRange? innermostHolding(int line) {
+    final found = _spans.holding(line, hidden: false, all: false);
+    return found.isEmpty ? null : this[found.first];
+  }
 
   /// Shifted through [splices]; ranges a splice touches are dropped until
   /// the next scan. O(log Rf + blocks a splice touches)
-  /// (CoreStats.foldBlocksMapped).
-  FoldRanges map(LineSplices splices, int newVersion) =>
-      throw UnimplementedError();
+  /// (CoreStats.foldBlocksMapped). A range is touched when a splice meets
+  /// its lines from the header to the line after the last hidden one (a
+  /// closer's line, or the next block's start).
+  FoldRanges map(LineSplices splices, int newVersion) => FoldRanges._(
+    newVersion,
+    _spans.map(splices, reach: 1, decide: (_, _, _) => null),
+  );
 
   /// This merged with a host source's ranges, already in this version's
   /// lines (the model maps a late host result first, A.13); host wins on an
   /// equal header; crossing ranges dropped by the nesting pass (A.8.3.4).
-  FoldRanges merge(List<FoldRange> host) => throw UnimplementedError();
+  FoldRanges merge(List<FoldRange> host) {
+    if (host.isEmpty) return this;
+    final byHeader = <int, Span<FoldKind>>{
+      for (final s in _spans.spans) s.header: s,
+      for (final r in host)
+        if (r.lastHidden >= r.header + 1)
+          r.header: (header: r.header, last: r.lastHidden, data: r.kind),
+    };
+    final sorted = byHeader.values.toList()
+      ..sort((a, b) => a.header.compareTo(b.header));
+    return FoldRanges._(version, SpanBlocks.fromSorted(nestedOnly(sorted)));
+  }
 }

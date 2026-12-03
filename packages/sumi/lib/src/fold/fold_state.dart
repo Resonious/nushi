@@ -1,9 +1,14 @@
 import 'package:meta/meta.dart';
 import 'package:sumi/src/change/change_set.dart';
+import 'package:sumi/src/change/splices.dart';
 import 'package:sumi/src/fold/fold_range.dart';
 import 'package:sumi/src/fold/kept_fold.dart';
+import 'package:sumi/src/fold/reanchor.dart';
+import 'package:sumi/src/fold/span_blocks.dart';
 import 'package:sumi/src/state/selection.dart';
+import 'package:sumi/src/stats.dart';
 import 'package:sumi/src/text/document.dart';
+import 'package:sumi/src/unicode/fnv.dart';
 
 /// A folded block as kept in the state: its range and the hashes that find
 /// it again (A.8.6).
@@ -62,56 +67,137 @@ final class FoldedBlock {
 /// its old hashes.
 @immutable
 final class FoldState {
+  new _(this._spans, List<KeptFold> pending)
+    : pending = List.unmodifiable(pending);
+
+  /// [spans] (ascending) with the crossing ones dropped.
+  factory _with(List<Span<FoldMark>> spans, List<KeptFold> pending) =>
+      FoldState._(SpanBlocks.fromSorted(nestedOnly(spans)), pending);
+
   /// Nothing folded.
-  static final FoldState empty = throw UnimplementedError();
+  static final FoldState empty = FoldState._(
+    SpanBlocks<FoldMark>.fromSorted(const []),
+    const [],
+  );
 
-  /// Whether nothing is folded or pending.
-  bool get isEmpty => throw UnimplementedError();
-
-  /// Folded blocks by header, ascending (nested ones included).
-  Iterable<FoldedBlock> get blocks => throw UnimplementedError();
-
-  /// The outermost folded spans (header, lastHidden), ascending: what hides
-  /// rows.
-  Iterable<({int header, int lastHidden})> get outermost =>
-      throw UnimplementedError();
+  final SpanBlocks<FoldMark> _spans;
 
   /// Folds waiting for the next scan to re-anchor: kept folds restored
   /// before any scan (A.13), and folds whose header line an external
   /// splice replaced (A.8.5).
-  List<KeptFold> get pending => throw UnimplementedError();
+  final List<KeptFold> pending;
+
+  /// The outermost folded blocks, built once on first use.
+  late final List<FoldedBlock> _outer = _outermostOf(_spans);
+
+  /// Whether nothing is folded or pending.
+  bool get isEmpty => _spans.length == 0 && pending.isEmpty;
+
+  /// Folded blocks by header, ascending (nested ones included).
+  Iterable<FoldedBlock> get blocks => _spans.spans.map(_block);
+
+  /// The outermost folded spans (header, lastHidden), ascending: what hides
+  /// rows.
+  Iterable<({int header, int lastHidden})> get outermost =>
+      _outer.map((b) => (header: b.header, lastHidden: b.lastHidden));
 
   /// Whether [line] is hidden by a fold. O(log F).
-  bool isHidden(int line) => throw UnimplementedError();
+  bool isHidden(int line) => hiding(line) != null;
 
   /// The outermost folded block hiding [line], or null.
-  FoldedBlock? hiding(int line) => throw UnimplementedError();
+  FoldedBlock? hiding(int line) {
+    final outer = _outer;
+    var lo = 0;
+    var hi = outer.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (outer[mid].header < line) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    if (lo == 0) return null;
+    final b = outer[lo - 1];
+    return line <= b.lastHidden ? b : null;
+  }
 
   /// The folded block whose header is [header], or null.
-  FoldedBlock? at(int header) => throw UnimplementedError();
+  FoldedBlock? at(int header) {
+    final i = _spans.indexOfHeader(header);
+    return i < 0
+        ? null
+        : _block((header: header, last: _spans.last(i), data: _spans.data(i)));
+  }
 
   /// [range] folded, its hashes read from [doc].
-  FoldState fold(FoldRange range, CodeDocument doc) =>
-      throw UnimplementedError();
+  FoldState fold(FoldRange range, CodeDocument doc) {
+    if (range.lastHidden < range.header + 1) return this;
+    final hashes = foldHashes(doc.lineReader(), range.header, range.lastHidden);
+    final span = (
+      header: range.header,
+      last: range.lastHidden,
+      data: (
+        kind: range.kind,
+        headHash: hashes.headHash,
+        bodyHash: hashes.bodyHash,
+      ),
+    );
+    return FoldState._with(_merged(_spans.spans, [span]), pending);
+  }
 
   /// The fold at [header] opened.
-  FoldState unfold(int header) => throw UnimplementedError();
+  FoldState unfold(int header) {
+    final i = _spans.indexOfHeader(header);
+    return i < 0 ? this : _without({i});
+  }
 
   /// Opens every fold hiding [line].
-  FoldState unfoldHolding(int line) => throw UnimplementedError();
+  FoldState unfoldHolding(int line) {
+    final found = _spans.holding(line, hidden: true);
+    return found.isEmpty ? this : _without(found.toSet());
+  }
 
   /// Opens every fold hiding any end of [selection] (decision 6: a caret
   /// move, a jump or a find hit that lands inside a fold opens it).
-  FoldState revealing(CodeSelection selection, CodeDocument doc) =>
-      throw UnimplementedError();
+  FoldState revealing(CodeSelection selection, CodeDocument doc) {
+    if (_spans.length == 0) return this;
+    var state = this;
+    for (final r in selection.ranges) {
+      for (final offset in [r.anchor, r.head]) {
+        final line = doc.lineAt(offset);
+        if (state.isHidden(line)) state = state.unfoldHolding(line);
+      }
+    }
+    return state;
+  }
 
   /// Folds every range in [ranges] (nested ones too). O(Rf)
   /// (CoreStats.foldBlocksBuilt).
-  FoldState foldAll(FoldRanges ranges, CodeDocument doc) =>
-      throw UnimplementedError();
+  FoldState foldAll(FoldRanges ranges, CodeDocument doc) {
+    final reader = doc.lineReader();
+    final spans = <Span<FoldMark>>[];
+    for (var i = 0; i < ranges.length; i++) {
+      final r = ranges[i];
+      final hashes = foldHashes(reader, r.header, r.lastHidden);
+      spans.add((
+        header: r.header,
+        last: r.lastHidden,
+        data: (
+          kind: r.kind,
+          headHash: hashes.headHash,
+          bodyHash: hashes.bodyHash,
+        ),
+      ));
+      // CoreStats is for tests only; counting is its one use here.
+      // ignore: invalid_use_of_visible_for_testing_member
+      CoreStats.foldBlocksBuilt++;
+    }
+    return FoldState._(SpanBlocks.fromSorted(spans), pending);
+  }
 
-  /// Opens every fold.
-  FoldState unfoldAll() => throw UnimplementedError();
+  /// Opens every fold, pending ones included.
+  FoldState unfoldAll() => empty;
 
   /// Through a transaction's changes, per A.8.5.
   FoldState map(
@@ -119,17 +205,88 @@ final class FoldState {
     CodeDocument before,
     CodeDocument after, {
     required bool external,
-  }) => throw UnimplementedError();
+  }) {
+    if (changes.textChanges.isEmpty || isEmpty) return this;
+    final splices = changes.splices(before);
+    final moved = [
+      for (final k in pending) _loose(k, splices, after.lineCount),
+    ];
+    final spans = _spans.map(
+      splices,
+      reach: 0,
+      decide: (h, l, mark) {
+        if (external && splices.mapLine(h) < 0) {
+          moved.add(
+            _loose(
+              KeptFold(h, l, mark.headHash, mark.bodyHash),
+              splices,
+              after.lineCount,
+            ),
+          );
+          return null;
+        }
+        final hidden = before.lineEnd(l);
+        if (!external &&
+            _meets(changes.textChanges, before.lineStart(h + 1), hidden)) {
+          return null;
+        }
+        final header = after.lineAt(
+          changes.mapPos(before.lineStart(h), assoc: Assoc.after),
+        );
+        final last = after.lineAt(changes.mapPos(hidden));
+        if (last < header + 1) return null;
+        if (external || splices.mapLine(h) >= 0) {
+          return (header: header, last: last, data: mark);
+        }
+        final headHash = fnv1a32(after.lineText(header).trim());
+        return (
+          header: header,
+          last: last,
+          data: (kind: mark.kind, headHash: headHash, bodyHash: mark.bodyHash),
+        );
+      },
+    );
+    return FoldState._(spans, moved);
+  }
 
   /// Against a new scan of [doc]: a block whose header starts no range
   /// opens; one whose range's end moved takes the new end; every pending
   /// fold is re-anchored (A.8.6) and leaves [pending].
-  FoldState check(FoldRanges ranges, CodeDocument doc) =>
-      throw UnimplementedError();
+  FoldState check(FoldRanges ranges, CodeDocument doc) {
+    if (identical(ranges, FoldRanges.none)) return this;
+    final kept = <Span<FoldMark>>[];
+    for (final s in _spans.spans) {
+      final r = ranges.startingAt(s.header);
+      if (r == null) continue;
+      kept.add((
+        header: s.header,
+        last: r.lastHidden,
+        data: (
+          kind: r.kind,
+          headHash: s.data.headHash,
+          bodyHash: s.data.bodyHash,
+        ),
+      ));
+    }
+    return FoldState._with(
+      _merged(kept, reanchor(pending, doc, ranges)),
+      const [],
+    );
+  }
 
   /// For the app's kept file: outermost blocks first, then nested, each by
   /// line.
-  List<KeptFold> get kept => throw UnimplementedError();
+  List<KeptFold> get kept {
+    final outer = {for (final b in _outer) b.header};
+    KeptFold keep(Span<FoldMark> s) =>
+        KeptFold(s.header, s.last, s.data.headHash, s.data.bodyHash);
+    return [
+      for (final s in _spans.spans)
+        if (outer.contains(s.header)) keep(s),
+      for (final s in _spans.spans)
+        if (!outer.contains(s.header)) keep(s),
+    ];
+  }
 
   /// Re-anchors [kept] on [doc] (A.8.6) against [ranges]: one map from
   /// headHash to lines over the 200-line windows around the old headers,
@@ -138,6 +295,96 @@ final class FoldState {
   /// breaking ties, which must start a range in [ranges]; unmatched ones
   /// are dropped. With `FoldRanges.none` (no scan yet) every entry goes to
   /// [pending] and the first [check] applies them.
-  FoldState restore(List<KeptFold> kept, CodeDocument doc, FoldRanges ranges) =>
-      throw UnimplementedError();
+  FoldState restore(List<KeptFold> kept, CodeDocument doc, FoldRanges ranges) {
+    if (identical(ranges, FoldRanges.none)) {
+      return FoldState._(_spans, [...pending, ...kept]);
+    }
+    return FoldState._with(
+      _merged(_spans.spans, reanchor(kept, doc, ranges)),
+      pending,
+    );
+  }
+
+  FoldState _without(Set<int> indices) {
+    var i = 0;
+    final left = [
+      for (final s in _spans.spans)
+        if (!indices.contains(i++)) s,
+    ];
+    return FoldState._(SpanBlocks.fromSorted(left), pending);
+  }
+
+  /// [base] and [added] by header, an added span replacing a base one on
+  /// the same header.
+  static List<Span<FoldMark>> _merged(
+    Iterable<Span<FoldMark>> base,
+    List<Span<FoldMark>> added,
+  ) {
+    final byHeader = {
+      for (final s in base) s.header: s,
+      for (final s in added) s.header: s,
+    };
+    return byHeader.values.toList()
+      ..sort((a, b) => a.header.compareTo(b.header));
+  }
+
+  static FoldedBlock _block(Span<FoldMark> s) => FoldedBlock(
+    s.header,
+    s.last,
+    s.data.kind,
+    s.data.headHash,
+    s.data.bodyHash,
+  );
+
+  static List<FoldedBlock> _outermostOf(SpanBlocks<FoldMark> spans) {
+    final out = <FoldedBlock>[];
+    var end = -1;
+    for (final s in spans.spans) {
+      if (s.header <= end) continue;
+      out.add(_block(s));
+      end = s.last;
+    }
+    return out;
+  }
+
+  /// [k] moved through [splices]: a line a splice replaced keeps its place
+  /// in the splice's new lines, clamped to them and to [lineCount].
+  static KeptFold _loose(KeptFold k, LineSplices splices, int lineCount) {
+    var header = splices.mapLine(k.header);
+    if (header < 0) {
+      var delta = 0;
+      for (final s in splices.list) {
+        if (k.header < s.fromLine + s.oldCount) {
+          final offset = k.header - s.fromLine;
+          final inside = offset < s.newCount ? offset : s.newCount - 1;
+          header = s.fromLine + delta + (inside < 0 ? 0 : inside);
+          break;
+        }
+        delta += s.newCount - s.oldCount;
+      }
+    }
+    if (header >= lineCount) header = lineCount - 1;
+    if (header < 0) header = 0;
+    return KeptFold(
+      header,
+      header + k.lastHidden - k.header,
+      k.headHash,
+      k.bodyHash,
+    );
+  }
+
+  /// Whether any of [changes] (sorted) meets offsets [from]..[to].
+  static bool _meets(List<Change> changes, int from, int to) {
+    var lo = 0;
+    var hi = changes.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (changes[mid].to < from) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo < changes.length && changes[lo].from <= to;
+  }
 }

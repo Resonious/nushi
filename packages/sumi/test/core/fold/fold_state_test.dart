@@ -4,8 +4,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (d)';
-
 /// Ranges of one version from (header, lastHidden) pairs, all brackets.
 FoldRanges _ranges(int version, List<(int, int)> pairs) =>
     FoldRanges.fromArrays(
@@ -25,7 +23,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // FD1.
-  test('folds through edits', skip: _lane, () {
+  test('folds through edits', () {
     final doc = CodeDocument.fromRaw(_blocks(4));
     final folded = FoldState.empty.fold(
       const FoldRange(4, 6, FoldKind.bracket),
@@ -55,7 +53,7 @@ void main() {
   });
 
   // FD2.
-  test('landing inside a fold opens it', skip: _lane, () {
+  test('landing inside a fold opens it', () {
     final doc = CodeDocument.fromRaw(_blocks(3));
     final folded = FoldState.empty
         .fold(const FoldRange(0, 2, FoldKind.bracket), doc)
@@ -71,7 +69,7 @@ void main() {
   });
 
   // FD3.
-  test('a new scan keeps or opens', skip: _lane, () {
+  test('a new scan keeps or opens', () {
     final doc = CodeDocument.fromRaw(_blocks(3));
     var state = FoldState.empty
         .fold(const FoldRange(0, 2, FoldKind.bracket), doc)
@@ -91,7 +89,7 @@ void main() {
   });
 
   // FD4.
-  test('kept folds re-anchor by hash', skip: _lane, () {
+  test('kept folds re-anchor by hash', () {
     final pad = List.filled(150, 'filler line').join('\n');
     final base = _blocks(1, prefix: 'twin');
     final doc = CodeDocument.fromRaw('$pad\n$base\n${_blocks(1, prefix: 'g')}');
@@ -121,7 +119,7 @@ void main() {
   });
 
   // FD10.
-  test('restore before a scan waits for it', skip: _lane, () {
+  test('restore before a scan waits for it', () {
     final doc = CodeDocument.fromRaw(_blocks(3));
     final kept = [
       KeptFold(4, 6, fnv1a32('func f1() {'), fnv1a32('body 1 a')),
