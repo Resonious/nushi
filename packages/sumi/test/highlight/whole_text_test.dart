@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/src/highlight/highlight_job.dart';
@@ -23,6 +25,34 @@ final class _Ticks {
     expect(queue, isEmpty, reason: 'ran $limit ticks');
   }
 }
+
+/// Style 2 for the lines from one starting `/*` to one ending `*/`, as a
+/// block comment reads only with the lines above it; style 1 otherwise.
+final class _Comments implements SyntaxEngine {
+  const new();
+
+  @override
+  int? get wholePassLimit => null;
+
+  @override
+  LineTokenizer? get lineTokenizer => null;
+
+  @override
+  List<LineSpans?> highlightLines(List<String> lines) {
+    var inside = false;
+    return [
+      for (final l in lines)
+        () {
+          if (l.startsWith('/*')) inside = true;
+          final style = inside ? 2 : 1;
+          if (l.endsWith('*/')) inside = false;
+          return l.isEmpty ? null : Uint32List.fromList([0, l.length, style]);
+        }(),
+    ];
+  }
+}
+
+SyntaxEngine _comments(String language) => const _Comments();
 
 void main() {
   setUp(engineCalls.clear);
@@ -191,5 +221,27 @@ void main() {
       }
       expect(start, 150000);
     });
+
+    // C.2 row 1.2c: once the whole pass has coloured the text, a window
+    // for a new view leaves it alone, so a comment opened above the
+    // window stays a comment.
+    testWidgets('a window after the whole pass keeps its spans', (t) async {
+      final raw = [
+        '/* opens here',
+        for (var i = 0; i < 3000; i++) 'inside $i',
+        'ends */',
+        'code after',
+      ].join('\n');
+      final c = testController(raw, language: 'go', syntax: _comments);
+      await pumpCode(t, c);
+      await settleWork(t);
+      expect(c.highlights.spansAt(2000, 0)?[2], 2);
+      c.restore(const CodePlace(topLine: 2000));
+      await t.pump();
+      await settleWork(t);
+      expect(c.debugSpansSettled, isTrue);
+      expect(c.highlights.spansAt(2000, 0)?[2], 2);
+      expect(c.highlights.spansAt(3002, 0)?[2], 1);
+    }, skip: kIsWeb);
   });
 }

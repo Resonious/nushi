@@ -25,7 +25,9 @@ const bool _web = bool.fromEnvironment('dart.library.js_interop');
 /// after a new hint, an edit, a settings change and a typing pause; the
 /// whole pass (desktop only, within the engine's `wholePassLimit`) after
 /// the first text, a settings change and a typing pause, on the newest
-/// document when it starts, so a superseded pass never starts. The step
+/// document when it starts, so a superseded pass never starts. A window
+/// asked for while the last whole pass is still the document's runs no
+/// engine call: the whole pass's spans stand. The step
 /// that leaves no window and no whole pass due posts a result marked
 /// idle, empty if no line changed, so the UI knows the version is done.
 final class HighlightJob implements DocJob {
@@ -45,6 +47,12 @@ final class HighlightJob implements DocJob {
   ({int first, int last})? _hint;
   bool _windowWanted = false;
   bool _wholeWanted = false;
+
+  /// Whether the last whole pass is of the current document and engine:
+  /// its spans read every line with the lines above it, so a window, which
+  /// sees only its own lines, would misread a comment or string opened
+  /// above it and is skipped.
+  bool _wholeFresh = false;
   late SpanHashes _hashes;
 
   bool get _canHighlight =>
@@ -64,6 +72,7 @@ final class HighlightJob implements DocJob {
     _settings = settings;
     _hashes = SpanHashes(doc.lineCount);
     _windowWanted = _wholeWanted = true;
+    _wholeFresh = false;
   }
 
   @override
@@ -72,6 +81,7 @@ final class HighlightJob implements DocJob {
     _doc = after;
     _version = version;
     _windowWanted = true;
+    _wholeFresh = false;
   }
 
   @override
@@ -80,6 +90,7 @@ final class HighlightJob implements DocJob {
         settings.language != _settings.language) {
       _engine = null;
       _windowWanted = _wholeWanted = true;
+      _wholeFresh = false;
     }
     _settings = settings;
   }
@@ -103,6 +114,11 @@ final class HighlightJob implements DocJob {
     final engine = _engine ??= _build();
     if (hasWindow) {
       _windowWanted = false;
+      if (_wholeFresh) {
+        // Nothing to add, but the UI still learns the hint is answered.
+        _post(SpanPost(_hashes), post, whole: false);
+        return 0;
+      }
       return _window(engine, post);
     }
     if (!hasWhole) return 0;
@@ -176,6 +192,7 @@ final class HighlightJob implements DocJob {
         start = end;
       }
     }
+    _wholeFresh = true;
     _post(out, post, whole: true);
     return _doc.length + 32 * texts.length;
   }
