@@ -73,15 +73,16 @@ enum EditEvent {
 @immutable
 final class CodeState {
   /// A first state: [doc], [selection] (a caret at 0 when null), not
-  /// composing, version 0.
-  factory({required CodeDocument doc, CodeSelection? selection}) =>
-      CodeState.of(
-        doc: doc,
-        selection: selection ?? CodeSelection.caret(0),
-        version: 0,
-      );
+  /// composing, version 0. Throws RangeError when [selection] leaves
+  /// [doc].
+  factory({required CodeDocument doc, CodeSelection? selection}) {
+    final sel = selection ?? CodeSelection.caret(0);
+    _checkInside(sel, null, doc.length);
+    return CodeState.of(doc: doc, selection: sel, version: 0);
+  }
 
-  /// Every field given: what `Transaction.after` builds. Internal.
+  /// Every field given, already checked: what `Transaction.after` builds.
+  /// Internal.
   @internal
   const new of({
     required this.doc,
@@ -147,6 +148,7 @@ final class CodeState {
     } else {
       comp = _mapComposing(set);
     }
+    _checkInside(sel, comp, next.length);
     return Transaction.of(
       before: this,
       changes: set,
@@ -162,6 +164,23 @@ final class CodeState {
         composing: comp,
       ),
     );
+  }
+
+  /// Throws RangeError unless every end of [selection] and [composing]
+  /// lies in a document of [length].
+  static void _checkInside(
+    CodeSelection selection,
+    CodeRange? composing,
+    int length,
+  ) {
+    for (final r in selection.ranges) {
+      RangeError.checkValueInInterval(r.anchor, 0, length, 'anchor');
+      RangeError.checkValueInInterval(r.head, 0, length, 'head');
+    }
+    if (composing != null) {
+      RangeError.checkValueInInterval(composing.start, 0, length, 'start');
+      RangeError.checkValueInInterval(composing.end, 0, length, 'end');
+    }
   }
 
   /// The selection through [set] (A.3.3), its ends snapped to clusters of

@@ -88,7 +88,8 @@ final class CodeModelOptions {
   /// opening text and on each new base.
   final IndentUnit? indent;
 
-  /// Tab stops in cells.
+  /// Tab stops in cells, at least 1 (`CodeModel` throws RangeError
+  /// otherwise).
   final int tabSize;
 
   /// The app's language id (highlight.js keys), for profiles and

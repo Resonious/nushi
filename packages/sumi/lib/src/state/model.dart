@@ -25,6 +25,7 @@ import 'package:sumi/src/state/splice_log.dart';
 import 'package:sumi/src/state/state.dart';
 import 'package:sumi/src/text/document.dart';
 import 'package:sumi/src/text/pos.dart';
+import 'package:sumi/src/words/word_breaker.dart';
 import 'package:sumi/src/work/doc_worker.dart';
 import 'package:sumi/src/work/executor.dart';
 import 'package:sumi/src/work/messages.dart';
@@ -60,7 +61,8 @@ final class CodeModel {
     Executor? executor,
     CodePos? caret,
   }) : readOnly = options.readOnly,
-       _tabSize = options.tabSize,
+       _tabSize = _checkTabSize(options.tabSize),
+       words = options.words,
        _language = options.language,
        _syntax = options.syntax,
        _autoIndent = options.indent == null,
@@ -81,7 +83,9 @@ final class CodeModel {
     _worker = (executor ?? platformExecutor()).start(
       DocWorker.create,
       _onResult,
-      onError: (_, _) {},
+      // A job's throw goes to the zone (A.11.2): tests fail on it and the
+      // app's zone logs it.
+      onError: (e, s) => Zone.current.handleUncaughtError(e, s),
     )..send(DocInit(0, raw, _settings));
     _askHosts();
   }
@@ -141,11 +145,19 @@ final class CodeModel {
   int get tabSize => _tabSize;
 
   set tabSize(int value) {
-    if (value == _tabSize) return;
+    if (_checkTabSize(value) == _tabSize) return;
     _tabSize = value;
     _rows.setTabSize(value);
     _worker.send(DocSettingsChange(_settings));
   }
+
+  static int _checkTabSize(int value) =>
+      RangeError.checkValueInInterval(value, 1, 0xFFFF, 'tabSize');
+
+  /// The word breaker the controller's word commands use
+  /// (`CodeModelOptions.words`).
+  @internal
+  final WordBreaker words;
 
   /// The language id; a change picks the profile and rescans.
   String? get language => _language;
@@ -158,8 +170,16 @@ final class CodeModel {
 
   /// Applies [tr]; false (and nothing changes) when read-only and it
   /// changes the document, or when it is stale (`tr.before` is not
-  /// [state]).
+  /// [state]). Throws ArgumentError for a document change with event
+  /// `external`, `undo` or `redo`: only [applyExternal], [replaceAll],
+  /// [undo] and [redo] make those, since history treats them apart.
   bool dispatch(Transaction tr) {
+    if (tr.docChanged &&
+        (tr.event == EditEvent.external ||
+            tr.event == EditEvent.undo ||
+            tr.event == EditEvent.redo)) {
+      throw ArgumentError.value(tr.event, 'tr.event', 'not for dispatch');
+    }
     if (_disposed || !identical(tr.before, _state)) return false;
     if (readOnly && tr.docChanged) return false;
     _apply(tr);
@@ -346,7 +366,9 @@ final class CodeModel {
 
   /// Changes from [version] to the current one; null when older than the
   /// change log keeps.
-  ChangeSet? changesSince(int version) => _changes.since(version);
+  ChangeSet? changesSince(int version) => version == this.version
+      ? ChangeSet.empty(doc.length)
+      : _changes.since(version);
 
   /// Called after every applied transaction and every fold-only update, in
   /// order.

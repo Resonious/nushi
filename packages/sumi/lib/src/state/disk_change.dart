@@ -13,20 +13,104 @@ import 'package:sumi/src/text/line_ending.dart';
 /// [edits] on [doc] as one change set: each edit's raw lines replace the
 /// old lines' text and terminators, a `\r\n` taking `crlf`, a `\n` `lf`,
 /// and a lone `\r` staying a character, as `CodeDocument.fromRaw` reads
-/// them. Throws ArgumentError when the edits overlap or are unsorted.
+/// them. Old and new lines are paired from each edit's ends (A.5): an
+/// identical line makes no change, one whose only change is its terminator
+/// an ending-only change, and only the differing middle a text change.
+/// Throws ArgumentError when the edits overlap or are unsorted.
 ChangeSet changesOfEdits(CodeDocument doc, List<LineEdit> edits) {
   int startOf(int line) =>
       line < doc.lineCount ? doc.lineStart(line) : doc.length;
-  return ChangeSet([
-    for (final e in edits)
-      _rawChange(
-        startOf(e.fromLine),
-        startOf(e.toLine),
-        e.rawLines.join(),
-        0,
-        null,
-      ),
-  ], doc.length);
+  final changes = <Change>[];
+  for (final e in edits) {
+    final raw = e.rawLines.join();
+    final lines = _RawLines(raw);
+    final oldCount = e.toLine - e.fromLine;
+    final n = lines.count;
+
+    // Whether old line [o] (of the edit) and new line [k] hold the same
+    // text; both end in a break, or neither does.
+    bool same(int o, int k) {
+      CoreStats.linesCompared++;
+      final line = e.fromLine + o;
+      final oldEnds = line < doc.lineCount - 1;
+      if (oldEnds != lines.ended(k)) return false;
+      final s = lines.starts[k];
+      if (doc.lineLength(line) != lines.ends[k] - s) return false;
+      var at = s;
+      for (final chunk in doc.lineChunks(line)) {
+        if (!raw.startsWith(chunk, at)) return false;
+        at += chunk.length;
+      }
+      return true;
+    }
+
+    Change? ending(int o, int k) {
+      final line = e.fromLine + o;
+      final kind = lines.ending(k);
+      return kind == null || doc.lineEnding(line) == kind
+          ? null
+          : Change.ending(doc.lineEnd(line), kind);
+    }
+
+    final most = min(oldCount, n);
+    var p = 0;
+    while (p < most && same(p, p)) {
+      p++;
+    }
+    var q = 0;
+    while (q < most - p && same(oldCount - 1 - q, n - 1 - q)) {
+      q++;
+    }
+    for (var i = 0; i < p; i++) {
+      if (ending(i, i) case final c?) changes.add(c);
+    }
+    if (p < oldCount - q || p < n - q) {
+      changes.add(
+        _rawChange(
+          startOf(e.fromLine + p),
+          startOf(e.toLine - q),
+          raw,
+          p < n ? lines.starts[p] : raw.length,
+          n - q < n ? lines.starts[n - q] : raw.length,
+        ),
+      );
+    }
+    for (var j = q; j > 0; j--) {
+      if (ending(oldCount - j, n - j) case final c?) changes.add(c);
+    }
+  }
+  return ChangeSet(changes, doc.length);
+}
+
+/// The lines of an edit's joined raw text: each line's start and text end,
+/// and its terminator; a text that ends in a break has no empty last line.
+final class _RawLines {
+  new(this.raw) {
+    var at = 0;
+    for (var i = raw.indexOf('\n'); i >= 0; i = raw.indexOf('\n', at)) {
+      final cr = i > at && raw.codeUnitAt(i - 1) == 0x0D;
+      starts.add(at);
+      ends.add(cr ? i - 1 : i);
+      crlf.add(cr);
+      at = i + 1;
+    }
+    if (at < raw.length) {
+      starts.add(at);
+      ends.add(raw.length);
+    }
+  }
+
+  final String raw;
+  final List<int> starts = [];
+  final List<int> ends = [];
+  final List<bool> crlf = [];
+
+  int get count => starts.length;
+
+  bool ended(int k) => k < crlf.length;
+
+  LineEnding? ending(int k) =>
+      !ended(k) ? null : (crlf[k] ? LineEnding.crlf : LineEnding.lf);
 }
 
 /// The clean change from [doc] to [raw] (A-D16): equal leading and
