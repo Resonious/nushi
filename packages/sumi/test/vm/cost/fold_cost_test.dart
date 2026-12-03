@@ -106,6 +106,9 @@ void main() {
         lessThanOrEqualTo(mappedPerKey),
         reason: 'key $i',
       );
+      // FD6: the outermost spans are not rebuilt for a key that opens no
+      // fold (A.8.4: isHidden in O(log F)).
+      expect(CoreStats.foldBlocksBuilt, 0, reason: 'key $i');
       expect(table.lineCount, m.doc.lineCount);
       writes += CoreStats.sideTableWrites;
       CoreStats.reset();

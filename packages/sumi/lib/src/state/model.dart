@@ -437,7 +437,11 @@ final class CodeModel {
         _rows.applySplices(splices, after.doc);
       }
       final foldsChanged = !identical(folds, _folds);
-      if (foldsChanged) _rows.applyFolds(_folds, folds);
+      // Folds the edit only moved hide the lines the index already carried
+      // through the splices.
+      if (foldsChanged && !identical(folds.shiftedFrom, _folds)) {
+        _rows.applyFolds(_folds, folds);
+      }
       _folds = folds;
       if (splices != null) {
         _ranges.map(splices, after.version);
