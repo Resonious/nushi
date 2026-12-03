@@ -99,7 +99,7 @@ void main() {
   });
 
   // PK2.
-  test('only the isolate executor starts an isolate', skip: 'lane (e)', () {
+  test('only the isolate executor starts an isolate', () {
     const isolateFile = 'lib/src/work/isolate_executor.dart';
     final importers = [
       for (final path in _dart('lib'))

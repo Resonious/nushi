@@ -13,7 +13,6 @@ void main() {
   // EX1, the isolate half: real async, the one allowed timeout (C.4.4).
   test(
     'isolate agrees with sync',
-    skip: 'lane (e)',
     timeout: const Timeout(Duration(seconds: 30)),
     () async {
       final raw = codeLines(400);
