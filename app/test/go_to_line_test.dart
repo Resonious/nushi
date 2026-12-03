@@ -59,6 +59,52 @@ void main() {
       await endEditor(tester, d);
     }, variant: onMac);
 
+    // While an input method composes in the field, Enter, Esc, Tab and
+    // the arrows are its own: none reaches the dialog or the app (the
+    // composing guard, composing.dart), so the dialog stays open.
+    testWidgets('keys stay with a composing input method', (tester) async {
+      // Its window and conventions, as a real Linux machine has. Linux,
+      // where a key the framework leaves goes to the input method as is:
+      // flutter_test's Mac handler turns Esc into cancelOperation: and Tab
+      // into insertTab:, which no input method sends while it composes.
+      native
+        ..window = const LinuxWindow()
+        ..conventions = linuxConventions;
+      final (d, _) = await openSumiEditor(tester, {
+        'main.go': utf8.encode(_lines(50)),
+      });
+      final c = await focusSumi(tester, offset: 10);
+      await press(tester, LogicalKeyboardKey.keyG, ctrl: true, shift: true);
+      await tester.pumpAndSettle();
+      final field = find.widgetWithText(TextField, 'Go to line');
+      expect(field, findsOneWidget);
+      await tester.showKeyboard(field);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '１',
+          selection: TextSelection.collapsed(offset: 1),
+          composing: TextRange(start: 0, end: 1),
+        ),
+      );
+      await tester.pump();
+      final text = tester.widget<TextField>(field).controller!;
+      expect(text.value.composing, const TextRange(start: 0, end: 1));
+      for (final key in [
+        LogicalKeyboardKey.escape,
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.tab,
+        LogicalKeyboardKey.arrowDown,
+      ]) {
+        expect(await simulateKeyDownEvent(key), isFalse, reason: '$key');
+        await simulateKeyUpEvent(key);
+        await tester.pump();
+        expect(field, findsOneWidget, reason: '$key');
+        expect(text.value.composing.isCollapsed, isFalse, reason: '$key');
+      }
+      expect(c.selection.primary.head, 10);
+      await endEditor(tester, d);
+    }, variant: onLinux);
+
     testWidgets('Esc closes it and the editor has the focus', (tester) async {
       final (d, _) = await openSumiEditor(tester, {
         'main.go': utf8.encode(_lines(50)),
