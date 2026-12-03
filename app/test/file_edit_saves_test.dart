@@ -303,10 +303,11 @@ void main() {
   }, variant: onMacEngines);
 
   for (final (indent, size) in [('    ', 4), ('  ', 2)]) {
-    testWidgets('in a file indenting with $size spaces Tab steps $size, '
-        'whatever the tab size', (tester) async {
+    testWidgets('in a file indenting with $size spaces Tab and ⇧Tab step '
+        '$size, whatever the tab size', (tester) async {
       tabSize.value = 8;
-      final source = 'def brew(tea):\n${indent}pour(tea)\n\nend\n';
+      final source =
+          'def brew(tea):\n${indent}pour(tea)\n\n$indent${indent}stir()\nend\n';
       final (d, _) = await openEditor(
         tester,
         {'brew.py': utf8.encode(source)},
@@ -323,6 +324,14 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       expect(e.text.split('\n')[2], indent);
+      // T4: ⇧Tab takes one unit back off a line indented twice.
+      placeCaret(e, 3, 2 * size);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+      await tester.pump();
+      expect(e.text.split('\n')[3], '${indent}stir()');
       await endEditor(tester, d);
     }, variant: onMacEngines);
   }
