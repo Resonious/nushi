@@ -176,7 +176,10 @@ class _CodeTextState extends State<CodeText> {
   FocusNode? _ownFocus;
   bool _focused = false;
   late CodeTextScope _scope = _scopeNow();
-  late final CodeInputClient _input = CodeInputClient(
+  late CodeInputClient _input = _newInput();
+
+  /// The input client of the widget's controller.
+  CodeInputClient _newInput() => CodeInputClient(
     controller: widget.controller,
     box: _box,
     onSelector: (name) => performCodeSelector(_keyInputs(context), name),
@@ -222,6 +225,12 @@ class _CodeTextState extends State<CodeText> {
     if (!identical(oldWidget.controller, widget.controller)) {
       oldWidget.controller.removeListener(_controllerChanged);
       widget.controller.addListener(_controllerChanged);
+      // The input client is the controller's: the old one closes and the
+      // new controller's opens below as focus and mode allow.
+      attachInput(oldWidget.controller, null);
+      _input.dispose();
+      _input = _newInput();
+      attachInput(widget.controller, _input);
       _scope = _scopeNow();
     }
     _blink.half = widget.theme.caretBlink;
