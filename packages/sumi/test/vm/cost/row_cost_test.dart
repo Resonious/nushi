@@ -7,9 +7,6 @@ import 'package:sumi/src/fold/scan.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-/// Waits on FoldState and the fold scanner (lane (d)).
-const _folds = 'lane (c2)';
-
 const _wrap = WrapMetrics(
   wrap: true,
   width: 800,
@@ -76,7 +73,7 @@ void main() {
   });
 
   // RW5.
-  test('fold all writes each hidden line once', skip: _folds, () {
+  test('fold all writes each hidden line once', () {
     final doc = CodeDocument.fromRaw(codeLines(300000));
     final index = RowIndex(doc, _wrap);
     final scan = FoldRangesFixture.of(doc);

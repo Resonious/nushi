@@ -7,9 +7,6 @@ import 'package:sumi/src/display/wrap_metrics.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-/// Waits on FoldState and the fold scanner (lane (d)).
-const _folds = 'lane (c2)';
-
 const _wrap = WrapMetrics(
   wrap: true,
   width: 200,
@@ -21,7 +18,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // RW1.
-  test('index equals the naive model', skip: _folds, () {
+  test('index equals the naive model', () {
     final r = Random(1);
     var doc = CodeDocument.fromRaw(codeLines(3000));
     final index = RowIndex(doc, _wrap);
@@ -106,7 +103,7 @@ void main() {
     }
   });
 
-  // RW1 without folds, until lane (d) lands, and the hidden-line spans
+  // RW1's splices with wide text and long runs, and the hidden-line spans
   // the fold path maps and compares.
   test('splices, measures and chips equal the naive model', () {
     final r = Random(101);
