@@ -273,7 +273,7 @@ void main() {
         await _matches(tester, 'composing_$name');
       }, variant: onMac);
     }
-  }, skip: 'lane (a)');
+  });
 
   // 6: a fold and its chip (spec C.4.3, B.8.2): `reader` folded behind
   // its `›` and its `…` chip, its closer on the row below; the pointer
