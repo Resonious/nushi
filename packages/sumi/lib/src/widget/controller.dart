@@ -162,7 +162,8 @@ class CodeTextController extends ChangeNotifier {
   set selection(CodeSelection value) =>
       _model.dispatch(_model.state.update(selection: value));
 
-  /// The selected text, hidden fold text included.
+  /// The selected text with the file's own line endings, hidden fold text
+  /// included.
   String get selectedText => selectedTextOf(_model);
 
   /// The composing range in document offsets; null when not composing.
@@ -228,7 +229,8 @@ class CodeTextController extends ChangeNotifier {
   /// Redoes one step.
   void redo() => _model.redo();
 
-  /// Copies [selectedText] to the clipboard.
+  /// Copies [selectedText] to the clipboard, its breaks as the file has
+  /// them.
   Future<void> copy() => copySelection(_model);
 
   /// Copies the selection and deletes it synchronously (one `cut`

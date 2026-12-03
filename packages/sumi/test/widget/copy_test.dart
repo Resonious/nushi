@@ -30,9 +30,9 @@ List<String> _clipboard(WidgetTester t) {
 
 void main() {
   group('copy', () {
-    // C.2's copy: the selection with breaks as \n, whatever the file's
-    // endings; ⌘C in read-only mode; an empty selection copies nothing.
-    testWidgets(r'copies the selection with \n breaks', (t) async {
+    // C.2's copy, H19: the selection with each break as the file has it;
+    // ⌘C in read-only mode; an empty selection copies nothing.
+    testWidgets("copies the file's own line endings", (t) async {
       final copied = _clipboard(t);
       final c = testController('one\r\ntwo\r\nthree\n');
       await pumpFocused(t, c);
@@ -40,12 +40,38 @@ void main() {
         SelectionRange(1, c.document.lineStart(2) + 3),
       );
       await t.pump();
-      expect(c.selectedText, 'ne\ntwo\nthr');
+      expect(c.selectedText, 'ne\r\ntwo\r\nthr');
       await press(t, LogicalKeyboardKey.keyC, meta: true);
-      expect(copied, ['ne\ntwo\nthr']);
+      expect(copied, ['ne\r\ntwo\r\nthr']);
       caretAt(c, 2);
       await c.copy();
       expect(copied, hasLength(1));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    // H19: LF stays LF, and a mixed file keeps each line's own ending,
+    // a selection ending at a line's start included.
+    testWidgets('copies LF and mixed endings as they are', (t) async {
+      final copied = _clipboard(t);
+      final lf = testController('alpha\nbeta\ngamma');
+      await pumpFocused(t, lf);
+      lf.selection = const CodeSelection.single(SelectionRange(2, 13));
+      await lf.copy();
+      final mixed = testController('red\r\ngreen\nblue\r\nwhite');
+      await pumpFocused(t, mixed);
+      final doc = mixed.document;
+      mixed.selection = CodeSelection.single(
+        SelectionRange(0, doc.lineStart(3)),
+      );
+      await mixed.copy();
+      mixed.selection = CodeSelection.single(
+        SelectionRange(doc.lineStart(1) + 2, doc.length),
+      );
+      await mixed.copy();
+      expect(copied, [
+        'pha\nbeta\nga',
+        'red\r\ngreen\nblue\r\n',
+        'een\nblue\r\nwhite',
+      ]);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('Ctrl+C and Ctrl+Insert copy on Linux', (t) async {

@@ -1,15 +1,30 @@
 import 'package:flutter/services.dart';
 import 'package:sumi/src/state/model.dart';
+import 'package:sumi/src/text/line_ending.dart';
 
 // The controller's clipboard half (B.12.2): what copy takes and the
 // clipboard calls. Lane (c) fills copy at S2; cut and paste are S4's.
 // The signatures are frozen at S2.
 
-/// The selected text: `document.slice` with breaks as `\n`, hidden fold
-/// text included, never a chip.
+/// The selected text with each break as the file has it (`\n` or
+/// `\r\n`, H19), hidden fold text included, never a chip.
 String selectedTextOf(CodeModel model) {
   final r = model.selection.primary;
-  return model.doc.slice(r.start, r.end);
+  final doc = model.doc;
+  final first = doc.lineAt(r.start);
+  final last = doc.lineAt(r.end);
+  if (first == last) return doc.slice(r.start, r.end);
+  final out = StringBuffer();
+  for (var line = first; line <= last; line++) {
+    final start = doc.lineStart(line);
+    final from = line == first ? r.start : start;
+    final to = line == last ? r.end : start + doc.lineLength(line);
+    out.write(doc.slice(from, to));
+    if (line < last) {
+      out.write(doc.lineEnding(line) == LineEnding.crlf ? '\r\n' : '\n');
+    }
+  }
+  return out.toString();
 }
 
 /// Copies the selected text; nothing when the selection is empty.
