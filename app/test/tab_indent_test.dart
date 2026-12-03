@@ -1,6 +1,17 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/tab_indent.dart';
 import 'package:re_editor/re_editor.dart';
+
+import 'fake_daemon.dart' show loadFonts;
+import 'file_edit_helpers.dart';
+import 'harness.dart';
+
+// Tab, ⇧Tab and Return's indent: re_editor's functions on their own
+// (`tab_indent.dart`, which goes with re_editor), then the same cases
+// typed into the editor under both engines (spec C.4.6).
 
 CodeLineEditingValue _value(String text, CodeLineSelection s) =>
     CodeLineEditingValue(codeLines: CodeLines.fromText(text), selection: s);
@@ -61,5 +72,59 @@ void main() {
     );
     expect(_text(v), '\t  x(\n\t  \t\n\t  )');
     expect(v.selection.extent, const CodeLinePosition(index: 1, offset: 4));
+  });
+
+  group('in the editor', () {
+    setUpAll(loadFonts);
+
+    testWidgets('Tab and ⇧Tab over lines move each by a tab, the selection '
+        'with them', (tester) async {
+      const text = 'a\n\tb\nc\n';
+      final (d, _) = await openEditor(
+        tester,
+        {'Makefile': utf8.encode(text)},
+        open: const ['Makefile'],
+      );
+      final e = editOf(d, 'Makefile');
+      await tapEditor(tester);
+      placeCaret(e, 0, 0, toLine: 2, toColumn: 0);
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.tab);
+      // The last line, reached only at its start, stays.
+      expect(e.text, '\ta\n\t\tb\nc\n');
+      expect(caretOf(e), (2, 0));
+      await press(tester, LogicalKeyboardKey.tab, shift: true);
+      expect(e.text, text);
+      await endEditor(tester, d);
+    }, variant: onMacEngines);
+
+    testWidgets('in a tab-indented file ⇧Tab takes spaces a tab wide at '
+        'most', (tester) async {
+      final (d, _) = await openEditor(tester, {
+        'main.go': utf8.encode('      x'),
+      });
+      final e = editOf(d);
+      await tapEditor(tester);
+      placeCaret(e, 0, 6);
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.tab, shift: true);
+      expect(e.text, '  x');
+      expect(caretOf(e), (0, 2));
+      await endEditor(tester, d);
+    }, variant: onMacEngines);
+
+    testWidgets('Return carries the line’s tabs and spaces', (tester) async {
+      final (d, _) = await openEditor(tester, {
+        'main.go': utf8.encode('\t  x()'),
+      });
+      final e = editOf(d);
+      await tapEditor(tester);
+      placeCaret(e, 0, 5);
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(e.text, '\t  x(\n\t  \t\n\t  )');
+      expect(caretOf(e), (1, 4));
+      await endEditor(tester, d);
+    }, variant: onMacEngines);
   });
 }
