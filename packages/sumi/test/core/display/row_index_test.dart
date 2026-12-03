@@ -176,6 +176,41 @@ void main() {
     expect(index.totalRows, rows);
   });
 
+  // B.2.4, B.2.6: unwrapped, a long line's chunks sit side by side on one
+  // row, through measures, a resize and an edit.
+  test('an unwrapped long line is one row', () {
+    const flat = WrapMetrics(
+      wrap: false,
+      width: 200,
+      narrowAdvance: 10,
+      wideAdvance: 17,
+    );
+    final doc = CodeDocument.fromRaw('${oneLine(20000)}\nshort');
+    final index = RowIndex(doc, flat);
+    final long = index.longLine(0)!;
+    expect(long.chunkCount, greaterThan(4));
+    expect(index.ownRows(0), 1);
+    expect(index.totalRows, 2);
+    for (var c = 0; c < long.chunkCount; c++) {
+      expect(long.rowOfChunk(c), c == 0 ? 0 : 1);
+    }
+    expect(long.chunkAtRow(0).chunk, 0);
+    long.setMeasured(2, 1, widthPx: 123);
+    expect(long.chunkMeasured(2), isTrue);
+    expect(long.chunkWidth(2), 123);
+    expect(long.chunkRows(2), 0);
+    expect(index.totalRows, 2);
+    index.setMetrics(_wrap);
+    expect(index.ownRows(0), greaterThan(long.chunkCount));
+    expect(long.chunkMeasured(2), isFalse);
+    index.setMetrics(flat);
+    expect(index.ownRows(0), 1);
+    final cut = ChangeSet(const [Change(0, 3000, '')], doc.length);
+    index.applySplices(cut.splices(doc), cut.apply(doc));
+    expect(index.ownRows(0), 1);
+    expect(index.totalRows, 2);
+  });
+
   // RW8: the formula alone, no accuracy claim.
   test('estimate is the formula', () {
     expect(_wrap.estimate(10, 0), 1);

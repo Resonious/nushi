@@ -108,15 +108,28 @@ final class LongLineRows {
     return (chunk: at.index, rowInChunk: at.offset);
   }
 
+  /// Rows [chunk] takes: its estimate or measured rows wrapped; unwrapped
+  /// the line is one row, held by chunk 0 (B.2.4, B.2.6).
+  int chunkRows(int chunk) => _rows[chunk] & _rowsMask;
+
+  /// Whether [chunk] was measured at the current metrics.
+  bool chunkMeasured(int chunk) => _rows[chunk] < 0;
+
+  /// [chunk]'s width in pixels unwrapped: estimated, or measured.
+  double chunkWidth(int chunk) => _px[chunk];
+
   /// Records [chunk]'s laid-out rows, and its width when unwrapped.
+  /// Unwrapped, chunks sit side by side on one row, so [rows] (1) is not
+  /// summed: the line keeps one row.
   void setMeasured(int chunk, int rows, {double? widthPx}) {
     RangeError.checkValidIndex(chunk, _chunks, 'chunk');
     RangeError.checkValueInInterval(rows, 1, _rowsMask, 'rows');
+    final kept = _metrics.wrap ? rows : _unwrappedRows(chunk);
     final old = _rows[chunk];
     if (old >= 0) _measured++;
-    _rows[chunk] = rows | _measuredBit;
+    _rows[chunk] = kept | _measuredBit;
     CoreStats.indexWrites++;
-    final delta = rows - (old & _rowsMask);
+    final delta = kept - (old & _rowsMask);
     _rowTree.add(chunk, delta);
     _total += delta;
     if (widthPx != null) {
@@ -233,9 +246,17 @@ final class LongLineRows {
     return at;
   }
 
+  /// A chunk's rows unwrapped: the line's one row sits on chunk 0.
+  static int _unwrappedRows(int chunk) => chunk == 0 ? 1 : 0;
+
   /// Rebuilds the totals, the row tree and the run tree.
   void _index() {
     final n = _chunks.length;
+    if (!_metrics.wrap) {
+      for (var i = 0; i < n; i++) {
+        _rows[i] = _unwrappedRows(i) | (_rows[i] < 0 ? _measuredBit : 0);
+      }
+    }
     _total = 0;
     _measured = 0;
     _width = 0;
