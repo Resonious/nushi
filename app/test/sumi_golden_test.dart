@@ -279,7 +279,7 @@ void main() {
         await _matches(tester, 'fold_$name');
       }, variant: onMac);
     }
-  }, skip: 'lane (a)');
+  });
 
   for (final (name, tokens) in [
     ('light', tokyoNightLight),
