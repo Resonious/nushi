@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:sumi/src/change/line_table.dart';
 import 'package:sumi/src/change/splices.dart';
 import 'package:sumi/src/highlight/syntax_engine.dart';
 import 'package:sumi/src/text/document.dart';
@@ -22,24 +23,20 @@ int hashSpans(LineSpans? spans) {
 /// The hash of the spans the worker last posted, per line and, for a long
 /// line, per chunk (B.7.2), shifted by every splice. A line a splice
 /// touched has no hash, so its next spans are posted whatever they are.
+/// Kept in a [LineTable], so a splice rewrites only the blocks it touches
+/// (A.3.2: the worker runs on the UI thread on the web).
 final class SpanHashes {
   /// [lines] lines with no spans, as the UI starts.
-  new(int lines) : _lines = List.filled(lines, _emptyHash, growable: true);
+  new(int lines) : _lines = LineTable<Object?>(lines, null) {
+    _lines.replaceAll(List.filled(lines, _emptyHash));
+  }
 
   /// An `int` for a line, an `Int32List` per chunk for a long one; null
   /// when unknown.
-  final List<Object?> _lines;
+  final LineTable<Object?> _lines;
 
   /// Shifts the lines through [splices].
-  void splice(LineSplices splices) {
-    for (final s in splices.list.reversed) {
-      _lines.replaceRange(
-        s.fromLine,
-        s.fromLine + s.oldCount,
-        List.filled(s.newCount, null),
-      );
-    }
-  }
+  void splice(LineSplices splices) => _lines.applySplices(splices);
 
   /// Stores [hash] for [chunk] of [line] (of [chunks] chunks, 0 for a line
   /// that is not long); whether it differs from the stored one.
