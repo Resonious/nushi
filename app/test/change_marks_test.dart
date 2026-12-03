@@ -13,6 +13,7 @@ import 'package:nushi/line_base.dart';
 import 'package:nushi/line_changes.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/source_editor.dart';
+import 'package:nushi/sumi_view.dart' show CodeTextView;
 import 'package:nushi/theme/theme.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:sumi/sumi.dart'
@@ -698,46 +699,93 @@ void main() {
   }
 
   group('the editor', () {
-    Finder marksIn() => find.descendant(
-      of: find.byType(SourceEditor),
-      matching: find.byType(ChangeMark),
-    );
+    /// The editor's marked lines: re_editor's marks, or the code view's
+    /// change column's cells.
+    List<MarkCell?> editorCells(WidgetTester tester) => onNewEngine
+        ? tester
+              .widget<CodeText>(editableCode)
+              .gutters
+              .whereType<ChangeMarkColumn>()
+              .single
+              .cells
+        : [
+            for (final m in tester.widgetList<ChangeMark>(
+              find.descendant(
+                of: find.byType(SourceEditor),
+                matching: find.byType(ChangeMark),
+              ),
+            ))
+              m.cell,
+          ];
+
+    int marked(WidgetTester tester) => editorCells(tester).nonNulls.length;
 
     testWidgets('marks its lines, follows typing after a pause, unsaved', (
       tester,
     ) async {
       final (d, fake) = await openEditorWith(tester);
       await tester.pumpAndSettle();
-      expect(marksIn(), findsNWidgets(7));
-      // Each on its line: the numbers' own rows.
-      final rows = tester.widget<SourceEditor>(find.byType(SourceEditor));
-      expect(rows.base!.value, changeBase);
+      expect(marked(tester), 7);
+      final base = onNewEngine
+          ? tester.widget<CodeTextView>(editorView).base
+          : tester.widget<SourceEditor>(editorView).base!.value;
+      expect(base, changeBase);
 
       // A line typed at the top: a new mark once typing pauses, kept while
       // the edit is unsaved.
       final e = editOf(d);
-      e.controller.selection = const CodeLineSelection.collapsed(
-        index: 0,
-        offset: 0,
-      );
+      placeCaret(e, 0, 0);
       await typeIn(tester, e, '// top\n');
-      expect(marksIn(), findsNWidgets(7));
+      expect(marked(tester), 7);
       await tester.pump(Waits.typing);
       await tester.pump();
-      expect(marksIn(), findsNWidgets(8));
+      expect(marked(tester), 8);
       expect(e.unsaved, isTrue);
-      final top = tester.getTopLeft(marksIn().first).dy;
-      final numbers = tester.getTopLeft(find.byType(DefaultCodeLineNumber)).dy;
-      expect(top, closeTo(numbers + 22, 2));
+      if (onNewEngine) {
+        // Each cell is its line's: the first is the line typed.
+        expect(editorCells(tester).first?.bar?.kind, MarkKind.added);
+      } else {
+        // Each on its line: the numbers' own rows.
+        final top = tester
+            .getTopLeft(
+              find
+                  .descendant(
+                    of: find.byType(SourceEditor),
+                    matching: find.byType(ChangeMark),
+                  )
+                  .first,
+            )
+            .dy;
+        final numbers = tester
+            .getTopLeft(find.byType(DefaultCodeLineNumber))
+            .dy;
+        expect(top, closeTo(numbers + 22, 2));
+      }
       expect(fake.fileDiffs, isNotEmpty);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
-    testWidgets("its text starts 14 after the numbers, as the source's", (
-      tester,
-    ) async {
-      final (d, _) = await openEditorWith(tester);
+    testWidgets("its text starts where the source's does", (tester) async {
+      final (d, fake) = await openEditorWith(tester);
       await tester.pumpAndSettle();
+      if (onNewEngine) {
+        // The code view is one widget in both modes: the file's text
+        // starts where it does once the file shows read-only.
+        final editing = sumiController(tester).globalRectOfLines(0, 0)!;
+        fake.sendWatch(
+          'main.go',
+          fake.fileNow('main.go')
+            ..editable = false
+            ..readOnly = true,
+        );
+        await tester.pumpAndSettle();
+        expect(chatC(d).edits, isEmpty);
+        final shown = shownController(tester).globalRectOfLines(0, 0)!;
+        expect(shown.left, editing.left);
+        await endEditor(tester, d);
+        return;
+      }
+      // re_editor's: 14 after the numbers, as SourceView's.
       final editor = tester.widget<CodeEditor>(find.byType(CodeEditor));
       final numbers = tester.getTopRight(find.byType(DefaultCodeLineNumber));
       final marks = find.ancestor(
@@ -748,7 +796,7 @@ void main() {
       expect(gutter.dx - numbers.dx, markGap + markBar);
       expect(gutter.dx - numbers.dx + (editor.padding! as EdgeInsets).left, 14);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
   });
 }
 
