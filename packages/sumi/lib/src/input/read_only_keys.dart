@@ -8,11 +8,10 @@ import 'package:sumi/src/input/key_tables.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/src/widget/controller.dart';
 
-// The editor's key handler as the read-only view needs it (B.9.2, B.9.3):
-// steps 0, 2, 3, 4 and 6 of the routing table with the read-only rows of
-// the key tables, by key (macOS keyed by selector name). `CodeText`'s
-// Focus calls handleCodeKey for every key event. The composing guard,
-// selectors and editing keys join at S4.
+// What the key routing (key_router.dart, B.9.2) hands every step, and
+// the read-only half of B.9.3: the commands read-only mode keeps, Tab
+// moving focus, and the rows of the platform's table by key (macOS keyed
+// by selector name).
 
 /// What a key event acts on.
 final class KeyInputs {
@@ -58,7 +57,8 @@ const List<CodeKey> _readOnlyCommands = [
   CodeKey.unfold,
 ];
 
-final Set<LogicalKeyboardKey> _modifiers = {
+/// Keys that only modify another (step 0 of B.9.2 passes them).
+final Set<LogicalKeyboardKey> modifierKeys = {
   LogicalKeyboardKey.shiftLeft,
   LogicalKeyboardKey.shiftRight,
   LogicalKeyboardKey.controlLeft,
@@ -71,51 +71,51 @@ final Set<LogicalKeyboardKey> _modifiers = {
   LogicalKeyboardKey.fn,
 };
 
-bool _accepts(List<ShortcutActivator> keys, KeyEvent event) =>
+/// Whether one of [keys] accepts [event].
+bool acceptsAny(List<ShortcutActivator> keys, KeyEvent event) =>
     keys.any((k) => k.accepts(event, HardwareKeyboard.instance));
 
 /// The activators of [key]: the host's override, or the default.
-List<ShortcutActivator> _keysOf(CodeTextKeys keys, CodeKey key) =>
+List<ShortcutActivator> keysOf(CodeTextKeys keys, CodeKey key) =>
     keys.overrides.containsKey(key)
     ? keys.overrides[key] ?? const []
     : defaultKeys(key);
 
-/// Handles [event] per B.9.2's routing: `handled` for the editor's own
-/// keys, `ignored` for keys that pass to the ancestors (key-ups, the
-/// host's `passThrough` keys, ⌃Tab, every app ⌘ or Ctrl key).
-KeyEventResult handleCodeKey(KeyInputs inputs, KeyEvent event) {
-  // Step 0: key-ups and modifier keys pass.
-  if (event is KeyUpEvent || _modifiers.contains(event.logicalKey)) {
-    return KeyEventResult.ignored;
-  }
-  // Step 2: the host's own keys.
-  if (inputs.keys.passThrough?.call(event) ?? false) {
-    return KeyEventResult.ignored;
-  }
-  // Step 3: the editor's own commands, the read-only ones.
+/// Runs the read-only command of [event], if one takes it: the editor's
+/// own commands read-only mode keeps (B.9.3's "RO" column), go to line
+/// only when the host asks for it.
+KeyEventResult? readOnlyCommand(KeyInputs inputs, KeyEvent event) {
   for (final command in _readOnlyCommands) {
     if (command == CodeKey.goToLine && inputs.onGoToLine == null) continue;
-    if (!_accepts(_keysOf(inputs.keys, command), event)) continue;
+    if (!acceptsAny(keysOf(inputs.keys, command), event)) continue;
     _runCommand(inputs, command);
     return KeyEventResult.handled;
   }
-  // Tab and Shift+Tab move focus in read-only mode (B-TABLE-5).
-  if (_accepts(defaultKeys(CodeKey.indent), event)) {
+  return null;
+}
+
+/// Tab and Shift+Tab move focus in read-only mode (B-TABLE-5).
+KeyEventResult? tabMovesFocus(KeyEvent event) {
+  if (acceptsAny(defaultKeys(CodeKey.indent), event)) {
     FocusManager.instance.primaryFocus?.nextFocus();
     return KeyEventResult.handled;
   }
-  if (_accepts(defaultKeys(CodeKey.outdent), event)) {
+  if (acceptsAny(defaultKeys(CodeKey.outdent), event)) {
     FocusManager.instance.primaryFocus?.previousFocus();
     return KeyEventResult.handled;
   }
-  // Steps 4 to 7: a row of the platform's table moves; anything else (app
-  // keys, Escape, editing keys) passes to the ancestors.
+  return null;
+}
+
+/// Runs the move of [event]'s row in the platform's table (B.9.3), by
+/// selector name; null when no row takes it.
+KeyEventResult? tableMove(KeyInputs inputs, KeyEvent event) {
   for (final (key, selectors) in platformKeys) {
     if (!key.accepts(event, HardwareKeyboard.instance)) continue;
     selectors.forEach(CaretMoves(modelOf(inputs.controller), inputs.box()).run);
     return KeyEventResult.handled;
   }
-  return KeyEventResult.ignored;
+  return null;
 }
 
 void _runCommand(KeyInputs inputs, CodeKey command) {

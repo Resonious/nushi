@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sumi/src/input/code_text_keys.dart';
 import 'package:sumi/src/input/gestures.dart';
+import 'package:sumi/src/input/input_client.dart';
+import 'package:sumi/src/input/key_router.dart';
 import 'package:sumi/src/input/read_only_keys.dart';
 import 'package:sumi/src/render/code_text_element.dart';
 import 'package:sumi/src/render/render_code_text.dart';
@@ -174,6 +176,11 @@ class _CodeTextState extends State<CodeText> {
   FocusNode? _ownFocus;
   bool _focused = false;
   late CodeTextScope _scope = _scopeNow();
+  late final CodeInputClient _input = CodeInputClient(
+    controller: widget.controller,
+    box: _box,
+    onSelector: (name) => performCodeSelector(_keyInputs(context), name),
+  );
 
   FocusNode get _focus =>
       widget.focusNode ?? (_ownFocus ??= FocusNode(debugLabel: 'CodeText'));
@@ -196,6 +203,7 @@ class _CodeTextState extends State<CodeText> {
     super.initState();
     _focus.addListener(_focusChanged);
     widget.controller.addListener(_controllerChanged);
+    attachInput(widget.controller, _input);
     _focused = _focus.hasFocus;
   }
 
@@ -217,12 +225,15 @@ class _CodeTextState extends State<CodeText> {
       _scope = _scopeNow();
     }
     _blink.half = widget.theme.caretBlink;
+    _updateInput();
   }
 
   @override
   void dispose() {
     _focus.removeListener(_focusChanged);
     widget.controller.removeListener(_controllerChanged);
+    attachInput(widget.controller, null);
+    _input.dispose();
     _ownFocus?.dispose();
     _blink
       ..stop()
@@ -235,6 +246,7 @@ class _CodeTextState extends State<CodeText> {
     if (focused == _focused) return;
     focused ? _blink.restart() : _blink.stop();
     setState(() => _focused = focused);
+    _updateInput();
   }
 
   void _controllerChanged() {
@@ -243,7 +255,22 @@ class _CodeTextState extends State<CodeText> {
     final scope = _scopeNow();
     if (scope == _scope) return;
     setState(() => _scope = scope);
+    _updateInput();
   }
+
+  /// The input connection follows focus and mode (B.9.1).
+  void _updateInput() =>
+      _input.update(context, focused: _focused, readOnly: _scope.readOnly);
+
+  KeyInputs _keyInputs(BuildContext context) => KeyInputs(
+    context: context,
+    controller: widget.controller,
+    box: _box,
+    keys: widget.keys,
+    readOnly: _scope.readOnly,
+    onGoToLine: widget.onGoToLine,
+    onEscape: widget.onEscape,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -252,18 +279,8 @@ class _CodeTextState extends State<CodeText> {
       scope: _scope,
       child: Focus(
         focusNode: _focus,
-        onKeyEvent: (node, event) => handleCodeKey(
-          KeyInputs(
-            context: node.context ?? context,
-            controller: w.controller,
-            box: _box,
-            keys: w.keys,
-            readOnly: _scope.readOnly,
-            onGoToLine: w.onGoToLine,
-            onEscape: w.onEscape,
-          ),
-          event,
-        ),
+        onKeyEvent: (node, event) =>
+            handleCodeKey(_keyInputs(node.context ?? context), event),
         child: CodeGestures(
           controller: w.controller,
           box: _box,

@@ -10,6 +10,7 @@ import 'package:sumi/src/fold/fold_state.dart';
 import 'package:sumi/src/fold/kept_fold.dart';
 import 'package:sumi/src/highlight/highlight_scheduler.dart';
 import 'package:sumi/src/highlight/syntax_engine.dart';
+import 'package:sumi/src/input/input_client.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/src/state/commands.dart' as commands;
 import 'package:sumi/src/state/history.dart';
@@ -102,6 +103,7 @@ class CodeTextController extends ChangeNotifier {
     _model.foldRanges,
   );
   RenderCodeText? _box;
+  CodeInputClient? _input;
   Timer? _pause;
   bool _stepPending = false;
   bool _disposed = false;
@@ -123,7 +125,8 @@ class CodeTextController extends ChangeNotifier {
 
   // Text
 
-  /// The document: an O(1) snapshot.
+  /// The document: an O(1) snapshot. A save writes it (`rawChunks`, each
+  /// line with its own ending, W1) and passes it to [markSaved] (D4).
   CodeDocument get document => _model.doc;
 
   /// The text's version; moves only on text changes.
@@ -144,7 +147,9 @@ class CodeTextController extends ChangeNotifier {
   // Mode
 
   /// Whether document changes are refused. Live: text, history,
-  /// selection, folds and scroll are kept when it flips (R7).
+  /// selection, folds and scroll are kept when it flips (R7, a file that
+  /// turns read-only keeps its unsaved text), and the input connection
+  /// closes or opens with it.
   bool get readOnly => _model.readOnly;
 
   set readOnly(bool value) {
@@ -176,40 +181,58 @@ class CodeTextController extends ChangeNotifier {
   ValueListenable<bool> get composingListenable => _composing;
 
   /// Commits an open composition as one typing step and ends it in the
-  /// engine; nothing when not composing. A host calls it before any
-  /// change from outside (C8). The engine half arrives with the input
-  /// client (S4).
+  /// engine (one `setEditingState` with composing (-1, -1)); nothing when
+  /// not composing. A host calls it before any change from outside (C8,
+  /// C-D19): `applyExternal` and `replaceAll` throw while composing.
   void commitComposing() {
     if (!isComposing) return;
     _model.dispatch(
       _model.state.update(clearComposing: true, event: EditEvent.type),
     );
+    _input?.endComposing();
   }
 
-  // Save contract (C.1.2)
+  // Save contract (C.1.2, probe-save-contract §2). A host keeps its save
+  // session (base, conflicts, bars, triggers) and calls only these: the
+  // document as written, the clean flag, the saved snapshot, and the two
+  // ways a change from disk lands. Nothing here reads a file or the
+  // clock, and no call joins the whole text (D2, K6, K12).
 
-  /// Whether the content equals the saved snapshot (D1).
+  /// Whether the content equals the saved snapshot (D1): true again after
+  /// typing then deleting the same text, or undoing back to it. O(1) when
+  /// the length differs from the saved one, else a compare of the leaves
+  /// that differ (K6, K28).
   bool get isClean => _model.isClean;
 
-  /// [isClean], notifying when it flips.
+  /// [isClean], notifying only when it flips (D6: the tab's dot).
   ValueListenable<bool> get clean => _clean;
 
-  /// The text on disk is now [written] (D4).
+  /// The text on disk is now [written] (D4): the snapshot a save sent
+  /// (`document` taken before the write), so typing during the save leaves
+  /// the controller unclean. Breaks the typing undo group (A.7.1).
   void markSaved(CodeDocument written) {
     _model.markSaved(written);
     _syncFlags();
   }
 
-  /// One external transaction from disk; throws StateError while
-  /// composing (CM3).
+  /// One external transaction from disk (C5, a dirty merge): [edits] in
+  /// the current document's lines, each raw line with its terminator, so
+  /// endings land exactly (A.5). Caret, selection, folds and find marks
+  /// map through it; it is not undoable, and older steps survive unless
+  /// it touches them ([history], A.7.3, C9). Throws `StateError` while
+  /// composing (CM3): a host commits or holds first (C8).
   void applyExternal(
     List<LineEdit> edits, {
     ExternalHistory history = ExternalHistory.keepMapped,
   }) => _model.applyExternal(edits, history: history);
 
-  /// A clean change from disk in either mode: one trimmed splice plus
-  /// ending-only changes; anchor, selection and folds mapped. Throws
-  /// StateError while composing.
+  /// A clean change from disk, in either mode (C4, C7; the one path,
+  /// C-D17): equal leading and trailing lines are kept, the middle becomes
+  /// one splice, a line whose only change is its terminator becomes an
+  /// ending-only change; no line diff, no line cap, O(lines) compares.
+  /// The top line, a caret inside the replaced lines (its line and
+  /// column) and folds are kept. `ExternalHistory.clear` (Use theirs)
+  /// empties undo and redo. Throws `StateError` while composing.
   void replaceAll(
     String raw, {
     ExternalHistory history = ExternalHistory.keepMapped,
@@ -463,6 +486,11 @@ HighlightScheduler highlightsOf(CodeTextController controller) =>
 /// [box] takes [controller]; a second box while one holds it asserts.
 void attachBox(CodeTextController controller, RenderCodeText box) =>
     controller._attach(box);
+
+/// [client] is the input client of [controller]'s view (null: none):
+/// [CodeTextController.commitComposing] ends a composition through it.
+void attachInput(CodeTextController controller, CodeInputClient? client) =>
+    controller._input = client;
 
 /// [box] lets go of [controller].
 void detachBox(CodeTextController controller, RenderCodeText box) =>
