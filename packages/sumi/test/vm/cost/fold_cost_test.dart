@@ -84,17 +84,33 @@ void main() {
     m.foldAll();
     final table = LineTable<int>(m.doc.lineCount, 0);
     m.registerTable(table);
-    final b = _log2(m.doc.lineCount ~/ 32);
-    for (var i = 0; i < 1000; i++) {
+    // Two tables: the indent columns and the test's. B is at most one
+    // block per 32 lines; a split or merge happens at most once per 32
+    // inserted lines (RW3's count).
+    const tables = 2;
+    const keys = 1000;
+    final blocks = (m.doc.lineCount + keys) ~/ 32 + 1;
+    final b = _log2(blocks);
+    final rf = m.foldRanges.length;
+    final mappedPerKey = 2 * (_log2(rf ~/ 64) + 2);
+    CoreStats.reset();
+    var writes = 0;
+    for (var i = 0; i < keys; i++) {
       m.dispatch(
         m.state.update(
           changes: ChangeSet(const [Change(0, 0, '\n')], m.doc.length),
         ),
       );
-      final perTable = 3 * 128 + 2 * b + 2 * (m.doc.lineCount ~/ 32);
-      expect(CoreStats.sideTableWrites, lessThanOrEqualTo(2 * perTable));
+      expect(
+        CoreStats.foldBlocksMapped,
+        lessThanOrEqualTo(mappedPerKey),
+        reason: 'key $i',
+      );
       expect(table.lineCount, m.doc.lineCount);
+      writes += CoreStats.sideTableWrites;
       CoreStats.reset();
     }
+    final perTable = keys * (3 * 128 + 2 * b) + (keys / 32).ceil() * 2 * blocks;
+    expect(writes, lessThanOrEqualTo(tables * perTable));
   });
 }

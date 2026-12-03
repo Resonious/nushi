@@ -25,12 +25,15 @@ final class ModelRanges {
   int _scannedVersion = -1;
 
   /// Every kept set through one transaction's [splices], to [version].
+  /// The merge is the scan's own set when no host range has landed, and
+  /// is then mapped once.
   void map(LineSplices splices, int version) {
+    final merged = !identical(_ranges, _scanned);
     _scanned = _scanned.map(splices, version);
     for (var i = 0; i < _hosted.length; i++) {
       _hosted[i] = _hosted[i]?.map(splices, version);
     }
-    _ranges = _ranges.map(splices, version);
+    _ranges = merged ? _ranges.map(splices, version) : _scanned;
   }
 
   /// A built-in scan of [scanVersion], already mapped to the current
