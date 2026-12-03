@@ -42,6 +42,9 @@ final class ChipPainter implements RowPainter {
   }
 }
 
+/// What a chip holds (B.8.2): `…` (U+2026), never `⋯` or `...`.
+const String chipGlyph = '\u2026';
+
 /// The chip's `…` (U+2026) in `foldChipText` at the code's size.
 final class _Ellipsis implements PaintResource {
   factory build(CodeTextTheme theme, CodeMetrics metrics) {
@@ -59,7 +62,7 @@ final class _Ellipsis implements PaintResource {
                 ),
               )
               ..pushStyle(style.getTextStyle())
-              ..addText('…'))
+              ..addText(chipGlyph))
             .build()
           ..layout(const ui.ParagraphConstraints(width: double.infinity));
     CodeTextStats.paragraphsBuilt++;

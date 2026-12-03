@@ -1,6 +1,9 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/src/render/fold_geometry.dart';
+import 'package:sumi/src/render/painters/chip_painter.dart';
 import 'package:sumi/sumi.dart';
 
 import '../support/widget/fakes.dart';
@@ -74,6 +77,22 @@ void main() {
       expect(chip.center.dy, p.top + 17 / 2);
       expect(chip.width, lessThanOrEqualTo(_chipMost));
       expect(c.document.lineText(2), endsWith('{'), reason: 'no "…" added');
+      // The pill holds one glyph, U+2026, drawn inside it.
+      expect(chipGlyph, '\u2026');
+      final glyphs = [
+        for (final call in recordPaint(t))
+          if (call.invocation.memberName == #drawParagraph)
+            if (call.invocation.positionalArguments case [
+              final ui.Paragraph text,
+              final Offset at,
+            ])
+              if (chip.contains(at + Offset(text.maxIntrinsicWidth / 2, 8)))
+                text,
+      ];
+      expect(glyphs, hasLength(1), reason: 'the chip\'s "…" is drawn');
+      final text = glyphs.single;
+      expect(text.getPositionForOffset(const Offset(1e4, 8)).offset, 1);
+      expect(text.maxIntrinsicWidth, lessThanOrEqualTo(chip.width - 2 * 6));
     });
 
     // The chip takes a row of its own only when it does not fit after
