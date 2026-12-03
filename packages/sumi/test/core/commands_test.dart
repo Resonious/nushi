@@ -175,7 +175,7 @@ void main() {
 
   test('emacs keys as AppKit', skip: _lane, () {
     final t = transpose(_state('ab日', 2))!;
-    expect(t.after.doc.text, 'ba日');
+    expect(t.after.doc.text, 'a日b');
     expect(t.event, EditEvent.api);
     final kill = killToLineEnd(_state('abc\ndef', 1))!;
     expect(kill.killed, 'bc');
