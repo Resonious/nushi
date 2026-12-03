@@ -193,7 +193,7 @@ bool _edgeHolds(String head, String next) {
 }
 
 /// The units a chunk may be cut after: a space or one of `; , ) { }`.
-bool _cutsAfter(int unit) =>
+bool cutsAfter(int unit) =>
     unit == 0x20 ||
     unit == 0x3B ||
     unit == 0x2C ||
@@ -222,7 +222,7 @@ int _cutPoint(String text, int at) {
   final end = at + chunkTarget;
   for (var i = end; i > at + chunkTarget ~/ 2; i--) {
     CoreStats.unitsScanned++;
-    if (_cutsAfter(text.codeUnitAt(i - 1)) && isClusterBoundary(text, i)) {
+    if (cutsAfter(text.codeUnitAt(i - 1)) && isClusterBoundary(text, i)) {
       return i;
     }
   }
