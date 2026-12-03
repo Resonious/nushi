@@ -250,3 +250,13 @@ Future<void> settleSpans(WidgetTester tester) async {
   }
   fail("the code view's highlighting never settled");
 }
+
+/// Runs the work the code views queued (the test's `SyncExecutor`: the
+/// fold and indent scan, highlighting) and the frames that take it in.
+Future<void> flushWork(WidgetTester tester) async {
+  final executor = debugDefaultExecutor! as SyncExecutor;
+  for (var i = 0; i < 5; i++) {
+    executor.flush();
+    await tester.pump();
+  }
+}

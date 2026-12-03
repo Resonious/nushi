@@ -6,10 +6,10 @@ import 'package:nushi/indent_guides.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/source_editor.dart';
 import 'package:nushi/source_spans.dart';
-import 'package:nushi/source_view.dart';
 
 import 'file_edit_helpers.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 // Scroll past end (the Files pane's ⋯, Claude desktop's): a source scrolls
 // on until its last line is at the top.
@@ -65,7 +65,7 @@ void main() {
       Future<Rect> end({required bool on}) async {
         await tester.pumpWidget(
           themed(
-            SourceView(
+            readOnlyView(
               _long,
               path: 'a.txt',
               wrap: wrap,
@@ -75,21 +75,23 @@ void main() {
           ),
         );
         await tester.pump();
-        final p = _down(tester, find.byType(SourceView));
+        final p = _down(tester, shownView);
         p.jumpTo(p.maxScrollExtent);
         await tester.pump();
-        return tester.getRect(
-          find.textContaining('line 80', findRichText: true).first,
-        );
+        return lineOf(tester, 'line 80');
       }
 
       final off = await end(on: false);
-      final view = tester.getRect(find.byType(SourceView));
+      final view = tester.getRect(shownView);
       expect(off.bottom, closeTo(view.bottom - _pad.bottom, 1));
       final on = await end(on: true);
       expect(on.top, closeTo(view.top + _pad.top, 1));
-      await render(tester, find.byType(SourceView), 'scroll_past_end_$wrap');
-    });
+      await render(
+        tester,
+        shownView,
+        'scroll_past_end_${codeTextReadOnly ? 'sumi_' : ''}$wrap',
+      );
+    }, variant: codeViews);
   }
 
   testWidgets('the editor scrolls on as far, and as the window grows', (
