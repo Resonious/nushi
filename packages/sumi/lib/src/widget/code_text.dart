@@ -110,12 +110,15 @@ class CodeText extends StatefulWidget {
 
   /// True inside a read-only `CodeText`, false inside an editable one,
   /// null outside any (the app's save-on-blur, type-to-write and key
-  /// checks).
-  static bool? readOnlyAt(BuildContext context) => maybeOf(context)?.readOnly;
+  /// checks). It registers no dependency, so it suits an event handler; a
+  /// build that shows the mode reads [maybeOf].
+  static bool? readOnlyAt(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_ScopeHolder>()?.scope.readOnly;
 
-  /// The `CodeText` around [context], if any.
+  /// The `CodeText` around [context], if any; [context] depends on it, so
+  /// a widget that builds from it builds again when it changes.
   static CodeTextScope? maybeOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_ScopeHolder>()?.scope;
+      context.dependOnInheritedWidgetOfExactType<_ScopeHolder>()?.scope;
 
   /// Holds the caret still and starts no blink timer (tests); reset by
   /// `CodeTextStats.reset()`.
@@ -183,7 +186,7 @@ class _CodeTextState extends State<CodeText> {
     assert(!kIsWeb || c.readOnly, 'CodeText is read-only on the web');
     return CodeTextScope(
       controller: c,
-      readOnly: kIsWeb || c.readOnly,
+      readOnly: readOnlyIn(c),
       isComposing: c.isComposing,
     );
   }

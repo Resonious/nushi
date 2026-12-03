@@ -485,7 +485,7 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     gutters: _gutters,
     resources: _resources,
     focused: _focused,
-    readOnly: _controller.readOnly,
+    readOnly: readOnlyIn(_controller),
     whitespace: _whitespace,
     indentGuides: _indentGuides,
     wrap: _wrap,
@@ -510,7 +510,7 @@ class RenderCodeText extends RenderBox with OverlayChildren {
         model: _model,
         label: _semanticsLabel,
         focused: _focused,
-        readOnly: _controller.readOnly,
+        readOnly: readOnlyIn(_controller),
         copy: () => unawaited(_controller.copy()),
       ),
     );

@@ -33,4 +33,32 @@ void main() {
     await t.pump();
     expect(CodeText.readOnlyAt(inside()), isFalse);
   });
+
+  // R7: a widget inside the view that builds from maybeOf depends on the
+  // scope, so it builds again when readOnly flips, though its parent
+  // hands it back unchanged.
+  testWidgets('a widget built from the scope follows it', (t) async {
+    if (kIsWeb) return;
+    final c = testController('text');
+    final seen = <bool?>[];
+    final probe = Builder(
+      builder: (context) {
+        seen.add(CodeText.maybeOf(context)?.readOnly);
+        return const SizedBox();
+      },
+    );
+    await pumpOnSurface(
+      t,
+      CodeText(
+        controller: c,
+        theme: testTheme(),
+        scrollbarBuilder: (context, controller, axis, child) =>
+            axis == Axis.vertical ? Stack(children: [child, probe]) : child,
+      ),
+    );
+    expect(seen.last, isTrue);
+    c.readOnly = false;
+    await t.pump();
+    expect(seen.last, isFalse);
+  });
 }

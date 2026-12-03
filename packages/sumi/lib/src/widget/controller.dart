@@ -419,6 +419,11 @@ class CodeTextController extends ChangeNotifier {
 // members, so they stay out of the public API; `sumi.dart` exports only
 // `CodeTextController` from this file.
 
+/// Whether a view of [controller] reads only: always on the web (B.12.1,
+/// B.13), else the controller's flag. The scope, the keys, the semantics
+/// and the paint all ask this.
+bool readOnlyIn(CodeTextController controller) => kIsWeb || controller.readOnly;
+
 /// [controller]'s model.
 CodeModel modelOf(CodeTextController controller) => controller._model;
 
