@@ -16,7 +16,7 @@ import 'package:nushi/folds.dart' show foldsKept;
 import 'package:nushi/fonts.dart';
 import 'package:nushi/github_place.dart' show GitHubShown;
 import 'package:nushi/jira_place.dart';
-import 'package:nushi/pull_tabs_kept.dart' show PullFile;
+import 'package:nushi/pull_tabs_kept.dart' show PullFile, PullFolds;
 import 'package:nushi/tile_images.dart';
 import 'package:nushi/tile_look.dart';
 import 'package:nushi/tile_picture.dart';
@@ -656,6 +656,17 @@ final pullFiles = Pref<Map<String, PullFile>>(
   },
 );
 
+/// The files of each pull request's Files changed opened or folded by
+/// hand (`pull_tabs_kept.dart`), by `host owner/name number`, for the last
+/// [pullTabsKept] changed.
+final pullFolds = Pref<Map<String, PullFolds>>(
+  'pullFolds',
+  (v) => _entries(v, PullFolds.read),
+  write: (m) => {
+    for (final MapEntry(:key, :value) in m.entries) key: value.json,
+  },
+);
+
 /// What the GitHub view showed (`github_place.dart`): the host, the row
 /// picked and the item whose page showed.
 final githubView = Pref<GitHubShown?>(
@@ -766,6 +777,7 @@ List<Pref<Object?>> get allPrefs => [
   chatFolds,
   pullTabs,
   pullFiles,
+  pullFolds,
   githubView,
   jiraView,
 ];

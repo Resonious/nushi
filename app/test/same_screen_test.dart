@@ -14,6 +14,7 @@ import 'package:nushi/jira_view.dart' show forgetJiraView, showIssue;
 import 'package:nushi/main.dart';
 import 'package:nushi/mcp.dart';
 import 'package:nushi/pull_lights.dart' show PullSection;
+import 'package:nushi/pull_viewed.dart' show FileHead, FoldedDiff;
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/workflow_pane.dart';
@@ -44,6 +45,10 @@ final GitHubLink _link = GitHubLink(
 
 /// Chat c's related worktrees, none but in their tests.
 List<RelatedWorktree> _related = const [];
+
+/// The files of pull request 1 GitHub says are viewed, none but in their
+/// test.
+List<String> _viewed = const [];
 
 /// A related worktree of chat c's, [name] its branch.
 RelatedWorktree _worktree(String name) => RelatedWorktree(
@@ -146,6 +151,7 @@ FakeDaemon _fake() =>
         ListGitHubInboxRequest() => ListGitHubInboxResponse(),
         GetGitHubPullRequest() => GetGitHubPullResponse(pull: pull()),
         GetGitHubCommitsRequest() => pullCommits(),
+        GetGitHubViewedRequest() => GetGitHubViewedResponse(viewed: _viewed),
         GetGitHubFilesRequest() => GetGitHubFilesResponse(
           files: [
             FileChange(path: 'sub.go', newText: 'package add\n', added: 1),
@@ -463,6 +469,48 @@ void main() {
       await closeView(tester, d);
     }, variant: onMac);
   });
+
+  // A viewed file opened again by hand stays open, and another folded by
+  // hand stays folded: someone mid-review comes back to the same files.
+  testWidgets('the same files folded in a pull request’s Files changed', (
+    tester,
+  ) async {
+    _viewed = ['FAIL'];
+    addTearDown(() => _viewed = const []);
+    Future<void> show(String path) async {
+      await tester.tap(
+        find
+            .descendant(of: find.byType(GitHubFiles), matching: find.text(path))
+            .first,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    var d = await _launch(tester);
+    openPullAt(ref(1), PullSection.files);
+    showItem(d, ref(1), pull: true);
+    await tester.pumpAndSettle();
+    await show('FAIL');
+    expect(find.byType(FoldedDiff), findsOne); // viewed: folded
+    await tester.tap(find.byTooltip('Show the diff'));
+    await tester.pumpAndSettle();
+    expect(_diffOf(tester), 'FAIL');
+    await show('sub.go');
+    expect(_diffOf(tester), 'sub.go');
+    await tester.tap(find.byTooltip('Fold'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FoldedDiff), findsOne);
+    d = await _relaunch(tester, d);
+    expect(find.byType(GitHubFiles), findsOne);
+    expect(tester.widget<FileHead>(find.byType(FileHead)).file.path, 'sub.go');
+    expect(find.byType(FoldedDiff), findsOne);
+    expect(_diffOf(tester), isNull);
+    await show('FAIL');
+    expect(tester.widget<FileHead>(find.byType(FileHead)).viewed, isTrue);
+    expect(_diffOf(tester), 'FAIL');
+    expect(find.byType(FoldedDiff), findsNothing);
+    await closeView(tester, d);
+  }, variant: onMac);
 
   testWidgets('the same screen in Settings › MCP servers, on its folder', (
     tester,

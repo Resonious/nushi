@@ -70,9 +70,10 @@ class _GitHubFilesState extends State<GitHubFiles> {
   late final _viewed = PullViewed(widget.daemon, widget.pull);
 
   /// The viewed files opened again (their chevron), and those folded by
-  /// hand though not viewed, while the tab shows.
-  final _opened = <String>{};
-  final _folded = <String>{};
+  /// hand though not viewed: as left, in this run or the last
+  /// (`pull_tabs_kept.dart`).
+  late final Set<String> _opened = keptPullOpened(_pullKey);
+  late final Set<String> _folded = keptPullFolded(_pullKey);
 
   GitHubRef get _ref => widget.pull.item.ref;
   String get _pullKey => '${_ref.host} ${_ref.repo} ${_ref.number}';
@@ -121,6 +122,7 @@ class _GitHubFilesState extends State<GitHubFiles> {
   void _fold(FileChange f) => setState(() {
     final hand = _isViewed(f) ? _opened : _folded;
     if (!hand.remove(f.path)) hand.add(f.path);
+    keepPullFolds(_pullKey, _opened, _folded); // kept across launches
   });
 
   Future<void> _setViewed(FileChange f, bool on) async {
@@ -128,6 +130,7 @@ class _GitHubFilesState extends State<GitHubFiles> {
       _opened.remove(f.path);
       _folded.remove(f.path);
     });
+    keepPullFolds(_pullKey, _opened, _folded); // kept across launches
     try {
       await _viewed.set(f.path, on: on);
     } on Object catch (e) {

@@ -13,6 +13,7 @@ import 'package:nushi/folder_tree.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show GitHubRef;
 import 'package:nushi/github_pull.dart';
 import 'package:nushi/pull_lights.dart' show PullSection;
+import 'package:nushi/pull_tabs_kept.dart';
 import 'package:nushi/settings.dart';
 
 import 'fake_web_views.dart';
@@ -151,6 +152,55 @@ void main() {
     expect(pullTabs.value, hasLength(pullTabsKept));
     expect(pullTabs.value['github.com garden/beds 60'], 'checks');
     expect(pullTabs.value.containsKey('github.com garden/beds 10'), isFalse);
+  });
+
+  test('a pull request’s folds: bad data ignored, each bounded', () {
+    expect(PullFolds.read('wrong'), isNull);
+    expect(PullFolds.read({'opened': 'FAIL', 'folded': 7}), isNull);
+    expect(PullFolds.read({'opened': <Object?>[]}), isNull);
+    final long = 'x' * (PullFile.longest + 1);
+    expect(
+      PullFolds.read({
+        'opened': ['a.go', 3, '', long, null],
+        'folded': [for (var i = 0; i <= PullFolds.most; i++) 'f$i'],
+      }),
+      PullFolds(
+        opened: const ['a.go'],
+        folded: [for (var i = 1; i <= PullFolds.most; i++) 'f$i'],
+      ),
+    );
+    for (var n = 1; n <= 60; n++) {
+      keepPullFolds('github.com garden/beds $n', {'a.go'}, {'b.go'});
+    }
+    expect(pullFolds.value, hasLength(pullTabsKept));
+    expect(pullFolds.value.containsKey('github.com garden/beds 10'), isFalse);
+    // None left by hand: none kept.
+    keepPullFolds('github.com garden/beds 60', {}, {});
+    expect(pullFolds.value.containsKey('github.com garden/beds 60'), isFalse);
+    // Every one at its most stays under the bytes' bound.
+    final most = {for (var i = 0; i < PullFolds.most; i++) 'x' * 200 + '$i'};
+    for (var n = 1; n <= 10; n++) {
+      keepPullFolds('github.com garden/beds $n', most, most);
+    }
+    expect(
+      utf8
+          .encode(
+            jsonEncode({
+              for (final MapEntry(:key, :value) in pullFolds.value.entries)
+                key: value.json,
+            }),
+          )
+          .length,
+      lessThanOrEqualTo(PullFolds.bytes),
+    );
+    // Each one keeps its last changed, within its own bound.
+    final last = pullFolds.value['github.com garden/beds 10']!;
+    expect(last.folded.last, most.last);
+    expect(
+      utf8.encode(jsonEncode(last.json)).length,
+      lessThanOrEqualTo(PullFolds.oneBytes + 32),
+    );
+    expect(pullFolds.value.keys.last, 'github.com garden/beds 10');
   });
 
   test('500 chats’ worth stays under its bound, the last changed kept', () {

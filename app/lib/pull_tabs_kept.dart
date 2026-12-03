@@ -1,15 +1,19 @@
-import 'package:flutter/foundation.dart' show immutable;
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show immutable, listEquals;
+
+import 'package:nushi/chat_looks.dart' show lastOf;
 import 'package:nushi/diff_places.dart';
 import 'package:nushi/pull_lights.dart' show PullSection;
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings.dart';
 
-// Each pull request's tab, and the file shown under its Files changed with
-// where its diff was read, kept across launches (ADR 0027's amendment of
-// 2026-12-02): an update quits the app, and a pull request opens again on
-// the tab, the file and the lines it was left on. A pull request is named
-// by `host owner/name number`.
+// Each pull request's tab, the file shown under its Files changed with
+// where its diff was read, and the files there opened or folded by hand,
+// kept across launches (ADR 0027's amendment of 2026-12-02): an update
+// quits the app, and a pull request opens again on the tab, the file and
+// the lines it was left on, its files folded as they were. A pull request
+// is named by `host owner/name number`.
 
 /// Keeps [section] as the tab of the pull request [key] for the next
 /// launch ([pullTabs]): the last changed last, the first past
@@ -102,4 +106,91 @@ Map<String, V> _last<V>(Map<String, V> m, String key, V value) {
     for (final (i, e) in next.entries.indexed)
       if (i >= next.length - pullTabsKept) e.key: e.value,
   };
+}
+
+/// The files of a pull request's Files changed opened or folded by hand:
+/// viewed ones opened again ([opened]), others folded ([folded]), each
+/// the last changed last. Whether a file is viewed is GitHub's, read
+/// afresh: a file in both lists reads as its state then says.
+@immutable
+final class PullFolds {
+  const new({this.opened = const [], this.folded = const []});
+
+  final List<String> opened;
+  final List<String> folded;
+
+  /// How many of each a pull request keeps: GitHub lists 300 files at
+  /// most.
+  static const most = 300;
+
+  /// At most how much of `app.json` every pull request's take, and one's:
+  /// past it, its first changed go.
+  static const int bytes = 64 << 10;
+  static const int oneBytes = 16 << 10;
+
+  bool get isEmpty => opened.isEmpty && folded.isEmpty;
+
+  /// [saved] as `app.json` holds it; null for anything but a map with
+  /// some path.
+  static PullFolds? read(Object? saved) {
+    if (saved is! Map) return null;
+    final folds = PullFolds(
+      opened: _paths(saved['opened']),
+      folded: _paths(saved['folded']),
+    );
+    return folds.isEmpty ? null : folds;
+  }
+
+  static List<String> _paths(Object? v) => switch (v) {
+    final List<Object?> l => [
+      for (final p in l.skip(l.length > most ? l.length - most : 0))
+        if (p is String && p.isNotEmpty && p.length <= PullFile.longest) p,
+    ],
+    _ => const [],
+  };
+
+  Map<String, Object> get json => {
+    if (opened.isNotEmpty) 'opened': opened,
+    if (folded.isNotEmpty) 'folded': folded,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is PullFolds &&
+      listEquals(other.opened, opened) &&
+      listEquals(other.folded, folded);
+
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(opened), Object.hashAll(folded));
+}
+
+/// The viewed files of the pull request [key] opened again by hand, as
+/// kept: the Files tab's own set, which [keepPullFolds] keeps.
+Set<String> keptPullOpened(String key) => {...?pullFolds.value[key]?.opened};
+
+/// The files of the pull request [key] folded by hand though not viewed,
+/// as kept.
+Set<String> keptPullFolded(String key) => {...?pullFolds.value[key]?.folded};
+
+/// Keeps the pull request [key]'s files opened and folded by hand, at
+/// once: the last changed last, past [pullTabsKept] or [PullFolds.bytes]
+/// the first go; none kept when there are none.
+void keepPullFolds(String key, Set<String> opened, Set<String> folded) {
+  final o = PullFolds._paths([...opened]);
+  final f = PullFolds._paths([...folded]);
+  // Each path's JSON at most, as `lastOf` counts the whole.
+  int size(List<String> l) => utf8.encode(jsonEncode(l)).length;
+  while (size(o) + size(f) > PullFolds.oneBytes) {
+    (o.length >= f.length ? o : f).removeAt(0);
+  }
+  final now = PullFolds(opened: o, folded: f);
+  if (pullFolds.value[key] == (now.isEmpty ? null : now)) return;
+  final rest = {...pullFolds.value}..remove(key);
+  pullFolds.value = lastOf(
+    {...rest, if (!now.isEmpty) key: now},
+    most: pullTabsKept,
+    bytes: PullFolds.bytes,
+    json: (f) => f.json,
+  );
 }
