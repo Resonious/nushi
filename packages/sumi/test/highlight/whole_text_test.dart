@@ -293,6 +293,7 @@ void main() {
     // line's first 200,000 units), so its chunk has spans to remap.
     testWidgets('a keystroke remaps one chunk', (t) async {
       // The web is read-only (decision 4).
+      if (kIsWeb) return;
       final c = await pumpEditable(
         t,
         oneLine(2000000),
