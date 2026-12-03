@@ -88,24 +88,42 @@ TextEditingDelta deltaBetween(ImeWindow w, TextEditingValue value) {
 /// transaction: its range and selection at `w.start + o`, its composing
 /// range as the model's (`EditEvent.compose`), a composition it ends
 /// recorded as one typing step, or nothing when it was cancelled back to
-/// where it started. Returns the window the engine now holds, or null
+/// where it started. A delta that replaces the whole of a selection the
+/// window clips and opens no composition is typing over the real
+/// selection, all of it. Returns the window the engine now holds, or null
 /// when the document took something else (a line break ran the newline
-/// command), so the window is sent again.
+/// command, or the selection went whole), so the window is sent again.
 ImeWindow? applyDelta(
   CodeTextController controller,
   ImeWindow w,
   TextEditingDelta d,
 ) {
   final (from, to, text) = spanOf(d);
-  if (text.contains(_breaks)) {
-    typeAt(controller, w.start + from, w.start + to, text);
-    return null;
-  }
   final model = modelOf(controller);
   final state = model.state;
   final next = d.apply(valueOf(w));
   final c = next.composing;
   final composes = c.isValid && !c.isCollapsed;
+  // Typing over a selection the window clips (select all in a big file,
+  // then a key): the whole selection goes, as in any text field. Only a
+  // reconversion, which opens a composition, keeps to the clipped part.
+  final real = state.selection.primary;
+  final (lo, hi) = w.selectionStart <= w.selectionEnd
+      ? (w.selectionStart, w.selectionEnd)
+      : (w.selectionEnd, w.selectionStart);
+  final overClipped =
+      from < to &&
+      from == lo &&
+      to == hi &&
+      (w.start + from != real.start || w.start + to != real.end);
+  if (overClipped && !composes && !state.isComposing) {
+    typeAt(controller, real.start, real.end, text);
+    return null;
+  }
+  if (text.contains(_breaks)) {
+    typeAt(controller, w.start + from, w.start + to, text);
+    return null;
+  }
   final changes = from == to && text.isEmpty
       ? null
       : ChangeSet([

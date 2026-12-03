@@ -117,8 +117,9 @@ void main() {
       expect(caretOf(c), start + 2);
     }, variant: macAndLinux);
 
-    // Over a selection longer than the window, a replacement acts on the
-    // part the window holds: nothing the input method did not see changes.
+    // Over a selection longer than the window, a reconversion (a
+    // replacement that opens a composition) acts on the part the window
+    // holds: nothing the input method did not see changes.
     testWidgets('clipped selection', (t) async {
       // The web is read-only (decision 4).
       if (kIsWeb) return;
@@ -142,9 +143,10 @@ void main() {
           replacementText: 'R',
           replacedRange: TextRange(start: s.start, end: s.end),
           selection: TextSelection.collapsed(offset: s.start + 1),
-          composing: TextRange.empty,
+          composing: TextRange(start: s.start, end: s.start + 1),
         ),
       ]);
+      expect(c.isComposing, isTrue);
       final after = c.document;
       // Every line the window did not show is as it was.
       for (var i = 0; i < 390; i++) {
@@ -152,6 +154,26 @@ void main() {
       }
       expect(after.lineText(390), 'R${lines[390].substring(5)}');
       expect(after.lineCount, lines.length);
+    }, variant: macAndLinux);
+
+    // Typing over a selection wider than the window (select all in a big
+    // file, then a key) replaces the whole selection, as a text field
+    // does: the engine's replacement of its clipped selection that opens
+    // no composition is typing, not a reconversion.
+    testWidgets('select all, then type', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
+      final line = 'abcdefghij' * 300;
+      final c = await pumpEditable(t, [line, line, line].join('\n'));
+      c.selectAll();
+      await t.pump();
+      expect(lastSent(t).text.length, lessThanOrEqualTo(4096));
+      await typeText(t, 'x');
+      expect(c.document.text, 'x');
+      expect(caretOf(c), 1);
+      c.undo();
+      expect(c.document.lineCount, 3);
+      expect(c.document.lineText(0), line);
     }, variant: macAndLinux);
   });
 }
