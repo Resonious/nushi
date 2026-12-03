@@ -26,6 +26,11 @@ class FileCodec {
       ..setRange(3, body.length + 3, body);
   }
 
+  /// Hears each chunk [encodeChunks] is handed, for the save's cost test
+  /// (K12: the leaves' own chunks, no string of the whole file).
+  @visibleForTesting
+  static void Function(String chunk)? debugOnChunk;
+
   /// The text in [chunks] (in order; a chunk may end inside a surrogate
   /// pair) as this file's bytes, encoded chunk by chunk with no string of
   /// the whole built (W1, K12): the new editor's lines keep their own
@@ -35,6 +40,7 @@ class FileCodec {
     if (bom) out.add(_bom);
     final sink = utf8.encoder.startChunkedConversion(_Bytes(out));
     for (final chunk in chunks) {
+      debugOnChunk?.call(chunk);
       sink.add(crlf ? chunk.replaceAll('\n', '\r\n') : chunk);
     }
     sink.close();

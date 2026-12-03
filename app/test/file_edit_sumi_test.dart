@@ -251,12 +251,24 @@ void main() {
       final (d, fake) = await openSumiEditor(tester, {
         'main.go': utf8.encode(text),
       });
-      await focusSumi(tester, offset: 0);
+      final c = await focusSumi(tester, offset: 0);
       await typeDeltas(tester, '// top\n');
+      // The leaves, counted by a walk that builds no string of the whole.
+      CoreStats.leafVisits = 0;
+      final chunksOfDoc = c.document.rawChunks().map((s) => s.length).toList();
+      final leaves = CoreStats.leafVisits;
+      final chunks = <int>[];
+      FileCodec.debugOnChunk = (chunk) => chunks.add(chunk.length);
+      addTearDown(() => FileCodec.debugOnChunk = null);
       CoreStats.unitsJoined = 0;
+      CoreStats.leafVisits = 0;
       await press(tester, LogicalKeyboardKey.keyS, cmd: true);
       expect(fake.writes, hasLength(1));
       expect(CoreStats.unitsJoined, 0);
+      // Each leaf read once, and the codec handed the leaves' own chunks.
+      expect(CoreStats.leafVisits, leaves);
+      expect(chunks, chunksOfDoc);
+      expect(chunks.length, greaterThan(1));
       expect(utf8.decode(fake.writes.single.data), '// top\n$text');
       await endEditor(tester, d);
     }, variant: onMac);
