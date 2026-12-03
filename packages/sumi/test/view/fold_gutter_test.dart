@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/sumi.dart';
 
 import '../support/widget/folds.dart';
@@ -139,6 +140,57 @@ void main() {
       await hoverTo(t, p, const Offset(999, 1019));
       await t.pump(const Duration(milliseconds: 200));
       expect(find.text('1 line'), findsNothing);
+    });
+
+    // A pointer resting anywhere on a chevron or a chip, its centre
+    // included, keeps the tip: the bubble lies clear of the row and takes
+    // no pointer, so the view sees no exit and the tip never blinks.
+    testWidgets('a resting tooltip stays', (t) async {
+      final c = testController(goFolds, language: 'go');
+      await pumpOnSurface(
+        t,
+        Overlay(
+          initialEntries: [
+            OverlayEntry(
+              builder: (_) => CodeText(controller: c, theme: testTheme()),
+            ),
+          ],
+        ),
+      );
+      await settleWork(t);
+      c.fold(8);
+      await t.pump();
+      final box = codeBox(t);
+      final g = box.geometry!;
+      final chevron = chevronBox(g.gutter, rowY(t, 2), g.lineHeight);
+      final chip = chipBoxOf(
+        pieceOf(t, 8)!,
+        modelOf(c),
+        g,
+        box.metrics!,
+        wrap: box.wrap,
+      )!;
+      final p = await mouse(t);
+      for (final (words, target, local) in [
+        ('Fold', chevron, chevron.center),
+        ('Fold', chevron, chevron.bottomCenter - const Offset(0, 1)),
+        ('1 line', chip, chip.center),
+      ]) {
+        await hoverTo(t, p, box.localToGlobal(local));
+        final hover = box.foldHover;
+        for (var i = 0; i < 20; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.text(words), findsOneWidget, reason: '$words at $local');
+        expect(box.foldHover, hover, reason: 'no exit at $local');
+        final row = Rect.fromLTWH(0, target.top, g.size.width, g.lineHeight);
+        final global = box.localToGlobal(row.topLeft) & row.size;
+        expect(
+          t.getRect(find.text(words)).overlaps(global),
+          isFalse,
+          reason: 'the bubble is clear of the row',
+        );
+      }
     });
 
     // A hover moves nothing and builds nothing: it re-records the content

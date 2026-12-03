@@ -89,6 +89,10 @@ class _FoldTooltipState extends State<FoldTooltip> {
                 semanticsTooltip: null,
                 triggerMode: TooltipTriggerMode.manual,
                 enableFeedback: false,
+                // The bubble takes no pointer, so it never covers the
+                // pointer's target and makes the view see an exit.
+                ignorePointer: true,
+                positionDelegate: _clearOfRow,
                 tooltipBuilder: (context, animation) => FadeTransition(
                   opacity: animation,
                   child: _Words(shown.words, widget.theme),
@@ -100,6 +104,27 @@ class _FoldTooltipState extends State<FoldTooltip> {
       ],
     );
   }
+}
+
+/// Space between a fold tooltip and the row it points at, and the least
+/// space it keeps from the overlay's edges.
+const double _tipGap = 4;
+
+/// Where a fold tooltip goes (B.8.2): centred on its target, wholly below
+/// the target's row, or above it when there is no room below, so it never
+/// covers the chevron or the chip it names.
+Offset _clearOfRow(TooltipPositionContext c) {
+  final tip = c.tooltipSize;
+  final room = c.overlaySize;
+  final bottom = c.target.dy + c.targetSize.height / 2;
+  final top = c.target.dy - c.targetSize.height / 2;
+  final below = bottom + _tipGap;
+  final y = below + tip.height <= room.height - _tipGap || top < tip.height
+      ? below
+      : top - _tipGap - tip.height;
+  final maxX = room.width - _tipGap - tip.width;
+  final x = c.target.dx - tip.width / 2;
+  return Offset(maxX < _tipGap ? x : x.clamp(_tipGap, maxX), y);
 }
 
 class _Words extends StatelessWidget {
