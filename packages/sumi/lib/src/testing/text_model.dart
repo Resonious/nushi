@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:characters/characters.dart';
 import 'package:sumi/src/state/indent.dart';
 import 'package:sumi/src/testing/ops.dart';
@@ -30,7 +32,10 @@ import 'package:sumi/src/testing/ops.dart';
 ///   before ComposeStart and records nothing; Commit records the net change
 ///   since ComposeStart as one `compose` commit.
 /// - External: the resolved edit's raw lines replace lines [from, to) in
-///   the raw text; the selection maps by A.3.3's external rules; both
+///   the raw text. Old and new lines are paired from the edit's ends (A.5):
+///   equal text with a break on both sides, or on neither, is no text
+///   change, so the selection maps by A.3.3's external rules over the
+///   unpaired middle only; both
 ///   stacks are emptied (the driver passes `ExternalHistory.clear`;
 ///   `keepMapped` is tested by `history_external_test`). Breaks the group.
 /// - Fold, Unfold: no change here. Save: breaks the group.
@@ -442,8 +447,41 @@ final class TextModel {
       rawLines.add(r.substring(start, end));
       start = end;
     }
-    final oldFrom = edit.fromLine;
-    final oldTo = edit.toLine;
+    final joined = edit.rawLines.join();
+    final starts = <int>[];
+    final newTexts = <String>[];
+    var from = 0;
+    for (var i = joined.indexOf('\n'); i >= 0; i = joined.indexOf('\n', from)) {
+      final cr = i > from && joined.codeUnitAt(i - 1) == 0x0D;
+      starts.add(from);
+      newTexts.add(joined.substring(from, cr ? i - 1 : i));
+      from = i + 1;
+    }
+    final ended = newTexts.length;
+    if (from < joined.length) {
+      starts.add(from);
+      newTexts.add(joined.substring(from));
+    }
+    final oldTexts = text.split('\n');
+    bool same(int oldLine, int newLine) =>
+        oldTexts[oldLine] == newTexts[newLine] &&
+        (oldLine < lineCount - 1) == (newLine < ended);
+    final n = newTexts.length;
+    final most = min(edit.toLine - edit.fromLine, n);
+    var p = 0;
+    while (p < most && same(edit.fromLine + p, p)) {
+      p++;
+    }
+    var q = 0;
+    while (q < most - p && same(edit.toLine - 1 - q, n - 1 - q)) {
+      q++;
+    }
+    final oldFrom = edit.fromLine + p;
+    final oldTo = edit.toLine - q;
+    final middle = joined.substring(
+      p < n ? starts[p] : joined.length,
+      n - q < n ? starts[n - q] : joined.length,
+    );
     final (a, h) = selection;
     (int, int) lineCol(int p) {
       final line = _breaksBefore(p);
@@ -457,9 +495,9 @@ final class TextModel {
     final aLc = lineCol(a);
     final hLc = lineCol(h);
     final newRaw = [
-      ...rawLines.sublist(0, oldFrom),
+      ...rawLines.sublist(0, edit.fromLine),
       ...edit.rawLines,
-      ...rawLines.sublist(oldTo),
+      ...rawLines.sublist(edit.toLine),
     ].join();
     final oldLength = text.length;
     _setRaw(newRaw);
@@ -473,7 +511,7 @@ final class TextModel {
     final keepsLast =
         oldTo == lineCount &&
         lines.last.isEmpty &&
-        (edit.rawLines.isEmpty || edit.rawLines.last.endsWith('\n'));
+        (middle.isEmpty || middle.endsWith('\n'));
     final to = keepsLast ? oldTo - 1 : oldTo;
     bool inside((int, int) lc) => lc.$1 >= oldFrom && lc.$1 < to;
     // The splice's new lines: the edit's, and the line after it, whose
