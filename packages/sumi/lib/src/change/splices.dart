@@ -38,7 +38,9 @@ final class LineSplices {
   /// Splices sorted by [LineSplice.fromLine], merged where they touch or
   /// share a line; built by `ChangeSet.splices`.
   @internal
-  new(List<LineSplice> list) : list = List.unmodifiable(list);
+  new(List<LineSplice> list)
+    : list = List.unmodifiable(list),
+      _deltas = _runningDeltas(list);
 
   /// No splice: an empty or ending-only change.
   static final LineSplices none = LineSplices(const []);
@@ -46,19 +48,38 @@ final class LineSplices {
   /// The splices, ascending.
   final List<LineSplice> list;
 
+  /// The net line change through each splice, its own included.
+  final List<int> _deltas;
+
+  static List<int> _runningDeltas(List<LineSplice> list) {
+    var d = 0;
+    return List.unmodifiable([
+      for (final s in list) d += s.newCount - s.oldCount,
+    ]);
+  }
+
   /// First old line touched, or -1 when none.
   int get firstLine => list.isEmpty ? -1 : list.first.fromLine;
 
   /// [line] (old, untouched) in the new document; -1 when inside a splice.
   /// O(log splices).
-  int mapLine(int line) => throw UnimplementedError();
+  int mapLine(int line) {
+    var lo = 0;
+    var hi = list.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (list[mid].fromLine <= line) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    if (lo == 0) return line;
+    final s = list[lo - 1];
+    if (line < s.fromLine + s.oldCount) return -1;
+    return line + _deltas[lo - 1];
+  }
 
   /// Net change in line count.
-  int get delta {
-    var d = 0;
-    for (final s in list) {
-      d += s.newCount - s.oldCount;
-    }
-    return d;
-  }
+  int get delta => _deltas.isEmpty ? 0 : _deltas.last;
 }

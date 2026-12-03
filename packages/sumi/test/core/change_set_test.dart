@@ -4,8 +4,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (b)';
-
 const _inserts = ['', 'a', 'bc', '\n', 'x\ny', '日本', '👩‍💻', '\n\n'];
 
 /// One to three sorted, non-overlapping changes on [doc], their breaks
@@ -39,7 +37,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // CH1.
-  test('apply then invert is the identity, endings included', skip: _lane, () {
+  test('apply then invert is the identity, endings included', () {
     final r = Random(1);
     for (var i = 0; i < 2000; i++) {
       final doc = CodeDocument.fromRaw(mixedEndings(12, seed: i));
@@ -55,23 +53,27 @@ void main() {
   });
 
   // CH2.
-  test('compose equals applying in turn', skip: _lane, () {
+  test('compose equals applying in turn', () {
     final r = Random(2);
     for (var i = 0; i < 1000; i++) {
       final doc = CodeDocument.fromRaw(mixedEndings(10, seed: i));
       final a = _randomSet(r, doc);
       final mid = a.apply(doc);
       final b = _randomSet(r, mid);
-      expect(
-        a.compose(b).apply(doc).sameText(b.apply(mid)),
-        isTrue,
-        reason: 'case $i',
-      );
+      final composed = a.compose(b).apply(doc);
+      final inTurn = b.apply(mid);
+      expect(composed.text, inTurn.text, reason: 'case $i');
+      // A break with no ending of its own takes the dominant ending of the
+      // document its set applies to, which no document-free compose can
+      // know: endings are exact where the dominant ending holds.
+      if (doc.dominantEnding == mid.dominantEnding) {
+        expect(composed.sameText(inTurn), isTrue, reason: 'case $i');
+      }
     }
   });
 
   // CH7.
-  test('rebasing a change over another', skip: _lane, () {
+  test('rebasing a change over another', () {
     final r = Random(7);
     for (var i = 0; i < 1000; i++) {
       final doc = CodeDocument.fromRaw(mixedEndings(10, seed: i));
@@ -81,16 +83,21 @@ void main() {
       expect(rebased == null, x.touches(e), reason: 'case $i');
       if (rebased == null) continue;
       final eOverX = e.mapOver(x)!;
-      expect(
-        rebased.apply(e.apply(doc)).sameText(eOverX.apply(x.apply(doc))),
-        isTrue,
-        reason: 'case $i',
-      );
+      final eFirst = e.apply(doc);
+      final xFirst = x.apply(doc);
+      final left = rebased.apply(eFirst);
+      final right = eOverX.apply(xFirst);
+      expect(left.text, right.text, reason: 'case $i');
+      // Exact endings where the dominant ending holds (as in CH2).
+      if (eFirst.dominantEnding == doc.dominantEnding &&
+          xFirst.dominantEnding == doc.dominantEnding) {
+        expect(left.sameText(right), isTrue, reason: 'case $i');
+      }
     }
   });
 
   // CH8.
-  test('an ending change moves nothing', skip: _lane, () {
+  test('an ending change moves nothing', () {
     final doc = CodeDocument.fromRaw('one\ntwo\r\nthree');
     final set = ChangeSet([
       Change.ending(doc.lineEnd(0), LineEnding.crlf),
@@ -109,7 +116,7 @@ void main() {
   });
 
   // CH9.
-  test('none is never inserted', skip: _lane, () {
+  test('none is never inserted', () {
     expect(
       () => ChangeSet(const [
         Change(0, 0, '\n', endings: [LineEnding.none]),

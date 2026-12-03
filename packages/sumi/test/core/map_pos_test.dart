@@ -5,8 +5,6 @@ import 'package:sumi/src/change/change_log.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (b)';
-
 ChangeSet _one(Random r, CodeDocument doc) {
   final text = doc.text;
   final a = resolveOffset(text, r.nextInt(1 << 20));
@@ -21,7 +19,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // CH3.
-  test('mapping is monotonic and lands at edges', skip: _lane, () {
+  test('mapping is monotonic and lands at edges', () {
     final doc = CodeDocument.fromRaw('abcdef\nghij');
     final set = ChangeSet(const [Change(2, 5, 'XY')], doc.length);
     expect(set.mapPos(3), 2);
@@ -47,7 +45,7 @@ void main() {
   });
 
   // CH4.
-  test('line splices map untouched lines', skip: _lane, () {
+  test('line splices map untouched lines', () {
     final r = Random(4);
     for (var i = 0; i < 500; i++) {
       final before = CodeDocument.fromRaw(codeLines(60));
@@ -63,7 +61,7 @@ void main() {
   });
 
   // CH6.
-  test('change log composes since a version', skip: _lane, () {
+  test('change log composes since a version', () {
     final r = Random(6);
     final log = ChangeLog(keep: 8);
     var doc = CodeDocument.fromRaw(codeLines(40));
