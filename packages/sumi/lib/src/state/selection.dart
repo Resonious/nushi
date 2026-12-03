@@ -104,11 +104,15 @@ final class SelectionRange {
 /// change. Equality compares [ranges] element by element and [main].
 @immutable
 final class CodeSelection {
-  /// The selection of [ranges] with [main] the primary. v1 asserts one
-  /// range (SE2).
-  new(List<SelectionRange> ranges, {this.main = 0})
-    : assert(ranges.length == 1, 'v1 holds one selection range'),
-      _primary = ranges[main];
+  /// The selection of [ranges] with [main] the primary. v1 holds one
+  /// range: throws ArgumentError otherwise, in every build mode (SE2), so
+  /// `ranges[main]` always holds.
+  factory(List<SelectionRange> ranges, {int main = 0}) {
+    if (ranges.length != 1 || main != 0) {
+      throw ArgumentError.value(ranges, 'ranges', 'v1 holds one range');
+    }
+    return CodeSelection.single(ranges[0]);
+  }
 
   /// The selection of one [range].
   const new single(SelectionRange range) : _primary = range, main = 0;

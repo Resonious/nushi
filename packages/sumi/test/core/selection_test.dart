@@ -49,7 +49,11 @@ void main() {
         SelectionRange.caret(0),
         SelectionRange.caret(1),
       ]),
-      throwsA(isA<AssertionError>()),
+      throwsArgumentError,
+    );
+    expect(
+      () => CodeSelection(const [SelectionRange.caret(0)], main: 1),
+      throwsArgumentError,
     );
   });
 
