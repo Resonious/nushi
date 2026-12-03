@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +24,28 @@ final class _OnHit implements InkOnFill {
 
   @override
   int get hashCode => hit.hashCode;
+}
+
+/// The opaque colours [paragraph] draws, as ARGB values.
+Future<Set<int>> _colours(ui.Paragraph paragraph) async {
+  final w = paragraph.maxIntrinsicWidth.ceil() + 1;
+  final h = paragraph.height.ceil() + 1;
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawParagraph(paragraph, ui.Offset.zero);
+  final image = await recorder.endRecording().toImage(w, h);
+  final bytes = await image.toByteData();
+  image.dispose();
+  final out = <int>{};
+  for (var i = 0; i + 3 < bytes!.lengthInBytes; i += 4) {
+    if (bytes.getUint8(i + 3) != 255) continue;
+    out.add(
+      0xFF000000 |
+          bytes.getUint8(i) << 16 |
+          bytes.getUint8(i + 1) << 8 |
+          bytes.getUint8(i + 2),
+    );
+  }
+  return out;
 }
 
 void main() {
@@ -78,6 +102,12 @@ void main() {
         ink.getLineMetricsAt(0)?.width,
         entry.plain.getLineMetricsAt(0)?.width,
       );
+      // The colours are inkOn's: the ink paragraph draws _OnHit's black,
+      // which no plain run has.
+      final plainInk = await t.runAsync(() => _colours(entry.plain));
+      final hitInk = await t.runAsync(() => _colours(ink));
+      expect(plainInk, isNot(contains(0xFF000000)));
+      expect(hitInk, contains(0xFF000000));
 
       // The selection fill reads for every run: its slot is null and
       // nothing is built.

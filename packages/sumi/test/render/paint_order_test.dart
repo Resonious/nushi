@@ -18,14 +18,18 @@ bool Function(RecordedInvocation) _in(Color color) =>
 bool _paragraph(RecordedInvocation c) =>
     c.invocation.memberName == #drawParagraph;
 
-bool _clipPath(RecordedInvocation c) => c.invocation.memberName == #clipPath;
-
 void main() {
   group('B-PAINT', () {
     // B-PAINT-4: background, fills, selection, guides, text, ink, marks,
     // (composing and chips arrive at S3 and S4), gutter, caret.
     testWidgets('order', (t) async {
-      final theme = testTheme(currentLine: const Color(0xFFF6F8FA));
+      // Code that does not read on the hit fill, so the hit draws an ink
+      // paragraph (B.3.3).
+      final base = testTheme();
+      final theme = testTheme(
+        currentLine: const Color(0xFFF6F8FA),
+        inkOnFill: ContrastInk({base.hit}),
+      );
       final c = testController(
         'func run() {\n\tvalue := 1\u202E\n\treturn value\n}\n',
         language: 'go',
@@ -53,9 +57,15 @@ void main() {
       );
       await t.pump();
       final calls = recordPaint(t);
+      expect(CodeTextStats.inkParagraphsBuilt, greaterThan(0));
+      // The hit's ink paragraph, as the cache holds it for line 1.
+      final cache = codeBox(t).debugMeasurer!.debugCache!;
+      final ink = cache.debugEntries
+          .firstWhere((e) => identical(e.key.text, c.document.lineText(1)))
+          .ink[theme.hit.toARGB32()];
+      expect(ink, isNotNull);
       // The gutter's background: the last fill in the background colour.
       final gutter = calls.lastIndexWhere(_in(theme.background));
-      final clip = calls.indexWhere(_clipPath);
       final order = [
         _first(calls, _in(theme.background)),
         _first(calls, _in(theme.currentLine!)),
@@ -63,8 +73,12 @@ void main() {
         _first(calls, _in(theme.selection)),
         _first(calls, _in(theme.indentGuide)),
         _first(calls, _paragraph),
-        // The ink paragraph of the hit: drawn under a clip to its fill.
-        if (clip < 0) -1 else calls.indexWhere(_paragraph, clip + 1),
+        // The ink paragraph of the hit, found by its identity.
+        calls.indexWhere(
+          (c) =>
+              _paragraph(c) &&
+              identical(c.invocation.positionalArguments.first, ink),
+        ),
         _first(calls, _in(theme.special)),
         gutter,
         _first(calls, _in(theme.caret)),
