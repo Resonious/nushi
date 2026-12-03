@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
@@ -39,9 +40,12 @@ void main() {
         data.textSelection,
         const TextSelection(baseOffset: 2, extentOffset: 6),
       );
-      c.readOnly = false;
-      await t.pump();
-      expect(_node(t), isSemantics(isReadOnly: false));
+      // The web is read-only only (decision 4).
+      if (!kIsWeb) {
+        c.readOnly = false;
+        await t.pump();
+        expect(_node(t), isSemantics(isReadOnly: false));
+      }
       handle.dispose();
     });
 
