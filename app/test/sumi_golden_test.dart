@@ -4,6 +4,7 @@ import 'package:nushi/blame_gutter.dart' show BlameShown;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/preview_find.dart' show FindSlot, FindSlotScope;
 import 'package:nushi/settings.dart' show showWhitespace;
+import 'package:nushi/sumi_theme.dart' show codeTextTheme;
 import 'package:nushi/sumi_view.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/theme/tokyo_night.dart';
@@ -13,6 +14,7 @@ import 'blame_cells_test.dart' show blamed;
 import 'change_marks_test.dart' show changeBase, changeShown;
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';
+import 'ime_helpers.dart';
 import 'shown_source.dart';
 
 // The code view's goldens (spec C.4.3, TL9): 1 a mixed line with the
@@ -241,6 +243,37 @@ void main() {
       await _matches(tester, 'blame_marks_$name');
     }, variant: onMac);
   }
+
+  // 3: the composing underline (spec C.4.3, FX21): an editable view with
+  // marked Japanese text, its underline in the theme's composing ink.
+  group('3', () {
+    for (final (name, tokens) in [
+      ('light', Tokens.light),
+      ('dark', Tokens.dark),
+    ]) {
+      testWidgets('3: the composing underline, $name', (tester) async {
+        final c = CodeTextController(
+          'let name = "";\nnext line\n',
+          readOnly: false,
+        );
+        addTearDown(c.dispose);
+        await _show(
+          tester,
+          Builder(
+            builder: (context) =>
+                CodeText(controller: c, theme: codeTextTheme(context)),
+          ),
+          tokens: tokens,
+          size: const Size(420, 70),
+        );
+        await _focus(tester);
+        c.selection = CodeSelection.caret('let name = "'.length);
+        await tester.pump();
+        await compose(tester, 'にほんご');
+        await _matches(tester, 'composing_$name');
+      }, variant: onMac);
+    }
+  }, skip: 'lane (a)');
 
   // 6: a fold and its chip (spec C.4.3, B.8.2): `reader` folded behind
   // its `›` and its `…` chip, its closer on the row below; the pointer
