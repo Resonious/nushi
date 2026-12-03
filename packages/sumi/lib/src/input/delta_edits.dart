@@ -189,7 +189,7 @@ void insertAtSelection(CodeTextController controller, String text) {
 /// first (one typing step), then the text before each line break is
 /// inserted and each break runs the newline command with indent on the
 /// real selection (part A's `insertNewlineAndIndent`, the split line's
-/// own ending); at a folded header's end the fold opens first (B-D9).
+/// own ending; the model opens a fold the break lands under, B-D9).
 void typeAt(CodeTextController controller, int from, int to, String text) {
   final model = modelOf(controller);
   final parts = text.split(_breaks);
@@ -221,12 +221,6 @@ void typeAt(CodeTextController controller, int from, int to, String text) {
 
 void _newline(CodeTextController controller) {
   final model = modelOf(controller);
-  final doc = model.doc;
-  final at = model.selection.primary.start;
-  final line = doc.lineAt(at);
-  if (at == doc.lineEnd(line) && model.folds.at(line) != null) {
-    controller.unfold(line);
-  }
   model.run((s) => insertNewlineAndIndent(s, indent: model.indent));
 }
 
