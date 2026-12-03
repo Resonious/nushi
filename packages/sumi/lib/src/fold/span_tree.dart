@@ -18,6 +18,11 @@ const int spanBranchMax = 32;
 /// The fewest children a branch other than a lone root holds.
 const int spanBranchMin = 8;
 
+/// Below every line: the start of a running maximum or a floor. Written
+/// without a shift, since on the web a shifted negative number turns
+/// unsigned (`-1 << 30` is 3,221,225,472 there).
+const int beforeLines = -0x40000000;
+
 /// One span: a header line, a last line and what goes with it.
 typedef Span<P> = ({int header, int last, P data});
 
@@ -100,7 +105,7 @@ final class SpanLeaf<P> extends SpanNode<P> {
   }
 
   static int _max(Int32List values) {
-    var m = -1 << 30;
+    var m = beforeLines;
     for (final v in values) {
       if (v > m) m = v;
     }
@@ -113,7 +118,7 @@ final class SpanBranch<P> extends SpanNode<P> {
   /// A branch over [children], child `c`'s lines moved by `shifts[c]`.
   factory(List<SpanNode<P>> children, Int32List shifts) {
     final starts = Int32List(children.length + 1);
-    var maxLast = -1 << 30;
+    var maxLast = beforeLines;
     for (var c = 0; c < children.length; c++) {
       starts[c + 1] = starts[c] + children[c].count;
       final last = children[c].maxLast + shifts[c];

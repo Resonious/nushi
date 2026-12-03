@@ -61,7 +61,7 @@ List<Span<int>> _naiveMap(
       );
     }
   }
-  var placed = -1 << 30;
+  var placed = -0x40000000;
   for (final d in decided) {
     if (d.header <= placed) continue;
     placed = d.header;

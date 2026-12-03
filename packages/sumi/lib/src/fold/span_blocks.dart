@@ -256,7 +256,7 @@ final class SpanBlocks<P> {
       out = _rebuilt(cut, decided);
     } else {
       var next = SpanBlocks<P>._(rootOf(cutNode(root.node, root.base, cut)));
-      var placed = -1 << 30;
+      var placed = beforeLines;
       for (final span in decided.values) {
         if (span.header <= placed) continue;
         placed = span.header;
