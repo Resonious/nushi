@@ -421,27 +421,28 @@ final class CodeModel {
       final changed = tr.docChanged;
       final splices = changed ? tr.changes.splices(before.doc) : null;
       _state = after;
+      if (splices != null && splices.list.isNotEmpty) {
+        _rows.applySplices(splices, after.doc);
+      }
+      // Each fold step goes to the index on its own, so the index reads
+      // only the lines that step changed (FoldState.change).
       var folds = _folds;
       if (changed) {
-        folds = folds.map(
+        final mapped = folds.map(
           tr.changes,
           before.doc,
           after.doc,
           external: tr.event == EditEvent.external,
         );
+        if (!identical(mapped, folds)) _rows.applyFolds(folds, mapped);
+        folds = mapped;
       }
       if (changed || after.selection != before.selection) {
-        folds = folds.revealing(after.selection, after.doc);
-      }
-      if (splices != null && splices.list.isNotEmpty) {
-        _rows.applySplices(splices, after.doc);
+        final shown = folds.revealing(after.selection, after.doc);
+        if (!identical(shown, folds)) _rows.applyFolds(folds, shown);
+        folds = shown;
       }
       final foldsChanged = !identical(folds, _folds);
-      // Folds the edit only moved hide the lines the index already carried
-      // through the splices.
-      if (foldsChanged && !identical(folds.shiftedFrom, _folds)) {
-        _rows.applyFolds(_folds, folds);
-      }
       _folds = folds;
       if (splices != null) {
         _ranges.map(splices, after.version);

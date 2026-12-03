@@ -1,7 +1,8 @@
 import 'package:meta/meta.dart';
 import 'package:sumi/src/change/change_set.dart';
-import 'package:sumi/src/change/splices.dart';
+import 'package:sumi/src/fold/fold_lines.dart';
 import 'package:sumi/src/fold/fold_range.dart';
+import 'package:sumi/src/fold/folded_block.dart';
 import 'package:sumi/src/fold/kept_fold.dart';
 import 'package:sumi/src/fold/reanchor.dart';
 import 'package:sumi/src/fold/span_blocks.dart';
@@ -10,54 +11,20 @@ import 'package:sumi/src/stats.dart';
 import 'package:sumi/src/text/document.dart';
 import 'package:sumi/src/unicode/fnv.dart';
 
-/// A folded block as kept in the state: its range and the hashes that find
-/// it again (A.8.6).
-@immutable
-final class FoldedBlock {
-  /// The block.
-  const new(
-    this.header,
-    this.lastHidden,
-    this.kind,
-    this.headHash,
-    this.bodyHash,
-  );
+export 'package:sumi/src/fold/folded_block.dart';
 
-  /// The header line.
-  final int header;
-
-  /// The last hidden line.
-  final int lastHidden;
-
-  /// The range's kind.
-  final FoldKind kind;
-
-  /// FNV-1a 32 of the trimmed header line's UTF-16 units.
-  final int headHash;
-
-  /// FNV-1a 32 of the first non-blank hidden line, trimmed; 0 when none.
-  final int bodyHash;
-
-  @override
-  bool operator ==(Object other) =>
-      other is FoldedBlock &&
-      other.header == header &&
-      other.lastHidden == lastHidden &&
-      other.kind == kind &&
-      other.headHash == headHash &&
-      other.bodyHash == bodyHash;
-
-  @override
-  int get hashCode => Object.hash(header, lastHidden, kind, headHash, bodyHash);
-
-  @override
-  String toString() => 'FoldedBlock($header→$lastHidden)';
-}
+/// How a fold state was made from another: that state's [FoldState.id],
+/// and the line ranges (flat as `[first0, last0, …]`, in the new state's
+/// lines) outside which every line is hidden exactly when it was hidden
+/// before, carried through the edit's splices. The row index rewrites
+/// only those ranges (A.9).
+typedef FoldChange = ({int from, List<int> regions});
 
 /// What is folded: view state, never in the document or the undo history.
-/// Blocks are kept as FoldRanges keeps ranges (sorted blocks of at most 64
-/// with a Fenwick tree over line deltas), so `map` costs O(log F + blocks
-/// a splice touches), counted in CoreStats.foldBlocksMapped.
+/// Blocks are kept as FoldRanges keeps ranges (a persistent tree of sorted
+/// leaves of at most 64 with line shifts on its branches), so `map` costs
+/// O(log F + blocks a splice touches), counted in
+/// CoreStats.foldBlocksMapped.
 ///
 /// Through edits (A.8.5): a header maps by its line start with
 /// `Assoc.after`, `lastHidden` by its line end with `Assoc.before`; an own
@@ -67,18 +34,31 @@ final class FoldedBlock {
 /// its old hashes.
 @immutable
 final class FoldState {
-  new _(this._spans, List<KeptFold> pending, {this.shiftedFrom})
-    : pending = List.unmodifiable(pending);
+  new _(this._spans, List<KeptFold> pending, {this.change})
+    : pending = List.unmodifiable(pending),
+      id = _ids++;
 
   /// [spans] (ascending) with the crossing ones dropped.
-  factory _with(List<Span<FoldMark>> spans, List<KeptFold> pending) =>
-      FoldState._(SpanBlocks.fromSorted(nestedOnly(spans)), pending);
+  factory _with(
+    List<Span<FoldMark>> spans,
+    List<KeptFold> pending, {
+    required FoldState from,
+  }) {
+    final next = SpanBlocks.fromSorted(nestedOnly(spans));
+    return FoldState._(
+      next,
+      pending,
+      change: (from: from.id, regions: differingLines(from._spans, next)),
+    );
+  }
 
   /// Nothing folded.
   static final FoldState empty = FoldState._(
     SpanBlocks<FoldMark>.fromSorted(const []),
     const [],
   );
+
+  static int _ids = 0;
 
   final SpanBlocks<FoldMark> _spans;
 
@@ -87,12 +67,15 @@ final class FoldState {
   /// splice replaced (A.8.5).
   final List<KeptFold> pending;
 
-  /// The state [map] made this one from when it only moved that one's
-  /// folds with the lines (an own edit that opened none): the lines they
-  /// hide are the old ones carried through the splices, so the row index
-  /// needs no fold update. Null otherwise.
+  /// This state's own number, which a [FoldChange] names.
   @internal
-  final FoldState? shiftedFrom;
+  final int id;
+
+  /// How this state was made from the one `FoldChange.from` names, or null
+  /// when it is not known (Fold all, Unfold all), so the row index reads
+  /// every line.
+  @internal
+  final FoldChange? change;
 
   /// The outermost folded blocks, built once on first use (each span read
   /// counts in CoreStats.foldBlocksBuilt).
@@ -119,6 +102,30 @@ final class FoldState {
     return found.isEmpty ? null : _block(found.last.span);
   }
 
+  /// Calls [run] with runs of hidden lines that together are exactly the
+  /// hidden lines of [first]..[last], in order. O(log F) a run.
+  @internal
+  void eachHiddenRun(int first, int last, void Function(int, int) run) {
+    var at = first;
+    while (at <= last) {
+      final held = _spans.holding(at, hidden: true);
+      if (held.isNotEmpty) {
+        var end = at;
+        for (final h in held) {
+          if (h.span.last > end) end = h.span.last;
+        }
+        run(at, end < last ? end : last);
+        at = end + 1;
+        continue;
+      }
+      final i = _spans.lastAtOrBefore(at - 1) + 1;
+      if (i >= _spans.length) return;
+      final header = _spans.at(i).header;
+      if (header >= last) return;
+      at = header + 1;
+    }
+  }
+
   /// The folded block whose header is [header], or null.
   FoldedBlock? at(int header) {
     final i = _spans.indexOfHeader(header);
@@ -138,33 +145,49 @@ final class FoldState {
         bodyHash: hashes.bodyHash,
       ),
     );
-    return FoldState._with(_merged(_spans.spans, [span]), pending);
+    return FoldState._with(
+      mergedSpans(_spans.spans, [span]),
+      pending,
+      from: this,
+    );
   }
 
   /// The fold at [header] opened.
   FoldState unfold(int header) {
     final i = _spans.indexOfHeader(header);
-    return i < 0 ? this : _without({i});
+    if (i < 0) return this;
+    final s = _spans.at(i);
+    return _without({i}, [s.header + 1, s.last]);
   }
 
   /// Opens every fold hiding [line].
   FoldState unfoldHolding(int line) {
     final found = _spans.holding(line, hidden: true);
-    return found.isEmpty ? this : _without({for (final h in found) h.index});
+    if (found.isEmpty) return this;
+    final outer = found.last.span;
+    return _without(
+      {for (final h in found) h.index},
+      [outer.header + 1, outer.last],
+    );
   }
 
   /// Opens every fold hiding any end of [selection] (decision 6: a caret
   /// move, a jump or a find hit that lands inside a fold opens it).
   FoldState revealing(CodeSelection selection, CodeDocument doc) {
     if (_spans.length == 0) return this;
-    var state = this;
+    final gone = <int>{};
+    final regions = <int>[];
     for (final r in selection.ranges) {
       for (final offset in [r.anchor, r.head]) {
-        final line = doc.lineAt(offset);
-        if (state.isHidden(line)) state = state.unfoldHolding(line);
+        final found = _spans.holding(doc.lineAt(offset), hidden: true);
+        if (found.isEmpty) continue;
+        for (final h in found) {
+          gone.add(h.index);
+        }
+        regions.addAll([found.last.span.header + 1, found.last.span.last]);
       }
     }
-    return state;
+    return gone.isEmpty ? this : _without(gone, regions);
   }
 
   /// Folds every range in [ranges] (nested ones too). O(Rf)
@@ -194,7 +217,8 @@ final class FoldState {
   /// Opens every fold, pending ones included.
   FoldState unfoldAll() => empty;
 
-  /// Through a transaction's changes, per A.8.5.
+  /// Through a transaction's changes, per A.8.5. The change's regions are
+  /// the splices' new lines and the lines of every fold that left.
   FoldState map(
     ChangeSet changes,
     CodeDocument before,
@@ -204,41 +228,46 @@ final class FoldState {
     if (changes.textChanges.isEmpty || isEmpty) return this;
     final splices = changes.splices(before);
     final moved = [
-      for (final k in pending) _loose(k, splices, after.lineCount),
+      for (final k in pending) looseFold(k, splices, after.lineCount),
     ];
-    var shifted = !external;
+    final regions = <int>[];
+    var delta = 0;
+    for (final s in splices.list) {
+      final from = s.fromLine + delta;
+      if (s.newCount > 0) regions.addAll([from, from + s.newCount - 1]);
+      delta += s.newCount - s.oldCount;
+    }
+    int headerOf(int h) =>
+        after.lineAt(changes.mapPos(before.lineStart(h), assoc: Assoc.after));
+    int lastOf(int l) => after.lineAt(changes.mapPos(before.lineEnd(l)));
+    // A fold that leaves shows the lines it hid, as mapped.
+    void left(int h, int l) => regions.addAll([headerOf(h) + 1, lastOf(l)]);
     final spans = _spans.map(
       splices,
       reach: 0,
       decide: (h, l, mark) {
-        if (external && _replacesLine(changes.textChanges, before, h)) {
+        if (external && replacesLine(changes.textChanges, before, h)) {
           moved.add(
-            _loose(
+            looseFold(
               KeptFold(h, l, mark.headHash, mark.bodyHash),
               splices,
               after.lineCount,
             ),
           );
+          left(h, l);
           return null;
         }
         final hidden = before.lineEnd(l);
         if (!external &&
-            _meets(changes.textChanges, before.lineStart(h + 1), hidden)) {
-          shifted = false;
+            changesMeet(changes.textChanges, before.lineStart(h + 1), hidden)) {
+          left(h, l);
           return null;
         }
-        final header = after.lineAt(
-          changes.mapPos(before.lineStart(h), assoc: Assoc.after),
-        );
-        final last = after.lineAt(changes.mapPos(hidden));
+        final header = headerOf(h);
+        final last = lastOf(l);
         if (last < header + 1) {
-          shifted = false;
+          left(h, l);
           return null;
-        }
-        // New lines inside the hidden range are shown by the row index
-        // until a fold update hides them.
-        if (shifted && _newLinesMeet(splices, header + 1, last)) {
-          shifted = false;
         }
         if (external || splices.mapLine(h) >= 0) {
           return (header: header, last: last, data: mark);
@@ -251,7 +280,7 @@ final class FoldState {
         );
       },
     );
-    return FoldState._(spans, moved, shiftedFrom: shifted ? this : null);
+    return FoldState._(spans, moved, change: (from: id, regions: regions));
   }
 
   /// Against a new scan of [doc]: a block whose header starts no range
@@ -285,8 +314,9 @@ final class FoldState {
       ));
     }
     return FoldState._with(
-      _merged(kept, reanchor(pending, doc, ranges)),
+      mergedSpans(kept, reanchor(pending, doc, ranges)),
       const [],
+      from: this,
     );
   }
 
@@ -314,34 +344,29 @@ final class FoldState {
   /// [pending], replacing what was there (A.13: a later restore replaces a
   /// pending list), and the first [check] applies it.
   FoldState restore(List<KeptFold> kept, CodeDocument doc, FoldRanges ranges) {
-    if (identical(ranges, FoldRanges.none)) return FoldState._(_spans, kept);
+    if (identical(ranges, FoldRanges.none)) {
+      return FoldState._(_spans, kept, change: (from: id, regions: const []));
+    }
     return FoldState._with(
-      _merged(_spans.spans, reanchor(kept, doc, ranges)),
+      mergedSpans(_spans.spans, reanchor(kept, doc, ranges)),
       pending,
+      from: this,
     );
   }
 
-  FoldState _without(Set<int> indices) {
+  /// This without the spans at [indices], [regions] being the lines they
+  /// hid.
+  FoldState _without(Set<int> indices, List<int> regions) {
     var i = 0;
     final left = [
       for (final s in _spans.spans)
         if (!indices.contains(i++)) s,
     ];
-    return FoldState._(SpanBlocks.fromSorted(left), pending);
-  }
-
-  /// [base] and [added] by header, an added span replacing a base one on
-  /// the same header.
-  static List<Span<FoldMark>> _merged(
-    Iterable<Span<FoldMark>> base,
-    List<Span<FoldMark>> added,
-  ) {
-    final byHeader = {
-      for (final s in base) s.header: s,
-      for (final s in added) s.header: s,
-    };
-    return byHeader.values.toList()
-      ..sort((a, b) => a.header.compareTo(b.header));
+    return FoldState._(
+      SpanBlocks.fromSorted(left),
+      pending,
+      change: (from: id, regions: regions),
+    );
   }
 
   static FoldedBlock _block(Span<FoldMark> s) => FoldedBlock(
@@ -364,65 +389,5 @@ final class FoldState {
       end = s.last;
     }
     return out;
-  }
-
-  /// [k] moved through [splices]: a line a splice replaced keeps its place
-  /// in the splice's new lines, clamped to them and to [lineCount].
-  static KeptFold _loose(KeptFold k, LineSplices splices, int lineCount) {
-    var header = splices.mapLine(k.header);
-    if (header < 0) {
-      var delta = 0;
-      for (final s in splices.list) {
-        if (k.header < s.fromLine + s.oldCount) {
-          final offset = k.header - s.fromLine;
-          final inside = offset < s.newCount ? offset : s.newCount - 1;
-          header = s.fromLine + delta + (inside < 0 ? 0 : inside);
-          break;
-        }
-        delta += s.newCount - s.oldCount;
-      }
-    }
-    if (header >= lineCount) header = lineCount - 1;
-    if (header < 0) header = 0;
-    return KeptFold(
-      header,
-      header + k.lastHidden - k.header,
-      k.headHash,
-      k.bodyHash,
-    );
-  }
-
-  /// Whether [changes] (sorted) remove or replace units of line [line] of
-  /// [doc], its break included: a pure insertion at its start only pushes
-  /// it down (A.8.5).
-  static bool _replacesLine(List<Change> changes, CodeDocument doc, int line) =>
-      _meets(changes, doc.lineStart(line) + 1, doc.lineEnd(line));
-
-  /// Whether a splice's new lines meet lines [first]..[last] of the
-  /// document after [splices].
-  static bool _newLinesMeet(LineSplices splices, int first, int last) {
-    var delta = 0;
-    for (final s in splices.list) {
-      final start = s.fromLine + delta;
-      if (start > last) return false;
-      if (s.newCount > 0 && start + s.newCount - 1 >= first) return true;
-      delta += s.newCount - s.oldCount;
-    }
-    return false;
-  }
-
-  /// Whether any of [changes] (sorted) meets offsets [from]..[to].
-  static bool _meets(List<Change> changes, int from, int to) {
-    var lo = 0;
-    var hi = changes.length;
-    while (lo < hi) {
-      final mid = (lo + hi) >> 1;
-      if (changes[mid].to < from) {
-        lo = mid + 1;
-      } else {
-        hi = mid;
-      }
-    }
-    return lo < changes.length && changes[lo].from <= to;
   }
 }

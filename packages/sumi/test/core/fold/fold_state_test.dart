@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:sumi/core.dart';
@@ -132,6 +133,38 @@ void main() {
     final checked = waiting.check(ranges, doc);
     final direct = FoldState.empty.restore(kept, doc, ranges);
     expect(checked.blocks.toList(), direct.blocks.toList());
+  });
+
+  // A.9: the runs the row index reads are exactly the hidden lines.
+  test('hidden runs are the hidden lines', () {
+    final r = Random(5);
+    final doc = CodeDocument.fromRaw(codeLines(400));
+    var folds = FoldState.empty;
+    for (var i = 0; i < 300; i++) {
+      final h = r.nextInt(398);
+      folds = r.nextInt(3) == 0
+          ? folds.unfoldHolding(h + 1)
+          : folds.fold(
+              FoldRange(h, min(399, h + 1 + r.nextInt(30)), FoldKind.indent),
+              doc,
+            );
+      final a = r.nextInt(400);
+      final b = min(399, a + r.nextInt(120));
+      final runs = <int>{};
+      var previous = a - 1;
+      folds.eachHiddenRun(a, b, (x, y) {
+        expect(x, greaterThan(previous), reason: 'op $i: runs in order');
+        expect(y, inInclusiveRange(x, b), reason: 'op $i');
+        previous = y;
+        for (var l = x; l <= y; l++) {
+          runs.add(l);
+        }
+      });
+      expect(runs, {
+        for (var l = a; l <= b; l++)
+          if (folds.isHidden(l)) l,
+      }, reason: 'op $i');
+    }
   });
 }
 

@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:sumi/core.dart';
-import 'package:sumi/src/display/hidden_spans.dart';
 import 'package:sumi/src/display/row_index.dart';
 import 'package:sumi/src/display/wrap_metrics.dart';
 import 'package:sumi/testing.dart';
@@ -103,8 +102,7 @@ void main() {
     }
   });
 
-  // RW1's splices with wide text and long runs, and the hidden-line spans
-  // the fold path maps and compares.
+  // RW1's splices with wide text and long runs.
   test('splices, measures and chips equal the naive model', () {
     final r = Random(101);
     var doc = CodeDocument.fromRaw(codeLines(1200));
@@ -149,49 +147,6 @@ void main() {
       expect(index.totalRows, row, reason: 'op $i');
       expect(index.lineCount, doc.lineCount, reason: 'op $i');
       expect(index.debugShapeError(), isNull, reason: 'op $i');
-    }
-  });
-
-  test('hidden spans map and compare like line sets', () {
-    final r = Random(102);
-    Set<int> lines(List<int> spans) => {
-      for (var i = 0; i < spans.length; i += 2)
-        for (var l = spans[i]; l <= spans[i + 1]; l++) l,
-    };
-    List<int> spans(int n) {
-      final out = <int>[];
-      var at = r.nextInt(5);
-      while (at < n) {
-        final last = min(n - 1, at + r.nextInt(6));
-        out.addAll([at, last]);
-        at = last + 2 + r.nextInt(6);
-      }
-      return out;
-    }
-
-    for (var i = 0; i < 500; i++) {
-      final a = spans(80);
-      final b = spans(80);
-      final only = <int>[];
-      eachOnlyIn(a, b, (x, y) => only.addAll([x, y]));
-      expect(lines(only), lines(a).difference(lines(b)), reason: '$i');
-      final list = <LineSplice>[];
-      var at = r.nextInt(8);
-      while (at < 80) {
-        final old = 1 + r.nextInt(4);
-        list.add(LineSplice(at, old, r.nextInt(5)));
-        at += old + 1 + r.nextInt(10);
-      }
-      final splices = LineSplices(list);
-      final mapped = mapHidden(a, splices);
-      final want = {
-        for (final l in lines(a))
-          if (splices.mapLine(l) >= 0) splices.mapLine(l),
-      };
-      expect(lines(mapped), want, reason: '$i');
-      for (var k = 2; k < mapped.length; k += 2) {
-        expect(mapped[k], greaterThan(mapped[k - 1] + 1), reason: '$i');
-      }
     }
   });
 

@@ -6,7 +6,6 @@ import 'dart:typed_data';
 
 import 'package:sumi/src/change/splices.dart';
 import 'package:sumi/src/display/fenwick.dart';
-import 'package:sumi/src/display/hidden_spans.dart';
 import 'package:sumi/src/display/long_line_rows.dart';
 import 'package:sumi/src/display/max_tree.dart';
 import 'package:sumi/src/display/row_blocks.dart';
@@ -60,7 +59,6 @@ final class RowIndex {
   bool _widestStale = false;
   int _lineCount = 0;
   int _totalRows = 0;
-  HiddenSpans _hidden = const [];
 
   /// Lines indexed: the document's line count.
   int get lineCount => _lineCount;
@@ -242,20 +240,30 @@ final class RowIndex {
       delta -= s.newCount - s.oldCount;
       _splice(s, after, s.fromLine + delta);
     }
-    _hidden = mapHidden(_hidden, splices);
   }
 
   /// Folds changed: `display` rewritten for the lines whose visibility
-  /// changed. The index keeps the lines it last hid, mapped through every
-  /// splice since, so it compares [after] with those rather than with
-  /// [before], which may still be in the lines before the splices.
+  /// changed. A line's `display` is 0 exactly when [before] hides it
+  /// (carried through every splice since, a splice's new lines shown), so
+  /// when [after] says how it was made from [before] (`FoldState.change`)
+  /// only its ranges are read again, at O(log F) a hidden run plus their
+  /// lines; otherwise every line is (Fold all, Unfold all).
   void applyFolds(FoldState before, FoldState after) {
-    if (after.isEmpty && _hidden.isEmpty) return;
-    final want = hiddenOf(after.outermost);
+    if (_lineCount == 0) return;
     final touched = <RowBlock, int>{};
-    eachOnlyIn(want, _hidden, (a, b) => _show(a, b, touched, shown: false));
-    eachOnlyIn(_hidden, want, (a, b) => _show(a, b, touched, shown: true));
-    _hidden = want;
+    final change = after.change;
+    if (change != null && change.from == before.id) {
+      final regions = change.regions;
+      for (var i = 0; i < regions.length; i += 2) {
+        final first = regions[i] < 0 ? 0 : regions[i];
+        final last = regions[i + 1] < _lineCount
+            ? regions[i + 1]
+            : _lineCount - 1;
+        _refold(after, first, last, touched);
+      }
+    } else {
+      _refold(after, 0, _lineCount - 1, touched);
+    }
     _settle(touched, widths: false);
   }
 
@@ -338,6 +346,23 @@ final class RowIndex {
     if (px <= b.widest) return;
     b.widest = px;
     if (tree && !_widestStale) _widest.set(b.index, px);
+  }
+
+  /// Lines [first] to [last] shown or hidden as [folds] has them.
+  void _refold(
+    FoldState folds,
+    int first,
+    int last,
+    Map<RowBlock, int> touched,
+  ) {
+    if (first > last) return;
+    var at = first;
+    folds.eachHiddenRun(first, last, (a, b) {
+      if (a > at) _show(at, a - 1, touched, shown: true);
+      _show(a, b, touched, shown: false);
+      at = b + 1;
+    });
+    if (at <= last) _show(at, last, touched, shown: true);
   }
 
   /// Shows ([shown]) or hides lines [first] to [last].
