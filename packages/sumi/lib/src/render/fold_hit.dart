@@ -8,7 +8,7 @@ import 'package:sumi/src/render/frame.dart';
 // (fold_geometry.dart). Gestures ask through `RenderCodeText`'s
 // `foldChevronAt` and `foldChipAt`.
 
-/// The header whose chevron box ([chevronBox]) holds [local] (box
+/// The header whose chevron press box ([chevronPressBox]) holds [local] (box
 /// coordinates) in [rows], or null. A box counts only when the line heads
 /// a range or a folded block (a chevron that shows on hover counts while
 /// hidden, so the first press over the column folds). O(pieces in view
@@ -26,7 +26,7 @@ int? hitChevron(RowsInView rows, PaintContext context, Offset local) {
     if (local.dy >= p.top + lh) continue;
     // A line's first row only: a later chunk sharing the row is skipped.
     if (!holdsChevron(pieces, i, wrap: context.wrap)) continue;
-    if (!chevronBox(g.gutter, p.top, lh).contains(local)) return null;
+    if (!chevronPressBox(g.gutter, p.top, lh).contains(local)) return null;
     return headsFold(context.model, p.line) ? p.line : null;
   }
   return null;

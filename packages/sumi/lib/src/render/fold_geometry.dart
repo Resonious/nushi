@@ -81,13 +81,33 @@ Chevron chevronAt(CodeModel model, int line, FoldHover hover) {
 bool headsFold(CodeModel model, int line) =>
     model.folds.at(line) != null || model.foldRanges.startingAt(line) != null;
 
-/// The box a chevron is drawn in and pressed through: the fold column's
-/// whole width, one row high, on the header's first row whose box y is
-/// [top]. The chevron itself is two 1.5 px strokes centred in it. The
-/// same box whether the chevron shows or not, so nothing moves when one
-/// shows, and the same when folded and open, so a press never moves it.
+/// The box a chevron is drawn in: the fold column's whole width, one row
+/// high, on the header's first row whose box y is [top]. The chevron
+/// itself is two 1.5 px strokes centred in it. The same box whether the
+/// chevron shows or not, so nothing moves when one shows, and the same
+/// when folded and open, so a press never moves it.
 Rect chevronBox(GutterLayout gutter, double top, double lineHeight) =>
     Rect.fromLTWH(gutter.fold.left, top, gutter.fold.width, lineHeight);
+
+/// The fold column's strip right of a chevron's press box, against the
+/// text: a press there is the text's, at its row's start, as a click just
+/// left of a line's first character is in other editors.
+const double chevronClear = 3;
+
+/// The box a press on a chevron toggles through: [chevronBox] less its
+/// last [chevronClear] pixels, which still hold the drawn chevron.
+Rect chevronPressBox(GutterLayout gutter, double top, double lineHeight) =>
+    Rect.fromLTRB(
+      gutter.fold.left,
+      top,
+      gutter.fold.right - chevronClear,
+      top + lineHeight,
+    );
+
+/// Whether [x] is in the fold column's strip against the text, where a
+/// press places the caret ([chevronClear]).
+bool inTextStrip(GutterLayout gutter, double x) =>
+    x >= gutter.fold.right - chevronClear && x < gutter.right;
 
 /// Whether piece [i] of [pieces] holds its line's first row, where the
 /// line's chevron goes: its line's first piece laid out, and while

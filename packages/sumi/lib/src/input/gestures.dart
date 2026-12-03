@@ -105,8 +105,16 @@ class _CodeGesturesState extends State<CodeGestures>
   void _down(TapDragDownDetails d) {
     widget.focusNode.requestFocus();
     final box = widget.box();
-    final local = box == null ? null : _local(box, d.globalPosition);
+    var local = box == null ? null : _local(box, d.globalPosition);
     if (box == null || local == null) return;
+    final g = box.geometry;
+    // The fold column's strip against the text places the caret, as a
+    // press just left of the text does.
+    if (g != null &&
+        inTextStrip(g.gutter, local.dx) &&
+        box.foldChevronAt(local) == null) {
+      local = Offset(g.gutter.right, local.dy);
+    }
     final count = _count(d.consecutiveTapCount);
     // A chevron toggles its fold, a chip unfolds (B.9.5); neither moves
     // the caret or starts a drag.
@@ -308,11 +316,13 @@ class _CodeGesturesState extends State<CodeGestures>
   void _hoverAt(RenderCodeText box, Offset local) {
     final hover = box.foldHoverAt(local);
     box.foldHover = hover;
-    final right = box.geometry?.gutter.right ?? 0;
+    final gutter = box.geometry?.gutter;
+    final right = gutter?.right ?? 0;
     final MouseCursor cursor;
     if (hover.chevron != null) {
       cursor = SystemMouseCursors.click;
-    } else if (local.dx < right) {
+    } else if (local.dx < right &&
+        !(gutter != null && inTextStrip(gutter, local.dx))) {
       cursor = SystemMouseCursors.basic;
     } else if (box.foldChipAt(local) != null) {
       cursor = SystemMouseCursors.click;

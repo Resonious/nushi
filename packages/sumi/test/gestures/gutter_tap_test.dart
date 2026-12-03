@@ -145,6 +145,27 @@ void main() {
       expect(c.folds.at(8), isNotNull, reason: 'the drag');
     });
 
+    // A click just left of a header's first character, in the fold
+    // column's last pixels, puts the caret at the line's start and folds
+    // nothing; the drawn chevron still toggles.
+    testWidgets('a click against the text places the caret', (t) async {
+      final c = await pumpScanned(t, goFolds);
+      final box = codeBox(t);
+      final g = box.geometry!;
+      final y = rowY(t, 2) + 8;
+      await click(t, box.localToGlobal(Offset(g.textLeft - 1, y)));
+      expect(c.folds.isEmpty, isTrue);
+      expect(c.selection.primary.head, c.document.lineStart(2));
+      final p = await mouse(t);
+      await hoverTo(t, p, box.localToGlobal(Offset(g.textLeft - 1, y)));
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.text,
+      );
+      await click(t, chevronPoint(t, 2));
+      expect(c.folds.at(2), isNotNull);
+    });
+
     // A click on a folded header's chip unfolds it; the pointer is
     // `click` over the chip.
     testWidgets('chip', (t) async {
