@@ -29,3 +29,5 @@ A large file's count comes a moment after the typing, as the read-only source's 
 - `LaterFind`'s steps and count are a mixin, `LaterHits`, that the editor's find shares, so it counts and steps past the ceiling as the read-only source does.
 
 What stays re_editor's: a scroll far up lays out every line between, the scroll bar's drag as much as find's reveal (3 to 4 s in a debug build from the last of 300,000 lines to the first, before and after this change).
+
+**Amendment (2026-12-03): the current match is selected in a read-only file.** The read-only source on the desktop is sumi's code view ([0156](0156-sumi-a-code-view-and-editor-of-our-own.md)), which has a caret, so one rule holds in both modes: the find starts at the first match after the caret's selection (past the last, the first), the current match is selected as well as marked current, and it stays selected once the bar closes. The view searches its document's whole lines (`DocHaystack`), so a long line's matches past 5,000 characters count, and it asks the hits for the columns in sight only (`FindMarks`). The phone's `SourceView` keeps the first match first and no selection.
