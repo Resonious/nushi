@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:nushi/composing.dart';
 
 /// The pickers: a box over the window that lists what to go to or open
 /// and runs what's picked, asking nothing (docs/design.md's Dialogs). Each
@@ -43,6 +44,7 @@ KeyEventResult pickKey(
   VoidCallback? escape,
 }) {
   if (e is KeyUpEvent) return KeyEventResult.ignored;
+  if (composingKey(e) case final ime?) return ime;
   switch (e.logicalKey) {
     case LogicalKeyboardKey.arrowDown || LogicalKeyboardKey.arrowUp
         when count > 0:

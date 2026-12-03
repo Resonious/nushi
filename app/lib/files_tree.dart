@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/double_clicks.dart';
 import 'package:nushi/file_filter.dart';
@@ -113,6 +114,7 @@ class _FilesTreeState extends State<FilesTree> {
 
   KeyEventResult _key(FocusNode _, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
+    if (composingKey(e) case final ime?) return ime;
     final entries = [
       for (final r in _rows)
         if (r.entry) r,

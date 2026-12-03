@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:connectrpc/connect.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/comment_box.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -193,6 +194,7 @@ abstract class _PullEdit<T extends StatefulWidget> extends State<T> {
   /// Esc cancels; ⌘⏎ saves, or ⏎ alone when [enterAlone] (the title).
   KeyEventResult keys(FocusNode _, KeyEvent e, {required bool enterAlone}) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
+    if (composingKey(e) case final ime?) return ime;
     if (e.logicalKey == LogicalKeyboardKey.escape) {
       cancel();
       return KeyEventResult.handled;

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/spell_check.dart';
 import 'package:nushi/spell_menu.dart';
@@ -37,7 +38,9 @@ typedef SpellFieldBuilder = Widget Function(
 /// [text] for as long as it's there, puts the menu of a flagged word over
 /// the field ([SpellArea]), takes the menu's keys before the box's own (so
 /// ⏎ or ⌘⏎ in the open menu picks and never sends or posts, and Esc closes
-/// it, not the box), and builds the field again as the marks change. The
+/// it, not the box), keeps an input method's keys from both while it
+/// composes ([ComposingKeys]: ⏎ commits there, it never sends), and builds
+/// the field again as the marks change. The
 /// box's own keys go in a `Focus` around this, never inside [builder].
 /// The chat whose words are known is [chat], or else the [SpellChat] it's
 /// in; none in a view of no chat.
@@ -113,9 +116,14 @@ class _SpellFieldState extends State<SpellField> {
         onKeyEvent: (_, e) => spell.menu.onKey(e)
             ? KeyEventResult.handled
             : KeyEventResult.ignored,
-        child: ListenableBuilder(
-          listenable: spell, // marks that came without typing
-          builder: (context, _) => widget.builder(context, _focus, spell.menu),
+        // An input method's keys, while it composes, are its own: not the
+        // menu's, the box's or anything's around it.
+        child: ComposingKeys(
+          child: ListenableBuilder(
+            listenable: spell, // marks that came without typing
+            builder: (context, _) =>
+                widget.builder(context, _focus, spell.menu),
+          ),
         ),
       ),
     );

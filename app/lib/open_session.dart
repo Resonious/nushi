@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:nushi/agents.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_button.dart';
@@ -169,6 +170,7 @@ class _SessionListState extends State<SessionList> {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
+    if (composingKey(e) case final ime?) return ime;
     switch (e.logicalKey) {
       case LogicalKeyboardKey.escape:
         widget.onBack();

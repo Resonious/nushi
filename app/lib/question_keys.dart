@@ -115,6 +115,7 @@ extension _QuestionKeys on _QuestionCardState {
   /// option.
   KeyEventResult _onBoxKey(FocusNode _, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
+    if (composingKey(e) case final ime?) return ime;
     final k = e.logicalKey;
     final q = _shown;
     final options = q?.field.options ?? const <Option>[];

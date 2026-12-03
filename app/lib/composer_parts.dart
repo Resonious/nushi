@@ -3,6 +3,7 @@ import 'dart:async' show FutureOr;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/conventions.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -211,7 +212,8 @@ KeyEventResult enterKey(
 
 /// [child], a multi-line text field on [controller], with the composer's
 /// keys ([isSendKey]): the send key runs [onEnter], a line key starts a
-/// line.
+/// line; while an input method composes, its keys are its own
+/// ([composingKey]: ⏎ commits there).
 class EnterSends extends StatelessWidget {
   const new({
     required this.controller,
@@ -227,7 +229,7 @@ class EnterSends extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Focus(
     skipTraversal: true,
-    onKeyEvent: (_, e) => enterKey(e, controller, onEnter),
+    onKeyEvent: (_, e) => composingKey(e) ?? enterKey(e, controller, onEnter),
     child: child,
   );
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -243,6 +244,7 @@ class _JqlFieldState extends State<JqlField> {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
+    if (composingKey(e) case final ime?) return ime;
     final k = e.logicalKey;
     if (_shown.isNotEmpty &&
         (k == LogicalKeyboardKey.arrowDown ||

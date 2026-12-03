@@ -12,6 +12,7 @@ Enter sends in every box that sends to an agent or saves a reply (the composer, 
 - **A menu over the box takes plain Enter in both modes** (the commands' and files' list, the spelling menu): Enter picks, never sends nor starts a line.
 - **The keys shown come from the rule** (`sendKeyLabel`, `sendNowKeyLabel`): Send's, Queue's and Stop and send's tooltips, the busy box's hint, a reply box's button; they change with the setting.
 - **The phone has no such setting**: its Return always sends (the rule ignores the preference on the web build).
+- **An input method composing keeps its keys** (amended 2026-12-03): while a box's field has marked text, ⏎ (with any modifier), Esc, Tab, Space, Backspace and the arrows go to the input method, which commits, cancels or picks a candidate; no box, menu, pane or app key around the field acts on them (`composing.dart`'s `composingKey`, returning `skipRemainingHandlers`, as the framework's own text shortcuts do on the Mac). A key reaches Flutter's handlers before the input method on macOS and Linux, so without it ⏎ that confirms a candidate sent the message.
 
 ## Consequences
 A new box that sends uses `EnterSends` or `enterKey` and follows the setting for free; a hint or tooltip naming its send key reads `sendKeyLabel` and rebuilds when `enterStartsLine` changes (as the composer and the reply box listen to it), or it shows the old key until something else rebuilds it. Undoing this is the preference and its row; the rule's off branch is the old behaviour.

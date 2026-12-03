@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:nushi/composing.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 
@@ -109,18 +110,20 @@ class _InlineEditState extends State<InlineEdit> {
                 ),
               ),
             ),
-            TextField(
-              controller: _text,
-              focusNode: _focus,
-              style: style,
-              onSubmitted: (_) => _finish(save: true),
-              onTapOutside: (_) => _finish(save: true),
-              // No border or padding of the theme's: the box above is
-              // its edge, and the text keeps the name's place. The hint
-              // is the text's size, so it adds no height.
-              decoration: InputDecoration.collapsed(
-                hintText: widget.hint,
-                hintStyle: style.copyWith(color: theme.t.hint),
+            ComposingKeys(
+              child: TextField(
+                controller: _text,
+                focusNode: _focus,
+                style: style,
+                onSubmitted: (_) => _finish(save: true),
+                onTapOutside: (_) => _finish(save: true),
+                // No border or padding of the theme's: the box above is
+                // its edge, and the text keeps the name's place. The hint
+                // is the text's size, so it adds no height.
+                decoration: InputDecoration.collapsed(
+                  hintText: widget.hint,
+                  hintStyle: style.copyWith(color: theme.t.hint),
+                ),
               ),
             ),
           ],
