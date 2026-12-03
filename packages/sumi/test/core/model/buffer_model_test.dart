@@ -4,8 +4,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (a)';
-
 const _inserts = ['a', 'xy', '\n', 'k\nl', '日本', '👩‍💻', '\t', '\n\n', ''];
 
 /// Seeded edits applied to a document and to a plain string model, with
@@ -42,7 +40,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // TX2.
-  test('document equals the string model', skip: _lane, () {
+  test('document equals the string model', () {
     for (var seed = 1; seed <= 20; seed++) {
       _run(seed, (doc, model, _) {
         final lines = model.split('\n');
@@ -69,7 +67,7 @@ void main() {
   });
 
   // LE4.
-  test('ending counts match the model', skip: _lane, () {
+  test('ending counts match the model', () {
     for (var seed = 1; seed <= 20; seed++) {
       _run(seed, (doc, _, endings) {
         final crlf = endings.where((e) => e == LineEnding.crlf).length;

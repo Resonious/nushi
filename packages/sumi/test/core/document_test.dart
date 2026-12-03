@@ -4,13 +4,11 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (a)';
-
 void main() {
   setUp(CoreStats.reset);
 
   // TX3.
-  test('only LF and CRLF break lines', skip: _lane, () {
+  test('only LF and CRLF break lines', () {
     expect(CodeDocument.fromRaw('a\rb').lineCount, 1);
     expect(CodeDocument.fromRaw('a b c\u0085d').lineCount, 1);
     final doc = CodeDocument.fromRaw('a\r\nb\nc\r');
@@ -25,7 +23,7 @@ void main() {
   });
 
   // TX4.
-  test('tree stays balanced under random edits', skip: _lane, () {
+  test('tree stays balanced under random edits', () {
     var doc = CodeDocument.fromRaw(codeLines(300000));
     expect(doc.debugShapeError(), isNull);
     expect(doc.depth, lessThanOrEqualTo(5));
@@ -42,7 +40,7 @@ void main() {
   });
 
   // TX5.
-  test('an edit shares untouched leaves', skip: _lane, () {
+  test('an edit shares untouched leaves', () {
     final before = CodeDocument.fromRaw(codeLines(10000));
     final text = before.text;
     final leaves = before.debugLeaves;
@@ -59,10 +57,40 @@ void main() {
     expect(identical(before.lineText(10), after.lineText(10)), isTrue);
   });
 
-  test('toString never joins', skip: _lane, () {
+  test('toString never joins', () {
     final doc = CodeDocument.fromRaw(codeLines(1000));
     CoreStats.reset();
     expect('$doc', 'CodeDocument(lines: 1000, length: ${doc.length})');
     expect(CoreStats.unitsJoined, 0);
+  });
+
+  test('raw forms and comparisons agree with the raw text', () {
+    final raw = mixedEndings(300, seed: 5);
+    final doc = CodeDocument.fromRaw(raw);
+    expect(doc.rawChunks().join(), raw);
+    expect(doc.rawLines().join(), raw);
+    expect(
+      doc.rawLines(10, 12).join(),
+      raw.split('\n').sublist(10, 12).map((l) => '$l\n').join(),
+    );
+    expect(doc.sameString(raw), isTrue);
+    expect(doc.sameString(raw.replaceFirst('value', 'valuE')), isFalse);
+    expect(doc.sameText(CodeDocument.fromRaw(raw)), isTrue);
+    final at = doc.lineStart(200);
+    final edited = doc.replace(at, at + 1, 'L', const []);
+    expect(edited.sameText(doc), isFalse);
+    final back = edited.replace(at, at + 1, 'l', const []);
+    CoreStats.reset();
+    expect(back.sameText(doc), isTrue);
+    expect(CoreStats.leafVisits, 2);
+    expect(CoreStats.unitsJoined, 0);
+    final flip = doc.lineEnding(7) == LineEnding.lf
+        ? LineEnding.crlf
+        : LineEnding.lf;
+    final ended = doc.withEnding(7, flip);
+    expect(ended.lineEnding(7), flip);
+    expect(ended.text, doc.text);
+    expect(ended.sameText(doc), isFalse);
+    expect(ended.withEnding(7, doc.lineEnding(7)).sameText(doc), isTrue);
   });
 }

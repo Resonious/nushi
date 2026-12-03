@@ -6,7 +6,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // TX9, K1's build.
-  test('open scans the text once', skip: 'lane (a)', () {
+  test('open scans the text once', () {
     final raw = codeLines(300000);
     CoreStats.reset();
     final doc = CodeDocument.fromRaw(raw);

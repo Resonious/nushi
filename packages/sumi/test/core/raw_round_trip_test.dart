@@ -20,7 +20,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // TX1.
-  test('raw text comes back byte for byte', skip: 'lane (a)', () {
+  test('raw text comes back byte for byte', () {
     for (var seed = 1; seed <= 200; seed++) {
       for (var i = 0; i < 500; i++) {
         final s = _sample(seed * 1000 + i, i % 40);
