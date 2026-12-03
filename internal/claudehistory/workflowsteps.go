@@ -149,7 +149,8 @@ func inputText(input json.RawMessage) string {
 	if !json.Valid(input) {
 		return ""
 	}
-	return clipText(secrets.MaskInput(string(input)), stepCap)
+	head, _ := secrets.MaskInputHead(string(input), stepCap) // only what is kept is masked (issue #132)
+	return clipText(head, stepCap)
 }
 
 // resultText is a tool result's text: a string, or its text blocks.

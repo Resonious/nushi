@@ -22,8 +22,8 @@ const rawCap = 8 << 10
 func keepRaw(it *model.Item, input, output json.RawMessage) {
 	if len(it.Diffs) > 0 { // an edit's input is the file's text again
 		it.Input, it.LongInput = "", ""
-	} else if s := maskedInput(input); s != "" {
-		it.Input, it.LongInput = cut(s), shellText(it, s)
+	} else if s, whole := maskedInput(input, inputCap(it)); s != "" {
+		it.Input, it.LongInput = cutHead(s, whole), shellText(it, s, whole)
 	}
 	if strings.TrimSpace(it.Text) != "" || len(it.Diffs) > 0 || len(it.Images) > 0 || it.ToolKind == "execute" {
 		it.RawOutput = ""
@@ -36,17 +36,38 @@ func keepRaw(it *model.Item, input, output json.RawMessage) {
 // masked (secrets.MaskInput) before it is cut; "" when it holds nothing ({},
 // null).
 func inputText(raw json.RawMessage) string {
-	return cut(maskedInput(raw))
+	return cutHead(maskedInput(raw, rawCap))
 }
 
 // maskedInput is a tool call's input as indented JSON, what looks secret
-// masked (secrets.MaskInput), whole; "" when it holds nothing.
-func maskedInput(raw json.RawMessage) string {
+// masked (secrets.MaskInput), up to n bytes, and whether that is all of
+// it; "" when it holds nothing. Only what is kept is masked
+// (secrets.MaskInputHead): an agent decides how long an input is, and
+// masking 5 MB took seconds on each update that carried it (issue #132).
+func maskedInput(raw json.RawMessage, n int) (string, bool) {
 	raw = bytes.TrimSpace(raw)
 	if empty(raw) {
-		return ""
+		return "", true
 	}
-	return secrets.MaskInput(string(raw))
+	return secrets.MaskInputHead(string(raw), n)
+}
+
+// inputCap is how much of a call's masked input keepRaw keeps: up to
+// shellCap for a command (shellText), else what Input holds.
+func inputCap(it *model.Item) int {
+	if it.ToolKind == "execute" {
+		return shellCap
+	}
+	return rawCap
+}
+
+// cutHead is a masked input's head (maskedInput) as Input keeps it: cut
+// to rawCap, and marked as cut where it isn't all of the input.
+func cutHead(s string, whole bool) string {
+	if !whole && len(s) <= rawCap {
+		return s + "\n…"
+	}
+	return cut(s)
 }
 
 // shellCap is how much of a command's input an item keeps for the related
@@ -57,19 +78,20 @@ func maskedInput(raw json.RawMessage) string {
 const shellCap = 64 << 10
 
 // shellText is what the related worktrees' rule reads of a command whose
-// masked input (masked) Input cut: the input up to shellCap, cut before
-// the word the cap falls in, so a path cut short isn't taken for a
-// shorter one. Only for a command the rule reads (relatedSteps): a
-// subagent's, or one of the chat's own agent's that says worktree; ""
+// masked input (masked, up to shellCap, whole or not) Input cut: the
+// input up to shellCap, cut before the word the cap falls in, so a path
+// cut short isn't taken for a shorter one. Only for a command the rule
+// reads (relatedSteps): a subagent's, or one of the chat's own agent's
+// that says worktree in what is kept of it (the rule reads no more); ""
 // for any other call, and for an input Input holds whole.
-func shellText(it *model.Item, masked string) string {
+func shellText(it *model.Item, masked string, whole bool) string {
 	if len(masked) <= rawCap || it.ToolKind != "execute" || it.Parent == "" && !saysWorktree(masked) {
 		return ""
 	}
-	if len(masked) <= shellCap {
+	if whole && len(masked) <= shellCap {
 		return masked
 	}
-	end := strings.LastIndexAny(masked[:shellCap], " \t\n\"'")
+	end := strings.LastIndexAny(masked[:min(len(masked), shellCap)], " \t\n\"'")
 	return masked[:max(end, 0)]
 }
 

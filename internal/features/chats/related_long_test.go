@@ -179,16 +179,17 @@ func TestLongInputKeptBounded(t *testing.T) {
 		return b
 	}
 	sub := &model.Item{Kind: model.ToolCall, ToolKind: "execute", Parent: "a1"}
-	// 5 MB, as masked: masking it whole, as Input always was, takes
-	// seconds, so the cut is checked on what it gives (shellText), and
-	// keepRaw on 80 KB.
+	// 5 MB, as masked, and through keepRaw, which masks only what it
+	// keeps (MaskInputHead).
 	huge := `{"command": "` + strings.Repeat("ls /r/.claude/worktrees/x ", 5<<20/26) + `"}`
-	if got := shellText(sub, huge); len(got) > shellCap || len(got) < shellCap-64 || huge[len(got)] != ' ' {
+	if got := shellText(sub, huge, false); len(got) > shellCap || len(got) < shellCap-64 || huge[len(got)] != ' ' {
 		t.Errorf("a 5 MB command kept %d bytes, cut inside a word: %q", len(got), got[max(0, len(got)-20):])
 	}
-	keepRaw(sub, raw(strings.Repeat("ls /r/.claude/worktrees/x ", 80<<10/26)), nil)
-	if len(sub.Input) > rawCap+len("\n…") || len(sub.LongInput) > shellCap || len(sub.LongInput) < shellCap-64 {
-		t.Errorf("an 80 KB command kept %d bytes of Input and %d of LongInput", len(sub.Input), len(sub.LongInput))
+	for _, size := range []int{80 << 10, 5 << 20} {
+		keepRaw(sub, raw(strings.Repeat("ls /r/.claude/worktrees/x ", size/26)), nil)
+		if !strings.HasSuffix(sub.Input, "\n…") || len(sub.Input) > rawCap+len("\n…") || len(sub.LongInput) > shellCap || len(sub.LongInput) < shellCap-64 {
+			t.Errorf("a %d byte command kept %d bytes of Input and %d of LongInput", size, len(sub.Input), len(sub.LongInput))
+		}
 	}
 	long := strings.Repeat("make -C some/folder all ", rawCap/24+64)
 	for name, tc := range map[string]struct {
