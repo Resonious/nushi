@@ -5,18 +5,15 @@ JetBrains Mono Regular (OFL, OFL-JetBrainsMono.txt): JetBrainsMono-Regular.ttf,
 a copy of the app's app/fonts/JetBrainsMono.ttf.
   sha256: 48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda
 
-Noto Sans Mono CJK JP Regular (OFL), subset to chars.txt: not checked in
-yet. Stage S2's freeze found neither the source font nor fontTools on the
-machine that made it (no open-licence CJK font is in the repository), and
-the freeze fetches nothing from the network, so loadTestFonts fails with
-this file's name until it is added. Whoever adds it fills in the url and
-sha256 and adds its LICENSE file:
+Noto Sans Mono CJK JP Regular (OFL, OFL-NotoSansCJK.txt), subset to
+chars.txt: NotoSansMonoCJKjp-subset.otf.
   source: NotoSansMonoCJKjp-Regular.otf
-  url: TODO (the Noto CJK release the subset is cut from)
-  sha256: TODO
-  command: pyftsubset NotoSansMonoCJKjp-Regular.otf --text-file=chars.txt \
-    --output-file=NotoSansMonoCJKjp-subset.otf
-  target: under 200 KB
+  url: https://github.com/notofonts/noto-cjk/raw/165c01b46ea533872e002e0785ff17e44f6d97d8/Sans/Mono/NotoSansMonoCJKjp-Regular.otf
+  sha256: 4d01725be822d144cf9a56ade981e6fb920cd7a610b8fc24cc601a920beea5b9
+  command (fontTools 4.69.1): pyftsubset NotoSansMonoCJKjp-Regular.otf \
+    --text-file=chars.txt --output-file=NotoSansMonoCJKjp-subset.otf
+  subset sha256: 2139ae5bd9ca1d2d72fca7374584f094242757e9755b72508cdff6567206414b
+  target: under 200 KB (182,984 bytes as cut)
 
 chars.txt holds japaneseAlphabet (lib/src/testing/fixtures.dart), the text
 pool's CJK and every CJK literal in a test; regenerate it when a test adds

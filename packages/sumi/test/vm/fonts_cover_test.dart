@@ -33,5 +33,5 @@ void main() {
       expect(fonts.cjk, cjkFamily);
       expect(File(cjkFile).lengthSync(), lessThan(200 * 1024));
     });
-  }, skip: 'lane (a)');
+  });
 }
