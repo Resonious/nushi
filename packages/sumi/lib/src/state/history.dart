@@ -91,14 +91,18 @@ final class History {
   }
 
   /// The transaction that undoes the last group from [state] (event
-  /// `undo`, selection as before that group), or null; null while
-  /// [state] is composing.
+  /// `undo`, selection as before that group, or as the redo of it found
+  /// it), or null; null while [state] is composing.
   Transaction? undo(CodeState state) {
     if (state.isComposing || _undo.isEmpty) return null;
     final g = _undo.last;
     if (g.inverse.lengthBefore != state.doc.length) return null;
     _undo.removeLast();
-    g.forward = g.inverse.invert(state.doc);
+    g
+      ..forward = g.inverse.invert(state.doc)
+      // Redo puts back the selection undo found, so undo then redo is the
+      // identity (HI1).
+      ..after = state.selection;
     _redo.add(g);
     _open = false;
     return state.update(
@@ -110,13 +114,16 @@ final class History {
   }
 
   /// The transaction that redoes the last undone group from [state] (event
-  /// `redo`), or null; null while [state] is composing.
+  /// `redo`, selection as the undo found it), or null; null while [state]
+  /// is composing.
   Transaction? redo(CodeState state) {
     if (state.isComposing || _redo.isEmpty) return null;
     final g = _redo.last;
     final forward = g.forward!;
     if (forward.lengthBefore != state.doc.length) return null;
     _redo.removeLast();
+    // Undo after it puts back the selection redo found.
+    g.before = state.selection;
     _undo.addLast(g);
     _open = false;
     return state.update(
