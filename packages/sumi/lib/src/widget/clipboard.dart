@@ -32,30 +32,66 @@ String selectedTextOf(CodeModel model) {
   return out.toString();
 }
 
-/// Copies the selected text; nothing when the selection is empty.
+/// Copies the selected text; with nothing selected in an editable view,
+/// the caret's logical line with its own ending (the dominant one on the
+/// last line), as today's editor and every code editor do (C.2.2 2.6d).
+/// A read-only view with nothing selected copies nothing, as before.
 Future<void> copySelection(CodeModel model) async {
-  final text = selectedTextOf(model);
+  final r = model.selection.primary;
+  final line = r.isEmpty && !model.readOnly;
+  final text = line ? _lineOf(model).text : selectedTextOf(model);
   if (text.isEmpty) return;
   await Clipboard.setData(ClipboardData(text: text));
 }
 
 /// Copies the selected text and deletes it in one `cut` transaction
-/// before the clipboard write completes; nothing when the selection is
-/// empty, the view reads only, or an input method is composing.
+/// before the clipboard write completes; with nothing selected, the
+/// caret's line as [copySelection] takes it, deleted with a break (the
+/// one before it on the last line), a fold it heads opened first.
+/// Nothing when the view reads only or an input method is composing.
 Future<void> cutSelection(CodeModel model) async {
+  if (!_editable(model)) return;
   final r = model.selection.primary;
-  if (r.isEmpty || !_editable(model)) return;
-  final text = selectedTextOf(model);
+  if (r.isEmpty) {
+    final line = model.doc.lineAt(r.head);
+    if (model.folds.at(line) != null) model.unfold(line);
+  }
+  final (:text, :from, :to) = r.isEmpty
+      ? _lineOf(model)
+      : (text: selectedTextOf(model), from: r.start, to: r.end);
+  if (from == to) return;
   final s = model.state;
   final cut = model.dispatch(
     s.update(
-      changes: ChangeSet([Change(r.start, r.end, '')], s.doc.length),
-      selection: CodeSelection.caret(r.start),
+      changes: ChangeSet([Change(from, to, '')], s.doc.length),
+      selection: CodeSelection.caret(from),
       event: EditEvent.cut,
       scrollIntoView: true,
     ),
   );
   if (cut) await Clipboard.setData(ClipboardData(text: text));
+}
+
+/// The caret's logical line with its ending, and the range a cut of it
+/// deletes: the line and its break, or on the last line the break before
+/// it.
+({String text, int from, int to}) _lineOf(CodeModel model) {
+  final doc = model.doc;
+  final line = doc.lineAt(model.selection.primary.head);
+  final start = doc.lineStart(line);
+  final end = doc.lineEnd(line);
+  final ending = switch (doc.lineEnding(line)) {
+    LineEnding.none => doc.dominantEnding,
+    final e => e,
+  };
+  final text =
+      doc.slice(start, end) + (ending == LineEnding.crlf ? '\r\n' : '\n');
+  final last = line + 1 == doc.lineCount;
+  return (
+    text: text,
+    from: last && line > 0 ? start - 1 : start,
+    to: last ? end : doc.lineStart(line + 1),
+  );
 }
 
 /// Reads the clipboard, then inserts at the selection current at

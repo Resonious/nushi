@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
@@ -74,5 +75,40 @@ void main() {
       board.hold = null;
       await expectLater(paste, completes);
     });
+  });
+
+  group('2.6d, copy and cut with nothing selected', () {
+    // As today's editor and every code editor: with no selection, copy
+    // takes the caret's line with its own ending, and cut also deletes
+    // the line in one cut step.
+    testWidgets('the caret line', (t) async {
+      // The web reads only (decision 4).
+      if (kIsWeb) return;
+      final board = fakeClipboard(t);
+      final c = await pumpEditable(t, 'alpha\r\nbeta\ngamma', caret: 2);
+      final mac = defaultTargetPlatform == TargetPlatform.macOS;
+      await press(t, LogicalKeyboardKey.keyC, meta: mac, control: !mac);
+      expect(board.writes, ['alpha\r\n']);
+      expect(c.document.toRawString(), 'alpha\r\nbeta\ngamma');
+      caretAt(c, 8);
+      await t.pump();
+      await press(t, LogicalKeyboardKey.keyX, meta: mac, control: !mac);
+      expect(board.writes.last, 'beta\n');
+      expect(c.document.toRawString(), 'alpha\r\ngamma');
+      expect(caretOf(c), 6);
+      c.undo();
+      expect(c.document.toRawString(), 'alpha\r\nbeta\ngamma');
+      // The last line: its text and the file's break; cut takes the break
+      // before it.
+      final lf = await pumpEditable(t, 'one\ntwo\nthree', caret: 9);
+      await lf.cut();
+      expect(board.writes.last, 'three\n');
+      expect(lf.document.toRawString(), 'one\ntwo');
+      // Read-only with nothing selected copies nothing, as before.
+      final writes = board.writes.length;
+      lf.readOnly = true;
+      await lf.copy();
+      expect(board.writes, hasLength(writes));
+    }, variant: macAndLinux);
   });
 }
