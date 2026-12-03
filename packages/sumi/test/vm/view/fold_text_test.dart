@@ -21,8 +21,8 @@ import '../support/fonts.dart';
 const _notes =
     '# 読み込みの本\n' // 0
     '\n' // 1
-    '日本語の文と English words が一つの行に入る。とても長い文がまだあって、'
-    '小さい時は二つの行になる。The rest of the line is plain English text.\n' // 2
+    '日本語の文と English words が一つの行に入る。とても長い文がまだあって、小さい時は '
+    '二つの行になる。The rest of the line is plain English text.\n' // 2
     '\n' // 3
     '## 二つ目の章 and more\n' // 4
     '\n' // 5
