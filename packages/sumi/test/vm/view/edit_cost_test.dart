@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
@@ -123,6 +124,50 @@ void main() {
         expect(CoreStats.indexWrites - writes, lessThanOrEqualTo(1 + 2 * _b));
       }
       expect(c.document.lineLength(c.document.lineAt(40)), greaterThan(1000));
+    });
+
+    // K6, D2: the clean check compares leaves only on a key that brings
+    // the length back to the saved one, and then within 2 × (depth + 2)
+    // leaves; a key that leaves the length elsewhere compares none. Also
+    // after a paste and its undo, which leave the tree another shape than
+    // the saved snapshot's.
+    testWidgets('the clean check per key', (t) async {
+      final board = fakeClipboard(t);
+      final c = await pumpEditable(t, codeLines(300000), caret: 40);
+      final bound = 2 * (c.document.depth + 2);
+      var phase = 'before the paste';
+      Future<void> keys(int count) async {
+        for (var i = 0; i < count; i++) {
+          final visits = CoreStats.leafVisits;
+          if (i.isEven) {
+            await typeText(t, 'x');
+          } else {
+            await press(t, LogicalKeyboardKey.backspace);
+          }
+          expect(c.clean.value, i.isOdd, reason: 'key $i');
+          final compared = CoreStats.leafVisits - visits;
+          // The first compare after the undo may read the leaves of the
+          // one branch the edit rebalanced, both sides (2 × 32); every
+          // later one shares the tree the found-equal document left.
+          final first = i == 1 && phase != 'before the paste';
+          expect(
+            compared,
+            i.isEven ? 0 : lessThanOrEqualTo(first ? 2 * 32 + bound : bound),
+            reason: 'key $i $phase',
+          );
+        }
+      }
+
+      await keys(20);
+      board.text = codeLines(10000);
+      await c.paste();
+      await t.pump();
+      c.undo();
+      await t.pump();
+      expect(c.clean.value, isTrue);
+      phase = 'after a paste and its undo';
+      await keys(100);
+      expect(CoreStats.unitsJoined, 0);
     });
 
     // B-CACHE-2, K7: Enter at line 0, 1,000 times, the view at the top:

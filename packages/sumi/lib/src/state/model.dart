@@ -287,11 +287,15 @@ final class CodeModel {
   /// Ends the open typing group.
   void breakUndoGroup() => _history.breakGroup();
 
-  /// Content equal to the saved snapshot (save contract D1).
+  /// Content equal to the saved snapshot (save contract D1). A document
+  /// found equal becomes the snapshot, so later compares share its tree
+  /// and stay within depth + 2 leaves (D2, K6), also after an undo that
+  /// left the tree another shape than the saved one's.
   bool get isClean {
     final d = doc;
     if (!identical(_cleanDoc, d)) {
       _clean = d.sameText(_saved);
+      if (_clean) _saved = d;
       _cleanDoc = d;
     }
     return _clean;
