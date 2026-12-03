@@ -14,7 +14,6 @@ import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'ime_helpers.dart';
 import 'shown_source.dart' show flushWork;
-import 'sumi_edit_helpers.dart';
 
 // The new editor's keys the app owns (spec C.1.5, S4): the comment key
 // fires in the editor, the app's own keys reach the app from a focused

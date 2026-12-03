@@ -1,11 +1,16 @@
 /// What the preview editor's tests share (ADR 0096): the Mac app on a
-/// chat with files on its fake disk, and ways to type and press keys.
+/// chat with files on its fake disk, and the driver of both editing
+/// engines while the new code editor's switch lives (spec C.4.6): a
+/// variant running a test on each, and ways to click, place the caret,
+/// type and read the text that work on either.
 library;
 
 import 'dart:async';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
@@ -13,9 +18,14 @@ import 'package:nushi/edit_bars.dart';
 import 'package:nushi/file_edit.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/source_editor.dart';
+import 'package:nushi/sumi_view.dart';
+import 'package:re_editor/re_editor.dart';
+import 'package:sumi/sumi.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
+import 'ime_helpers.dart';
 
 /// The chat whose files are edited, and its transcript.
 final Chat editChat = chat('c', 'claude', 'Fix the parser');
@@ -126,11 +136,197 @@ ChatState chatC(Daemon d) => d.chats['c']!;
 /// Chat 'c''s edit of [path].
 FileEdit editOf(Daemon d, [String path = 'main.go']) => chatC(d).edits[path]!;
 
-/// Types [text] where the editor's cursor is, as its input would.
-Future<void> typeIn(WidgetTester tester, FileEdit e, String text) async {
-  e.controller.replaceSelection(text);
+/// A tab's unsaved dot.
+Finder get unsavedDot => find.byType(UnsavedDot);
+
+/// A test on each of [platforms], once on re_editor's engine and once on
+/// sumi's: the new code editor's switch off, then on, before any file
+/// opens (an edit keeps the engine it was made with, spec C.1.6).
+final class Engines extends TestVariant<(TargetPlatform, bool)> {
+  const new(this.platforms);
+
+  final Set<TargetPlatform> platforms;
+
+  @override
+  Iterable<(TargetPlatform, bool)> get values => [
+    for (final p in platforms) ...[(p, false), (p, true)],
+  ];
+
+  @override
+  String describeValue((TargetPlatform, bool) value) =>
+      '${value.$1.name}, ${value.$2 ? 'new editor' : 're_editor'}';
+
+  @override
+  Future<TargetPlatform?> setUp((TargetPlatform, bool) value) async {
+    final was = debugDefaultTargetPlatformOverride;
+    debugDefaultTargetPlatformOverride = value.$1;
+    newCodeEditor.value = value.$2;
+    return was;
+  }
+
+  @override
+  Future<void> tearDown(
+    (TargetPlatform, bool) value,
+    covariant TargetPlatform? memento,
+  ) async => debugDefaultTargetPlatformOverride = memento;
+}
+
+/// Both engines on the Mac.
+const onMacEngines = Engines({TargetPlatform.macOS});
+
+/// Both engines on Linux.
+const onLinuxEngines = Engines({TargetPlatform.linux});
+
+/// Whether files open in sumi's engine in this test (the switch on).
+bool get onNewEngine => newEditorOn;
+
+/// [openEditor] with the new editor switched on before the files open:
+/// for a test of the new engine alone.
+Future<(Daemon, FakeDaemon)> openSumiEditor(
+  WidgetTester tester,
+  Map<String, List<int>?> files, {
+  List<String> open = const ['main.go'],
+  double width = 1700,
+  Set<String> readOnly = const {},
+}) {
+  newCodeEditor.value = true;
+  return openEditor(
+    tester,
+    files,
+    open: open,
+    width: width,
+    readOnly: readOnly,
+  );
+}
+
+/// The view of the file being edited: re_editor's [SourceEditor], or the
+/// code view of an edit.
+Finder get editorView => onNewEngine
+    ? find.byWidgetPredicate(
+        (w) => w is CodeTextView && w.edit != null,
+        description: 'editable code view',
+      )
+    : find.byType(SourceEditor);
+
+/// What takes the editor's clicks: re_editor's [CodeEditor], or the
+/// editable [CodeText].
+Finder get editorText => onNewEngine ? editableCode : find.byType(CodeEditor);
+
+/// The one editable code view shown.
+Finder get editableCode =>
+    find.byWidgetPredicate((w) => w is CodeText && !w.controller.readOnly);
+
+/// The controller of the one editable code view shown.
+CodeTextController sumiController(WidgetTester tester) =>
+    tester.widget<CodeText>(editableCode).controller;
+
+/// The debug label of the editor's focus node.
+String get editorLabel => onNewEngine ? 'code editor' : 'editor';
+
+/// Whether the editor has the keyboard focus.
+bool get editorFocused =>
+    FocusManager.instance.primaryFocus?.debugLabel == editorLabel;
+
+/// Clicks into the editor, as a mouse on the desktop: the focus there and
+/// the caret where it lands.
+Future<void> tapEditor(WidgetTester tester) async {
+  if (onNewEngine) {
+    await tester.tap(editorText, kind: PointerDeviceKind.mouse);
+  } else {
+    await tester.tap(editorText);
+  }
   await tester.pump();
 }
 
-/// A tab's unsaved dot.
-Finder get unsavedDot => find.byType(UnsavedDot);
+/// Clicks into the editable code view so it has focus and an input
+/// connection, the caret at [offset] when given.
+Future<CodeTextController> focusSumi(WidgetTester tester, {int? offset}) async {
+  await tester.tap(editableCode, kind: PointerDeviceKind.mouse);
+  await tester.pump();
+  final c = sumiController(tester);
+  if (offset != null) {
+    c.selection = CodeSelection.caret(offset);
+    await tester.pump();
+  }
+  return c;
+}
+
+/// The text the new editor shows, with its own line endings.
+String sumiText(WidgetTester tester) =>
+    sumiController(tester).document.toRawString();
+
+/// [e]'s caret at [column] of [line] (both from 0), or a selection from
+/// there to [toColumn] of [toLine].
+void placeCaret(
+  FileEdit e,
+  int line,
+  int column, {
+  int? toLine,
+  int? toColumn,
+}) {
+  final (endLine, endColumn) = (toLine ?? line, toColumn ?? column);
+  switch (e.code) {
+    case final c?:
+      final d = c.document;
+      c.selection = CodeSelection.single(
+        SelectionRange(
+          d.lineStart(line) + column,
+          d.lineStart(endLine) + endColumn,
+        ),
+      );
+    case null:
+      e.controller.selection = CodeLineSelection(
+        baseIndex: line,
+        baseOffset: column,
+        extentIndex: endLine,
+        extentOffset: endColumn,
+      );
+  }
+}
+
+/// [e]'s selection as line and column (both from 0) of its anchor and of
+/// its head, the end that moves.
+({(int, int) anchor, (int, int) head}) selectionOf(FileEdit e) {
+  final c = e.code;
+  if (c == null) {
+    final s = e.controller.selection;
+    return (
+      anchor: (s.baseIndex, s.baseOffset),
+      head: (s.extentIndex, s.extentOffset),
+    );
+  }
+  final d = c.document;
+  (int, int) at(int offset) {
+    final line = d.lineAt(offset);
+    return (line, offset - d.lineStart(line));
+  }
+
+  final r = c.selection.primary;
+  return (anchor: at(r.anchor), head: at(r.head));
+}
+
+/// The line and column of [e]'s caret (its selection's head).
+(int, int) caretOf(FileEdit e) => selectionOf(e).head;
+
+/// How many lines [e]'s text has (a last empty one counted).
+int lineCountOf(FileEdit e) =>
+    e.code?.document.lineCount ?? e.controller.codeLines.length;
+
+/// Types [text] where [e]'s caret is: on re_editor's engine in place of
+/// its selection; on sumi's through the text input channel as an input
+/// method commits it (`ime_helpers.dart`), the editor focused first when
+/// it isn't (its caret kept), a line break in it running Return.
+Future<void> typeIn(WidgetTester tester, FileEdit e, String text) async {
+  if (e.code == null) {
+    e.controller.replaceSelection(text);
+    await tester.pump();
+    return;
+  }
+  final node = tester.widget<CodeText>(editableCode).focusNode!;
+  if (!node.hasFocus) {
+    node.requestFocus();
+    await tester.pump();
+    await tester.pump();
+  }
+  await typeDeltas(tester, text);
+}

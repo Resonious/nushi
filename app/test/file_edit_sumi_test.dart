@@ -20,7 +20,6 @@ import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'ime_helpers.dart';
-import 'sumi_edit_helpers.dart';
 
 // The save contract on the new editor (spec C.1.2's new tests, S4): a
 // FileEdit on sumi's engine, typed into only through the input channel;

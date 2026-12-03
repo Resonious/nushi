@@ -11,7 +11,6 @@ import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'settings_harness.dart';
-import 'sumi_edit_helpers.dart';
 
 // The S4 switch (spec C.1.6): off by default, so re_editor edits; read
 // when a FileEdit is made, so an open edit keeps its engine, and with it

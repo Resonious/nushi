@@ -10,7 +10,6 @@ import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'ime_helpers.dart';
-import 'sumi_edit_helpers.dart';
 
 // The editable code view in the Files pane (spec C.1.3, S4): the focus
 // checks learn `CodeText.readOnlyAt` (SV2), and a keystroke rebuilds

@@ -8,7 +8,6 @@ import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'ime_helpers.dart';
-import 'sumi_edit_helpers.dart';
 
 // The known differences of the new editor from re_editor that show in the
 // app (spec C.4.5, S4 rows), each asserted plainly on the new engine; the

@@ -15,7 +15,6 @@ import 'package:sumi/sumi.dart';
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
-import 'sumi_edit_helpers.dart';
 
 // Go to line (spec C.1.3, C.1.5): ⌃G (Ctrl+Shift+G on Linux and
 // Windows) opens a small dialog with one field; it takes `L` or `L:C`,
