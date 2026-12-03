@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_looks.dart' show lastOf;
 import 'package:nushi/daemon.dart';
@@ -14,8 +16,8 @@ import 'package:sumi/sumi.dart' show CodeTextController, FoldState, KeptFold;
 // saves them beside the places as the app goes to the back or quits.
 // Bounds, stated once (spec C.1.4): [mostFolds] a file, the files of open
 // or kept tabs, the last [mostFoldChats] chats changed, [mostFoldBytes]
-// in all; a tab closing drops its folds; pretty-printed JSON and the
-// phone keep none.
+// in all and [mostChatFoldBytes] a chat; a tab closing drops its folds;
+// pretty-printed JSON and the phone keep none.
 // A view's folds are taken as its controller's `FoldState` on each fold
 // change (no work that grows with the folds on a toggle); they're turned
 // into kept folds only when read or saved.
@@ -28,6 +30,12 @@ const int mostFoldChats = 50;
 
 /// The most bytes of JSON the folds take.
 const int mostFoldBytes = 64 << 10;
+
+/// The most bytes of JSON one chat's folds take: half of [mostFoldBytes],
+/// so a chat with many files folded whole never pushes every other
+/// chat's folds out (its files past it are left out, the open tabs'
+/// first).
+const int mostChatFoldBytes = mostFoldBytes ~/ 2;
 
 /// `fileFoldsKept` (settings.dart) read from what's saved: by chat id,
 /// then by the file's name in the chat's folder, its folds; a part of the
@@ -156,10 +164,10 @@ void keepFileFolds(Daemon d) {
       for (final f in chat.files.tabs.value) folds.name(f.path),
       ...?fileTabsKept.value[chat.id]?.tabs,
     };
-    final now = {
+    final now = _fit({
       for (final n in names)
         if (folds[n] case final f when f.isNotEmpty) n: f,
-    };
+    });
     if (!_same(now, was[chat.id] ?? const {})) {
       changed[chat.id] = now.isEmpty ? null : now;
     }
@@ -175,6 +183,20 @@ void keepFileFolds(Daemon d) {
     bytes: mostFoldBytes,
     json: _json,
   );
+}
+
+/// [files] in their order, less each that would take the chat past
+/// [mostChatFoldBytes].
+Map<String, List<KeptFold>> _fit(Map<String, List<KeptFold>> files) {
+  final out = <String, List<KeptFold>>{};
+  var size = 0;
+  for (final MapEntry(:key, :value) in files.entries) {
+    final bytes = utf8.encode(jsonEncode(_json({key: value}))).length;
+    if (size + bytes > mostChatFoldBytes) continue;
+    size += bytes;
+    out[key] = value;
+  }
+  return out;
 }
 
 bool _same(Map<String, List<KeptFold>> a, Map<String, List<KeptFold>> b) =>

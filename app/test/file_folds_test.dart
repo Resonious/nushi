@@ -43,9 +43,16 @@ String _blocks(int n) =>
 
 /// The app on chat c with its Files pane, its files' text from [files]
 /// by path in the chat's folder.
-Future<Daemon> _launch(WidgetTester tester, Map<String, String> files) async {
+Future<Daemon> _launch(
+  WidgetTester tester,
+  Map<String, String> files, {
+  List<String> others = const [],
+}) async {
   viewport(tester, const Size(1700, 900));
-  final fake = FakeDaemon([chat('c', 'claude', 'Plant the beds')]);
+  final fake = FakeDaemon([
+    chat('c', 'claude', 'Plant the beds'),
+    for (final id in others) chat(id, 'claude', 'Water the beds'),
+  ]);
   final opened = <StreamController<Object?>>[];
   addTearDown(() {
     for (final s in opened) {
@@ -224,6 +231,44 @@ void main() {
       final kept = fileFoldsKept.value;
       expect(kept.length, lessThanOrEqualTo(mostFoldChats));
       expect(kept['c']![_file], hasLength(1));
+      expect(
+        utf8.encode(jsonEncode(writeFileFolds(kept))).length,
+        lessThanOrEqualTo(mostFoldBytes),
+      );
+      await closeView(tester, d);
+    }, variant: macCodeViews);
+
+    // One chat with many files folded whole takes at most its share: it
+    // keeps some of its files, and an older chat keeps its folds.
+    testWidgets('one chat over the budget keeps the others', (tester) async {
+      if (!codeTextReadOnly) return;
+      fileFoldsKept.value = {
+        'old': {
+          'src/old.go': [const KeptFold(3, 4, 1, 2)],
+        },
+      };
+      final raw = _blocks(400);
+      final paths = [for (var i = 0; i < 8; i++) 'src/beds$i.go'];
+      final d = await _launch(
+        tester,
+        {for (final p in paths) p: raw},
+        others: ['old'],
+      );
+      expect(fileFoldsKept.value['old'], isNotNull);
+      for (final p in paths) {
+        final c = await _open(tester, d, p);
+        c.foldAll();
+        await tester.pump();
+      }
+      keepFileFolds(d);
+      final kept = fileFoldsKept.value;
+      expect(kept['old'], isNotNull, reason: 'the older chat keeps its own');
+      expect(kept['c'], isNotEmpty, reason: 'this chat keeps some files');
+      expect(kept['c']!.length, lessThan(paths.length));
+      expect(
+        utf8.encode(jsonEncode(writeFileFolds({'c': kept['c']!}))).length,
+        lessThanOrEqualTo(mostChatFoldBytes),
+      );
       expect(
         utf8.encode(jsonEncode(writeFileFolds(kept))).length,
         lessThanOrEqualTo(mostFoldBytes),
