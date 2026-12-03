@@ -187,6 +187,18 @@ void main() {
     expect(updates, hasLength(1));
   });
 
+  // The view reveals the caret after a command, not after a host's
+  // selection (B.5.3).
+  test('an update carries whether the caret is revealed', () {
+    final m = open('abc\ndef');
+    final updates = <CodeUpdate>[];
+    m
+      ..addListener(updates.add)
+      ..run((s) => moveBy(s, Unit.document, forward: true))
+      ..dispatch(m.state.update(selection: CodeSelection.caret(1)));
+    expect([for (final u in updates) u.scrollIntoView], [true, false]);
+  });
+
   // CM7.
   test('kept folds wait for the first scan', () {
     final doc = CodeDocument.fromRaw(_blocks(3));

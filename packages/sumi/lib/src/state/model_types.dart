@@ -32,6 +32,7 @@ final class CodeUpdate {
     required this.event,
     required this.selectionChanged,
     required this.foldsChanged,
+    this.scrollIntoView = false,
   });
 
   /// The state before.
@@ -57,6 +58,11 @@ final class CodeUpdate {
 
   /// Whether the folds changed.
   final bool foldsChanged;
+
+  /// Whether the transaction asked the view to reveal the caret
+  /// (`Transaction.scrollIntoView`: every command's does, B.5.3's caret
+  /// reveal); false for a fold-only update.
+  final bool scrollIntoView;
 
   /// `splices.firstLine`: where find re-searches and marks re-map from.
   int get firstLine => splices.firstLine;

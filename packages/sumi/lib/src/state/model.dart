@@ -484,6 +484,7 @@ final class CodeModel {
           event: tr.event,
           selectionChanged: after.selection != before.selection,
           foldsChanged: foldsChanged,
+          scrollIntoView: tr.scrollIntoView,
         ),
       );
     } finally {
