@@ -9,7 +9,6 @@ import 'package:nushi/chat_header.dart';
 import 'package:nushi/chat_panes.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/daemon.dart';
-import 'package:nushi/editor_find.dart';
 import 'package:nushi/file_view.dart';
 import 'package:nushi/files_pane.dart';
 import 'package:nushi/files_tree.dart';
@@ -17,8 +16,8 @@ import 'package:nushi/panes.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/sidebar_button.dart'
     show TitleButtons, hiddenHeaderStart, sidebarShut;
-import 'package:nushi/source_editor.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript_find.dart' show FindBar;
 
 import 'browser_fixture.dart';
 import 'fake_daemon.dart' show loadFonts;
@@ -62,7 +61,7 @@ void main() {
       'b.go': utf8.encode('package b\n'),
     });
     final beside = tester.getRect(find.byType(FilesPane));
-    final view = tester.state(find.byType(SourceEditor));
+    final view = tester.state(editorView);
     final watches = fake.calls.length;
     await _tap(tester, _expand);
     final pane = tester.getRect(find.byType(Pane));
@@ -74,7 +73,7 @@ void main() {
     expect(tree.right, pane.right);
     expect(tree.width, 260);
     // One editor, one watch: the file's view wasn't made again.
-    expect(tester.state(find.byType(SourceEditor)), same(view));
+    expect(tester.state(editorView), same(view));
     expect(fake.calls.length, watches);
     // A file opened while it covers shows there.
     chatC(d).openInFiles('b.go');
@@ -85,7 +84,7 @@ void main() {
     expect(find.byType(Composer), findsOneWidget);
     expect(paneWidths.value, isNot(contains('filesPane')));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('Esc: the filter clears first, then the pane collapses; from '
       'the editor it collapses', (tester) async {
@@ -110,13 +109,16 @@ void main() {
     expect(tester.widget<EditableText>(field).controller.text, isEmpty);
     await _esc(tester);
     expect(_expand, findsOneWidget);
-    // From the editor: re_editor's own Esc is left out, so it collapses.
+    // From the editor: re_editor's own Esc is left out, and sumi's runs
+    // onEscape while nothing composes (C-D14), so it collapses.
     await _tap(tester, _expand);
-    await _tap(tester, find.byType(SourceEditor));
+    await tapEditor(tester);
+    await tester.pumpAndSettle();
+    expect(editorFocused, isTrue);
     await _esc(tester);
     expect(_expand, findsOneWidget);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a browser tab shown, the pane hidden or Changes put it '
       'back; a file shown while the browser covers puts that back', (
@@ -324,25 +326,26 @@ void main() {
     });
     final beside = tester.getRect(find.byType(FilesPane));
     await _tap(tester, _expand);
-    await _tap(tester, find.byType(SourceEditor));
+    await tapEditor(tester);
+    await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.keyF, cmd: true);
-    expect(find.byType(EditorFindBar), findsOneWidget);
+    expect(find.byType(FindBar), findsOneWidget);
     final bar = find.descendant(
-      of: find.byType(EditorFindBar),
+      of: find.byType(FindBar),
       matching: find.byType(EditableText),
     );
     expect(bar, findsOneWidget);
     await _esc(tester);
     expect(_collapse, findsOneWidget);
     expect(
-      find.descendant(of: find.byType(EditorFindBar), matching: bar),
+      find.descendant(of: find.byType(FindBar), matching: bar),
       findsNothing,
     );
     await _esc(tester);
     expect(_expand, findsOneWidget);
     expect(tester.getRect(find.byType(FilesPane)), beside);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('⌘F under an expanded pane leaves the hidden transcript’s '
       'find shut; collapsed, it opens', (tester) async {
