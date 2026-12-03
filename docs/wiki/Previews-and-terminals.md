@@ -74,6 +74,25 @@ Blame is per tab: it's off when a file opens, and stays on for that tab until yo
 
 While it's asked, the path's row says **Blaming…**. A file git has no history for says why instead: **Not in a git repository**, **Ignored by git**, **Not committed yet** (git doesn't track it) or **New file: not committed yet** (staged, not committed). A link, a file that isn't text, one over 1 MB or over 10,000 lines has no blame either, and says so. **Couldn’t blame** shows git's words when you click it.
 
+## Fold code
+
+In a file that shows read-only (it says **Read-only** above its text), you can fold a block (a function, a bracketed list, an indented block, a comment, a Markdown section) down to its first line, to see the rest of the file around it.
+
+1. Point at the line numbers: an arrow shows beside each line that starts a block.
+2. Click the arrow to fold the block. Its first line stays, with **…** after its text, and the arrow turns to point right, in the accent.
+3. Click the arrow again, or the **…**, to unfold it.
+
+With the keyboard, click in the file and press ⌥⌘[ to fold the block the cursor is in; press it again to fold the block around that one. ⌥⌘] unfolds. On Linux and Windows the keys are Ctrl+- and Ctrl+=. You can change them in **Settings › Keyboard shortcuts** (**Fold** and **Unfold**). **Fold all** and **Unfold all** are in the right-click menu and the palette (⌘K).
+
+A folded block still tells you what's inside it:
+
+- A change mark inside shows on its first line. Click the mark to unfold the block and see what those lines were.
+- A find match inside fills the **…** in the match colour. Stepping to that match unfolds the block.
+- Pointing at the **…** says how many lines are folded.
+- Moving the cursor with the arrow keys steps over a folded block, and copying across it copies the folded lines too.
+
+Folds are kept: a file opens with the blocks you folded still folded, after a quit or an update too, as long as its tab is open or kept. If the file changed in the meantime, each fold finds its block again nearby, or opens.
+
 ## Work with several files
 
 Opening a second file adds a tab at the top of the Files pane, after **Files**. A click in the tree opens the file in an *italic* tab. The next file you click replaces it, so looking through files doesn't fill the row with tabs. To keep a tab, double-click it, edit the file or pin it. To keep every file you click, turn off **Preview tabs** in the pane's **⋯**.
@@ -81,7 +100,7 @@ Opening a second file adds a tab at the top of the Files pane, after **Files**. 
 - Click a name to switch to that file.
 - Click a tab's **✕**, or press ⌘W, to close it. Closing the last one leaves the pane open and blank.
 - The pane's **×** (or ⇧⌘E) hides it; your open files are still there when it comes back.
-- When you quit Nushi (or it restarts for an update), each chat's Files pane stays as you left it: open or closed, with the same tabs in the same order and the same one showing. Each file opens scrolled to where you left it, with the cursor where it was. A file deleted in the meantime doesn't come back.
+- When you quit Nushi (or it restarts for an update), each chat's Files pane stays as you left it: open or closed, with the same tabs in the same order and the same one showing. Each file opens scrolled to where you left it, with the cursor where it was and the blocks you folded still folded. A file deleted in the meantime doesn't come back.
 - **Expand** gives the pane the whole chat area, and **Collapse** (or Esc) gives the chat back.
 
 ## Edit a file
@@ -105,6 +124,7 @@ Right-click in a file's text in the Files pane to get an editor's menu.
 - **Copy path**: the file's path with a line, as `docs/roadmap.md:12`: the selection's first line, or the line you clicked.
 - **Quote in reply**: the selected lines go into the chat's message box as a quote, with the file and line numbers. Type your message under it and send.
 - **Find…** (⌘F): find in the file.
+- **Fold all** and **Unfold all**, in a file that shows read-only (see below).
 - **Show in Finder** (Show in Folder on Linux, Show in Explorer on Windows) and **Open in your editor**, your default text editor.
 
 While you're editing, **Cut** and **Paste** are there too. Copy, Cut and Quote in reply need a selection. Right-clicking inside your selection keeps it; in a read-only file, right-clicking outside it moves the cursor there, as in any text field.
