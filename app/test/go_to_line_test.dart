@@ -3,9 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/conventions.dart' show linuxConventions;
 import 'package:nushi/flutter_ui.dart';
-
 import 'package:nushi/go_to_line.dart' show parsePlace;
+import 'package:nushi/native.dart' show native;
 import 'package:nushi/settings.dart' show newCodeEditor;
 import 'package:nushi/sumi_view.dart';
 import 'package:sumi/sumi.dart';
@@ -160,6 +161,24 @@ void main() {
         reason: 'the view has the focus back',
       );
     }, variant: onMac);
+
+    // On Linux Ctrl+Shift+G asks; Ctrl+G is GitHub's and passes on.
+    testWidgets('Ctrl+Shift+G asks on Linux', (tester) async {
+      native.conventions = linuxConventions;
+      final c = await focused(tester);
+      await press(tester, LogicalKeyboardKey.keyG, ctrl: true);
+      expect(find.widgetWithText(TextField, 'Go to line'), findsNothing);
+      await press(tester, LogicalKeyboardKey.keyG, ctrl: true, shift: true);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Go to line'),
+        '40:3',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      final head = c.selection.primary.head;
+      expect(c.document.lineAt(head), 39);
+      expect(head - c.document.lineStart(39), 2);
+    }, variant: onLinux);
 
     // Off (as by default), the read-only view leaves ⌃G alone.
     testWidgets('not while the new editor is off', (tester) async {
