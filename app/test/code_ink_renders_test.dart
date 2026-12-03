@@ -4,12 +4,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/editor_find.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/later_find.dart' show LaterHits;
 import 'package:nushi/main.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/transcript_find.dart';
-import 'package:re_editor/re_editor.dart';
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
@@ -91,19 +90,14 @@ void main() {
             width: width,
             brightness: b,
           );
-          await untilReal(tester, () => editOf(d).highlighted);
+          final e = editOf(d);
+          await highlightedIn(tester, e);
           await tester.pumpAndSettle();
-          await tester.tap(find.byType(CodeEditor));
-          await tester.pump();
-          final c = editOf(d).controller
-            ..selection = const CodeLineSelection.collapsed(
-              index: 0,
-              offset: 0,
-            );
+          await tapEditor(tester);
+          placeCaret(e, 0, 0);
           await press(tester, LogicalKeyboardKey.keyF, cmd: true);
-          final f = tester
-              .widget<EditorFindBar>(find.byType(EditorFindBar))
-              .find;
+          final f =
+              tester.widget<FindBar>(find.byType(FindBar)).find as LaterHits;
           await tester.enterText(
             find.descendant(
               of: find.byType(FindBar),
@@ -111,20 +105,28 @@ void main() {
             ),
             'total',
           );
-          await untilReal(tester, () => !f.looking);
+          if (onNewEngine) {
+            // The code view's find looks a slice a frame.
+            for (var i = 0; f.looking; i++) {
+              expect(i, lessThan(50), reason: 'looked in a few frames');
+              await tester.pump();
+            }
+          } else {
+            await untilReal(tester, () => !f.looking);
+          }
           await tester.pumpAndSettle();
           // From the comment's "is" to the next line's end: a hit over
           // the selection, the others on their own.
-          c.selection = const CodeLineSelection(
-            baseIndex: 2,
-            baseOffset: 9,
-            extentIndex: 4,
-            extentOffset: 31,
-          );
+          placeCaret(e, 2, 9, toLine: 4, toColumn: 31);
           await tester.pumpAndSettle();
-          await render(tester, find.byType(NushiApp), '$_stage-editor-$name');
+          final sumi = onNewEngine ? 'sumi-' : '';
+          await render(
+            tester,
+            find.byType(NushiApp),
+            '$_stage-editor-$sumi$name',
+          );
           await endEditor(tester, d);
-        }, variant: onMac);
+        }, variant: onMacEngines);
 
         renderTest("a chat's code block selected, $name", (tester) async {
           colorTheme.value = theme;
