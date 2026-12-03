@@ -42,6 +42,7 @@ import 'fake_daemon.dart';
 import 'fake_web_views.dart';
 import 'harness.dart';
 import 'preview_fixture.dart';
+import 'shown_source.dart';
 
 const _three = ['docs/report.md', 'docs/plan.md', 'site/notes.md'];
 
@@ -647,7 +648,7 @@ void main() {
     testWidgets('Source is remembered per file', (tester) async {
       final d = await _app(tester, files: _three);
       Finder source(String name) =>
-          inPane(find.textContaining('# Title of $name', findRichText: true));
+          inPane(sourceText('# Title of $name', findRichText: true));
       await _tap(tester, inPane(find.text('plan.md')));
       await _tap(tester, inPane(find.byType(SourceButton)));
       expect(source('plan.md'), findsOneWidget);
@@ -660,7 +661,7 @@ void main() {
         isTrue,
       );
       d.dispose();
-    }, variant: onMac);
+    }, variant: macCodeViews);
 
     testWidgets('a file’s view is made again as it shows, one at a time', (
       tester,

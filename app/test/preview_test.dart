@@ -20,6 +20,7 @@ import 'package:nushi/tool_calls.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 const _report = '''
 # CI and releases, week of Oct 26
@@ -318,10 +319,10 @@ void main() {
     await tester.tap(inPane(find.byType(SourceButton)));
     await tester.pumpAndSettle();
     expect(
-      inPane(find.textContaining('# CI and releases, week of Oct 26')),
+      inPane(sourceText('# CI and releases, week of Oct 26')),
       findsOneWidget,
     );
-    expect(inPane(find.textContaining('| CI on a push |')), findsOneWidget);
+    expect(inPane(sourceText('| CI on a push |')), findsOneWidget);
 
     // Another row's Preview switches the pane to its file.
     await tester.tap(find.text('Edited 3 files'));
@@ -339,7 +340,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(pane, findsNothing);
     d.dispose();
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('the pane with a Markdown file, dark, wide', (tester) async {
     final d = await _app(tester);

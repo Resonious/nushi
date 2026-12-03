@@ -16,6 +16,7 @@ import 'package:nushi/theme/theme.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 import 'preview_fixture.dart';
+import 'shown_source.dart';
 
 const _roadmap = '# Roadmap\n\n## Previews\n\nWhat a preview shows.\n';
 
@@ -126,7 +127,7 @@ void main() {
       isTrue,
     );
     expect(
-      inPane(find.textContaining('## Previews', findRichText: true)),
+      inPane(sourceText('## Previews', findRichText: true)),
       findsOneWidget,
     );
     expect(tester.getRect(button), at);
@@ -134,7 +135,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(inPane(find.byTooltip('View source')), findsOneWidget);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('a file outside the folder shows its path from ~', (
     tester,
