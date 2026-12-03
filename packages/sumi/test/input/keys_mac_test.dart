@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
+import '../support/widget/folds.dart';
 import '../support/widget/keys.dart';
 import '../support/widget/surface.dart';
 
@@ -416,6 +417,16 @@ final _rows = <KeyRow>[
   ),
 ];
 
+/// A focused view of [goNested] with its ranges, the caret on line 2
+/// (inside both ranges).
+Future<CodeTextController> _nested(WidgetTester t) async {
+  final c = testController(goNested, language: 'go');
+  await pumpFocused(t, c);
+  await settleWork(t);
+  caretAt(c, c.document.lineStart(2) + 2);
+  return c;
+}
+
 void main() {
   group('B-TABLE-1', () {
     for (final r in _rows) {
@@ -504,4 +515,22 @@ void main() {
       expect(ancestor, 1);
     }, variant: _mac);
   });
+
+  group('B-FOLD-8', () {
+    // ⌥⌘[ folds the innermost range holding the caret, again the next
+    // one out; ⌥⌘] unfolds the fold on the caret's row.
+    testWidgets('fold keys', (t) async {
+      final c = await _nested(t);
+      await press(t, LogicalKeyboardKey.bracketLeft, meta: true, alt: true);
+      expect(c.folds.at(1), isNotNull);
+      expect(c.document.lineAt(c.selection.primary.head), 1);
+      await press(t, LogicalKeyboardKey.bracketLeft, meta: true, alt: true);
+      expect(c.folds.at(0), isNotNull);
+      await press(t, LogicalKeyboardKey.bracketRight, meta: true, alt: true);
+      expect(c.folds.at(0), isNull);
+      expect(c.folds.at(1), isNotNull, reason: 'the inner one stays');
+      await press(t, LogicalKeyboardKey.bracketRight, meta: true, alt: true);
+      expect(c.folds.isEmpty, isTrue);
+    }, variant: _mac);
+  }, skip: 'lane (a)');
 }

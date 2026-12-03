@@ -1,0 +1,145 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sumi/sumi.dart';
+
+import '../support/widget/folds.dart';
+import '../support/widget/keys.dart';
+import '../support/widget/surface.dart';
+
+// B-FOLD-6's read-only rows (B.8.4): a fold is one unit for moves, a
+// move to a hidden offset opens it, copy holds the hidden text and a
+// change from disk re-anchors without opening. The edit rows (Enter,
+// Backspace and Delete at a fold, undo touching hidden text) are S4's.
+
+const TargetPlatformVariant _both = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.linux,
+});
+
+bool get _mac => defaultTargetPlatform == TargetPlatform.macOS;
+
+/// A focused view of [goFolds] with its ranges, `2→5` folded.
+Future<CodeTextController> _folded(WidgetTester t) async {
+  final c = testController(goFolds, language: 'go');
+  await pumpFocused(t, c);
+  await settleWork(t);
+  expect(c.fold(2), isTrue);
+  await t.pump();
+  return c;
+}
+
+/// The caret's line and column.
+(int, int) _caret(CodeTextController c) {
+  final head = c.selection.primary.head;
+  final line = c.document.lineAt(head);
+  return (line, head - c.document.lineStart(line));
+}
+
+void main() {
+  group('B-FOLD-6', () {
+    // → at a folded header's end goes to the next shown line's start, ←
+    // back; ↑ ↓ skip the hidden lines; none of them opens the fold.
+    testWidgets('arrows step over', (t) async {
+      final c = await _folded(t);
+      final d = c.document;
+      caretAt(c, d.lineEnd(2));
+      await press(t, LogicalKeyboardKey.arrowRight);
+      expect(_caret(c), (6, 0));
+      await press(t, LogicalKeyboardKey.arrowLeft);
+      expect(_caret(c), (2, d.lineText(2).length));
+      caretAt(c, d.lineStart(2) + 1);
+      await press(t, LogicalKeyboardKey.arrowDown);
+      expect(_caret(c).$1, 6);
+      await press(t, LogicalKeyboardKey.arrowUp);
+      expect(_caret(c).$1, 2);
+      // A word move and a line-end move from the header stay out too.
+      caretAt(c, d.lineEnd(2));
+      await press(t, LogicalKeyboardKey.arrowRight, alt: _mac, control: !_mac);
+      expect(_caret(c).$1, 6);
+      expect(c.folds.at(2), isNotNull, reason: 'never opened');
+    }, variant: _both);
+
+    // Shift and those moves across a fold take the hidden text; the
+    // selection's ends never stop inside hidden lines.
+    testWidgets('shift-arrows take hidden text', (t) async {
+      final c = await _folded(t);
+      final d = c.document;
+      caretAt(c, d.lineEnd(2));
+      await press(t, LogicalKeyboardKey.arrowRight, shift: true);
+      expect(
+        c.selection.primary.range,
+        CodeRange(d.lineEnd(2), d.lineStart(6)),
+      );
+      expect(c.selectedText, contains('count++'));
+      await press(t, LogicalKeyboardKey.arrowDown, shift: true);
+      expect(d.lineAt(c.selection.primary.head), 7);
+      expect(c.folds.at(2), isNotNull);
+    }, variant: _both);
+  }, skip: 'lane (a)');
+
+  // Rows the S1 core and S2 view already keep.
+  group('B-FOLD-6', () {
+    // goTo, a find's reveal and a selection the host sets on a hidden
+    // line open every fold holding it.
+    testWidgets('goTo, find and reveal open', (t) async {
+      final c = await _folded(t);
+      final d = c.document;
+      c.goTo(4);
+      await t.pump();
+      expect(c.folds.at(2), isNull);
+      expect(_caret(c), (4, 0));
+
+      c.fold(2);
+      await t.pump();
+      final start = d.lineStart(4) + 1;
+      c.reveal(CodeRange(start, start + 5), select: true);
+      await t.pump();
+      expect(c.folds.at(2), isNull);
+
+      c.fold(2);
+      await t.pump();
+      c.selection = CodeSelection.caret(d.lineStart(3) + 2);
+      await t.pump();
+      expect(c.folds.at(2), isNull);
+    }, variant: _both);
+
+    // Copy across a fold holds the hidden text, never the chip.
+    testWidgets('copy holds hidden text', (t) async {
+      final copied = <String>[];
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      final c = await _folded(t);
+      final d = c.document;
+      c.selection = CodeSelection.single(
+        SelectionRange(d.lineStart(2), d.lineEnd(6)),
+      );
+      await t.pump();
+      await press(t, LogicalKeyboardKey.keyC, meta: _mac, control: !_mac);
+      expect(copied, [
+        'func reader() int {\n\tcount := 1\n\tcount++\n\treturn count\n}',
+      ]);
+      expect(c.folds.at(2), isNotNull);
+    }, variant: _both);
+
+    // A re-read from disk (the read-only view's change from disk) keeps
+    // a fold folded at its moved header; the next scan re-anchors it.
+    testWidgets('a merge re-anchors', (t) async {
+      final c = await _folded(t);
+      c.replaceAll('// one\n// two\n$goFolds');
+      await t.pump();
+      expect(c.folds.at(4), isNotNull, reason: 'mapped, still folded');
+      await t.pump(const Duration(milliseconds: 300));
+      await settleWork(t);
+      expect(c.folds.at(4), isNotNull, reason: 'kept by the scan');
+      expect(c.folds.blocks.single.lastHidden, 7);
+    }, variant: _both);
+  });
+}

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
+import '../support/widget/folds.dart';
 import '../support/widget/keys.dart';
 import '../support/widget/surface.dart';
 
@@ -120,6 +121,16 @@ List<KeyRow> _moves() => [
   ),
 ];
 
+/// A focused view of [goNested] with its ranges, the caret on line 2
+/// (inside both ranges).
+Future<CodeTextController> _nested(WidgetTester t) async {
+  final c = testController(goNested, language: 'go');
+  await pumpFocused(t, c);
+  await settleWork(t);
+  caretAt(c, c.document.lineStart(2) + 2);
+  return c;
+}
+
 void main() {
   group('B-TABLE-2', () {
     for (final r in [..._moves(), ...pcMoreMoves()]) {
@@ -185,4 +196,28 @@ void main() {
       );
     }, variant: _linux);
   });
+
+  group('B-FOLD-8', () {
+    // Ctrl+- folds and Ctrl+= unfolds; the numpad's - and + too.
+    testWidgets('fold keys', (t) async {
+      final c = await _nested(t);
+      await press(t, LogicalKeyboardKey.minus, control: true);
+      expect(c.folds.at(1), isNotNull);
+      await press(t, LogicalKeyboardKey.numpadSubtract, control: true);
+      expect(c.folds.at(0), isNotNull);
+      await press(t, LogicalKeyboardKey.equal, control: true);
+      expect(c.folds.at(0), isNull);
+      await press(t, LogicalKeyboardKey.numpadAdd, control: true);
+      expect(c.folds.isEmpty, isTrue);
+    }, variant: _linux);
+
+    // On JIS `=` is Shift+`-`: Ctrl+Shift with the logical `=` unfolds.
+    testWidgets('unfold with shifted equal', (t) async {
+      final c = await _nested(t);
+      await press(t, LogicalKeyboardKey.minus, control: true);
+      expect(c.folds.at(1), isNotNull);
+      await press(t, LogicalKeyboardKey.equal, control: true, shift: true);
+      expect(c.folds.isEmpty, isTrue);
+    }, variant: _linux);
+  }, skip: 'lane (a)');
 }
