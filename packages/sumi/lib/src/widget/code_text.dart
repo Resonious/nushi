@@ -208,6 +208,15 @@ class _CodeTextState extends State<CodeText> {
     widget.controller.addListener(_controllerChanged);
     attachInput(widget.controller, _input);
     _focused = _focus.hasFocus;
+    // Mounted on a node that has focus already: the caret blinks and the
+    // connection opens as on a focus change, once the view is in the tree
+    // (the connection reads its View).
+    if (_focused) {
+      _blink.restart();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _updateInput();
+      }, debugLabel: 'CodeText.focusedAtMount');
+    }
   }
 
   @override
@@ -221,6 +230,7 @@ class _CodeTextState extends State<CodeText> {
       }
       _focus.addListener(_focusChanged);
       _focused = _focus.hasFocus;
+      _focused ? _blink.restart() : _blink.stop();
     }
     if (!identical(oldWidget.controller, widget.controller)) {
       oldWidget.controller.removeListener(_controllerChanged);

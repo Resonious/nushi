@@ -69,4 +69,23 @@ void main() {
       expect(t.testTextInput.hasAnyClients, isFalse);
     }, variant: macAndLinux);
   });
+
+  group('B.9.1, mounted focused', () {
+    // A view mounted on a node that already has focus is editable and
+    // focused from its first frame: the connection opens then.
+    testWidgets('a node focused before the view', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await pumpOnSurface(t, Focus(focusNode: node, child: const SizedBox()));
+      node.requestFocus();
+      await t.pump();
+      expect(node.hasFocus, isTrue);
+      final c = testController('alpha', readOnly: false);
+      await pumpCode(t, c, focusNode: node);
+      expect(node.hasFocus, isTrue);
+      expect(t.testTextInput.hasAnyClients, isTrue);
+    });
+  });
 }
