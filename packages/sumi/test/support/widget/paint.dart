@@ -12,10 +12,21 @@ List<RecordedInvocation> recordPaint(WidgetTester t) {
   return canvas.invocations;
 }
 
+/// A recorded paint as a test compares it: `Paint.color` hands back its
+/// colour through 32-bit floats, so it never equals the `Color` a theme
+/// was built with; [color] rebuilds that one from its ARGB value.
+extension type const SeenPaint(Paint paint) {
+  /// The colour as the theme gave it.
+  Color get color => Color(paint.color.toARGB32());
+
+  /// Fill or stroke.
+  PaintingStyle get style => paint.style;
+}
+
 /// The paint an invocation draws with, if it takes one.
-Paint? paintOf(RecordedInvocation call) {
+SeenPaint? paintOf(RecordedInvocation call) {
   for (final arg in call.invocation.positionalArguments) {
-    if (arg is Paint) return arg;
+    if (arg is Paint) return SeenPaint(arg);
   }
   return null;
 }
