@@ -14,7 +14,6 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/preview_path.dart';
-import 'package:nushi/source_view.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:re_editor/re_editor.dart';
 
@@ -23,6 +22,7 @@ import 'change_marks_test.dart' show changeBase, changeShown;
 import 'fake_daemon.dart' show FakeDaemon, loadFonts;
 import 'file_edit_helpers.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 // Blame in the Files pane (issue #78): who last changed each run of a
 // file's lines, in a gutter left of its numbers, in the read-only source
@@ -48,7 +48,7 @@ Widget _source({
     child: SizedBox(
       width: width,
       height: height,
-      child: SourceView(
+      child: readOnlyView(
         text,
         path: 'main.go',
         base: base,
@@ -62,7 +62,19 @@ Widget _source({
   ),
 );
 
-Finder _line(String text) => find.textContaining(text, findRichText: true);
+/// The top left of the first line holding [text], in either view.
+Offset _at(WidgetTester tester, String text) => lineOf(tester, text).topLeft;
+
+/// What draws a line's Blame: the code view paints its cells and builds
+/// an entry on each run's first line; `SourceView` builds every cell.
+Finder get _cells => find.byType(codeTextReadOnly ? BlameEntry : BlameCellView);
+
+/// Scrolls the view in sight [dy] further down.
+Future<void> _scroll(WidgetTester tester, double dy) async {
+  final p = shownScroll(tester);
+  p.jumpTo((p.pixels + dy).clamp(0, p.maxScrollExtent));
+  await tester.pumpAndSettle();
+}
 
 /// The chat's folder on main: Commits lists its last commits.
 Object? _onMain(Object input) => switch (input) {
@@ -113,6 +125,9 @@ Future<void> _turnOn(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The goldens' infix for the code view: its images are its own.
+String get _sumi => codeTextReadOnly ? 'sumi_' : '';
+
 void main() {
   setUpAll(loadFonts);
 
@@ -122,18 +137,18 @@ void main() {
         tester,
       ) async {
         await tester.pumpWidget(_source(wrap: wrap));
-        final plain = tester.getTopLeft(_line('func greet(name')).dx;
+        final plain = _at(tester, 'func greet(name').dx;
         await tester.pumpWidget(_source(wrap: wrap, blamed: Blamed.nothing));
-        final waiting = tester.getTopLeft(_line('func greet(name')).dx;
+        final waiting = _at(tester, 'func greet(name').dx;
         expect(waiting - plain, blameRoom + blameGap);
         await tester.pumpWidget(_source(wrap: wrap, blamed: blamed));
-        expect(tester.getTopLeft(_line('func greet(name')).dx, waiting);
+        expect(_at(tester, 'func greet(name').dx, waiting);
         // An entry a run, on its first line, beside it.
         expect(find.byType(BlameEntry), findsNWidgets(6));
-        final greet = tester.getTopLeft(_line('// greet says')).dy;
+        final greet = _at(tester, '// greet says').dy;
         final entry = tester.getTopLeft(find.byType(BlameEntry).at(2)).dy;
         expect(entry, closeTo(greet, 1));
-      });
+      }, variant: codeViews);
     }
 
     for (final wrap in [true, false]) {
@@ -154,7 +169,7 @@ void main() {
             await tester.pumpWidget(
               _source(text: text, wrap: wrap, width: width),
             );
-            final plain = tester.getTopLeft(_line(first)).dx;
+            final plain = _at(tester, first).dx;
             await tester.pumpWidget(
               _source(
                 text: text,
@@ -164,24 +179,25 @@ void main() {
               ),
             );
             expect(
-              tester.getTopLeft(_line(first)).dx - plain,
+              _at(tester, first).dx - plain,
               room + blameGap,
               reason: '$width wide, ${text.length} long',
             );
-            expect(
-              tester.getSize(find.byType(BlameCellView).first).width,
-              room,
-            );
+            if (!codeTextReadOnly) {
+              expect(
+                tester.getSize(find.byType(BlameCellView).first).width,
+                room,
+              );
+            }
           }
         }
         await tester.pumpWidget(
           _source(wrap: wrap, width: 400, blamed: blamed),
         );
-        final x = tester.getTopLeft(_line('func greet(name')).dx;
-        await tester.drag(_line('func greet(name'), const Offset(0, -100));
-        await tester.pumpAndSettle();
-        expect(tester.getTopLeft(find.byType(BlameCellView).first).dx, 28);
-        expect(tester.getTopLeft(_line('func greet(name')).dx, x);
+        final x = _at(tester, 'func greet(name').dx;
+        await _scroll(tester, 100);
+        expect(tester.getTopLeft(_cells.first).dx, 28);
+        expect(_at(tester, 'func greet(name').dx, x);
         // The name is in the hover.
         final tip = tester.widget<Tap>(
           find.descendant(
@@ -190,7 +206,7 @@ void main() {
           ),
         );
         expect(tip.tooltip, contains('Margaret Featherstonehaugh-Applegate'));
-      });
+      }, variant: codeViews);
     }
 
     testWidgets("an entry's hover says the commit; a press opens it", (
@@ -216,7 +232,7 @@ void main() {
       // Lines not committed have no commit to open.
       await tester.tap(find.byType(BlameEntry).last);
       expect(opened, [blameGreet]);
-    });
+    }, variant: codeViews);
 
     for (final wrap in [true, false]) {
       testWidgets('10,000 lines: only those in view are built, wrapped '
@@ -236,12 +252,13 @@ void main() {
         await tester.pumpWidget(
           _source(text: text, blamed: Blamed(runs, text), wrap: wrap),
         );
-        expect(find.byType(BlameCellView).evaluate().length, lessThan(40));
-        await tester.drag(_line('line 3'), const Offset(0, -20000));
-        await tester.pumpAndSettle();
-        expect(find.byType(BlameCellView).evaluate().length, lessThan(40));
+        // The code view builds the rows in view and 21 more (B.2).
+        final most = codeTextReadOnly ? 50 : 40;
+        expect(_cells.evaluate().length, lessThan(most));
+        await _scroll(tester, 20000);
+        expect(_cells.evaluate().length, lessThan(most));
         expect(find.byType(BlameEntry), findsWidgets);
-      });
+      }, variant: codeViews);
     }
 
     for (final (name, tokens) in [
@@ -262,9 +279,9 @@ void main() {
         await tester.pumpAndSettle();
         await expectLater(
           find.byKey(const Key('blame')),
-          matchesGoldenFile('goldens/blame_gutter_$name.png'),
+          matchesGoldenFile('goldens/blame_gutter_$_sumi$name.png'),
         );
-      });
+      }, variant: codeViews);
 
       testWidgets('the narrow gutter, ages alone, $name', (tester) async {
         await tester.pumpWidget(
@@ -280,9 +297,9 @@ void main() {
         await tester.pumpAndSettle();
         await expectLater(
           find.byKey(const Key('blame')),
-          matchesGoldenFile('goldens/blame_gutter_narrow_$name.png'),
+          matchesGoldenFile('goldens/blame_gutter_narrow_$_sumi$name.png'),
         );
-      });
+      }, variant: codeViews);
     }
   });
 
@@ -394,7 +411,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_asked(fake), hasLength(1));
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: macCodeViews);
 
     testWidgets('JSON shown reformatted: no blame, said in the path row, '
         'and no empty gutter', (tester) async {
@@ -409,7 +426,7 @@ void main() {
           blameRun(1, 1, blameStart, 'Ada', const Duration(days: 3), 'Data'),
         ],
       );
-      final before = tester.getTopLeft(_line('"a"'));
+      final before = _at(tester, '"a"');
       await _turnOn(tester);
       expect(
         find.descendant(
@@ -419,9 +436,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(BlameEntry), findsNothing);
-      expect(tester.getTopLeft(_line('"a"')), before);
+      expect(_at(tester, '"a"'), before);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: macCodeViews);
 
     testWidgets('"Blaming…" while it takes a moment', (tester) async {
       final answer = Completer<Object>();
