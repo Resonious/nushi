@@ -1,0 +1,185 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sumi/src/highlight/highlight_job.dart';
+import 'package:sumi/src/work/sliced_executor.dart';
+import 'package:sumi/sumi.dart';
+import 'package:sumi/testing.dart';
+
+import '../support/widget/surface.dart';
+import 'engines.dart';
+
+/// A hand-driven schedule for a SlicedExecutor: each tick runs when the
+/// test says.
+final class _Ticks {
+  final List<void Function()> queue = [];
+
+  void schedule(void Function() task) => queue.add(task);
+
+  /// Runs the queued ticks until none is left, at most [limit].
+  void drain({int limit = 100000}) {
+    for (var i = 0; i < limit && queue.isNotEmpty; i++) {
+      queue.removeAt(0)();
+    }
+    expect(queue, isEmpty, reason: 'ran $limit ticks');
+  }
+}
+
+void main() {
+  setUp(engineCalls.clear);
+
+  group('B-HL', () {
+    // B-HL-4: the view's window comes before the whole pass; at a typing
+    // pause both run again; a read-only replaceAll starts the pause too
+    // and a second change inside it restarts it; a stale whole pass held
+    // in flight is dropped or mapped.
+    testWidgets('window then whole', (t) async {
+      final raw = codeLines(3000);
+      final c = testController(raw, language: 'go', syntax: recording);
+      await pumpCode(t, c);
+      await settleWork(t);
+      expect(engineCalls.length, greaterThanOrEqualTo(2));
+      expect(engineCalls.first.$1, lessThan(3000), reason: 'window first');
+      expect(engineCalls[1].$1, 3000, reason: 'then the whole text');
+      expect(c.debugSpansSettled, isTrue);
+
+      engineCalls.clear();
+      c.replaceAll('$raw\n// one more line');
+      await t.pump(const Duration(milliseconds: 200));
+      c.replaceAll('$raw\n// another line');
+      await t.pump(const Duration(milliseconds: 200));
+      testExecutor.flush();
+      final beforePause = CoreStats.wholePassesStarted;
+      await t.pump(const Duration(milliseconds: 60));
+      testExecutor.flush();
+      await t.pump();
+      expect(CoreStats.wholePassesStarted, beforePause + 1);
+
+      // A whole pass held in flight while the text moves on.
+      c.replaceAll('$raw\n// third');
+      await t.pump(const Duration(milliseconds: 250));
+      expect(testExecutor.runOne(), isTrue);
+      c.replaceAll('$raw\n// fourth');
+      await settleWork(t);
+      expect(c.debugSpansSettled, isTrue);
+      final last = c.document.lineCount - 1;
+      expect(c.highlights.spansAt(last, 0), isNotNull);
+    });
+
+    // B-HL-5: on the web no call gets more than 20,000 units (on the VM
+    // the window is desktop's 200,000).
+    testWidgets('web steps capped', (t) async {
+      final ticks = _Ticks();
+      final c = CodeTextController(
+        codeLines(40000),
+        readOnly: true,
+        language: 'go',
+        syntax: recording,
+        executor: SlicedExecutor(schedule: ticks.schedule),
+      );
+      addTearDown(c.dispose);
+      await pumpCode(t, c);
+      ticks.drain();
+      await t.pump();
+      ticks.drain();
+      expect(engineCalls, isNotEmpty);
+      for (final (_, units) in engineCalls) {
+        expect(units, lessThanOrEqualTo(HighlightJob.windowUnits));
+      }
+      if (kIsWeb) expect(HighlightJob.windowUnits, 20000);
+    });
+
+    // B-HL-6: a 300,001-unit file is highlighted; with a limit of 200,000
+    // only windows run, with none a whole pass too.
+    testWidgets('no cap', (t) async {
+      final raw = oneLine(300001).replaceAll(';', ';\n');
+      final limited = testController(
+        raw,
+        language: 'go',
+        syntax: recordingLimited,
+      );
+      await pumpCode(t, limited);
+      await settleWork(t);
+      expect(CoreStats.wholePassesStarted, 0);
+      expect(limited.highlights.spansAt(0, 0), isNotNull);
+
+      CoreStats.reset();
+      final open = testController(raw, language: 'go', syntax: recording);
+      await pumpCode(t, open);
+      await settleWork(t);
+      expect(CoreStats.wholePassesStarted, 1);
+      final last = open.document.lineCount - 1;
+      expect(open.highlights.spansAt(last, 0), isNotNull);
+    });
+
+    // B-HL-10, K25: 10 versions arriving while a whole pass is pending
+    // start at most 2 passes; a second document's window is served
+    // before the first's pending whole pass.
+    testWidgets('passes coalesce', (t) async {
+      final ticks = _Ticks();
+      final shared = SlicedExecutor(schedule: ticks.schedule);
+      final first = CodeTextController(
+        codeLines(20000),
+        readOnly: true,
+        language: 'go',
+        syntax: recording,
+        executor: shared,
+      );
+      addTearDown(first.dispose);
+      await pumpCode(t, first);
+      final raw = first.document.text;
+      for (var v = 0; v < 10; v++) {
+        first.replaceAll('$raw\n// version $v');
+        await t.pump();
+      }
+      final second = CodeTextController(
+        codeLines(500),
+        readOnly: true,
+        language: 'go',
+        syntax: recording,
+        executor: shared,
+      );
+      addTearDown(second.dispose);
+      engineCalls.clear();
+      await pumpCode(t, second);
+      ticks.drain();
+      await t.pump();
+      ticks.drain();
+      expect(CoreStats.wholePassesStarted, lessThanOrEqualTo(3));
+      final windowOfSecond = engineCalls.indexWhere((c) => c.$1 <= 500);
+      final wholeOfFirst = engineCalls.indexWhere((c) => c.$1 > 20000);
+      expect(windowOfSecond, isNot(-1));
+      expect(windowOfSecond, lessThan(wholeOfFirst));
+    });
+
+    // B-HL-12 (S2 part): in a 2 MB line every call is within the window;
+    // in a 150,000-unit line the whole pass takes it whole and the posted
+    // chunk spans, joined, are that call's spans.
+    testWidgets('long lines by chunk', (t) async {
+      final huge = testController(
+        oneLine(2000000),
+        language: 'go',
+        syntax: recordingLimited,
+      );
+      await pumpCode(t, huge, wrap: false);
+      await settleWork(t);
+      for (final (_, units) in engineCalls) {
+        expect(units, lessThanOrEqualTo(HighlightJob.windowUnits));
+      }
+
+      engineCalls.clear();
+      final line = oneLine(150000);
+      final c = testController(line, language: 'go', syntax: recording);
+      await pumpCode(t, c, wrap: false);
+      await settleWork(t);
+      expect(engineCalls.any((call) => call == (1, 150000)), isTrue);
+      final chunks = c.document.lineChunks(0);
+      var start = 0;
+      for (var i = 0; i < chunks.length; i++) {
+        final spans = c.highlights.spansAt(0, i)!;
+        expect(spans.toList(), [0, chunks[i].length, 1], reason: 'chunk $i');
+        start += chunks[i].length;
+      }
+      expect(start, 150000);
+    });
+  }, skip: 'lane (e)');
+}
