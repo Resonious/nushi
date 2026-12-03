@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumi/sumi.dart';
 
 import '../support/widget/paint.dart';
 import '../support/widget/surface.dart';
@@ -74,6 +75,19 @@ void main() {
       calls = recordPaint(t);
       expect(_guides(t, calls, 2), [_at(t, 0)]);
       expect(_guides(t, calls, 5), [_at(t, 0)]);
+    });
+
+    // The scan's indent columns notify no listener: the view records its
+    // content again when they land, so the guides show with nothing else
+    // changing.
+    testWidgets('drawn once the scan lands', (t) async {
+      final c = testController('def brew(tea):\n    if tea:\n        pour()\n');
+      await pumpCode(t, c, indentGuides: true);
+      await t.pump();
+      final records = CodeTextStats.contentRecords;
+      await settleWork(t);
+      expect(CodeTextStats.contentRecords, greaterThan(records));
+      expect(_guides(t, recordPaint(t), 2), [_at(t, 0), _at(t, 4)]);
     });
   });
 }

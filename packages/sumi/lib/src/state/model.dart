@@ -186,6 +186,13 @@ final class CodeModel {
   @internal
   void Function(SpansResult result)? onSpans;
 
+  /// Told after a fold scan's or the cells' result lands: what they
+  /// change (indent columns, fold ranges, rows' cells) notifies no
+  /// listener, so Part B's controller marks its view from here. Null
+  /// tells nobody.
+  @internal
+  void Function()? onLanded;
+
   /// Applies [tr]; false (and nothing changes) when read-only and it
   /// changes the document, or when it is stale (`tr.before` is not
   /// [state]). Throws ArgumentError for a document change with event
@@ -582,9 +589,12 @@ final class CodeModel {
         );
         if (!sameFolds(next, _folds)) _setFolds(next);
         if (rescan) scanFolds();
+        onLanded?.call();
       case CellsResult():
         final hops = _splices.since(result.version);
-        if (hops != null) setCellsThrough(_rows, result, hops);
+        if (hops == null) return;
+        setCellsThrough(_rows, result, hops);
+        onLanded?.call();
       case SpansResult():
         onSpans?.call(result);
     }

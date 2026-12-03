@@ -77,7 +77,9 @@ class CodeTextController extends ChangeNotifier {
     if (place != null) _place.restore(_model, place);
     _highlights = HighlightScheduler(_model, wake: _wake);
     _clean = ValueNotifier(_model.isClean);
-    _model.addListener(_onUpdate);
+    _model
+      ..addListener(_onUpdate)
+      ..onLanded = _landed;
   }
 
   /// The web's executor schedule: one slice per idle task (B.13).
@@ -376,6 +378,14 @@ class CodeTextController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A scan's or the cells' result landed: the fold ranges may be new, and
+  /// the view lays out and draws again (guides, rows).
+  void _landed() {
+    if (_disposed) return;
+    _ranges.value = _model.foldRanges;
+    _box?.workLanded();
+  }
+
   void _syncFlags() {
     _clean.value = _model.isClean;
     _composing.value = _model.isComposing;
@@ -404,7 +414,9 @@ class CodeTextController extends ChangeNotifier {
     if (_disposed) return;
     _disposed = true;
     _pause?.cancel();
-    _model.removeListener(_onUpdate);
+    _model
+      ..removeListener(_onUpdate)
+      ..onLanded = null;
     _highlights.dispose();
     _model.dispose();
     _updates.dispose();

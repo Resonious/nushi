@@ -266,6 +266,11 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     _relayout();
   }
 
+  /// A fold scan's or the cells' result landed in the model (indent
+  /// columns for the guides, fold ranges, rows' cells): laid out and
+  /// recorded again.
+  void workLanded() => _relayout();
+
   void _relayout() {
     _content.dirty = true;
     markNeedsLayout();
