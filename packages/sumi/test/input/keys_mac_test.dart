@@ -529,6 +529,10 @@ void main() {
       await press(t, LogicalKeyboardKey.bracketRight, meta: true, alt: true);
       expect(c.folds.at(0), isNull);
       expect(c.folds.at(1), isNotNull, reason: 'the inner one stays');
+      // No fold on the caret's row: nothing opens, not even one inside.
+      await press(t, LogicalKeyboardKey.bracketRight, meta: true, alt: true);
+      expect(c.folds.at(1), isNotNull, reason: 'a fold off the row stays');
+      caretAt(c, c.document.lineEnd(1));
       await press(t, LogicalKeyboardKey.bracketRight, meta: true, alt: true);
       expect(c.folds.isEmpty, isTrue);
     }, variant: _mac);

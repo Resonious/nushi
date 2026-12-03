@@ -309,8 +309,7 @@ final class CodeModel {
   }
 
   /// Opens the fold whose header is [line], else the innermost folded
-  /// block holding it, else the first folded block inside the innermost
-  /// range holding it (again: the next one in).
+  /// block hiding it.
   bool unfold(int line) {
     final header = unfoldTarget(line);
     return header != null && _setFolds(_folds.unfold(header));
@@ -323,8 +322,7 @@ final class CodeModel {
 
   /// The header [unfold] opens for [line], or null when it does nothing.
   /// O(log F).
-  int? unfoldTarget(int line) =>
-      folding.unfoldTarget(_ranges.ranges, _folds, line);
+  int? unfoldTarget(int line) => folding.unfoldTarget(_folds, line);
 
   /// A chevron or chip press: unfolds a folded header, else folds the
   /// range starting at [header].

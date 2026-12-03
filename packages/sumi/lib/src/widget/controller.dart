@@ -303,10 +303,9 @@ class CodeTextController extends ChangeNotifier {
   /// one out.
   bool fold(int line) => _model.fold(line);
 
-  /// Unfolds the fold at header [line], else the innermost holding it,
-  /// else the first fold inside the innermost range holding it; again,
-  /// the next one in.
-  /// The header's row keeps its screen y (B.8.4).
+  /// Unfolds the fold at header [line], else the innermost hiding it;
+  /// nothing when no fold sits there (B.8.3). The header's row keeps its
+  /// screen y (B.8.4).
   bool unfold(int line) {
     final header = _model.unfoldTarget(line);
     if (header == null || !_model.unfold(line)) return false;

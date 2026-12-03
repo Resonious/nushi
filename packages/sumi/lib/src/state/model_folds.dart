@@ -23,20 +23,11 @@ FoldRange? _before(FoldRanges ranges, int header) =>
     header > 0 ? ranges.innermostHolding(header - 1) : null;
 
 /// The header `CodeModel.unfold` opens for [line]: its own fold's, else
-/// the innermost folded block hiding it, else, going in one fold at a time
-/// as `fold` goes out, the first folded block inside the innermost range
-/// of [ranges] holding [line] (its outermost one there); null when none.
-/// O(log F + log Rf).
-int? unfoldTarget(FoldRanges ranges, FoldState folds, int line) {
+/// the innermost folded block hiding it (B.8.3); null when none, so a
+/// press never opens a fold away from the line. O(log F).
+int? unfoldTarget(FoldState folds, int line) {
   if (folds.at(line) != null) return line;
-  final hiding = folds.innermostHiding(line)?.header;
-  if (hiding != null) return hiding;
-  final range = ranges.innermostHolding(line);
-  if (range == null) return null;
-  final inside = folds.firstAfter(range.header);
-  return inside != null && inside.header <= range.lastHidden
-      ? inside.header
-      : null;
+  return folds.innermostHiding(line)?.header;
 }
 
 /// Whether [a] and [b] fold the same blocks and hold the same pending

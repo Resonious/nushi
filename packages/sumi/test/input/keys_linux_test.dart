@@ -207,6 +207,7 @@ void main() {
       expect(c.folds.at(0), isNotNull);
       await press(t, LogicalKeyboardKey.equal, control: true);
       expect(c.folds.at(0), isNull);
+      caretAt(c, c.document.lineEnd(1));
       await press(t, LogicalKeyboardKey.numpadAdd, control: true);
       expect(c.folds.isEmpty, isTrue);
     }, variant: _linux);
