@@ -1,5 +1,15 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:sumi/src/input/drag_units.dart';
+import 'package:sumi/src/render/hit.dart';
 import 'package:sumi/src/render/render_code_text.dart';
+import 'package:sumi/src/state/commands.dart';
+import 'package:sumi/src/state/model.dart';
+import 'package:sumi/src/state/selection.dart';
+import 'package:sumi/src/state/state.dart';
 import 'package:sumi/src/widget/controller.dart';
 import 'package:sumi/src/widget/host.dart';
 
@@ -7,7 +17,6 @@ import 'package:sumi/src/widget/host.dart';
 /// double and triple click, drag with autoscroll, shift-click, a
 /// secondary press reported as a `CodeTap`, the text and basic pointers.
 /// Mouse kinds only. `CodeText` wraps its scrollables in it.
-// Lane (c) fills the body; the constructor is frozen at S2.
 class CodeGestures extends StatefulWidget {
   /// Gestures over [child], acting on [controller] through [box].
   const new({
@@ -38,7 +47,254 @@ class CodeGestures extends StatefulWidget {
   State<CodeGestures> createState() => _CodeGesturesState();
 }
 
-class _CodeGesturesState extends State<CodeGestures> {
+class _CodeGesturesState extends State<CodeGestures>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _autoscroll = createTicker(_tick);
+  MouseCursor _cursor = SystemMouseCursors.text;
+
+  /// What the press that started this drag selected, and in what unit.
+  DragOrigin? _origin;
+
+  /// The pointer during a drag, in global coordinates.
+  Offset? _pointer;
+
+  CodeModel get _model => widget.controller.model;
+
   @override
-  Widget build(BuildContext context) => widget.child;
+  void dispose() {
+    _autoscroll.dispose();
+    super.dispose();
+  }
+
+  /// Taps in a series as the platform counts them (B.9.5): macOS holds
+  /// at 3, Linux cycles 1-2-3, Windows alternates 2 and 3 after the
+  /// second (Flutter's rule).
+  static int _count(int raw) => switch (defaultTargetPlatform) {
+    TargetPlatform.macOS || TargetPlatform.iOS => raw < 3 ? raw : 3,
+    TargetPlatform.windows => raw < 2 ? raw : 2 + raw % 2,
+    _ => raw <= 3 ? raw : (raw % 3 == 0 ? 3 : raw % 3),
+  };
+
+  static bool get _shift => HardwareKeyboard.instance.isShiftPressed;
+
+  void _select(SelectionRange range) {
+    _model.dispatch(
+      _model.state.update(
+        selection: CodeSelection.single(range),
+        event: EditEvent.select,
+      ),
+    );
+  }
+
+  Offset? _local(RenderCodeText box, Offset global) =>
+      box.attached ? box.globalToLocal(global) : null;
+
+  void _down(TapDragDownDetails d) {
+    widget.focusNode.requestFocus();
+    final box = widget.box();
+    final local = box == null ? null : _local(box, d.globalPosition);
+    if (box == null || local == null) return;
+    final count = _count(d.consecutiveTapCount);
+    final gutter = box.hitGutterAt(local);
+    if (gutter != null || local.dx < (box.geometry?.gutter.right ?? 0)) {
+      if (gutter == null || gutter.part != GutterPart.number) return;
+      _origin = DragOrigin.lines(_model.doc, gutter.line, gutter: true);
+      if (_shift) {
+        _select(_origin!.extendFrom(_model.selection.primary, _model.doc));
+        _origin = DragOrigin.fromSelection(_model, DragUnit.line);
+      } else {
+        _model.run((s) => selectLineAt(s, gutter.line));
+      }
+      return;
+    }
+    final hit = box.hitTextAt(local);
+    if (hit == null) return;
+    final doc = _model.doc;
+    switch (count) {
+      case 1 when _shift:
+        _shiftClick(hit.offset);
+        _origin = DragOrigin.fromSelection(_model, DragUnit.grapheme);
+      case 1:
+        _model.dispatch(
+          _model.state.update(
+            selection: CodeSelection.single(
+              SelectionRange.caret(hit.offset, bias: hit.bias),
+            ),
+            event: EditEvent.select,
+          ),
+        );
+        _origin = DragOrigin.caret(hit.offset);
+      case 2:
+        _origin = DragOrigin.word(_model.state, hit.offset);
+        _select(_origin!.selection);
+      default:
+        _origin = DragOrigin.lines(doc, doc.lineAt(hit.offset));
+        _select(_origin!.selection);
+    }
+  }
+
+  /// Shift-click (B.9.5): Linux and Windows keep the anchor; macOS grows
+  /// from the nearer end, from the caret when it is collapsed.
+  void _shiftClick(int offset) {
+    final r = _model.selection.primary;
+    final mac = switch (defaultTargetPlatform) {
+      TargetPlatform.macOS || TargetPlatform.iOS => true,
+      _ => false,
+    };
+    final anchorCloser = (offset - r.anchor).abs() < (offset - r.head).abs();
+    final anchor = mac && anchorCloser ? r.head : r.anchor;
+    _select(SelectionRange(anchor, offset));
+  }
+
+  void _dragUpdate(Offset global) {
+    _pointer = global;
+    _extendTo(global);
+    final box = widget.box();
+    final local = box == null ? null : _local(box, global);
+    if (box == null || local == null) return;
+    final outside = local.dy < 0 || local.dy > box.size.height;
+    if (outside && !_autoscroll.isActive) {
+      _autoscroll.start();
+    } else if (!outside && _autoscroll.isActive) {
+      _autoscroll.stop();
+    }
+  }
+
+  /// Extends the selection from the drag's origin to the point under
+  /// [global], held inside the view's rows.
+  void _extendTo(Offset global) {
+    final origin = _origin;
+    final box = widget.box();
+    final local = box == null ? null : _local(box, global);
+    if (origin == null || box == null || local == null) return;
+    final held = Offset(
+      local.dx,
+      local.dy.clamp(0, box.size.height - 1).toDouble(),
+    );
+    if (origin.gutter) {
+      final line =
+          box.hitGutterAt(Offset(0, held.dy))?.line ??
+          _model.doc.lineAt(box.hitTextAt(held)?.offset ?? 0);
+      _select(origin.extendTo(_model.state, line: line));
+      return;
+    }
+    final hit = box.hitTextAt(held);
+    if (hit == null) return;
+    _select(origin.extendTo(_model.state, offset: hit.offset));
+  }
+
+  /// One autoscroll frame (B.9.5): `ceil(distance / lh)` rows, at most
+  /// the rows in view, counted in frames, never time.
+  void _tick(Duration _) {
+    final box = widget.box();
+    final global = _pointer;
+    final local = box == null || global == null ? null : _local(box, global);
+    final g = box?.geometry;
+    final v = box?.vertical;
+    if (box == null || local == null || g == null || v is! ScrollPosition) {
+      _autoscroll.stop();
+      return;
+    }
+    _extendTo(global!);
+    final height = box.size.height;
+    final distance = local.dy < 0 ? -local.dy : local.dy - height;
+    if (distance <= 0) {
+      _autoscroll.stop();
+      return;
+    }
+    final rows = (distance / g.lineHeight).ceil().clamp(1, g.viewportRows);
+    final by = rows * g.lineHeight * (local.dy < 0 ? -1 : 1);
+    final to = (v.pixels + by).clamp(v.minScrollExtent, v.maxScrollExtent);
+    if (to != v.pixels) v.jumpTo(to);
+  }
+
+  void _dragEnd() {
+    _autoscroll.stop();
+    final pointer = _pointer;
+    if (pointer != null) _extendTo(pointer);
+    _pointer = null;
+  }
+
+  void _secondary(TapDownDetails d) {
+    widget.focusNode.requestFocus();
+    final box = widget.box();
+    final local = box == null ? null : _local(box, d.globalPosition);
+    if (box == null || local == null) return;
+    final keys = HardwareKeyboard.instance.logicalKeysPressed;
+    final gutter = box.hitGutterAt(local);
+    if (gutter != null || local.dx < (box.geometry?.gutter.right ?? 0)) {
+      if (gutter == null) return;
+      widget.onSecondaryTap?.call(
+        CodeTap(
+          global: d.globalPosition,
+          line: gutter.line,
+          column: 0,
+          insideSelection: false,
+          inGutter: true,
+          modifiers: keys,
+        ),
+      );
+      return;
+    }
+    final hit = box.hitTextAt(local);
+    if (hit == null) return;
+    final r = _model.selection.primary;
+    final inside = !r.isEmpty && hit.offset >= r.start && hit.offset <= r.end;
+    if (!inside) {
+      _select(SelectionRange.caret(hit.offset, bias: hit.bias));
+    }
+    final doc = _model.doc;
+    final line = doc.lineAt(hit.offset);
+    widget.onSecondaryTap?.call(
+      CodeTap(
+        global: d.globalPosition,
+        line: line,
+        column: hit.offset - doc.lineStart(line),
+        insideSelection: inside,
+        inGutter: false,
+        modifiers: keys,
+      ),
+    );
+  }
+
+  void _hover(PointerHoverEvent e) {
+    final box = widget.box();
+    final local = box == null ? null : _local(box, e.position);
+    final right = box?.geometry?.gutter.right ?? 0;
+    final cursor = local != null && local.dx < right
+        ? SystemMouseCursors.basic
+        : SystemMouseCursors.text;
+    if (cursor != _cursor) setState(() => _cursor = cursor);
+  }
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: _cursor,
+    onHover: _hover,
+    child: RawGestureDetector(
+      gestures: {
+        TapAndPanGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<TapAndPanGestureRecognizer>(
+              () => TapAndPanGestureRecognizer(
+                supportedDevices: const {PointerDeviceKind.mouse},
+              ),
+              (r) => r
+                ..dragStartBehavior = DragStartBehavior.down
+                ..onTapDown = _down
+                ..onDragStart = ((d) => _dragUpdate(d.globalPosition))
+                ..onDragUpdate = ((d) => _dragUpdate(d.globalPosition))
+                ..onDragEnd = ((_) => _dragEnd())
+                ..onCancel = _dragEnd,
+            ),
+        TapGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+              () => TapGestureRecognizer(
+                supportedDevices: const {PointerDeviceKind.mouse},
+              ),
+              (r) => r.onSecondaryTapDown = _secondary,
+            ),
+      },
+      child: widget.child,
+    ),
+  );
 }

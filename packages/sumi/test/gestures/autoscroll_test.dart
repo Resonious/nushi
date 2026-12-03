@@ -30,5 +30,5 @@ void main() {
       await t.pump();
       expect(c.selection.primary.isEmpty, isFalse);
     });
-  }, skip: 'lane (c)');
+  });
 }

@@ -36,5 +36,5 @@ void main() {
       expect(piece.layout.caretRect(head.head, CaretBias.upstream).top, 0);
       expect(head.head, lessThan(long.length));
     });
-  }, skip: 'lane (c)');
+  });
 }

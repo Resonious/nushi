@@ -42,5 +42,5 @@ void main() {
       expect(taps.last.inGutter, isTrue);
       expect((taps.last.line, taps.last.column), (0, 0));
     });
-  }, skip: 'lane (c)');
+  });
 }

@@ -55,5 +55,5 @@ void main() {
         CodeRange(c.document.lineStart(1), c.document.lineStart(3)),
       );
     });
-  }, skip: 'lane (c)');
+  });
 }

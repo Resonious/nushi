@@ -34,5 +34,5 @@ void main() {
       final r = c.selection.primary;
       expect((r.anchor, r.head), (6, 2));
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-  }, skip: 'lane (c)');
+  });
 }
