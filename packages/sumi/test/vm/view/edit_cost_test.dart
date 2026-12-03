@@ -28,7 +28,7 @@ void main() {
       final model = modelOf(c)..scanFolds();
       await settleWork(t);
       c.foldAll();
-      expect(c.highlights.spansAt(0, 0), isNotNull);
+      expect(highlightsOf(c).spansAt(0, 0), isNotNull);
       const tables = 2;
       const perKey = tables * (3 * 128 + 2 * _b);
       // FD9: the fold ranges and the fold state map their blocks locally.

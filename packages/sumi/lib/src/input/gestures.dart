@@ -58,7 +58,7 @@ class _CodeGesturesState extends State<CodeGestures>
   /// The pointer during a drag, in global coordinates.
   Offset? _pointer;
 
-  CodeModel get _model => widget.controller.model;
+  CodeModel get _model => modelOf(widget.controller);
 
   @override
   void dispose() {

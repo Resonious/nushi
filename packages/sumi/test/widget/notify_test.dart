@@ -64,7 +64,7 @@ void main() {
       await pumpCode(t, c);
       final n = _count(c);
       await settleWork(t);
-      expect(c.highlights.spansAt(0, 0), isNotNull);
+      expect(highlightsOf(c).spansAt(0, 0), isNotNull);
       expect((n.listeners(), n.updates()), (0, 0));
     });
 
@@ -74,10 +74,10 @@ void main() {
       final c = testController(codeLines(200), language: 'go');
       await pumpCode(t, c);
       await settleWork(t);
-      expect(c.highlights.spansAt(0, 0), isNull);
+      expect(highlightsOf(c).spansAt(0, 0), isNull);
       c.syntax = oneSpan;
       await settleWork(t);
-      expect(c.highlights.spansAt(0, 0), isNotNull);
+      expect(highlightsOf(c).spansAt(0, 0), isNotNull);
       expect(CoreStats.workerFullTexts, 1);
     });
   });

@@ -6,6 +6,7 @@ import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/state/selection.dart';
+import 'package:sumi/src/widget/controller.dart';
 
 /// One piece of a line as laid out: its layout, its first row within the
 /// line and its x from the text's column 0.
@@ -30,7 +31,7 @@ final class TextRows {
 
   LineMeasurer? _spare;
 
-  CodeModel get _model => box.controller.model;
+  CodeModel get _model => modelOf(box.controller);
 
   /// `lh`.
   double get lineHeight => box.geometry!.lineHeight;
@@ -45,12 +46,12 @@ final class TextRows {
       }
     }
     final left = long != null && !box.wrap ? long.chunkLeft(chunk) : 0.0;
-    final spare = _spare ??= newLineMeasurer(_model, box.controller.highlights)
-      ..configure(
-        theme: box.theme,
-        metrics: box.metrics!,
-        tabSize: _model.tabSize,
-      );
+    final spare = _spare ??=
+        newLineMeasurer(_model, highlightsOf(box.controller))..configure(
+          theme: box.theme,
+          metrics: box.metrics!,
+          tabSize: _model.tabSize,
+        );
     final width = box.wrap ? box.geometry!.wrapWidth : null;
     final layout = spare.layout(line, chunk: chunk, width: width);
     return (layout: layout, row: row, left: left);

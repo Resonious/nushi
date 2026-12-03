@@ -44,7 +44,7 @@ void main() {
       expect(pieceOf(t, 1500), isNotNull, reason: 'the reveal landed');
       expect(c.document, same(text));
       expect(
-        c.highlights.spansAt(900, 0),
+        highlightsOf(c).spansAt(900, 0),
         isNotNull,
         reason: 'spans kept, none asked for again',
       );

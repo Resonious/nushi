@@ -101,22 +101,7 @@ class CodeTextController extends ChangeNotifier {
   bool _stepPending = false;
   bool _disposed = false;
 
-  /// The model; Part B only.
-  @internal
-  CodeModel get model => _model;
-
-  /// The place in the view; Part B only.
-  @internal
-  ViewPlace get viewPlace => _place;
-
-  /// The highlight scheduler; Part B only.
-  @internal
-  HighlightScheduler get highlights => _highlights;
-
-  /// A render box takes this controller; a second one while it is held
-  /// asserts.
-  @internal
-  void attach(RenderCodeText box) {
+  void _attach(RenderCodeText box) {
     assert(
       _box == null || identical(_box, box),
       'A CodeTextController is attached to one CodeText at a time',
@@ -125,9 +110,7 @@ class CodeTextController extends ChangeNotifier {
     _place.attach(box);
   }
 
-  /// [box] lets go.
-  @internal
-  void detach(RenderCodeText box) {
+  void _detach(RenderCodeText box) {
     if (!identical(_box, box)) return;
     _box = null;
     _place.detach();
@@ -426,3 +409,25 @@ class CodeTextController extends ChangeNotifier {
     super.dispose();
   }
 }
+
+// Part B's reach into a controller (B.12.2): top-level functions, not
+// members, so they stay out of the public API; `sumi.dart` exports only
+// `CodeTextController` from this file.
+
+/// [controller]'s model.
+CodeModel modelOf(CodeTextController controller) => controller._model;
+
+/// [controller]'s place in the view.
+ViewPlace viewPlaceOf(CodeTextController controller) => controller._place;
+
+/// [controller]'s highlight scheduler.
+HighlightScheduler highlightsOf(CodeTextController controller) =>
+    controller._highlights;
+
+/// [box] takes [controller]; a second box while one holds it asserts.
+void attachBox(CodeTextController controller, RenderCodeText box) =>
+    controller._attach(box);
+
+/// [box] lets go of [controller].
+void detachBox(CodeTextController controller, RenderCodeText box) =>
+    controller._detach(box);

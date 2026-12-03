@@ -92,7 +92,7 @@ void main() {
       await settleWork(t);
       expect(c.debugSpansSettled, isTrue);
       final last = c.document.lineCount - 1;
-      expect(c.highlights.spansAt(last, 0), isNotNull);
+      expect(highlightsOf(c).spansAt(last, 0), isNotNull);
       // No whole pass on the web.
     }, skip: kIsWeb);
 
@@ -132,7 +132,7 @@ void main() {
       await pumpCode(t, limited);
       await settleWork(t);
       expect(CoreStats.wholePassesStarted, 0);
-      expect(limited.highlights.spansAt(0, 0), isNotNull);
+      expect(highlightsOf(limited).spansAt(0, 0), isNotNull);
       // The web never runs a whole pass.
       if (kIsWeb) return;
 
@@ -142,7 +142,7 @@ void main() {
       await settleWork(t);
       expect(CoreStats.wholePassesStarted, 1);
       final last = open.document.lineCount - 1;
-      expect(open.highlights.spansAt(last, 0), isNotNull);
+      expect(highlightsOf(open).spansAt(last, 0), isNotNull);
     });
 
     // B-HL-10, K25: 10 versions of the first document, each served before
@@ -228,7 +228,7 @@ void main() {
       final chunks = c.document.lineChunks(0);
       var start = 0;
       for (var i = 0; i < chunks.length; i++) {
-        final spans = c.highlights.spansAt(0, i)!;
+        final spans = highlightsOf(c).spansAt(0, i)!;
         expect(spans.toList(), [0, chunks[i].length, 1], reason: 'chunk $i');
         start += chunks[i].length;
       }
@@ -248,13 +248,13 @@ void main() {
       final c = testController(raw, language: 'go', syntax: _comments);
       await pumpCode(t, c);
       await settleWork(t);
-      expect(c.highlights.spansAt(2000, 0)?[2], 2);
+      expect(highlightsOf(c).spansAt(2000, 0)?[2], 2);
       c.restore(const CodePlace(topLine: 2000));
       await t.pump();
       await settleWork(t);
       expect(c.debugSpansSettled, isTrue);
-      expect(c.highlights.spansAt(2000, 0)?[2], 2);
-      expect(c.highlights.spansAt(3002, 0)?[2], 1);
+      expect(highlightsOf(c).spansAt(2000, 0)?[2], 2);
+      expect(highlightsOf(c).spansAt(3002, 0)?[2], 1);
     }, skip: kIsWeb);
   });
 }

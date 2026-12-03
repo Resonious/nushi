@@ -6,6 +6,8 @@ import 'package:sumi/sumi.dart';
 
 import 'fakes.dart';
 
+export 'package:sumi/src/widget/controller.dart' show highlightsOf, modelOf;
+
 /// The test surface (C.4.2): line height 17 (12 × 1.45 rounded), so
 /// V = 60 rows, overscan 10, R = 81.
 const testSurface = Size(1000, 1020);
@@ -176,9 +178,6 @@ Future<void> pumpCode(
 /// The render box of the one `CodeText` pumped.
 RenderCodeText codeBox(WidgetTester t) =>
     t.renderObject<RenderCodeText>(find.byType(CodeTextBox));
-
-/// [controller]'s model, as Part B reaches it.
-CodeModel modelOf(CodeTextController controller) => controller.model;
 
 /// The first row's top line in view: the line at the top of the viewport.
 int topLine(WidgetTester t) => codeBox(t).controller.place.topLine;

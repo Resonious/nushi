@@ -68,10 +68,10 @@ class RenderCodeText extends RenderBox with OverlayChildren {
   late RowsInView _rows = RowsInView.empty;
   CodeUpdate? _lastUpdate;
 
-  CodeModel get _model => _controller.model;
+  CodeModel get _model => modelOf(_controller);
 
   LineMeasurer get _lines =>
-      _measurer ??= newLineMeasurer(_model, _controller.highlights);
+      _measurer ??= newLineMeasurer(_model, highlightsOf(_controller));
 
   /// The rows the last layout laid out.
   RowsInView get rowsInView => _rows;
@@ -307,16 +307,14 @@ class RenderCodeText extends RenderBox with OverlayChildren {
   }
 
   void _listenController() {
-    _controller
-      ..addListener(_controllerChanged)
-      ..attach(this);
+    _controller.addListener(_controllerChanged);
+    attachBox(_controller, this);
     _lastUpdate = _controller.updates.value;
   }
 
   void _unlistenController() {
-    _controller
-      ..removeListener(_controllerChanged)
-      ..detach(this);
+    _controller.removeListener(_controllerChanged);
+    detachBox(_controller, this);
   }
 
   void _listenMarks({required bool listen}) {
@@ -439,7 +437,7 @@ class RenderCodeText extends RenderBox with OverlayChildren {
       geometry: _geometryAt(gutter, metrics),
       vertical: _vertical,
       horizontal: _horizontal,
-      place: _controller.viewPlace,
+      place: viewPlaceOf(_controller),
       wrap: _wrap,
       focused: _focused,
       scrollPastEnd: _scrollPastEnd,
@@ -467,9 +465,9 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     }
     _rows = rows;
     final geometry = _geometry = inputs.geometry;
-    _controller.viewPlace.laidOut(rows, geometry);
+    viewPlaceOf(_controller).laidOut(rows, geometry);
     if (!rows.isEmpty &&
-        _controller.highlights.hint(rows.firstLine, rows.lastLine)) {
+        highlightsOf(_controller).hint(rows.firstLine, rows.lastLine)) {
       CodeTextStats.spanLinesRequested += rows.lastLine - rows.firstLine + 1;
     }
     final overlays = gutterOverlays(rows, _paintContext(geometry));

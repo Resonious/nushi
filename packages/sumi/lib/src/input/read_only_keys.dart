@@ -111,7 +111,7 @@ KeyEventResult handleCodeKey(KeyInputs inputs, KeyEvent event) {
   // keys, Escape, editing keys) passes to the ancestors.
   for (final (key, selectors) in platformKeys) {
     if (!key.accepts(event, HardwareKeyboard.instance)) continue;
-    selectors.forEach(CaretMoves(inputs.controller.model, inputs.box()).run);
+    selectors.forEach(CaretMoves(modelOf(inputs.controller), inputs.box()).run);
     return KeyEventResult.handled;
   }
   return KeyEventResult.ignored;
