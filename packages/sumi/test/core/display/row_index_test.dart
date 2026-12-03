@@ -1,0 +1,206 @@
+import 'dart:math';
+
+import 'package:sumi/core.dart';
+import 'package:sumi/src/display/row_index.dart';
+import 'package:sumi/src/display/wrap_metrics.dart';
+import 'package:sumi/testing.dart';
+import 'package:test/test.dart';
+
+const _lane = 'lane (c)';
+
+const _wrap = WrapMetrics(
+  wrap: true,
+  width: 200,
+  narrowAdvance: 10,
+  wideAdvance: 17,
+);
+
+void main() {
+  setUp(CoreStats.reset);
+
+  // RW1.
+  test('index equals the naive model', skip: _lane, () {
+    final r = Random(1);
+    var doc = CodeDocument.fromRaw(codeLines(3000));
+    final index = RowIndex(doc, _wrap);
+    var own = [for (var l = 0; l < doc.lineCount; l++) index.ownRows(l)];
+    var chip = List.filled(doc.lineCount, 0);
+    var folds = FoldState.empty;
+    final widths = <int, double>{};
+
+    void check(String what) {
+      var row = 0;
+      for (var l = 0; l < doc.lineCount; l++) {
+        final shown = folds.isHidden(l) ? 0 : own[l] + chip[l];
+        expect(index.rowOfLine(l), row, reason: '$what: line $l');
+        expect(index.displayRows(l), shown, reason: '$what: line $l');
+        if (shown > 0) {
+          expect(index.lineAtRow(row), (line: l, rowInLine: 0));
+          expect(index.lineAtRow(row + shown - 1).line, l);
+        }
+        row += shown;
+      }
+      expect(index.totalRows, row, reason: what);
+      expect(index.debugShapeError(), isNull, reason: what);
+      if (widths.isNotEmpty) {
+        expect(
+          index.maxLinePx,
+          greaterThanOrEqualTo(widths.values.reduce(max)),
+        );
+      }
+    }
+
+    for (var i = 0; i < 10000; i++) {
+      final kind = r.nextInt(6);
+      final n = doc.lineCount;
+      switch (kind) {
+        case 0:
+          final l = r.nextInt(n);
+          final rows = 1 + r.nextInt(4);
+          final w = r.nextDouble() * 900;
+          index.setMeasured(l, rows, widthPx: w);
+          own[l] = rows;
+          widths[l] = w;
+        case 1 || 2:
+          final l = r.nextInt(n);
+          final del = min(n - l, r.nextInt(70));
+          final add = r.nextInt(70);
+          final at = doc.lineStart(l);
+          final to = l + del < n ? doc.lineStart(l + del) : doc.length;
+          final insert = 'added row\n' * add;
+          final set = ChangeSet([Change(at, to, insert)], doc.length);
+          final after = set.apply(doc);
+          final splices = set.splices(doc);
+          final foldsAfter = folds.map(set, doc, after, external: false);
+          index
+            ..applySplices(splices, after)
+            ..applyFolds(folds, foldsAfter);
+          doc = after;
+          folds = foldsAfter;
+          own = [for (var x = 0; x < doc.lineCount; x++) index.ownRows(x)];
+          chip = [for (var x = 0; x < doc.lineCount; x++) 0];
+          widths.clear();
+        case 3:
+          final l = r.nextInt(max(1, n - 3));
+          final next = folds.fold(
+            FoldRange(l, l + 1 + r.nextInt(2), FoldKind.indent),
+            doc,
+          );
+          index.applyFolds(folds, next);
+          folds = next;
+        case 4:
+          final blocks = folds.blocks.toList();
+          if (blocks.isEmpty) continue;
+          final next = folds.unfold(blocks[r.nextInt(blocks.length)].header);
+          index.applyFolds(folds, next);
+          folds = next;
+        default:
+          final l = r.nextInt(n);
+          final c = r.nextInt(2);
+          index.setChipRow(l, c);
+          chip[l] = c;
+      }
+      check('op $i');
+    }
+  });
+
+  // RW7.
+  test('rows are 32-bit', skip: _lane, () {
+    final doc = CodeDocument.fromRaw(oneLine(5 << 20));
+    final index = RowIndex(
+      doc,
+      const WrapMetrics(
+        wrap: true,
+        width: 200,
+        narrowAdvance: 10,
+        wideAdvance: 17,
+        slack: 0,
+      ),
+    );
+    final long = index.longLine(0)!;
+    final rows = index.ownRows(0);
+    expect(rows, greaterThan(65535));
+    expect(long.rowOfChunk(0), 0);
+    for (var c = 1; c < long.chunkCount; c++) {
+      expect(long.rowOfChunk(c), greaterThan(long.rowOfChunk(c - 1)));
+    }
+    final last = long.chunkAtRow(rows - 1);
+    expect(last.chunk, long.chunkCount - 1);
+    expect(long.rowOfChunk(last.chunk) + last.rowInChunk, rows - 1);
+    expect(index.totalRows, rows);
+  });
+
+  // RW8: the formula alone, no accuracy claim.
+  test('estimate is the formula', () {
+    expect(_wrap.estimate(10, 0), 1);
+    expect(_wrap.estimate(20, 0), 1);
+    expect(_wrap.estimate(21, 0), 2);
+    expect(_wrap.estimate(40, 0), 3);
+    expect(_wrap.estimate(0, 12), 2);
+    expect(_wrap.estimate(4, 8), 1);
+    expect(_wrap.estimate(5, 9), 2);
+    expect(WrapMetrics.unmeasured.estimate(100000, 5000), 1);
+  });
+
+  // RW11.
+  test('widest line is a tree root', skip: _lane, () {
+    final doc = CodeDocument.fromRaw(codeLines(5000));
+    final index = RowIndex(doc, _wrap);
+    final r = Random(11);
+    var widest = 0.0;
+    for (var i = 0; i < 2000; i++) {
+      final w = r.nextDouble() * 5000;
+      CoreStats.reset();
+      index.setMeasured(r.nextInt(5000), 1, widthPx: w);
+      widest = max(widest, w);
+      expect(index.maxLinePx, greaterThanOrEqualTo(widest));
+      final blocks = index.debugBlockCount;
+      expect(
+        CoreStats.indexWrites,
+        lessThanOrEqualTo(
+          1 +
+              2 * (log(blocks + 1) / ln2).ceil() +
+              (log(blocks) / ln2).ceil() +
+              1,
+        ),
+      );
+    }
+  });
+
+  // RW12.
+  test('tab cells compose across chunks', skip: _lane, () {
+    final r = Random(12);
+    for (final tabSize in [2, 4, 8]) {
+      final b = StringBuffer();
+      while (b.length < 30000) {
+        b.write(['ab', '\t', '漢字', 'x\ty', ' '][r.nextInt(5)]);
+      }
+      final line = b.toString();
+      // Exact cells come from the UI's own scan of a small splice.
+      final empty = CodeDocument.fromRaw('');
+      final open = ChangeSet([Change(0, 0, line)], 0);
+      final doc = open.apply(empty);
+      final index = RowIndex(empty, _wrap, tabSize: tabSize)
+        ..applySplices(open.splices(empty), doc);
+      final long = index.longLine(0)!;
+      final chunks = doc.lineChunks(0);
+      var cells = 0;
+      for (var c = 0; c < chunks.length; c++) {
+        expect(long.startCellsOf(c), cells, reason: 'tab $tabSize chunk $c');
+        cells = LineDisplay.of(
+          chunks[c],
+          tabSize: tabSize,
+          startCells: cells,
+        ).endCells;
+      }
+      final at = doc.lineStart(0) + 15000;
+      final edited = doc.replace(at, at, '\t', const []);
+      CoreStats.reset();
+      index.applySplices(
+        ChangeSet([Change(at, at, '\t')], doc.length).splices(doc),
+        edited,
+      );
+      expect(CoreStats.cellScanUnits, lessThanOrEqualTo(4096));
+    }
+  });
+}

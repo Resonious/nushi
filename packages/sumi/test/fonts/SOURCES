@@ -1,0 +1,19 @@
+The test fonts (C.4.2). Not yet checked in: stage S1's freeze made
+chars.txt, but neither source font nor fontTools was on the machine that
+made it, and the freeze fetched nothing from the network. The first Part B
+lane that draws text adds both fonts with their LICENSE files and fills in
+the lines marked TODO.
+
+JetBrains Mono Regular (OFL): the app's own copy, app/fonts/JetBrainsMono.ttf.
+
+Noto Sans Mono CJK JP Regular (OFL), subset to chars.txt:
+  source: NotoSansMonoCJKjp-Regular.otf
+  url: TODO (the Noto CJK release the subset is cut from)
+  sha256: TODO
+  command: pyftsubset NotoSansMonoCJKjp-Regular.otf --text-file=chars.txt \
+    --output-file=NotoSansMonoCJKjp-subset.otf
+  target: under 200 KB
+
+chars.txt holds japaneseAlphabet (lib/src/testing/fixtures.dart), the text
+pool's CJK and every CJK literal in a test; regenerate it when a test adds
+one (vm/fonts_cover_test checks it from S2 on).

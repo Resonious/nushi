@@ -1,0 +1,249 @@
+import 'dart:async';
+
+import 'package:sumi/core.dart';
+import 'package:sumi/testing.dart';
+import 'package:test/test.dart';
+
+const _lane = 'lane (i)';
+
+/// `func fN() {` blocks of two body lines and a closer.
+String _blocks(int n) =>
+    [for (var i = 0; i < n; i++) 'func f$i() {\n\tbody $i a\n\tbody $i b\n}']
+        .join('\n');
+
+/// A host source answering later, by hand.
+final class _LateSource implements FoldSource {
+  final calls = <(int, Completer<List<FoldRange>>)>[];
+
+  @override
+  Future<List<FoldRange>> rangesFor(CodeDocument doc, int version) {
+    final c = Completer<List<FoldRange>>();
+    calls.add((version, c));
+    return c.future;
+  }
+}
+
+void main() {
+  late SyncExecutor executor;
+  setUp(() {
+    CoreStats.reset();
+    executor = SyncExecutor();
+    debugDefaultExecutor = executor;
+  });
+
+  CodeModel open(String raw, {CodeModelOptions? options, CodePos? caret}) {
+    final m = CodeModel(
+      raw,
+      options: options ?? const CodeModelOptions(language: 'go'),
+      caret: caret,
+    );
+    addTearDown(m.dispose);
+    return m;
+  }
+
+  void type(CodeModel m, String text) => m.run((s) => insertText(s, text));
+
+  test(
+    'read-only refuses every editing command and keeps the document '
+    'identical',
+    skip: _lane,
+    () {
+      final m = open(_blocks(3), caret: const CodePos(1, 2))..readOnly = true;
+      final doc = m.doc;
+      const unit = IndentUnit.tabs();
+      final commands = <Command>[
+        (s) => insertText(s, 'x'),
+        (s) => deleteBy(s, Unit.grapheme, forward: false),
+        (s) => insertNewlineAndIndent(s, indent: unit),
+        (s) => indentLines(s, unit),
+        (s) => outdentLines(s, unit, tabSize: 4),
+        (s) => toggleLineComment(s, LanguageProfile.forLanguage('go')),
+        transpose,
+        (s) => killToLineEnd(s)?.tr,
+        (s) => yank(s, 'y'),
+        openLine,
+      ];
+      for (final c in commands) {
+        expect(m.run(c), isFalse);
+        expect(identical(m.doc, doc), isTrue);
+      }
+      expect(m.run((s) => moveBy(s, Unit.line, forward: true)), isTrue);
+    },
+  );
+
+  // CM1.
+  test('clean is content equality with the saved snapshot', skip: _lane, () {
+    final m = open('abc');
+    final saved = m.doc;
+    m.markSaved(saved);
+    type(m, 'x');
+    expect(m.isClean, isFalse);
+    m.run((s) => deleteBy(s, Unit.grapheme, forward: false));
+    expect(m.isClean, isTrue);
+    type(m, 'y');
+    m.undo();
+    expect(m.isClean, isTrue);
+    type(m, 'z');
+    m.markSaved(saved);
+    expect(m.isClean, isFalse);
+  });
+
+  // CM2.
+  test('an external change maps caret and folds', skip: _lane, () {
+    final m = open(_blocks(12), caret: const CodePos(20, 0))..scanFolds();
+    executor.flush();
+    m
+      ..fold(40)
+      ..fold(44)
+      ..applyExternal([
+        (fromLine: 0, toLine: 0, rawLines: ['one\n', 'two\n', 'three\n']),
+      ]);
+    expect(m.doc.posAt(m.selection.primary.head).line, 23);
+    expect(m.folds.at(43), isNotNull);
+    m.applyExternal([
+      (fromLine: 48, toLine: 49, rawLines: ['\tchanged on disk\n']),
+    ]);
+    expect(m.folds.at(47), isNotNull, reason: 'folded until the next scan');
+  });
+
+  // CM3.
+  test('nothing from outside lands mid-composition', skip: _lane, () {
+    final m = open('ab');
+    m.dispatch(
+      m.state.update(
+        changes: ChangeSet(const [Change(2, 2, 'に')], 2),
+        composing: const CodeRange(2, 3),
+        event: EditEvent.compose,
+        addToHistory: false,
+      ),
+    );
+    expect(m.isComposing, isTrue);
+    expect(
+      () => m.applyExternal([
+        (fromLine: 0, toLine: 1, rawLines: ['x']),
+      ]),
+      throwsStateError,
+    );
+    expect(() => m.replaceAll('x'), throwsStateError);
+  });
+
+  // CM4.
+  test('read-only flips live', skip: _lane, () {
+    final m = open(_blocks(4))..scanFolds();
+    executor.flush();
+    type(m, 'q');
+    m.fold(4);
+    final doc = m.doc;
+    final selection = m.selection;
+    final folds = m.folds;
+    m.readOnly = true;
+    expect(identical(m.doc, doc), isTrue);
+    expect(m.selection, selection);
+    expect(identical(m.folds, folds), isTrue);
+    expect(m.canUndo, isTrue);
+    m.readOnly = false;
+    expect(m.undo(), isTrue);
+  });
+
+  // CM5.
+  test('a re-read keeps the place', skip: _lane, () {
+    final lines = [for (var i = 0; i < 3000; i++) 'line $i'];
+    final m = open(lines.join('\n'), caret: const CodePos(2000, 3));
+    lines[1000] = 'line 1000 changed';
+    CoreStats.reset();
+    m.replaceAll(lines.join('\n'));
+    expect(m.doc.posAt(m.selection.primary.head), const CodePos(2000, 3));
+    expect(CoreStats.linesCompared, lessThanOrEqualTo(2 * 3000));
+    type(m, 'k');
+    final caret = m.selection;
+    m.replaceAll(m.doc.toRawString().replaceAll('\n', '\r\n'));
+    expect(m.selection, caret);
+    expect(m.canUndo, isTrue);
+    expect(m.doc.lineEnding(0), LineEnding.crlf);
+  });
+
+  // CM6.
+  test('one transaction, one update', skip: _lane, () {
+    final m = open('abc');
+    final updates = <CodeUpdate>[];
+    m.addListener(updates.add);
+    type(m, 'x');
+    expect(updates, hasLength(1));
+    expect(updates.single.docChanged, isTrue);
+    expect(updates.single.version, m.version);
+    m.removeListener(updates.add);
+    type(m, 'y');
+    expect(updates, hasLength(1));
+  });
+
+  // CM7.
+  test('kept folds wait for the first scan', skip: _lane, () {
+    final doc = CodeDocument.fromRaw(_blocks(3));
+    KeptFold kept(int header) => KeptFold(
+      header,
+      header + 2,
+      fnv1a32(doc.lineText(header).trim()),
+      fnv1a32(doc.lineText(header + 1).trim()),
+    );
+    final m =
+        open(
+            _blocks(3),
+            options: CodeModelOptions(language: 'go', folds: [kept(0)]),
+          )
+          ..restoreFolds([kept(4)])
+          ..restoreFolds([kept(8)]);
+    expect(m.folds.blocks, isEmpty);
+    m.scanFolds();
+    executor.flush();
+    expect(m.folds.blocks.map((b) => b.header), [8]);
+  });
+
+  // CM8.
+  test('fold changes notify', skip: _lane, () {
+    final m = open(_blocks(3))..scanFolds();
+    executor.flush();
+    final updates = <CodeUpdate>[];
+    m
+      ..addListener(updates.add)
+      ..toggleFold(0)
+      ..foldAll()
+      ..replaceAll(_blocks(3).replaceFirst('func f2() {', 'func f2()'));
+    updates.clear();
+    m.scanFolds();
+    executor.flush();
+    for (final u in updates) {
+      expect(u.foldsChanged, isTrue);
+      expect(u.changes.isEmpty, isTrue);
+      expect(identical(u.before, u.after), isTrue);
+    }
+    expect(updates, hasLength(1));
+  });
+
+  // CM9.
+  test('late host folds map or drop', skip: _lane, () async {
+    final source = _LateSource();
+    final m = open(
+      _blocks(3),
+      options: CodeModelOptions(language: 'go', foldSources: [source]),
+    )..scanFolds();
+    executor.flush();
+    final (_, first) = source.calls.first;
+    type(m, 'line\n');
+    m
+      ..run((s) => moveBy(s, Unit.document, forward: false))
+      ..run((s) => insertText(s, 'top\n'));
+    first.complete([const FoldRange(4, 6, FoldKind.host)]);
+    await pumpEventQueue();
+    executor.flush();
+    expect(m.foldRanges.startingAt(6)?.kind, FoldKind.host);
+
+    final other = _LateSource();
+    m
+      ..scanFolds()
+      ..foldSources = [other];
+    final (_, stale) = source.calls.last;
+    stale.complete([const FoldRange(0, 1, FoldKind.host)]);
+    await pumpEventQueue();
+    expect(m.foldRanges.startingAt(0)?.kind, isNot(FoldKind.host));
+  });
+}
