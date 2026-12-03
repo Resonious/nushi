@@ -6,9 +6,10 @@ import 'package:sumi/src/widget/code_text.dart';
 /// inside it a horizontal one fixed at 0 while wrapping, as re_editor's
 /// field nests them; the host's `scrollbarBuilder` wraps each axis that
 /// scrolls (the horizontal one only unwrapped). Their offsets go to
-/// [builder], which builds the render box. Both clamp at their ends: the
-/// box keeps its offsets inside `[0, max]` before every layout (B.5.1), so
-/// an overscroll would only fight it.
+/// [builder], which builds the render box. Both clamp at their ends and
+/// nothing else moves them when the extent changes: the box keeps its
+/// offsets inside `[0, max]` itself, before every layout (B.5.1), so a
+/// bounce past an end or a physics' own correction would fight it.
 class CodeScrollFrame extends StatefulWidget {
   /// A frame of [builder] scrolled by [vertical] and [horizontal] (each
   /// owned here when null).
@@ -67,14 +68,14 @@ class _CodeScrollFrameState extends State<CodeScrollFrame> {
     final bars = widget.scrollbarBuilder;
     Widget frame = Scrollable(
       controller: _vertical,
-      physics: const ClampingScrollPhysics(),
+      physics: const _Clamping(),
       viewportBuilder: (context, vertical) {
         Widget inner = Scrollable(
           controller: _horizontal,
           axisDirection: AxisDirection.right,
           physics: widget.wrap
-              ? const NeverScrollableScrollPhysics()
-              : const ClampingScrollPhysics(),
+              ? const NeverScrollableScrollPhysics(parent: _Clamping())
+              : const _Clamping(),
           viewportBuilder: (context, horizontal) =>
               widget.builder(context, vertical, horizontal),
         );
@@ -93,4 +94,14 @@ class _CodeScrollFrameState extends State<CodeScrollFrame> {
       child: frame,
     );
   }
+}
+
+/// Clamping at both ends, and nothing else: the platform's physics would
+/// add `RangeMaintainingScrollPhysics`, which moves the offset itself when
+/// the extent shrinks, so the box's own correction would land twice.
+class _Clamping extends ClampingScrollPhysics {
+  const new();
+
+  @override
+  _Clamping applyTo(ScrollPhysics? ancestor) => this;
 }
