@@ -17,7 +17,6 @@ import 'package:nushi/palette.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/sidebar.dart';
 import 'package:nushi/window_drag_linux.dart';
-import 'package:re_editor/re_editor.dart';
 import 'package:xterm2/xterm.dart' hide Terminal;
 
 import 'fake_daemon.dart';
@@ -323,10 +322,7 @@ void main() {
       'main.go': utf8.encode(goSource),
     });
     final e = editOf(d);
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 3,
-      offset: 1,
-    );
+    placeCaret(e, 3, 1);
     await typeIn(tester, e, 'x');
     fake.putFile('main.go', utf8.encode(goSource.replaceAll('println', 'p')));
     await tester.pumpAndSettle();
@@ -337,7 +333,7 @@ void main() {
     expect(find.text('Quit without your changes to main.go?'), findsNothing);
     expect(chatC(d).edits['main.go'], same(e));
     await endEditor(tester, d);
-  }, variant: onLinux);
+  }, variant: onLinuxEngines);
 
   testWidgets('Ctrl+Q again over its own question asks nothing more: one '
       'quit at a time', (tester) async {
@@ -346,10 +342,7 @@ void main() {
       'main.go': utf8.encode(goSource),
     });
     final e = editOf(d);
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 3,
-      offset: 1,
-    );
+    placeCaret(e, 3, 1);
     await typeIn(tester, e, 'x');
     fake.putFile('main.go', utf8.encode(goSource.replaceAll('println', 'p')));
     await tester.pumpAndSettle();
@@ -368,7 +361,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     await endEditor(tester, d);
-  }, variant: onLinux);
+  }, variant: onLinuxEngines);
 
   testWidgets('on the Mac, Quit is its menu’s: ⌘Q is no key of the app’s '
       'and the palette has no Quit row', (tester) async {
