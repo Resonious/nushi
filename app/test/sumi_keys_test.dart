@@ -8,10 +8,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/acts.dart' show AppAction;
 import 'package:nushi/chat.dart' show ChatTab;
+import 'package:nushi/chat_keys.dart' show nextChatKey;
 import 'package:nushi/conventions.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/key_choice.dart' show sameKey, shortcutText;
 import 'package:nushi/main.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/settings.dart';
@@ -155,6 +157,26 @@ void main() {
       await unfold();
       expect(c.folds.isEmpty, isTrue);
     }, variant: const CodeViews({TargetPlatform.macOS, TargetPlatform.linux}));
+
+    // On Linux, a binding given Ctrl+Shift+= in Settings keeps it: the
+    // code view leaves that unfold extra out, so the key reaches the
+    // app's shortcuts; the numpad's + still unfolds.
+    testWidgets('an extra another binding holds is left out', (tester) async {
+      native.conventions = linuxConventions;
+      const shiftEqual = SingleActivator(
+        LogicalKeyboardKey.equal,
+        control: true,
+        shift: true,
+      );
+      bool extra() => codeTextKeys().overrides[CodeKey.unfold]!.any(
+        (a) => a is SingleActivator && sameKey(a, shiftEqual),
+      );
+      expect(extra(), isTrue);
+      shortcutKeys.value = {'nextChat': shortcutText(shiftEqual)!};
+      expect(nextChatKey.single, isNotNull);
+      expect(extra(), isFalse);
+      expect(codeTextKeys().overrides[CodeKey.unfold], hasLength(2));
+    }, variant: onLinux);
 
     // A key chosen in Settings folds in its place.
     testWidgets('a chosen key folds', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nushi/acts.dart';
 import 'package:nushi/conventions.dart' show CommandKey;
+import 'package:nushi/key_choice.dart' show rebindable, sameKey;
 import 'package:nushi/keys.dart';
 import 'package:sumi/sumi.dart'
     show CodeKey, CodeText, CodeTextController, CodeTextKeys;
@@ -45,15 +46,25 @@ CodeTextKeys codeTextKeys() => CodeTextKeys(
 
 /// [key] as held now, or null (no key: the command is unbound); on its
 /// default where Control is the command key, with [too] (spec B.8.3: the
-/// numpad's, and `=` with Shift, which JIS keyboards need).
+/// numpad's, and `=` with Shift, which JIS keyboards need), less any of
+/// them another binding holds now: the code view takes its keys before
+/// the app's shortcuts, so an extra a user gave a binding in Settings
+/// would otherwise never reach it.
 List<ShortcutActivator>? _held(Cmd key, List<SingleActivator> Function() too) {
   final a = key.single;
   if (a == null) return null;
   return [
     _Held(key, a),
-    if (!key.chosen && commandKey == CommandKey.control) ...too(),
+    if (!key.chosen && commandKey == CommandKey.control)
+      for (final extra in too())
+        if (!_heldElsewhere(extra, key)) extra,
   ];
 }
+
+/// Whether a binding other than [own] is held with [extra] now.
+bool _heldElsewhere(SingleActivator extra, Cmd own) => rebindable.any(
+  (b) => !identical(b, own) && b.single != null && sameKey(b.single!, extra),
+);
 
 List<SingleActivator> _foldToo() => const [
   SingleActivator(LogicalKeyboardKey.numpadSubtract, control: true),
