@@ -141,5 +141,5 @@ void main() {
       }
       expect(c.document.lineCount, 1);
     }, variant: macAndLinux);
-  }, skip: 'lane (finish)');
+  });
 }
