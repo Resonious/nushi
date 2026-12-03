@@ -182,6 +182,11 @@ final class ViewPlace {
     return anchorAt(inputs, kept.line, kept.column, dy: dy);
   }
 
+  /// A layout clamped an offset [by] pixels (vertically when [vertical]):
+  /// the anchors kept keep their place in the box.
+  void clamped(double by, {required bool vertical}) =>
+      _state.shiftKept(by, vertical: vertical);
+
   /// The horizontal reveal of the pending jump or reveal (unwrapped),
   /// taken once.
   ({int line, int column})? takeSideReveal() {

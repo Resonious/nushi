@@ -141,6 +141,24 @@ final class PlaceState {
     model.addListener(_changed);
   }
 
+  /// The offset moved [by] pixels without a scroll (a clamp): the kept
+  /// anchor ([vertical]) or side anchor keeps its place in the box.
+  void shiftKept(double by, {required bool vertical}) {
+    final k = kept;
+    final s = side;
+    if (vertical && k != null) {
+      kept = KeptAnchor(
+        line: k.line,
+        column: k.column,
+        dy: k.dy,
+        span: k.span,
+        at: k.at + by,
+      );
+    } else if (!vertical && s != null) {
+      side = SideAnchor(line: s.line, chunk: s.chunk, dx: s.dx, at: s.at + by);
+    }
+  }
+
   /// A controller attached again: the kept anchor holds where it stood,
   /// and the side anchor at the new offset's 0.
   void reattach() {

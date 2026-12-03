@@ -84,17 +84,22 @@ RowsInView layOutRows(LayoutInputs inputs, ScrollAnchor anchor) {
 
 /// Brings each offset inside `[0, max]` of the extents as the index has
 /// them now (B.5.1), so the anchor is taken where the frame can show it;
-/// true when one moved.
+/// true when one moved. An anchor the last layout kept keeps its screen
+/// place through the clamp, which is no scroll of the user's: rows that
+/// went (Fold all above the end) leave the row under the pointer or the
+/// caret where it was, and the correction lands the offset.
 bool clampOffsets(LayoutInputs inputs) {
   final extents = scrollExtents(inputs);
   var moved = false;
-  for (final (offset, max) in [
-    (inputs.vertical, extents.maxY),
-    if (!inputs.wrap) (inputs.horizontal, extents.maxX),
+  for (final (offset, max, vertical) in [
+    (inputs.vertical, extents.maxY, true),
+    if (!inputs.wrap) (inputs.horizontal, extents.maxX, false),
   ]) {
     final to = offset.pixels.clamp(0.0, max);
     if (to != offset.pixels) {
-      offset.correctBy(to - offset.pixels);
+      final by = to - offset.pixels;
+      offset.correctBy(by);
+      inputs.place.clamped(by, vertical: vertical);
       moved = true;
     }
   }

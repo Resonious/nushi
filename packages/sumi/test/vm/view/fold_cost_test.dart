@@ -110,5 +110,5 @@ void main() {
       expect(rows.totalRows, _n);
       expect(rowY(t, top2), y2);
     });
-  }, skip: 'lane (a)');
+  });
 }

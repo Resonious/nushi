@@ -94,13 +94,17 @@ final class RowWalk {
     _scrollX = scrollX;
     final doc = inputs.model.doc;
     var line = anchor.line.clamp(0, doc.lineCount - 1);
-    final cursor = anchorCursors[anchor] ?? _index.cursorAtLine(line);
+    var cursor = anchorCursors[anchor] ?? _index.cursorAtLine(line);
     var column = line == anchor.line
         ? (anchor.offset - doc.lineStart(line)).clamp(0, doc.lineLength(line))
         : 0;
     if (cursor.displayRows == 0) {
-      // A fold hid the anchor's line: the next shown line holds, else the
-      // one before.
+      // A fold hid the anchor's line: the outermost folded header hiding
+      // it takes its screen y (B.8.3), so the rows around stay still.
+      final header = inputs.model.folds.hiding(line)?.header;
+      if (header != null) cursor = _index.cursorAtLine(header);
+      // A row index out of step with the folds: the next shown line
+      // holds, else the one before.
       while (cursor.displayRows == 0 && cursor.next()) {}
       while (cursor.displayRows == 0 && cursor.previous()) {}
       line = cursor.line;
