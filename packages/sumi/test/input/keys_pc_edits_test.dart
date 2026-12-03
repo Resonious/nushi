@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 
 import '../support/widget/editing.dart';
 import '../support/widget/keys.dart';
+import '../support/widget/surface.dart';
 
 // Linux and Windows editable, the editing rows of B.9.3's table, handled
 // in Dart by key (B.9.2 step 6): the platforms' own conventions, Ctrl
@@ -151,6 +153,37 @@ void main() {
       expect(c.document.text, ' defX');
       await press(t, LogicalKeyboardKey.insert, shift: true);
       expect(c.document.text, ' defXX');
+    }, variant: _pc);
+  });
+
+  group('C.4.5, Ctrl+T', () {
+    // A known difference: re_editor transposed on Ctrl+T on Linux and
+    // Windows, but B.9.3's table has no such row and Ctrl+T is the app's
+    // New terminal there (every other Ctrl key passes): it reaches the
+    // ancestor and the text is untouched. ⌃T still transposes on macOS.
+    testWidgets('Ctrl+T passes to the app', (t) async {
+      if (kIsWeb) return;
+      final c = testController('xy', readOnly: false);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      var heard = 0;
+      await pumpOnSurface(
+        t,
+        CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.keyT, control: true): () =>
+                heard++,
+          },
+          child: CodeText(controller: c, theme: testTheme(), focusNode: focus),
+        ),
+      );
+      focus.requestFocus();
+      await t.pump();
+      caretAt(c, 1);
+      await t.pump();
+      await press(t, LogicalKeyboardKey.keyT, control: true);
+      expect(heard, 1);
+      expect(c.document.text, 'xy');
     }, variant: _pc);
   });
 
