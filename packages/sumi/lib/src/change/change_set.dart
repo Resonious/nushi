@@ -36,7 +36,8 @@ final class Change {
   /// Logical text; breaks are `\n`.
   final String insert;
 
-  /// The ending of each `\n` in [insert], in order; null: each takes the
+  /// The ending of each `\n` in [insert], in order (a [ChangeSet] keeps
+  /// its own unmodifiable copy); null: each takes the
   /// document's dominant ending (A.5), the dominant ending of the document
   /// the set applies to.
   final List<LineEnding>? endings;
@@ -109,7 +110,12 @@ final class ChangeSet {
       }
       maxTo = c.to;
       if (c.from == c.to && c.insert.isEmpty) continue;
-      text.add(c);
+      // The set keeps its own copy: the caller's list may change later.
+      text.add(
+        ends == null
+            ? c
+            : Change(c.from, c.to, c.insert, endings: List.unmodifiable(ends)),
+      );
       lengthAfter += c.insert.length - (c.to - c.from);
     }
     return ChangeSet.trusted(text, endings, lengthBefore, lengthAfter);

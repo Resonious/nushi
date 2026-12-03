@@ -130,4 +130,17 @@ void main() {
     );
     expect(() => ChangeSet(const [Change(0, 4, '')], 3), throwsArgumentError);
   });
+
+  // Conventions: an immutable type never holds a caller's mutable list.
+  test("a set keeps its own copy of a change's endings", () {
+    final endings = [LineEnding.crlf];
+    final doc = CodeDocument.fromRaw('ab');
+    final set = ChangeSet([Change(1, 1, '\n', endings: endings)], doc.length);
+    endings[0] = LineEnding.lf;
+    expect(set.apply(doc).toRawString(), 'a\r\nb');
+    expect(
+      () => set.textChanges.single.endings!.add(LineEnding.lf),
+      throwsUnsupportedError,
+    );
+  });
 }
