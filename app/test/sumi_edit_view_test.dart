@@ -72,22 +72,25 @@ void main() {
         'main.go': utf8.encode(goSource),
       });
       await focusSumi(tester, offset: 0);
+      // Rebuilt, not built for the first time (the dot's own widgets come
+      // with it): an element that was there before the key.
+      var before = <Element>{};
       final rebuilt = <Widget>[];
-      // Rebuilt, not built for the first time: the dot's own widgets
-      // come with it.
-      debugOnRebuildDirtyWidget = (e, builtOnce) {
-        if (builtOnce) rebuilt.add(e.widget);
+      debugOnRebuildDirtyWidget = (e, _) {
+        if (before.contains(e)) rebuilt.add(e.widget);
       };
       addTearDown(() => debugOnRebuildDirtyWidget = null);
+      before = tester.allElements.toSet();
       await typeDeltas(tester, 'a');
       expect(
         rebuilt.where((w) => w is! CodeText),
         hasLength(lessThanOrEqualTo(1)),
-        reason: 'the dot appears',
+        reason: 'the dot appears: $rebuilt',
       );
       rebuilt.clear();
+      before = tester.allElements.toSet();
       await typeDeltas(tester, 'b');
-      expect(rebuilt.where((w) => w is! CodeText), isEmpty);
+      expect(rebuilt.where((w) => w is! CodeText), isEmpty, reason: '$rebuilt');
       await endEditor(tester, d);
     }, variant: onMac);
   });

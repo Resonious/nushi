@@ -17,60 +17,101 @@ import 'package:nushi/widgets.dart';
 /// Overwrite with mine, Use theirs), deleted on disk (Save, Discard), a
 /// change from disk merged in (Compare, dismissed), the last save's
 /// failure, and why it's read-only now. [onDiscard] drops the edits.
-class EditBars extends StatelessWidget {
+/// It rebuilds only when one of those changes, not on each clean flip
+/// the edit also notifies (a keystroke rebuilds only the tab's dot, spec
+/// K19).
+class EditBars extends StatefulWidget {
   const new({required this.edit, required this.onDiscard, super.key});
 
   final FileEdit edit;
   final VoidCallback onDiscard;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: edit,
-    builder: (context, _) {
-      final t = NushiTheme.of(context).t;
-      final theirs = edit.theirs;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (theirs != null)
-            _Bar(
-              dot: t.needs,
-              text: 'Changed on disk',
-              actions: [
-                ('Compare', () => compareEdit(context, edit, theirs.text)),
-                ('Overwrite with mine', () => unawaited(edit.overwrite())),
-                ('Use theirs', edit.useTheirs),
-              ],
-            )
-          else if (edit.deleted)
-            _Bar(
-              dot: t.needs,
-              text: 'Deleted on disk',
-              actions: [
-                ('Save', () => unawaited(edit.restore())),
-                ('Discard', onDiscard),
-              ],
-            )
-          else if (edit.merged)
-            _Bar(
-              text: 'Merged a change from disk',
-              actions: [
-                ('Compare', () => compareEdit(context, edit, edit.baseText)),
-              ],
-              onDismiss: edit.dismissMerged,
-            ),
-          if (edit.error case final error?)
-            _Bar(
-              dot: t.crashed,
-              text: 'Couldn’t save: $error',
-              actions: [('Try again', () => unawaited(edit.save()))],
-            ),
-          if (edit.readOnly case final why? when why.isNotEmpty)
-            ReadOnlyLine(why),
-        ],
-      );
-    },
-  );
+  State<EditBars> createState() => _EditBarsState();
+}
+
+class _EditBarsState extends State<EditBars> {
+  late Object _shown = _what();
+
+  /// What the bars show.
+  Object _what() {
+    final e = widget.edit;
+    return (e.theirs, e.deleted, e.merged, e.error, e.readOnly);
+  }
+
+  void _heard() {
+    final next = _what();
+    if (next != _shown) setState(() => _shown = next);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.edit.addListener(_heard);
+  }
+
+  @override
+  void didUpdateWidget(EditBars old) {
+    super.didUpdateWidget(old);
+    if (identical(old.edit, widget.edit)) return;
+    old.edit.removeListener(_heard);
+    widget.edit.addListener(_heard);
+    _shown = _what();
+  }
+
+  @override
+  void dispose() {
+    widget.edit.removeListener(_heard);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final edit = widget.edit;
+    final onDiscard = widget.onDiscard;
+    final t = NushiTheme.of(context).t;
+    final theirs = edit.theirs;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (theirs != null)
+          _Bar(
+            dot: t.needs,
+            text: 'Changed on disk',
+            actions: [
+              ('Compare', () => compareEdit(context, edit, theirs.text)),
+              ('Overwrite with mine', () => unawaited(edit.overwrite())),
+              ('Use theirs', edit.useTheirs),
+            ],
+          )
+        else if (edit.deleted)
+          _Bar(
+            dot: t.needs,
+            text: 'Deleted on disk',
+            actions: [
+              ('Save', () => unawaited(edit.restore())),
+              ('Discard', onDiscard),
+            ],
+          )
+        else if (edit.merged)
+          _Bar(
+            text: 'Merged a change from disk',
+            actions: [
+              ('Compare', () => compareEdit(context, edit, edit.baseText)),
+            ],
+            onDismiss: edit.dismissMerged,
+          ),
+        if (edit.error case final error?)
+          _Bar(
+            dot: t.crashed,
+            text: 'Couldn’t save: $error',
+            actions: [('Try again', () => unawaited(edit.save()))],
+          ),
+        if (edit.readOnly case final why? when why.isNotEmpty)
+          ReadOnlyLine(why),
+      ],
+    );
+  }
 }
 
 /// One line over the text: a dot when it needs you, what happened, its
