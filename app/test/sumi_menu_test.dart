@@ -229,6 +229,26 @@ void main() {
       expect(c.folds.isEmpty, isTrue);
     });
 
+    // A fold made while the menu is open (a key, a chevron) turns Unfold
+    // all on there and then.
+    testWidgets('the rows follow a fold made with the menu open', (
+      tester,
+    ) async {
+      final c = CodeTextController(_text, readOnly: true, language: 'go');
+      addTearDown(c.dispose);
+      final m = _Menu(c);
+      await m.show(tester);
+      await flushWork(tester);
+      await m.press(tester, 0);
+      expect(_on(tester, 'Unfold all'), isFalse);
+      expect(c.fold(2), isTrue);
+      await tester.pumpAndSettle();
+      expect(_on(tester, 'Unfold all'), isTrue);
+      c.unfold(2);
+      await tester.pumpAndSettle();
+      expect(_on(tester, 'Unfold all'), isFalse);
+    });
+
     testWidgets('Fold all is off with nothing to fold', (tester) async {
       final c = CodeTextController('one line\nanother', readOnly: true);
       addTearDown(c.dispose);
@@ -239,5 +259,5 @@ void main() {
       expect(_on(tester, 'Fold all'), isFalse);
       expect(_on(tester, 'Unfold all'), isFalse);
     });
-  }, skip: 'lane (c)');
+  });
 }

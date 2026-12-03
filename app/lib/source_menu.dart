@@ -62,7 +62,8 @@ class SourceActions {
   /// [selected] the selection's text and [first] its first line (null with
   /// none). Copy and Quote in reply want a selection; Copy path takes its
   /// first line, else the clicked one. [onFind] (the editor's) adds Find;
-  /// [onCut] and [onPaste] (an editor that can be written) Cut and Paste.
+  /// [onCut] and [onPaste] (an editor that can be written) Cut and Paste;
+  /// [folds] (the code view's Fold all and Unfold all) a group after Find.
   List<MenuEntry> entries(
     BuildContext context, {
     required String selected,
@@ -72,6 +73,7 @@ class SourceActions {
     VoidCallback? onCut,
     VoidCallback? onPaste,
     bool editing = false,
+    List<MenuEntry> folds = const [],
   }) {
     final some = selected.isNotEmpty && first != null;
     return [
@@ -113,6 +115,7 @@ class SourceActions {
         MenuEntry.divider,
         MenuEntry('Find…', shortcut: keyLabel(findKey), onPick: onFind),
       ],
+      if (folds.isNotEmpty) ...[MenuEntry.divider, ...folds],
       MenuEntry.divider,
       MenuEntry(conventions.reveal, onPick: onReveal, running: ''),
       MenuEntry('Open in your editor', onPick: onOpen, running: ''),
