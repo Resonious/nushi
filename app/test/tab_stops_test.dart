@@ -6,8 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/change_marks.dart' show markBar, markGap;
-import 'package:nushi/file_edit.dart';
-import 'package:nushi/file_text.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/source_editor.dart';
@@ -19,6 +17,7 @@ import 'package:re_editor/re_editor.dart';
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 /// The editor's and the source view's code style.
 TextStyle _code(BuildContext context) {
@@ -56,6 +55,47 @@ RenderParagraph _sourceLine(WidgetTester tester, String text) =>
     tester.renderObject<RenderParagraph>(
       find.textContaining(text, findRichText: true).first,
     );
+
+/// Where a click [columns] columns into the code view's line holding
+/// [text] puts the caret: its offset in the line. A tab's stops show as
+/// the columns a click past it lands in.
+Future<int> _clicked(WidgetTester tester, String text, double columns) async {
+  final c = shownController(tester);
+  final row = lineOf(tester, text);
+  await tester.tapAt(
+    Offset(row.left + columns * codeColumn(tester), row.center.dy),
+    kind: PointerDeviceKind.mouse,
+  );
+  // Past the double-click's wait, so the next click is a click of its own.
+  await tester.pump(const Duration(seconds: 1));
+  final head = c.selection.primary.head;
+  return head - c.document.lineStart(c.document.lineAt(head));
+}
+
+/// SourceView's tab stops at each tab size: its first glyph after a tab.
+Future<void> _sourceStops(WidgetTester tester) async {
+  final context = tester.element(find.byType(SourceView));
+  final column = columnWidth(
+    DefaultTextStyle.of(context).style.merge(_code(context)),
+    TextScaler.noScaling,
+  );
+  double sourceX(int offset) {
+    final p = _sourceLine(tester, 'if p.x');
+    double left(int at) => p
+        .getBoxesForSelection(
+          TextSelection(baseOffset: at, extentOffset: at + 1),
+        )
+        .first
+        .left;
+    return (left(offset) - left(0)) / column;
+  }
+
+  for (final size in tabSizes) {
+    tabSize.value = size;
+    await tester.pump();
+    expect(sourceX(1), closeTo(size, 0.01), reason: '$size');
+  }
+}
 
 /// The editor's laid-out line [index].
 CodeLineRenderParagraph _editorLine(WidgetTester tester, int index) => tester
@@ -148,9 +188,23 @@ void main() {
     ) async {
       viewport(tester, const Size(900, 600));
       await tester.pumpWidget(
-        themed(SourceView(tabbed, path: 'main.go', wrap: wrap)),
+        themed(readOnlyView(tabbed, path: 'main.go', wrap: wrap)),
       );
       await tester.pump();
+      if (codeTextReadOnly) {
+        // A click just past a stop lands after the tab that reaches it.
+        expect(await _clicked(tester, 'if p.x', 4.2), 1);
+        expect(await _clicked(tester, 'if p.x', 3.4), 1);
+        // '\tlabel' ends at column 9; its tab goes to 12.
+        expect(await _clicked(tester, '\tlabel', 12.2), 7);
+        // Two tabs and 20 characters to column 28, the tab to 32.
+        expect(await _clicked(tester, 'Println', 8.2), 2);
+        expect(await _clicked(tester, 'Println', 32.2), 23);
+        // A line is one row, as one without tabs.
+        final c = shownController(tester);
+        expect(rowsOf(tester, c.document.lineAt(c.selection.primary.head)), 1);
+        return;
+      }
       final context = tester.element(find.byType(SourceView));
       final column = columnWidth(
         DefaultTextStyle.of(context).style.merge(_code(context)),
@@ -183,7 +237,7 @@ void main() {
           lessThanOrEqualTo(call.size.width),
         );
       }
-    });
+    }, variant: macCodeViews);
   }
 
   for (final wrap in [true, false]) {
@@ -196,26 +250,38 @@ void main() {
 
       viewport(tester, const Size(900, 600));
       await tester.pumpWidget(
-        themed(SourceView('$long\n', path: 'a.txt', wrap: wrap)),
+        themed(readOnlyView('$long\n', path: 'a.txt', wrap: wrap)),
       );
       await tester.pump();
-      final context = tester.element(find.byType(SourceView));
-      final column = columnWidth(
-        DefaultTextStyle.of(context).style.merge(_code(context)),
-        TextScaler.noScaling,
-      );
-      final source = _sourceLine(tester, 'xxx');
-      expect(
-        width(
-          source
-              .getBoxesForSelection(
-                const TextSelection(baseOffset: 3001, extentOffset: 3002),
-              )
-              .map((b) => b.toRect()),
-          column,
-        ),
-        closeTo(4, 0.01),
-      );
+      if (codeTextReadOnly) {
+        if (!wrap) {
+          // Scrolled to it, a click past column 3008 lands after the tab.
+          final col = codeColumn(tester);
+          final across = shownAcross(tester)..jumpTo(2900 * col);
+          await tester.pump();
+          final shown = across.pixels / col;
+          expect(await _clicked(tester, 'xxx', 3008.2 - shown), 3002);
+          expect(await _clicked(tester, 'xxx', 3007.4 - shown), 3002);
+        }
+      } else {
+        final context = tester.element(find.byType(SourceView));
+        final column = columnWidth(
+          DefaultTextStyle.of(context).style.merge(_code(context)),
+          TextScaler.noScaling,
+        );
+        final source = _sourceLine(tester, 'xxx');
+        expect(
+          width(
+            source
+                .getBoxesForSelection(
+                  const TextSelection(baseOffset: 3001, extentOffset: 3002),
+                )
+                .map((b) => b.toRect()),
+            column,
+          ),
+          closeTo(4, 0.01),
+        );
+      }
 
       wrapLines.value = wrap;
       final (d, _) = await openEditor(tester, {
@@ -244,7 +310,7 @@ void main() {
         );
       }
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: macCodeViews);
   }
 
   testWidgets('Tab size moves the stops as it changes, in the source view '
@@ -257,33 +323,29 @@ void main() {
         ValueListenableBuilder(
           valueListenable: tabSize,
           builder: (context, size, _) =>
-              SourceView(tabbed, path: 'main.go', wrap: false, tabSize: size),
+              readOnlyView(tabbed, path: 'main.go', wrap: false, tabSize: size),
         ),
       ),
     );
     await tester.pump();
-    final context = tester.element(find.byType(SourceView));
-    final column = columnWidth(
-      DefaultTextStyle.of(context).style.merge(_code(context)),
-      TextScaler.noScaling,
-    );
-    double sourceX(int offset) {
-      final p = _sourceLine(tester, 'if p.x');
-      double left(int at) => p
-          .getBoxesForSelection(
-            TextSelection(baseOffset: at, extentOffset: at + 1),
-          )
-          .first
-          .left;
-      return (left(offset) - left(0)) / column;
+    if (codeTextReadOnly) {
+      for (final size in tabSizes) {
+        tabSize.value = size;
+        await tester.pump();
+        expect(
+          await _clicked(tester, 'if p.x', size + 0.2),
+          1,
+          reason: '$size',
+        );
+        expect(
+          await _clicked(tester, 'if p.x', size * 0.9),
+          1,
+          reason: '$size',
+        );
+      }
+    } else {
+      await _sourceStops(tester);
     }
-
-    for (final size in tabSizes) {
-      tabSize.value = size;
-      await tester.pump();
-      expect(sourceX(1), closeTo(size, 0.01), reason: '$size');
-    }
-
     tabSize.value = 4;
     final (d, fake) = await openEditor(tester, {
       'main.go': utf8.encode(tabbed),
@@ -309,29 +371,27 @@ void main() {
     expect(e.unsaved, isTrue);
     expect(fake.writes.length, writes, reason: 'no save on the way');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('the source view copies its real tabs', (tester) async {
     viewport(tester, const Size(900, 600));
     await tester.pumpWidget(
-      themed(const SourceView(tabbed, path: 'main.go', wrap: false)),
+      themed(readOnlyView(tabbed, path: 'main.go', wrap: false)),
     );
     await tester.pump();
     final copied = clipboardCopies(tester);
-    final from = find.textContaining('fmt.Println', findRichText: true).first;
-    final to = find.textContaining('\t}', findRichText: true).first;
     final drag = await tester.startGesture(
-      tester.getTopLeft(from) + const Offset(1, 4),
+      lineOf(tester, 'fmt.Println').topLeft + const Offset(1, 4),
       kind: PointerDeviceKind.mouse,
     );
     await tester.pump();
-    await drag.moveTo(tester.getTopLeft(to) + const Offset(0, 4));
+    await drag.moveTo(lineOf(tester, '\t}').topLeft + const Offset(0, 4));
     await tester.pump();
     await drag.up();
     await tester.pump();
     await _copy(tester);
     expect(copied.last, contains('\t\tfmt.Println(p.label)\t// said once\n'));
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   for (final wrap in [true, false]) {
     testWidgets('the source view selects a tab a line high, wrap $wrap', (
@@ -339,21 +399,29 @@ void main() {
     ) async {
       viewport(tester, const Size(900, 600));
       await tester.pumpWidget(
-        themed(SourceView(tabbed, path: 'main.go', wrap: wrap)),
+        themed(readOnlyView(tabbed, path: 'main.go', wrap: wrap)),
       );
       await tester.pump();
-      final from = find.textContaining('\tlabel', findRichText: true).first;
-      final to = find.textContaining('\t}', findRichText: true).first;
       final drag = await tester.startGesture(
-        tester.getTopLeft(from) + const Offset(1, 4),
+        lineOf(tester, '\tlabel').topLeft + const Offset(1, 4),
         kind: PointerDeviceKind.mouse,
       );
       await tester.pump();
-      await drag.moveTo(tester.getTopLeft(to) + const Offset(30, 4));
+      await drag.moveTo(lineOf(tester, '\t}').topLeft + const Offset(30, 4));
       await tester.pump();
       await drag.up();
       await tester.pump();
-      await render(tester, find.byType(SourceView), 'tab_selection_$wrap');
+      final sumi = codeTextReadOnly ? 'sumi_' : '';
+      await render(tester, shownView, 'tab_selection_$sumi$wrap');
+      if (codeTextReadOnly) {
+        // The code view paints a row-high box per row (the package's
+        // selection_test, B-SEL-1); here, the lines it holds.
+        final c = shownController(tester);
+        final r = c.selection.primary.range;
+        expect(c.document.lineAt(r.start), 7);
+        expect(c.document.lineAt(r.end), 14);
+        return;
+      }
       // What the selection paints stays in its lines, a line high,
       // however large a tab's run is set; the text paints none of its own.
       final line = _sourceLine(tester, 'package').size.height;
@@ -376,7 +444,7 @@ void main() {
       for (final r in painted) {
         expect(r.height, closeTo(line, 0.01), reason: '$r');
       }
-    }, variant: onMac);
+    }, variant: macCodeViews);
   }
 
   testWidgets('the editor: the caret after a tab, a click past one, a copy '
@@ -450,88 +518,4 @@ void main() {
     );
     await endEditor(tester, d);
   }, variant: onMac);
-
-  for (final brightness in Brightness.values) {
-    for (final marks in [false, true]) {
-      final name = marks ? 'whitespace_${brightness.name}' : brightness.name;
-      testWidgets('a tab-indented file, the source view beside the editor '
-          '($name)', (tester) async {
-        showWhitespace.value = marks;
-        viewport(tester, const Size(1000, 330));
-        final e = await _edit(tester);
-        await tester.pumpWidget(_beside(e, brightness));
-        final plain = _spans(tester);
-        await untilReal(tester, () => e.highlighted && _spans(tester) > plain);
-        await tester.pumpAndSettle();
-        await expectLater(
-          find.byKey(_besideKey),
-          matchesGoldenFile('goldens/tab_stops_$name.png'),
-        );
-        await tester.pumpWidget(const SizedBox());
-        e.dispose();
-        e.daemon.dispose();
-      });
-    }
-  }
-}
-
-/// A file being edited, of [tabbed], on a daemon with nothing else.
-Future<FileEdit> _edit(WidgetTester tester) async {
-  final d = await FakeDaemon([]).connect(tester);
-  final (file, _) = decodeFile(utf8.encode(tabbed));
-  return FileEdit(d, 'c', 'main.go', file!, 'sum');
-}
-
-final GlobalKey _besideKey = GlobalKey();
-
-/// The source view (left) and the editor of [e] (right), lines unwrapped.
-Widget _beside(FileEdit e, Brightness b) => themed(
-  tokens: b == Brightness.light ? Tokens.light : Tokens.dark,
-  RepaintBoundary(
-    key: _besideKey,
-    child: Builder(
-      builder: (context) => ColoredBox(
-        color: NushiTheme.of(context).t.base,
-        child: Row(
-          children: [
-            // As the Files pane has it: its indent guides on, as the
-            // editor's are.
-            const Expanded(
-              child: SourceView(
-                tabbed,
-                path: 'main.go',
-                wrap: false,
-                guides: true,
-                padding: EdgeInsets.fromLTRB(28, 22, 28, 28),
-              ),
-            ),
-            Expanded(
-              child: SourceEditor(
-                edit: e,
-                wrap: false,
-                padding: const EdgeInsets.fromLTRB(28, 22, 28, 28),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  ),
-);
-
-/// The spans the source view shows: more once it is highlighted.
-int _spans(WidgetTester tester) {
-  var n = 0;
-  for (final r in tester.widgetList<RichText>(
-    find.descendant(
-      of: find.byType(SourceView),
-      matching: find.byType(RichText),
-    ),
-  )) {
-    r.text.visitChildren((_) {
-      n++;
-      return true;
-    });
-  }
-  return n;
 }

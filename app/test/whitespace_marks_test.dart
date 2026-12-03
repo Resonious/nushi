@@ -12,14 +12,15 @@ import 'package:nushi/main.dart';
 import 'package:nushi/place.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/source_editor.dart';
-import 'package:nushi/source_view.dart';
 import 'package:nushi/whitespace_marks.dart';
 import 'package:re_editor/re_editor.dart';
+import 'package:sumi/sumi.dart' show CodeText;
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'settings_harness.dart';
+import 'shown_source.dart';
 
 /// A canvas that counts the marks drawn on it: circles (a space's) and
 /// paths (a tab's), and where the circles are.
@@ -71,20 +72,29 @@ void main() {
     expect(showWhitespace.value, isFalse);
     viewport(tester, const Size(900, 600));
     const text = 'func main() {\n\tx := 1  \n}\n';
-    await tester.pumpWidget(themed(const SourceView(text, path: 'main.go')));
-    expect(_marked(tester), 0);
-    showWhitespace.value = true;
-    await tester.pump();
-    expect(_marked(tester), 3);
-    expect(
-      tester
-          .widgetList<WhitespaceMarks>(find.byType(WhitespaceMarks))
-          .map((m) => m.line),
-      ['func main() {', '\tx := 1  ', '}'],
-    );
+    await tester.pumpWidget(themed(readOnlyView(text, path: 'main.go')));
+    if (codeTextReadOnly) {
+      // The code view paints them itself (the package's whitespace_test).
+      bool shows() => tester.widget<CodeText>(find.byType(CodeText)).whitespace;
+      expect(shows(), isFalse);
+      showWhitespace.value = true;
+      await tester.pump();
+      expect(shows(), isTrue);
+    } else {
+      expect(_marked(tester), 0);
+      showWhitespace.value = true;
+      await tester.pump();
+      expect(_marked(tester), 3);
+      expect(
+        tester
+            .widgetList<WhitespaceMarks>(find.byType(WhitespaceMarks))
+            .map((m) => m.line),
+        ['func main() {', '\tx := 1  ', '}'],
+      );
+    }
     // ⌘A ⌘C: the file's own text.
     final copied = clipboardCopies(tester);
-    await tester.tap(find.textContaining('x :=', findRichText: true));
+    await tapSource(tester, 'x :=');
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
@@ -92,7 +102,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
     await tester.pump();
     expect(copied.last, text);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('View › Show Whitespace and the palette turn it over in both '
       'views; it’s remembered; marks never reach the saved bytes', (

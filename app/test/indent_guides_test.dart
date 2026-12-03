@@ -9,10 +9,12 @@ import 'package:nushi/source_spans.dart';
 import 'package:nushi/source_view.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/whitespace_marks.dart';
+import 'package:sumi/sumi.dart' show CodeText;
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 // Indent guides (the Files pane's ⋯, Claude desktop's): a faint line down
 // each indent level, in the source and the editor.
@@ -143,7 +145,7 @@ void main() {
       Future<void> show({required bool guides, int size = 4}) async {
         await tester.pumpWidget(
           themed(
-            SourceView(
+            readOnlyView(
               _python,
               path: 'brew.py',
               wrap: wrap,
@@ -156,7 +158,18 @@ void main() {
       }
 
       await show(guides: true);
-      final context = tester.element(find.byType(SourceView));
+      if (codeTextReadOnly) {
+        // The code view draws them from its own scan of the indents (the
+        // package's guides_test, with this file's indents() vectors).
+        CodeText view() => tester.widget<CodeText>(find.byType(CodeText));
+        expect(view().indentGuides, isTrue);
+        await show(guides: true, size: 2);
+        expect(shownController(tester).tabSize, 2);
+        await show(guides: false);
+        expect(view().indentGuides, isFalse);
+        return;
+      }
+      final context = tester.element(shownView);
       final column = columnWidth(
         DefaultTextStyle.of(context).style
             .merge(NushiTheme.of(context).code(Colors.black, size: 12)),
@@ -193,14 +206,16 @@ void main() {
 
       // A 2-space file at the tab size of 4: a guide per level, 2 apart.
       await tester.pumpWidget(
-        themed(SourceView(_python2, path: 'brew.py', wrap: wrap, guides: true)),
+        themed(
+          readOnlyView(_python2, path: 'brew.py', wrap: wrap, guides: true),
+        ),
       );
       await tester.pump();
       final two = _guides(tester, _line('pour'));
       expect(two, hasLength(2));
       expect(two[1] - two[0], closeTo(2 * column, 1));
       expect(_guides(tester, _line('if tea')), hasLength(1));
-    });
+    }, variant: codeViews);
   }
 
   testWidgets('the editor draws them where re_editor lays its lines out; '
@@ -258,7 +273,8 @@ void main() {
       'rows start under them, in the source and the editor', (tester) async {
     final long = '${'word ' * 80}end';
     final text = 'def brew(tea):\n    if tea:\n        $long\n';
-    // The source.
+    // The source: SourceView's (the code view's are the package's
+    // guides_test, B-PAINT-8).
     viewport(tester, const Size(400, 600));
     await tester.pumpWidget(
       themed(SourceView(text, path: 'brew.py', guides: true)),
@@ -361,7 +377,7 @@ void main() {
                 children: [
                   for (final text in [_python, _python2])
                     Expanded(
-                      child: SourceView(
+                      child: readOnlyView(
                         text,
                         path: 'brew.txt',
                         wrap: false,
@@ -375,10 +391,13 @@ void main() {
         ),
       );
       await tester.pump();
+      if (codeTextReadOnly) await flushWork(tester);
       await expectLater(
         find.byKey(const ValueKey('guides')),
-        matchesGoldenFile('goldens/indent_guides_$name.png'),
+        matchesGoldenFile(
+          'goldens/indent_guides_${codeTextReadOnly ? 'sumi_' : ''}$name.png',
+        ),
       );
-    }, variant: onMac);
+    }, variant: macCodeViews);
   }
 }
