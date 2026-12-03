@@ -28,7 +28,8 @@ LineMeasurer newLineMeasurer(CodeModel model, SpanLookup spans) =>
 /// is one paragraph of its display text (tabs expanded, specials shown as
 /// U+00A0, A.6) with spans sliced to it, the forced strut and the theme's
 /// locale, kept in a [LayoutCache] by (line, chunk) and checked against
-/// its text's identity, span version, tab size, width and theme.
+/// its text's identity, span version, tab size, width, theme, font size
+/// and start cells.
 /// Internal.
 final class LineLayout implements LineMeasurer {
   /// A measurer of `model`'s current document, drawing `spans`.
@@ -76,10 +77,12 @@ final class LineLayout implements LineMeasurer {
       tabSize: _tabSize,
       width: width,
       theme: styles.theme,
+      fontSize: styles.metrics.fontSize,
+      startCells: startCells,
     );
     var entry = _cache.entryFor(line, chunk, key);
     if (entry == null) {
-      entry = _build(styles, key, line, chunk, startCells);
+      entry = _build(styles, key, line, chunk);
       _cache.put(line, chunk, entry);
     }
     return LaidLine(
@@ -93,17 +96,11 @@ final class LineLayout implements LineMeasurer {
     );
   }
 
-  CacheEntry _build(
-    CodeStyles styles,
-    CacheKey key,
-    int line,
-    int chunk,
-    int startCells,
-  ) {
+  CacheEntry _build(CodeStyles styles, CacheKey key, int line, int chunk) {
     final display = LineDisplay.of(
       key.text,
       tabSize: key.tabSize,
-      startCells: startCells,
+      startCells: key.startCells,
     );
     final runs = styleRuns(
       display,

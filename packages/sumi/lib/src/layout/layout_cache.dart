@@ -10,7 +10,8 @@ import 'package:sumi/src/display/line_display.dart';
 import 'package:sumi/src/widget/stats.dart';
 import 'package:sumi/src/widget/theme.dart';
 
-/// What a cache entry was built for (B.2.7): a lookup whose key differs
+/// What a cache entry was built for (B.2.7), B.2.7's fields with the
+/// scaled font size and a chunk's start cells: a lookup whose key differs
 /// rebuilds the entry. [text] is compared with `identical`, which is free:
 /// the core's tree keeps an untouched line's `String` object (A.2.1).
 @immutable
@@ -22,6 +23,8 @@ final class CacheKey {
     required this.tabSize,
     required this.width,
     required this.theme,
+    required this.fontSize,
+    required this.startCells,
   });
 
   /// The piece's model text.
@@ -39,13 +42,25 @@ final class CacheKey {
   /// The theme it was drawn with.
   final CodeTextTheme theme;
 
+  /// The font size after the text scaler (B.2.1): unwrapped, a text size
+  /// change leaves the width null, so the size itself tells the entries
+  /// apart.
+  final double fontSize;
+
+  /// The display cells before the piece in its line (a long line's later
+  /// chunk, RW12): its tab stops move when the worker's exact cells land
+  /// or an earlier chunk changes.
+  final int startCells;
+
   /// Whether an entry built for [other] serves this key.
   bool matches(CacheKey other) =>
       identical(other.text, text) &&
       other.spanVersion == spanVersion &&
       other.tabSize == tabSize &&
       other.width == width &&
-      other.theme == theme;
+      other.theme == theme &&
+      other.fontSize == fontSize &&
+      other.startCells == startCells;
 }
 
 /// One laid-out line or chunk (B.2.7): its display, plain paragraph,

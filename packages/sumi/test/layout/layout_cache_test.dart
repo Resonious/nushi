@@ -21,6 +21,8 @@ CacheEntry _entry(String text) {
       tabSize: 4,
       width: null,
       theme: testTheme(),
+      fontSize: 12,
+      startCells: 0,
     ),
     display: LineDisplay.of(text, tabSize: 4),
     plain: b.build()..layout(const ui.ParagraphConstraints(width: 1e7)),

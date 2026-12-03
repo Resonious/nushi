@@ -24,5 +24,21 @@ void main() {
         await t.pumpWidget(const SizedBox());
       }
     });
+
+    // B-A11Y-3, B.2.7: unwrapped, where the width does not change, a text
+    // size change still lays lines out again at the new size.
+    testWidgets('unwrapped lines take the new size', (t) async {
+      final c = testController('alpha beta gamma');
+      await pumpCode(t, c, wrap: false);
+      final plain = codeBox(t).rowsInView.pieces.first.layout.widthPx;
+      await pumpCode(
+        t,
+        c,
+        wrap: false,
+        textScaler: const TextScaler.linear(1.5),
+      );
+      final scaled = codeBox(t).rowsInView.pieces.first.layout.widthPx;
+      expect(scaled, closeTo(1.5 * plain, 1));
+    });
   });
 }

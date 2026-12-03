@@ -65,5 +65,21 @@ void main() {
       expect(line.display.text.contains('\u2028'), isFalse);
       expect(modelOf(c).rows.totalRows, 1);
     });
+
+    // B.2.5, RW12: a long line's later chunk takes its tab stops from the
+    // cells before it once the worker's exact cells land, not from the
+    // estimate the first layout had.
+    testWidgets('later chunks keep their stops', (t) async {
+      final c = testController(List.filled(3000, 'a\tbc').join());
+      await pumpCode(t, c);
+      await settleWork(t);
+      final p = codeBox(t).rowsInView.pieces.firstWhere((p) => p.chunk == 1);
+      final start = modelOf(c).rows.longLine(0)!.startCellsOf(1);
+      final chunk = c.document.lineChunks(0)[1];
+      expect(
+        p.layout.display.text,
+        LineDisplay.of(chunk, tabSize: 4, startCells: start).text,
+      );
+    });
   });
 }
