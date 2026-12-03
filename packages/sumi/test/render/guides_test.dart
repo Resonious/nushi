@@ -75,5 +75,5 @@ void main() {
       expect(_guides(t, calls, 2), [_at(t, 0)]);
       expect(_guides(t, calls, 5), [_at(t, 0)]);
     });
-  }, skip: 'lane (d)');
+  });
 }
