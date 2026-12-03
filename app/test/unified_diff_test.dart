@@ -245,7 +245,7 @@ void main() {
       d,
     ).firstWhere((a) => a.act == Act.unifiedDiff);
     expect(act.title, 'Show diffs side by side');
-    act.run();
+    await act.run();
     expect(diffUnified.value, isFalse);
     await closeView(tester, d);
   }, variant: onMac);

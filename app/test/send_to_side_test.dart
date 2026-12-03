@@ -214,7 +214,7 @@ void main() {
     expect(_inBar(find.byType(SplitButton)), findsNothing);
     expect(_inBar(find.text('Send to agent (2)')), findsOne);
     // Picked after it ended: nothing goes, not to the chat either.
-    action.run();
+    await action.run();
     await tester.pumpAndSettle();
     expect(find.text(sideEnded), findsOne);
     expect(chat.draft.replies.value, isEmpty);

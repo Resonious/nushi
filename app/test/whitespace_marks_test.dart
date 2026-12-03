@@ -129,7 +129,10 @@ void main() {
     );
 
     // The palette's action turns it off again.
-    appActions(context, d).firstWhere((a) => a.act == Act.whitespace).run();
+    await appActions(
+      context,
+      d,
+    ).firstWhere((a) => a.act == Act.whitespace).run();
     await tester.pumpAndSettle();
     expect(showWhitespace.value, isFalse);
     expect(readSaved()['whitespace'], isFalse);

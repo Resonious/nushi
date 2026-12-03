@@ -55,7 +55,7 @@ void main() {
       await tester.pumpAndSettle();
       await expectEverywhere(on: start);
       // The palette.
-      paletteRow(tester, d, o.act).run();
+      await paletteRow(tester, d, o.act).run();
       await tester.pumpAndSettle();
       await expectEverywhere(on: !start);
       await closeView(tester, d);
@@ -119,7 +119,7 @@ void main() {
       await tester.pumpAndSettle();
       await expectEverywhere(others.last);
       // The palette.
-      paletteRow(tester, d, c.values[start].$4).run();
+      await paletteRow(tester, d, c.values[start].$4).run();
       await tester.pumpAndSettle();
       await expectEverywhere(start);
       await closeView(tester, d);

@@ -222,7 +222,7 @@ void main() {
     final back = rows.firstWhere((a) => a.act == Act.back);
     expect((back.title, back.enabled, back.shortcut), ('Back', true, '⌘['));
     expect(rows.firstWhere((a) => a.act == Act.forward).enabled, isFalse);
-    back.run();
+    await back.run();
     await tester.pumpAndSettle();
     expect(d.selectedId, 'a');
     d.dispose();

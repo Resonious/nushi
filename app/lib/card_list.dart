@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import 'package:nushi/disclosure.dart';
 import 'package:nushi/kept_scrolls.dart';
