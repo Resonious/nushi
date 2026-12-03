@@ -4,6 +4,8 @@ import 'package:sumi/src/render/code_text_element.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/sumi.dart';
 
+import 'fakes.dart';
+
 /// The test surface (C.4.2): line height 17 (12 × 1.45 rounded), so
 /// V = 60 rows, overscan 10, R = 81.
 const testSurface = Size(1000, 1020);
@@ -36,6 +38,7 @@ CodeTextTheme testTheme({
   List<SpanStyle>? spanStyles,
   Color? currentLine,
   Color background = const Color(0xFFFAFAF7),
+  InkOnFill inkOnFill = InkOnFill.asPublished,
 }) => CodeTextTheme(
   text: text,
   background: background,
@@ -69,7 +72,22 @@ CodeTextTheme testTheme({
   foldChip: const Color(0xFFEAEEF2),
   foldChipText: const Color(0xFF57606A),
   foldHover: const Color(0xFFF0F3F6),
+  inkOnFill: inkOnFill,
 );
+
+/// [testTheme] whose code does not read on its hit, current and
+/// selection fills, so drawing on them builds ink paragraphs (B.3.3).
+CodeTextTheme contrastTheme() {
+  final base = testTheme();
+  return testTheme(
+    inkOnFill: ContrastInk({
+      base.hit,
+      base.current,
+      base.selection,
+      base.selectionUnfocused,
+    }),
+  );
+}
 
 /// A controller of [raw] on the test's `SyncExecutor`, disposed after
 /// the test.

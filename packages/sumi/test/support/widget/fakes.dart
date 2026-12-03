@@ -141,3 +141,32 @@ final class FakeColumn extends ChangeNotifier with GutterColumn {
   Widget? cellOverlay(BuildContext context, GutterRow row, Rect cell) =>
       overlays ? SizedBox(key: ValueKey(('cell', row.line))) : null;
 }
+
+/// Code that does not read on [fills] (the hit, current and selection
+/// fills of the test theme's): every ink on one of them turns to a fixed
+/// contrasting colour, so each line drawn on such a fill builds its own
+/// ink paragraph (B.3.3), as the app's published themes do.
+@immutable
+final class ContrastInk implements InkOnFill {
+  /// Ink changed on [fills].
+  const new(this.fills);
+
+  /// The fills the ink changes on.
+  final Set<Color> fills;
+
+  /// The contrasting ink.
+  static const Color ink = Color(0xFF000000);
+
+  @override
+  Color inkOn(Color ink, Color fill) =>
+      fills.contains(fill) ? ContrastInk.ink : ink;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ContrastInk &&
+      other.fills.length == fills.length &&
+      other.fills.containsAll(fills);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(fills);
+}

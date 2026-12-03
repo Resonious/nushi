@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
@@ -152,17 +153,26 @@ void main() {
     testWidgets('bounded and disposed', (t) async {
       const n = 300000;
       final c = testController(codeLines(n));
-      // A find query active: every line carries a hit, so every line in
-      // view also holds a hit ink paragraph.
+      // A find query active: every line carries a hit, and the theme's
+      // code does not read on the hit fill, so every line in view also
+      // holds a hit ink paragraph.
       final marks = FakeMarks({
         for (var l = 0; l < n; l++) l: [(0, 1)],
       });
-      await pumpCode(t, c, marks: [marks]);
+      await pumpCode(t, c, marks: [marks], theme: contrastTheme());
       final box = codeBox(t);
       final seen = <ui.Paragraph>{};
 
+      var inks = 0;
+      var peak = 0;
       void check(String when) {
         final cache = box.debugMeasurer!.debugCache!;
+        final ink = cache.debugEntries.where(
+          (e) => e.ink.values.nonNulls.isNotEmpty,
+        );
+        expect(ink.length, greaterThan(0), reason: '$when: ink held');
+        inks = math.max(inks, ink.length);
+        peak = math.max(peak, cache.paragraphs);
         expect(cache.paragraphs, lessThanOrEqualTo(1500), reason: when);
         expect(cache.units, lessThanOrEqualTo(2000000), reason: when);
         final held = <ui.Paragraph>{};
@@ -193,6 +203,10 @@ void main() {
           check('wheel at $at step $step');
         }
       }
+      // Ink paragraphs count against the bound: plain and ink together
+      // filled it.
+      expect(inks, greaterThan(surfaceBudget));
+      expect(peak, greaterThan(1500 - 2 * surfaceBudget));
       await t.pumpWidget(const SizedBox());
       for (final p in seen) {
         expect(p.debugDisposed, isTrue, reason: 'detached');
