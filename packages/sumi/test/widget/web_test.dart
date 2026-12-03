@@ -22,5 +22,5 @@ void main() {
       addTearDown(() => debugDefaultExecutor = saved);
       expect(platformExecutor(), isA<SlicedExecutor>());
     });
-  }, skip: 'lane (c)');
+  });
 }
