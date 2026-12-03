@@ -38,7 +38,7 @@ var (
 // shaped like a key or token in any string or key. A chat's transcript
 // and a workflow agent's steps mask the same way.
 func MaskInput(input string) string {
-	if out, err := maskJSON(input); err == nil {
+	if out, _, err := maskJSON(input, -1); err == nil {
 		return out
 	}
 	return MaskText(input)
@@ -101,37 +101,84 @@ func nameParts(name string) []string {
 // MaskText masks the secret shapes in s and NAME=value pairs whose name
 // says secret, keeping what names them (the "Bearer ", a URL's user, the
 // NAME=): the rule for a tool call's text, such as a command.
-func MaskText(s string) string { return Mask(s, InputMask, secretName) }
+func MaskText(s string) string { return Replace(s, textSpans(s)) }
+
+// textSpans are what MaskText replaces in s: a variable only so a test
+// can count the bytes a mask reads.
+var textSpans = func(s string) []Span { return Spans(s, InputMask, secretName) }
 
 // maskJSON masks a JSON document token by token, so its keys keep their
-// order, and indents it again.
-func maskJSON(input string) (string, error) {
+// order, and indents it again. With a limit (not -1) it stops once it
+// wrote more than limit bytes, its strings masked only as far as that
+// needs (maskTextHead), and closes what is open: what it gives is the
+// whole document's start up to limit bytes, and false when it isn't all
+// of it. The document is checked whole first, so one that isn't JSON
+// past the limit is still masked as text, as MaskInput masks it.
+func maskJSON(input string, limit int) (string, bool, error) {
+	if limit >= 0 && !json.Valid([]byte(input)) {
+		return "", false, errors.New("not JSON")
+	}
 	dec := json.NewDecoder(strings.NewReader(input))
 	dec.UseNumber()
-	var m jsonMasker
-	for {
+	m := jsonMasker{limit: limit}
+	for !m.cut {
 		tok, err := dec.Token()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return "", err
+			return "", false, err
 		}
 		if err := m.token(tok); err != nil {
-			return "", err
+			return "", false, err
 		}
+		if limit >= 0 && m.out.Len() > limit && len(m.stack) > 0 {
+			m.cut = true
+		}
+	}
+	if m.cut {
+		m.close()
 	}
 	var b bytes.Buffer
 	if err := json.Indent(&b, m.out.Bytes(), "", "  "); err != nil {
-		return "", err
+		return "", false, err
 	}
-	return b.String(), nil
+	return b.String(), !m.cut, nil
 }
 
 // jsonMasker writes a JSON document again from its tokens, masked.
 type jsonMasker struct {
 	out   bytes.Buffer
 	stack []jsonLevel
+	limit int  // the bytes wanted, -1 all of them
+	cut   bool // it stopped short of the document's end
+}
+
+// text is a string or a key masked (MaskText), only as far as the limit
+// needs: a JSON string is at least as long as its text.
+func (m *jsonMasker) text(s string) string {
+	if m.limit < 0 {
+		return MaskText(s)
+	}
+	out, whole := maskTextHead(s, max(m.limit-m.out.Len(), 0)+1)
+	m.cut = m.cut || !whole
+	return out
+}
+
+// close ends what is open after a cut: a key's value as null, then each
+// object and array.
+func (m *jsonMasker) close() {
+	for _, level := range slices.Backward(m.stack) {
+		if level.keyed {
+			m.out.WriteString("null")
+		}
+		if level.object {
+			m.out.WriteByte('}')
+		} else {
+			m.out.WriteByte(']')
+		}
+	}
+	m.stack = nil
 }
 
 // jsonLevel is an object or array being written.
@@ -159,7 +206,7 @@ func (m *jsonMasker) token(tok json.Token) error {
 		}
 		top.key, _ = tok.(string)
 		top.keyed = true
-		if err := m.write(MaskText(top.key)); err != nil { // a token as a key too
+		if err := m.write(m.text(top.key)); err != nil { // a token as a key too
 			return err
 		}
 		m.out.WriteByte(':')
@@ -182,7 +229,7 @@ func (m *jsonMasker) token(tok json.Token) error {
 		if secret && v != "" {
 			v = InputMask
 		}
-		return m.write(MaskText(v))
+		return m.write(m.text(v))
 	case nil:
 		return m.write(v)
 	default: // a number or a bool
