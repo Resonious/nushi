@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/main.dart';
@@ -376,6 +377,23 @@ void main() {
         );
       }
     }
+    await endEditor(tester, d);
+  }, variant: onMac);
+
+  // SV4 (spec C.1.2, C-D15): the window going inactive saves every edit
+  // that can be saved (`saveEdits`).
+  testWidgets('the window going inactive saves the edits', (tester) async {
+    final (d, fake) = await openEditor(tester, {
+      'main.go': utf8.encode(goSource),
+    });
+    await typeIn(tester, editOf(d), '// main\n');
+    expect(fake.writes, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pumpAndSettle();
+    expect(fake.writes, hasLength(1));
+    expect(utf8.decode(fake.writes.single.data), '// main\n$goSource');
+    expect(editOf(d).unsaved, isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await endEditor(tester, d);
   }, variant: onMac);
 }
