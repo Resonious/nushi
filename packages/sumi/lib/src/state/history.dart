@@ -92,7 +92,8 @@ final class History {
 
   /// The transaction that undoes the last group from [state] (event
   /// `undo`, selection as before that group, or as the redo of it found
-  /// it), or null; null while [state] is composing.
+  /// it, revealed as every command's caret is), or null; null while
+  /// [state] is composing.
   Transaction? undo(CodeState state) {
     if (state.isComposing || _undo.isEmpty) return null;
     final g = _undo.last;
@@ -110,6 +111,7 @@ final class History {
       selection: _clamped(g.before, g.inverse.lengthAfter),
       event: EditEvent.undo,
       addToHistory: false,
+      scrollIntoView: true,
     );
   }
 
@@ -131,6 +133,7 @@ final class History {
       selection: _clamped(g.after, forward.lengthAfter),
       event: EditEvent.redo,
       addToHistory: false,
+      scrollIntoView: true,
     );
   }
 

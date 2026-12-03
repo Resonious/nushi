@@ -185,4 +185,13 @@ void main() {
       expect(e.state.doc.text, 'a\nb\nc');
     }
   });
+
+  // A.13.1: undo and redo are commands, so the view reveals their caret.
+  test('undo and redo reveal the caret', () {
+    final e = _Editor('ab')..type('x');
+    final undo = e.history.undo(e.state)!;
+    expect(undo.scrollIntoView, isTrue);
+    e._apply(undo);
+    expect(e.history.redo(e.state)!.scrollIntoView, isTrue);
+  });
 }
