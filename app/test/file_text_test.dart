@@ -37,6 +37,16 @@ void main() {
       expect(file, isNull);
       expect(reason, contains(why));
     }
+    // R8 on the new editor's path too: what can't come back byte for byte
+    // (a second BOM, which the decoder drops) is not edited.
+    for (final bytes in [
+      [0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF, ...utf8.encode('a\n')],
+      [0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF],
+    ]) {
+      final (file, reason) = decodeFile(bytes, perLineEndings: true);
+      expect(file, isNull, reason: '$bytes');
+      expect(reason, contains('saved as it is'));
+    }
   });
 
   // W1, K12: the new editor's text is encoded chunk by chunk, a BOM first,
@@ -179,7 +189,8 @@ void main() {
         final base = [for (var i = 0; i < n; i++) 'line $i\n'];
         final mine = [...base]..[0] = 'mine 0\n';
         final theirs = [
-          for (var i = 0; i < n; i++) i.isEven ? 'line $i\r\n' : base[i],
+          for (var i = 0; i < n; i++)
+            if (i.isEven) 'line $i\r\n' else base[i],
         ];
         final at = 2 + 2 * random.nextInt((n - 4) ~/ 2);
         theirs.insertAll(at, [for (var k = 0; k < 5; k++) 'new $k\r\n']);

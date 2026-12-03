@@ -104,7 +104,13 @@ typedef FileText = ({String text, FileCodec codec});
     }
   }
   if (perLineEndings) {
-    return ((text: raw, codec: FileCodec(bom: bom)), null);
+    final codec = FileCodec(bom: bom);
+    // R8: what can't come back the same isn't edited (a BOM after the
+    // first, which the decoder drops).
+    if (!listEquals(codec.encode(raw), bytes)) {
+      return (null, 'it wouldn’t be saved as it is.');
+    }
+    return ((text: raw, codec: codec), null);
   }
   if (crlf > 0 && lf > 0) {
     return (null, 'its lines end both in CRLF and LF.');
