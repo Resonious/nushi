@@ -9,7 +9,6 @@ import 'package:sumi/src/input/fold_tooltip.dart';
 import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/src/render/hit.dart';
 import 'package:sumi/src/render/render_code_text.dart';
-import 'package:sumi/src/state/commands.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/state/state.dart';
@@ -122,12 +121,12 @@ class _CodeGesturesState extends State<CodeGestures>
     final gutter = box.hitGutterAt(local);
     if (gutter != null || local.dx < (box.geometry?.gutter.right ?? 0)) {
       if (gutter == null || gutter.part != GutterPart.number) return;
-      _origin = DragOrigin.lines(_model.doc, gutter.line, gutter: true);
+      _origin = DragOrigin.lines(_model, gutter.line, gutter: true);
       if (_shift) {
         _select(_origin!.extendFrom(_model.selection.primary, _model.doc));
         _origin = DragOrigin.fromSelection(_model, DragUnit.line);
       } else {
-        _model.run((s) => selectLineAt(s, gutter.line));
+        _select(_origin!.selection);
       }
       return;
     }
@@ -152,7 +151,7 @@ class _CodeGesturesState extends State<CodeGestures>
         _origin = DragOrigin.word(_model.state, hit.offset);
         _select(_origin!.selection);
       default:
-        _origin = DragOrigin.lines(doc, doc.lineAt(hit.offset));
+        _origin = DragOrigin.lines(_model, doc.lineAt(hit.offset));
         _select(_origin!.selection);
     }
   }
@@ -199,12 +198,12 @@ class _CodeGesturesState extends State<CodeGestures>
       final line =
           box.hitGutterAt(Offset(0, held.dy))?.line ??
           _model.doc.lineAt(box.hitTextAt(held)?.offset ?? 0);
-      _select(origin.extendTo(_model.state, line: line));
+      _select(origin.extendTo(_model, line: line));
       return;
     }
     final hit = box.hitTextAt(held);
     if (hit == null) return;
-    _select(origin.extendTo(_model.state, offset: hit.offset));
+    _select(origin.extendTo(_model, offset: hit.offset));
   }
 
   /// One autoscroll frame (B.9.5): `ceil(distance / lh)` rows, at most

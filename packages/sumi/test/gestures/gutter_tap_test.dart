@@ -115,6 +115,36 @@ void main() {
       expect(rowY(t, below), caretY);
     });
 
+    // A number click, a triple click and a drag down the numbers on a
+    // folded header take its hidden lines too, up to the next shown
+    // line's start, and the fold stays shut (B.8.4).
+    testWidgets('a folded header taken as a line', (t) async {
+      final c = await pumpScanned(t, goFolds);
+      c
+        ..fold(2)
+        ..fold(8);
+      await t.pump();
+      final d = c.document;
+      final box = codeBox(t);
+      final x = box.geometry!.gutter.numbers.center.dx;
+      Offset number(int line) =>
+          box.localToGlobal(Offset(x, rowY(t, line) + 8));
+      final block = CodeRange(d.lineStart(2), d.lineStart(6));
+      await click(t, number(2));
+      expect(c.selection.primary.range, block);
+      expect(c.folds.at(2), isNotNull, reason: 'the number click');
+      await click(t, globalAt(t, 2, 3), count: 3);
+      expect(c.selection.primary.range, block);
+      expect(c.folds.at(2), isNotNull, reason: 'the triple click');
+      final g = await t.startGesture(number(0), kind: PointerDeviceKind.mouse);
+      await g.moveTo(number(8));
+      await t.pump();
+      await g.up();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(c.selection.primary.range, CodeRange(0, d.lineStart(10)));
+      expect(c.folds.at(8), isNotNull, reason: 'the drag');
+    });
+
     // A click on a folded header's chip unfolds it; the pointer is
     // `click` over the chip.
     testWidgets('chip', (t) async {

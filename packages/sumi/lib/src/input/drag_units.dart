@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:sumi/src/input/fold_moves.dart';
 import 'package:sumi/src/state/commands.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/state/selection.dart';
@@ -35,15 +36,15 @@ final class DragOrigin {
 
   /// A triple click's [line] with its break, or a press on its number
   /// ([gutter]).
-  factory lines(CodeDocument doc, int line, {bool gutter = false}) =>
-      DragOrigin._(_lineRange(doc, line), DragUnit.line, gutter: gutter);
+  factory lines(CodeModel model, int line, {bool gutter = false}) =>
+      DragOrigin._(_lineRange(model, line), DragUnit.line, gutter: gutter);
 
   /// A drag after a shift-click grows from the selection's anchor.
   factory fromSelection(CodeModel model, DragUnit unit) {
     final anchor = model.selection.primary.anchor;
     final doc = model.doc;
     return unit == DragUnit.line
-        ? DragOrigin.lines(doc, doc.lineAt(anchor), gutter: true)
+        ? DragOrigin.lines(model, doc.lineAt(anchor), gutter: true)
         : DragOrigin.caret(anchor);
   }
 
@@ -61,7 +62,8 @@ final class DragOrigin {
 
   /// The selection from the origin to [offset], or to [line] in line
   /// units: it always holds the origin and grows by whole units.
-  SelectionRange extendTo(CodeState state, {int? offset, int? line}) {
+  SelectionRange extendTo(CodeModel model, {int? offset, int? line}) {
+    final state = model.state;
     final doc = state.doc;
     final CodeRange to;
     switch (unit) {
@@ -70,7 +72,7 @@ final class DragOrigin {
       case DragUnit.word:
         to = _wordAt(state, offset ?? doc.lineStart(line!));
       case DragUnit.line:
-        to = _lineRange(doc, line ?? doc.lineAt(offset!));
+        to = _lineRange(model, line ?? doc.lineAt(offset!));
     }
     return to.start >= range.start
         ? SelectionRange(range.start, math.max(range.end, to.end))
@@ -91,8 +93,15 @@ final class DragOrigin {
       selectWordAt(state, offset)?.selection.primary.range ??
       state.selection.primary.range;
 
-  static CodeRange _lineRange(CodeDocument doc, int line) => CodeRange(
-    doc.lineStart(line),
-    line + 1 < doc.lineCount ? doc.lineStart(line + 1) : doc.lineEnd(line),
-  );
+  /// [line] with its break; a folded header's with its hidden lines,
+  /// ending at the start of the line after them, so the selection holds
+  /// the block and never stops inside it (B.8.4).
+  static CodeRange _lineRange(CodeModel model, int line) {
+    final doc = model.doc;
+    final next = line + 1;
+    final end = next < doc.lineCount
+        ? outOfFolds(model, doc.lineStart(next), forward: true)
+        : doc.lineEnd(line);
+    return CodeRange(doc.lineStart(line), end);
+  }
 }
