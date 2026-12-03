@@ -67,7 +67,7 @@ Nushi runs your `opencode acp`. Nothing to set up once `opencode` is on your log
 - Model, effort and mode are opencode's. So are its permission prompts (`permissions` in its config): as installed it asks almost nothing, and its `plan` mode still runs shell commands.
 - opencode loads a folder's config, plugins and MCP servers without asking, the folder's own and those of every folder above it. Nushi's trust card lists them before a chat starts there ([ADR 0031](adr/0031-warn-before-a-folder-runs-code-for-ante-and-omp.md)).
 - **Only `/compact` is offered.** opencode 2.2.6 answers its other commands (`/init`, `/review`, `/goal`, your own) at once over ACP and then runs them where Nushi can't see, so the menu leaves them out. One typed by hand still goes out, and the next message waits behind it. If it needs a permission, opencode never asks, and the next message hangs until you press Stop. After the daemon restarts, the chat also shows what the command sent the model and what it answered.
-- A subagent shows as one tool call with its result, not its steps.
+- A subagent shows as a subagent row named by its description, with what its call returned as its result (in opencode 2.4, only that it works in the background), not its steps. Nushi can't stop one or send it a message.
 - Background commands aren't listed, and they end when the chat goes to sleep ([ADR 0032](adr/0032-idle-chats-sleep.md)) or its agent stops.
 - An opencode chat gets none of Nushi's tools (`show`, the previews, Jira's): [MCP servers and skills](mcp-and-skills.md).
 - An opencode chat resumes in a terminal with `opencode --session <session id>`. Delete deletes its session, as opencode does. New chat's Sessions list also holds its subagents' sessions, which opencode doesn't mark.
