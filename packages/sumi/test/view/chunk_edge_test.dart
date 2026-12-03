@@ -154,6 +154,7 @@ void main() {
     testWidgets('a resize keeps the top row past the edge', (t) async {
       final (c, columns) = await _open(t);
       final lh = codeBox(t).geometry!.lineHeight;
+      final wrapWidth = codeBox(t).geometry!.wrapWidth;
       verticalOf(t).jumpTo((_edge ~/ columns + 2) * lh);
       await t.pump();
       var first = codeBox(t).hitTextAt(const Offset(-1e3, 1))!.offset;
@@ -166,6 +167,13 @@ void main() {
         expect(first, inInclusiveRange(start, end - 1), reason: '$width');
         first = start;
       }
+      // Back at the width it opened at, the rows are the ones it opened
+      // with: a full row holds the same columns.
+      expect(codeBox(t).geometry!.wrapWidth, wrapWidth);
+      final start = codeBox(t).hitTextAt(const Offset(-1e3, 1))!.offset;
+      final end = codeBox(t).hitTextAt(const Offset(1e6, 1))!.offset;
+      expect(end - start, columns);
+      expect(start % columns, 0, reason: 'rows as one paragraph has them');
     });
   });
 }
