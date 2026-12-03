@@ -4,6 +4,7 @@ import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/file_edit.dart';
@@ -61,10 +62,74 @@ int _caretLine(Daemon d) => switch (editOf(d).code) {
   null => editOf(d).controller.selection.extentIndex,
 };
 
+/// Puts [insert] in place of [remove] lines from [line] of chat 'c''s
+/// main.go: typed on re_editor's engine; on sumi's, until typing lands
+/// (lane (a)), changed outside the save session, which leaves the saved
+/// text as it was.
+Future<void> _change(
+  WidgetTester tester,
+  Daemon d,
+  int line,
+  String insert, {
+  int remove = 0,
+}) async {
+  final e = editOf(d);
+  switch (e.code) {
+    case final c?:
+      c.applyExternal([
+        (
+          fromLine: line,
+          toLine: line + remove,
+          rawLines: rawLinesOf(insert)..removeLast(),
+        ),
+      ]);
+    case null:
+      e.controller
+        ..selection = CodeLineSelection(
+          baseIndex: line,
+          baseOffset: 0,
+          extentIndex: line + remove,
+          extentOffset: 0,
+        )
+        ..replaceSelection(insert);
+  }
+  await tester.pump();
+}
+
 void main() {
   setUpAll(loadFonts);
 
   group('both engines', () {
+    // SV4: the window going inactive saves every edit that can be saved.
+    testWidgets('the window going inactive saves the edits', (tester) async {
+      final (d, fake) = await openEditor(tester, {
+        'main.go': utf8.encode(goSource),
+      });
+      await _change(tester, d, 0, '// main\n');
+      expect(fake.writes, isEmpty);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pumpAndSettle();
+      expect(fake.writes, hasLength(1));
+      expect(utf8.decode(fake.writes.single.data), '// main\n$goSource');
+      expect(editOf(d).unsaved, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await endEditor(tester, d);
+    }, variant: const _Engines());
+
+    // D1: clean is content equality with the saved text: a change and
+    // its undoing by hand leave no unsaved dot.
+    testWidgets('a change taken back by hand is clean', (tester) async {
+      final (d, _) = await openEditor(tester, {
+        'main.go': utf8.encode(goSource),
+      });
+      await _change(tester, d, 1, 'x\n');
+      expect(unsavedDot, findsOneWidget);
+      await _change(tester, d, 1, '', remove: 1);
+      expect(unsavedDot, findsNothing);
+      expect(editOf(d).unsaved, isFalse);
+      await endEditor(tester, d);
+    }, variant: const _Engines());
+
     // R3: a version with no sum (the daemon sent no data) can't be
     // edited and says nothing: no "Read-only:" line.
     testWidgets('no sum is read-only with no line', (tester) async {
