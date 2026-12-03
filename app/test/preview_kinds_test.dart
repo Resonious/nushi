@@ -21,7 +21,6 @@ import 'package:nushi/phone/preview_screen.dart';
 import 'package:nushi/preview.dart';
 import 'package:nushi/preview_path.dart';
 import 'package:nushi/preview_text.dart';
-import 'package:nushi/source_view.dart';
 import 'package:nushi/web_find.dart';
 import 'package:nushi/web_page.dart';
 
@@ -29,6 +28,7 @@ import 'fake_daemon.dart';
 import 'fake_web_views.dart';
 import 'harness.dart';
 import 'preview_fixture.dart';
+import 'shown_source.dart';
 
 const _html = '''
 <!doctype html>
@@ -306,11 +306,8 @@ void main() {
     // Source: the text, highlighted, the page kept (made once).
     await tester.tap(inPane(find.byType(SourceButton)));
     await tester.pumpAndSettle();
-    expect(inPane(find.byType(SourceView)), findsOneWidget);
-    expect(
-      inPane(find.textContaining('<h1>The Still Pot</h1>')),
-      findsOneWidget,
-    );
+    expect(inPane(shownView), findsOneWidget);
+    expect(inPane(sourceText('<h1>The Still Pot</h1>')), findsOneWidget);
     await tester.tap(inPane(find.byTooltip('View preview')));
     await tester.pumpAndSettle();
     expect(host.loads, hasLength(1));
@@ -318,7 +315,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.disposed, isTrue);
     d.dispose();
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('the pane’s edge lies beside a web view, not over it, and '
       'drags over it', (tester) async {
@@ -381,13 +378,10 @@ void main() {
     );
     c.openInFiles('config.json');
     await tester.pumpAndSettle();
-    expect(
-      tester.getRect(inPane(find.byType(SourceView))).left,
-      tester.getRect(_pane).left,
-    );
+    expect(tester.getRect(inPane(shownView)).left, tester.getRect(_pane).left);
     d.dispose();
     await tester.pump(const Duration(seconds: 2)); // the width's saved
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('SVG and PDF in the web view; a PDF has no Source', (
     tester,
@@ -433,10 +427,14 @@ void main() {
     expect(inPane(find.byType(SourceButton)), findsNothing);
     expect(inPane(find.byTooltip('Reload')), findsNothing);
     // Pretty-printed, numbered lines.
-    expect(inPane(find.textContaining('"port": 8080,')), findsOneWidget);
-    expect(inPane(find.text(' 3')), findsOneWidget);
+    expect(inPane(sourceText('"port": 8080,')), findsOneWidget);
+    if (codeTextReadOnly) {
+      expect(shownSource(tester).split('\n').length, greaterThan(3));
+    } else {
+      expect(inPane(find.text(' 3')), findsOneWidget);
+    }
     d.dispose();
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('CSV: a table of the first 500 rows, its source, dark', (
     tester,
@@ -452,11 +450,11 @@ void main() {
     await tester.tap(inPane(find.byType(SourceButton)));
     await tester.pumpAndSettle();
     expect(
-      inPane(find.textContaining('1,User 1,Osaka,"a note, with a comma"')),
+      inPane(sourceText('1,User 1,Osaka,"a note, with a comma"')),
       findsOneWidget,
     );
     d.dispose();
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('Mermaid on the Mac: drawn by the app’s page, again as it '
       'changes and with the theme; its source', (tester) async {
@@ -482,13 +480,13 @@ void main() {
     expect(diagram.shown, hasLength(3));
     await tester.tap(inPane(find.byType(SourceButton)));
     await tester.pumpAndSettle();
-    expect(inPane(find.textContaining('Plan --> Build')), findsOneWidget);
+    expect(inPane(sourceText('Plan --> Build')), findsOneWidget);
     final files = d.chats['c']!.files;
     files.tabs.value.toList().forEach(files.close);
     await tester.pumpAndSettle();
     expect(diagram.disposed, isTrue);
     d.dispose();
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   group('the phone', () {
     Future<Phone> phone(WidgetTester tester) async {

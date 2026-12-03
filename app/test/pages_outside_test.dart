@@ -20,7 +20,6 @@ import 'package:nushi/panes.dart';
 import 'package:nushi/preview_entry.dart';
 import 'package:nushi/preview_path.dart';
 import 'package:nushi/settings.dart';
-import 'package:nushi/source_view.dart';
 import 'package:nushi/web_views.dart';
 import 'package:nushi/web_views_linux.dart';
 import 'package:nushi/window_drag_linux.dart';
@@ -29,6 +28,7 @@ import 'browser_fixture.dart' show addressField, typeAddress;
 import 'fake_daemon.dart';
 import 'harness.dart';
 import 'outside_fixture.dart';
+import 'shown_source.dart';
 
 // The app without its own web views (Linux, ADR 0104): pages show as
 // placeholders, and only the user's click opens one in the default browser;
@@ -123,13 +123,10 @@ void main() {
     expect(opened, [Uri.file('/Users/me/nushi/site/index.html')]);
     await tester.tap(_in<FilesPane>(find.byType(SourceButton)));
     await tester.pumpAndSettle();
-    expect(
-      _in<FilesPane>(find.textContaining('The Still Kettle')),
-      findsOneWidget,
-    );
-    expect(_in<FilesPane>(find.byType(SourceView)), findsOneWidget);
+    expect(_in<FilesPane>(sourceText('The Still Kettle')), findsOneWidget);
+    expect(_in<FilesPane>(shownView), findsOneWidget);
     await closeView(tester, d);
-  }, variant: onLinux);
+  }, variant: CodeViews.of(onLinux));
 
   testWidgets('beside the details rail, right of it, the placeholder keeps '
       'its button in the pane, under its top row', (tester) async {
@@ -232,10 +229,10 @@ void main() {
     d.chats['c']!.openInFiles('docs/flow.mmd');
     await tester.pumpAndSettle();
     expect(_in<FilesPane>(find.byType(SourceButton)), findsNothing);
-    expect(_in<FilesPane>(find.textContaining('Plan --> Build')), findsOne);
+    expect(_in<FilesPane>(sourceText('Plan --> Build')), findsOne);
     expect(_in<FilesPane>(find.byTooltip('Open in browser')), findsNothing);
     await closeView(tester, d);
-  }, variant: onLinux);
+  }, variant: CodeViews.of(onLinux));
 
   // Review 2026-11-22, F222: Linux's Diagram tab showed the source, as
   // Source did, and a line saying it isn't drawn.

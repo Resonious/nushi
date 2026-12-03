@@ -11,11 +11,11 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/source_editor.dart';
-import 'package:nushi/source_view.dart';
 import 'package:re_editor/re_editor.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 // Where each file stands in the Files pane, kept with its tab across
 // launches (ADR 0027's amendment of 2026-12-02): Nushi restarts for each
@@ -148,7 +148,7 @@ void main() {
       await tester.pumpAndSettle();
       d.chats['c']!.openInFiles(_readOnly);
       await tester.pumpAndSettle();
-      final view = find.byType(SourceView);
+      final view = shownView;
       _down(tester, view).jumpTo(2400);
       await tester.pumpAndSettle();
       final was = placeOf(d.chats['c']!, _readOnly)!;
@@ -169,7 +169,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(down.pixels, 0);
       await closeView(tester, d);
-    }, variant: onMac);
+    }, variant: macCodeViews);
   }
 
   testWidgets('a file shorter since opens at its end, its caret on its '
@@ -194,12 +194,12 @@ void main() {
       const CodeLineSelection.collapsed(index: 39, offset: 14),
     );
     c.files.show(c.files.tabs.value.last);
-    await _until(tester, find.byType(SourceView));
+    await _until(tester, shownView);
     await tester.pumpAndSettle();
-    final view = _down(tester, find.byType(SourceView));
+    final view = _down(tester, shownView);
     expect(view.pixels, view.maxScrollExtent);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   testWidgets('a tab closing drops its place', (tester) async {
     final d = await _launch(tester);

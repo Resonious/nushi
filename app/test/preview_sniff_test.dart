@@ -11,7 +11,6 @@ import 'package:nushi/main.dart';
 import 'package:nushi/preview.dart';
 import 'package:nushi/preview_sniff.dart';
 import 'package:nushi/settings.dart';
-import 'package:nushi/source_view.dart';
 import 'package:nushi/syntax.dart';
 import 'package:nushi/syntax_languages.dart';
 import 'package:nushi/tree_rows.dart';
@@ -19,6 +18,7 @@ import 'package:nushi/tree_rows.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 import 'preview_fixture.dart';
+import 'shown_source.dart';
 
 const _deploy =
     '#!/usr/bin/env bash\n'
@@ -131,6 +131,21 @@ int _spans(WidgetTester tester) {
   }
   return n;
 }
+
+/// Waits until the shown script is highlighted: the code view's spans
+/// settled for its `#!` line's language, or more spans in `SourceView`.
+Future<void> _highlighted(WidgetTester tester) async {
+  if (codeTextReadOnly) {
+    expect(shownController(tester).language, 'bash');
+    await settleSpans(tester);
+    return;
+  }
+  final plain = _spans(tester);
+  await untilReal(tester, () => _spans(tester) > plain + 10);
+}
+
+/// The renders' infix for the code view.
+String get _sumi => codeTextReadOnly ? 'sumi_' : '';
 
 const _note = 'Can’t show this file: it isn’t text.';
 
@@ -258,25 +273,21 @@ void main() {
     await tester.tap(_row('deploy'));
     await tester.pumpAndSettle();
     expect(d.chats['c']!.shownFile, 'scripts/deploy');
-    expect(inPane(find.byType(SourceView)), findsOneWidget);
-    final plain = _spans(tester);
-    await untilReal(tester, () => _spans(tester) > plain + 10);
+    expect(inPane(shownView), findsOneWidget);
+    await _highlighted(tester);
 
     await tester.tap(_row('blob'));
     await tester.pumpAndSettle();
     expect(inPane(find.text(_note)), findsOneWidget);
     expect(inPane(find.text('Show in Finder')), findsOneWidget);
-    expect(inPane(find.byType(SourceView)), findsNothing);
+    expect(inPane(shownView), findsNothing);
 
     await tester.tap(_row('.envrc'));
     await tester.pumpAndSettle();
-    expect(inPane(find.byType(SourceView)), findsOneWidget);
-    expect(
-      inPane(find.textContaining('SITE_ENV', findRichText: true)),
-      findsOneWidget,
-    );
+    expect(inPane(shownView), findsOneWidget);
+    expect(inPane(sourceText('SITE_ENV', findRichText: true)), findsOneWidget);
     await closeView(tester, d);
-  }, variant: onMac);
+  }, variant: macCodeViews);
 
   for (final (name, brightness) in [
     if (rendering) ('light', Brightness.light),
@@ -294,14 +305,13 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(_row('deploy'));
         await tester.pumpAndSettle();
-        final plain = _spans(tester);
-        await untilReal(tester, () => _spans(tester) > plain + 10);
+        await _highlighted(tester);
         expect(tester.takeException(), isNull);
         expectTextInside(tester, width);
         await render(
           tester,
           find.byType(NushiApp),
-          'sniff_script_${size}_$name',
+          'sniff_script_${size}_$_sumi$name',
         );
         await tester.tap(_row('blob'));
         await tester.pumpAndSettle();
@@ -310,10 +320,10 @@ void main() {
         await render(
           tester,
           find.byType(NushiApp),
-          'sniff_binary_${size}_$name',
+          'sniff_binary_${size}_$_sumi$name',
         );
         await closeView(tester, d);
-      }, variant: onMac);
+      }, variant: macCodeViews);
     }
   }
 }
