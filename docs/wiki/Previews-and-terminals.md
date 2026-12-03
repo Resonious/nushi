@@ -116,6 +116,8 @@ If the agent changes the lines you're editing, you see **Changed on disk**, with
 
 If the file grows past 1 MiB while you have unsaved changes, they can't be saved, but they stay on show under **Read-only: it’s over 1 MiB.** Select and copy them before you discard them.
 
+To try Nushi's own editor, turn on **New code editor** in Settings › Appearance. Files you open after that use it; a file already open keeps its editor until you close its tab. In it, a file whose lines end in both CRLF and LF can be edited, each line keeping its own ending, and undo still works after a change from disk is merged in.
+
 ## Right-click in a file
 
 Right-click in a file's text in the Files pane to get an editor's menu.
