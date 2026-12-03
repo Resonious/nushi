@@ -24,6 +24,7 @@ import 'fake_daemon.dart';
 import 'fake_shells.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
+import 'shown_source.dart';
 
 // The app's keys on Linux (ADR 0104): held with Control where the Mac's
 // take ⌘, written Ctrl+Shift+E, with GNOME Terminal's keys in a terminal
@@ -386,4 +387,30 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await closeView(tester, d);
   }, variant: onMac);
+
+  // C.2 row 1.13a: a read-only file's keys are Linux's there: Ctrl+A and
+  // Ctrl+C copy the whole file, Alt+Z turns wrapping over.
+  testWidgets('a read-only file: Ctrl+A Ctrl+C copy it, Alt+Z wraps', (
+    tester,
+  ) async {
+    _onLinux();
+    const text = 'package main\n\nfunc main() {}\n';
+    final copied = clipboardCopies(tester);
+    final (d, _) = await openEditor(
+      tester,
+      {'mixed.go': utf8.encode(text)},
+      open: const ['mixed.go'],
+      readOnly: const {'mixed.go'},
+    );
+    expect(shownView, findsOne);
+    await tapSource(tester, 'func main');
+    await tester.pumpAndSettle();
+    await press(tester, LogicalKeyboardKey.keyA, cmd: true);
+    await press(tester, LogicalKeyboardKey.keyC, cmd: true);
+    expect(copied.last, text);
+    expect(wrapLines.value, isTrue);
+    await press(tester, LogicalKeyboardKey.keyZ, alt: true);
+    expect(wrapLines.value, isFalse);
+    await endEditor(tester, d);
+  }, variant: CodeViews.of(onLinux));
 }
