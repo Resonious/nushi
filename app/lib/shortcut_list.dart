@@ -7,7 +7,9 @@ import 'package:nushi/controls.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/key_rules.dart';
 import 'package:nushi/keys.dart';
+import 'package:nushi/settings.dart' show newEditorOn;
 import 'package:nushi/shortcut_row.dart';
+import 'package:nushi/sumi_keys.dart' show commentKey, goToLineKey;
 
 // Settings › Keyboard shortcuts' list (ADR 0146): its groups and rows in
 // the page's order, the keys a search finds each by, and the fixed keys'
@@ -39,12 +41,13 @@ List<ShortcutGroup> shortcutGroupsShown() => [
       about: null,
       rows: [
         for (final k in keys)
-          (
-            label: bindingName(k),
-            binding: k,
-            keys: keyLabel(k),
-            match: [?k.single, ?secondKeyOf(k)?.single],
-          ),
+          if (newEditorOn || !_newEditorKeys.contains(k))
+            (
+              label: bindingName(k),
+              binding: k,
+              keys: keyLabel(k),
+              match: [?k.single, ?secondKeyOf(k)?.single],
+            ),
       ],
     ),
   (
@@ -56,6 +59,10 @@ List<ShortcutGroup> shortcutGroupsShown() => [
     ],
   ),
 ];
+
+/// The new code editor's own keys, which do nothing with its switch off
+/// (re_editor binds neither), so listed only while it is on (spec C.1.6).
+const List<Cmd> _newEditorKeys = [commentKey, goToLineKey];
 
 /// The key bound beside [key]'s own (Chrome's tab keys, ⇧⌘P for the
 /// palette), shown in its row. It can't be changed: it goes when the

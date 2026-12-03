@@ -17,60 +17,65 @@ import 'shortcuts_harness.dart';
 void main() {
   setUpAll(loadFonts);
 
-  testWidgets("the rows, by group, in the menus' order, and the fixed keys "
-      'last', (tester) async {
-    final d = await shortcutsPage(tester);
-    final groups = {
-      for (final g in tester.widgetList<SettingsGroup>(
-        find.byType(SettingsGroup),
-      ))
-        g.title!: [
-          for (final r in tester.widgetList<ShortcutRow>(
-            find.descendant(
-              of: find.byWidget(g),
-              matching: find.byType(ShortcutRow),
-            ),
-          ))
-            r.label,
+  // Toggle line comment and Go to line are the new code editor's keys:
+  // listed only while its switch is on, as with it off neither does
+  // anything (spec C.1.6).
+  for (final editorOn in [false, true]) {
+    testWidgets("the rows, by group, in the menus' order, and the fixed keys "
+        'last, the new editor ${editorOn ? 'on' : 'off'}', (tester) async {
+      newCodeEditor.value = editorOn;
+      final d = await shortcutsPage(tester);
+      final groups = {
+        for (final g in tester.widgetList<SettingsGroup>(
+          find.byType(SettingsGroup),
+        ))
+          g.title!: [
+            for (final r in tester.widgetList<ShortcutRow>(
+              find.descendant(
+                of: find.byWidget(g),
+                matching: find.byType(ShortcutRow),
+              ),
+            ))
+              r.label,
+          ],
+      };
+      expect(groups, {
+        'Nushi': ['Settings'],
+        'File': ['New chat', 'Open file', 'Close tab', 'Save', 'Open location'],
+        'View': [
+          'Command palette',
+          'Reload page',
+          'Find',
+          'Chat tab',
+          'Changes tab',
+          'Pull request tab',
+          'Previous tab',
+          'Next tab',
+          'Show or hide sidebar',
+          'Files pane',
+          'File tree',
+          'Wrap lines',
+          'Fold',
+          'Unfold',
+          if (editorOn) ...['Toggle line comment', 'Go to line'],
+          'Jira',
+          'GitHub',
+          'Back',
+          'Forward',
+          'Previous chat',
+          'Next chat',
         ],
-    };
-    expect(groups, {
-      'Nushi': ['Settings'],
-      'File': ['New chat', 'Open file', 'Close tab', 'Save', 'Open location'],
-      'View': [
-        'Command palette',
-        'Reload page',
-        'Find',
-        'Chat tab',
-        'Changes tab',
-        'Pull request tab',
-        'Previous tab',
-        'Next tab',
-        'Show or hide sidebar',
-        'Files pane',
-        'File tree',
-        'Wrap lines',
-        'Fold',
-        'Unfold',
-        'Toggle line comment',
-        'Go to line',
-        'Jira',
-        'GitHub',
-        'Back',
-        'Forward',
-        'Previous chat',
-        'Next chat',
-      ],
-      'Chat': ['Side chat', 'Pin chat', 'Next typo'],
-      'Other': ['Terminal'],
-      'Fixed': ['Stop', 'Rewind', 'Open chat 1–9', 'Terminal 1–9', 'Quit'],
-    });
-    expect(inRow('sidebar', r'⌘\'), findsOne);
-    expect(find.text('⌘1–⌘9'), findsOne);
-    expect(find.text('⌥⌘1–⌥⌘9'), findsOne);
-    expect(find.text('⌘Q'), findsOne);
-    d.dispose();
-  }, variant: onMac);
+        'Chat': ['Side chat', 'Pin chat', 'Next typo'],
+        'Other': ['Terminal'],
+        'Fixed': ['Stop', 'Rewind', 'Open chat 1–9', 'Terminal 1–9', 'Quit'],
+      });
+      expect(inRow('sidebar', r'⌘\'), findsOne);
+      expect(find.text('⌘1–⌘9'), findsOne);
+      expect(find.text('⌥⌘1–⌥⌘9'), findsOne);
+      expect(find.text('⌘Q'), findsOne);
+      d.dispose();
+    }, variant: onMac);
+  }
 
   testWidgets("the second keys show in their action's row, left of its "
       "key, and go once the action's key is changed", (tester) async {
