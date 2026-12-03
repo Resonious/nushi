@@ -24,6 +24,7 @@ import 'package:nushi/daemon_update.dart';
 import 'package:nushi/drafts.dart';
 import 'package:nushi/drafts_mac.dart';
 import 'package:nushi/file_edit.dart';
+import 'package:nushi/file_folds.dart' show keepFileFolds;
 import 'package:nushi/file_places.dart' show keepFilePlaces;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/folder_button.dart';
@@ -153,6 +154,7 @@ class _NushiAppState extends State<NushiApp> {
     void saveDrafts() {
       keepLooks(widget.daemon);
       keepFilePlaces(widget.daemon);
+      keepFileFolds(widget.daemon);
       comments?.flush();
       unawaited(drafts?.flush());
       unawaited(saveEdits(widget.daemon));
@@ -166,6 +168,7 @@ class _NushiAppState extends State<NushiApp> {
         if (!await _editsSaved()) return AppExitResponse.cancel;
         keepLooks(widget.daemon);
         keepFilePlaces(widget.daemon);
+        keepFileFolds(widget.daemon);
         comments?.flush();
         try {
           await drafts?.flush().timeout(const Duration(seconds: 1));

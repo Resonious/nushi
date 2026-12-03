@@ -598,7 +598,7 @@ void main() {
       expect(c.place.topLine, 120);
       await closeView(tester, d);
     }, variant: macCodeViews);
-  }, skip: 'lane (b)');
+  });
 
   // Where a plain list or page was scrolled comes back, by its pixels
   // (kept_scrolls.dart).

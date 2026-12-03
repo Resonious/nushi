@@ -265,5 +265,5 @@ void main() {
       expect(fileFoldsKept.value['c'], isNull);
       await closeView(tester, d);
     }, variant: macCodeViews);
-  }, skip: 'lane (b)');
+  });
 }
