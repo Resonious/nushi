@@ -98,7 +98,7 @@ void main() {
       expect(find.widgetWithText(TextField, 'Go to line'), findsOneWidget);
       await endEditor(tester, d);
     }, variant: onLinux);
-  }, skip: 'lane (e)');
+  });
 
   // `L` and `L:C` from 1, as places from 0; the line clamped to the
   // text's, full-width digits as a Japanese input method types them.
