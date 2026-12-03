@@ -7,6 +7,7 @@
 @TestOn('browser')
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -70,7 +71,25 @@ void main() {
           Daemon(transport: fake, remote: true, drafts: phone.drafts),
     );
     await tester.pumpWidget(PhoneApp(phone));
-    await tester.runAsync(phone.start);
+    // The start connects on the real clock, so the list it brings is
+    // waited for there too: the start ends once it has asked whether push
+    // is on, which is at once where the browser has no Notification or
+    // PushManager (Flutter 3.50's test Chrome runs with
+    // --disable-notifications), before the events' first message and the
+    // list it asks for.
+    await tester.runAsync(() async {
+      await phone.start();
+      final d = phone.daemon!;
+      final listed = Completer<void>();
+      void check() {
+        if (d.chatsListed && !listed.isCompleted) listed.complete();
+      }
+
+      d.addListener(check);
+      check();
+      await listed.future;
+      d.removeListener(check);
+    });
     for (var i = 0; i < 8; i++) {
       await tester.pump();
     }
