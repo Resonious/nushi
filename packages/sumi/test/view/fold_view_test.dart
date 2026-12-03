@@ -103,6 +103,12 @@ void main() {
       expect(own.left, codeBox(t).geometry!.textLeft);
       expect(own.center.dy, rowY(t, 0) + 17 + 17 / 2);
       expect(rowY(t, 2), rowY(t, 0) + 2 * 17, reason: 'the closer below');
+      // A click on the chip row away from the pill is the header's: the
+      // caret goes to its end, not to the closer's line.
+      final box = codeBox(t);
+      await click(t, box.localToGlobal(Offset(own.right + 200, own.center.dy)));
+      expect(c.selection.primary.head, c.document.lineEnd(0));
+      expect(c.folds.at(0), isNotNull);
       // Unfolded, the row goes again.
       c.unfold(0);
       await t.pump();

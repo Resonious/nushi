@@ -45,7 +45,7 @@ TextHit? hitText(
   final pieces = rows.pieces;
   var at = pieces.length - 1;
   for (var i = 0; i < pieces.length; i++) {
-    if (local.dy < pieces[i].top + pieces[i].rows * lh) {
+    if (local.dy < _bottom(pieces, i, lh)) {
       at = i;
       break;
     }
@@ -61,14 +61,21 @@ TextHit? hitText(
   }
   final piece = pieces[at];
   final layout = piece.layout;
+  final lastPiece =
+      at + 1 == pieces.length || pieces[at + 1].line != piece.line;
+  if (lastPiece &&
+      at + 1 < pieces.length &&
+      local.dy >= piece.top + layout.rows * lh) {
+    // A folded header's chip row (B.8.2) is past its text, as a point
+    // right of a line's end is: the header's end.
+    return (offset: doc.lineEnd(piece.line), bias: CaretBias.downstream);
+  }
   final point = Offset(x - piece.left, local.dy - piece.top);
   final hit = layout.offsetAt(point);
   final lineStart = doc.lineStart(piece.line);
   var column = hit.column;
   var bias = hit.bias;
   final row = (point.dy / lh).floor().clamp(0, layout.rows - 1);
-  final lastPiece =
-      at + 1 == pieces.length || pieces[at + 1].line != piece.line;
   if (bias == CaretBias.downstream && (row < layout.rows - 1 || !lastPiece)) {
     // In the row's trailing spaces at a wrap, or on its last glyph: the
     // row's end.
@@ -84,14 +91,28 @@ TextHit? hitText(
   return (offset: lineStart + column, bias: bias);
 }
 
+/// The box y [pieces]' piece [i] reaches down to: its rows, and a folded
+/// header's chip row below its last piece (B.8.2), the one gap the rows
+/// leave before the next line's.
+double _bottom(List<RowInView> pieces, int i, double lh) {
+  final p = pieces[i];
+  final bottom = p.top + p.rows * lh;
+  if (i + 1 == pieces.length || pieces[i + 1].line == p.line) return bottom;
+  final next = pieces[i + 1].top;
+  return next > bottom ? next : bottom;
+}
+
 /// The gutter cell under [local], or null when it is in the text area or
-/// on no row. A long line's later chunks count as its rows.
+/// on no row. A long line's later chunks count as its rows, a folded
+/// header's chip row as the header's.
 GutterHit? hitGutter(RowsInView rows, FrameGeometry geometry, Offset local) {
   final g = geometry.gutter;
   if (local.dx >= g.right) return null;
   final lh = geometry.lineHeight;
-  for (final p in rows.pieces) {
-    if (local.dy < p.top || local.dy >= p.top + p.rows * lh) continue;
+  final pieces = rows.pieces;
+  for (var i = 0; i < pieces.length; i++) {
+    final p = pieces[i];
+    if (local.dy < p.top || local.dy >= _bottom(pieces, i, lh)) continue;
     if (g.fold.contains(Offset(local.dx, g.fold.top))) {
       return (line: p.line, part: GutterPart.fold, column: -1);
     }
