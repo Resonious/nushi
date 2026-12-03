@@ -163,6 +163,11 @@ void main() {
     expect(on.event, EditEvent.comment);
     final off = toggleLineComment(on.after, go)!;
     expect(off.after.doc.text, '  a\n\n    b');
+    // A caret where the token goes lands after it; one in a removed
+    // token goes to where it was.
+    final caret = toggleLineComment(_state('  a\nb', 2), go)!;
+    expect(_after(caret), ('  // a\nb', 5));
+    expect(_after(toggleLineComment(caret.after, go)), ('  a\nb', 2));
     const xml = LanguageProfile(
       blockComment: (open: '<!--', close: '-->', nests: false),
     );

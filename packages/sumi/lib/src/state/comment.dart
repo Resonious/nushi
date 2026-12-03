@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:sumi/src/change/change_set.dart';
 import 'package:sumi/src/fold/profiles.dart';
 import 'package:sumi/src/state/indent.dart';
+import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/state/state.dart';
 
 /// Toggles line comments on the lines the selection covers (A-D18): when
@@ -19,7 +20,8 @@ import 'package:sumi/src/state/state.dart';
 /// wrapped when it starts (after its indent) with the open token and ends
 /// with the close token, and unwrapping removes them with one space inside
 /// each. Null too when every covered line is blank. The selection is
-/// mapped through the change (A.3.3).
+/// mapped through the change (A.3.3); a caret at an inserted token goes
+/// after it.
 Transaction? toggleLineComment(CodeState s, LanguageProfile profile) {
   final block = profile.blockComment;
   final open = profile.lineComment ?? block?.open;
@@ -71,8 +73,15 @@ Transaction? toggleLineComment(CodeState s, LanguageProfile profile) {
       if (close != null) changes.add(Change(l.end, l.end, ' $close'));
     }
   }
+  final set = ChangeSet(changes, doc.length);
+  final caret = s.selection.primary;
   return s.update(
-    changes: ChangeSet(changes, doc.length),
+    changes: set,
+    // A caret where the token goes lands after it, as a text field's
+    // insertion leaves it (B.9.3's ⌘/ row).
+    selection: caret.isEmpty
+        ? CodeSelection.caret(set.mapPos(caret.head, assoc: Assoc.after))
+        : null,
     event: EditEvent.comment,
     scrollIntoView: true,
   );
