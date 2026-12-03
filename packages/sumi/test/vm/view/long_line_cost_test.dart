@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
 
+import '../../support/widget/editing.dart';
+import '../../support/widget/keys.dart';
 import '../../support/widget/surface.dart';
 
 /// A fresh controller of [raw] and its first frame on a surface whose
@@ -73,4 +77,69 @@ void main() {
       expect(index.totalRows, index.longLine(0)!.rows);
     });
   });
+
+  group('B-LONG-2', () {
+    // Typing one character in a 2 MB line shapes at most two chunks and
+    // copies at most one chunk's units (TX8).
+    testWidgets('type in a long line', (t) async {
+      final c = await pumpEditable(
+        t,
+        oneLine(2000000),
+        caret: 1000000,
+        wrap: false,
+      );
+      CodeTextStats.unitsShaped = 0;
+      CoreStats.unitsCopied = 0;
+      await typeText(t, 'q');
+      expect(c.document.length, 2000001);
+      expect(CodeTextStats.unitsShaped, lessThanOrEqualTo(2 * 2048));
+      expect(CoreStats.unitsCopied, lessThanOrEqualTo(4096));
+      expect(CoreStats.unitsJoined, 0);
+    });
+  }, skip: 'lane (a)');
+
+  group('K24', () {
+    // A 2 MB line, editable: 100 each of typing, Backspace, ←, ⌥→ (Ctrl+→
+    // on Linux), ⌥⌫ (Ctrl+Backspace) and a double-click join nothing, scan
+    // at most 4,096 units of cells and shape at most two chunks a key.
+    testWidgets('editing keys in a long line', (t) async {
+      final mac = defaultTargetPlatform == TargetPlatform.macOS;
+      final c = await pumpEditable(
+        t,
+        oneLine(2000000),
+        caret: 1000000,
+        wrap: false,
+      );
+      Future<void> counted(Future<void> Function() key) async {
+        final cells = CoreStats.cellScanUnits;
+        final shaped = CodeTextStats.unitsShaped;
+        await key();
+        expect(CoreStats.unitsJoined, 0);
+        expect(CoreStats.cellScanUnits - cells, lessThanOrEqualTo(4096));
+        expect(CodeTextStats.unitsShaped - shaped, lessThanOrEqualTo(4096));
+      }
+
+      for (var i = 0; i < 100; i++) {
+        await counted(() => typeText(t, 'k'));
+        await counted(() => press(t, LogicalKeyboardKey.backspace));
+        await counted(() => press(t, LogicalKeyboardKey.arrowLeft));
+        await counted(
+          () =>
+              press(t, LogicalKeyboardKey.arrowRight, alt: mac, control: !mac),
+        );
+        await counted(
+          () => press(t, LogicalKeyboardKey.backspace, alt: mac, control: !mac),
+        );
+        await counted(() async {
+          final box = codeBox(t);
+          final at = box.localToGlobal(Offset(box.size.width / 2, 8));
+          await t.tapAt(at);
+          await t.pump(const Duration(milliseconds: 50));
+          await t.tapAt(at);
+          await t.pump(const Duration(milliseconds: 500));
+        });
+      }
+      expect(c.document.lineCount, 1);
+    }, variant: macAndLinux);
+  }, skip: 'lane (finish)');
 }

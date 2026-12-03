@@ -7,6 +7,8 @@ import 'package:sumi/src/work/sliced_executor.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
 
+import '../support/widget/editing.dart';
+import '../support/widget/keys.dart';
 import '../support/widget/surface.dart';
 import 'engines.dart';
 
@@ -257,4 +259,63 @@ void main() {
       expect(highlightsOf(c).spansAt(3002, 0)?[2], 1);
     }, skip: kIsWeb);
   });
+
+  group('B-HL (S4)', () {
+    // B-HL-11, K27: after one typed character outside any multi-line
+    // construct, the next whole pass posts at most 2 lines.
+    testWidgets('only changed lines posted', (t) async {
+      // The web never runs a whole pass.
+      if (kIsWeb) return;
+      final c = await pumpEditable(
+        t,
+        codeLines(20000),
+        language: 'go',
+        syntax: recording,
+      );
+      await settleWork(t);
+      await t.pump(const Duration(milliseconds: 250));
+      await settleWork(t);
+      expect(c.debugSpansSettled, isTrue);
+      caretAt(c, c.document.lineEnd(10));
+      await t.pump();
+      final posted = CoreStats.spanLinesPosted;
+      await typeText(t, 'x');
+      await t.pump(const Duration(milliseconds: 250));
+      await settleWork(t);
+      expect(c.debugSpansSettled, isTrue);
+      expect(CoreStats.spanLinesPosted - posted, lessThanOrEqualTo(2));
+    });
+
+    // B-HL-12 (S4 part): a keystroke in a 2 MB line remaps one chunk's
+    // spans, and every later call stays within the window.
+    testWidgets('a keystroke remaps one chunk', (t) async {
+      final c = await pumpEditable(
+        t,
+        oneLine(2000000),
+        caret: 1000000,
+        wrap: false,
+        language: 'go',
+        syntax: recordingLimited,
+      );
+      await settleWork(t);
+      final chunks = c.document.lineChunks(0).length;
+      final before = [
+        for (var i = 0; i < chunks; i++) highlightsOf(c).spansAt(0, i),
+      ];
+      engineCalls.clear();
+      await typeText(t, 'x');
+      final edited = c.document.chunkAt(0, 1000000);
+      var changed = 0;
+      for (var i = 0; i < chunks; i++) {
+        if (!identical(highlightsOf(c).spansAt(0, i), before[i])) changed++;
+      }
+      expect(changed, lessThanOrEqualTo(1));
+      expect(highlightsOf(c).spansAt(0, edited), isNotNull);
+      await t.pump(const Duration(milliseconds: 250));
+      await settleWork(t);
+      for (final (_, units) in engineCalls) {
+        expect(units, lessThanOrEqualTo(HighlightJob.windowUnits));
+      }
+    });
+  }, skip: 'lane (a)');
 }

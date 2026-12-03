@@ -94,8 +94,9 @@ void main() {
   });
 
   group('B-A11Y', () {
-    // B-A11Y-5's S2 stand-in until imeWindow lands (lane (j)): a selection
-    // across lines shows the caret line, the selection clipped to it.
+    // B-A11Y-5's S2 stand-in until imeWindow lands (S4's lane (a) deletes
+    // it): a selection across lines shows the caret line, the selection
+    // clipped to it.
     testWidgets('selection across lines shows the caret line', (t) async {
       final handle = t.ensureSemantics();
       final c = testController('zero\nalpha\nbeta\ngamma\ndelta');
@@ -117,7 +118,7 @@ void main() {
 
   group('B-A11Y', () {
     // B-A11Y-5: a selection across three short lines is in the value
-    // whole (the window of A.4's imeWindow, which lane (j) of S1 builds).
+    // whole (the window of A.4's imeWindow, which S4's lane (a) builds).
     testWidgets('selection across lines is in the value', (t) async {
       final handle = t.ensureSemantics();
       final c = testController('zero\nalpha\nbeta\ngamma\ndelta');
@@ -135,5 +136,32 @@ void main() {
       );
       handle.dispose();
     });
-  }, skip: 'lane (j)');
+  }, skip: 'lane (a)');
+
+  group('B-A11Y-1 (editable)', () {
+    // Editable: not read-only, the value is the input client's window (the
+    // same string and offsets), and cut and paste join the actions.
+    testWidgets('text field node, editable', (t) async {
+      // The web is read-only only (decision 4).
+      if (kIsWeb) return;
+      final handle = t.ensureSemantics();
+      final c = testController('first\nsecond line\nthird', readOnly: false);
+      await pumpFocused(t, c);
+      caretAt(c, c.document.lineStart(1) + 3);
+      await t.pump();
+      final data = _node(t).getSemanticsData();
+      expect(_node(t), isSemantics(isTextField: true, isReadOnly: false));
+      expect(data.value, 'second line');
+      expect(data.textSelection, const TextSelection.collapsed(offset: 3));
+      expect(data.hasAction(SemanticsAction.cut), isTrue);
+      expect(data.hasAction(SemanticsAction.paste), isTrue);
+      expect(data.hasAction(SemanticsAction.setText), isFalse);
+      c.readOnly = true;
+      await t.pump();
+      final readOnly = _node(t).getSemanticsData();
+      expect(readOnly.hasAction(SemanticsAction.cut), isFalse);
+      expect(readOnly.hasAction(SemanticsAction.paste), isFalse);
+      handle.dispose();
+    });
+  }, skip: 'lane (a)');
 }

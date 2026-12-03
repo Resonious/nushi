@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
 
+import '../../support/widget/editing.dart';
 import '../../support/widget/fakes.dart';
+import '../../support/widget/keys.dart';
 import '../../support/widget/surface.dart';
 
 /// b at the floor for 300,000 lines, and B ≤ n / 32 (C.5).
@@ -105,4 +107,105 @@ void main() {
       expect(c.folds.isEmpty, isFalse, reason: 'a re-read keeps them');
     });
   });
+
+  group('S4 typing', () {
+    // K6: 1,000 characters typed in a 300,000-line editable file join
+    // nothing; a keystroke builds at most 2 paragraphs, and writes the row
+    // index only when it changes the line's rows (1 + 2b).
+    testWidgets('one key', (t) async {
+      final c = await pumpEditable(t, codeLines(300000), caret: 40);
+      for (var i = 0; i < 1000; i++) {
+        final built = CodeTextStats.paragraphsBuilt;
+        final writes = CoreStats.indexWrites;
+        await typeText(t, i.isEven ? 'a' : 'b');
+        expect(CoreStats.unitsJoined, 0, reason: 'key $i');
+        expect(CodeTextStats.paragraphsBuilt - built, lessThanOrEqualTo(2));
+        expect(CoreStats.indexWrites - writes, lessThanOrEqualTo(1 + 2 * _b));
+      }
+      expect(c.document.lineLength(c.document.lineAt(40)), greaterThan(1000));
+    });
+
+    // B-CACHE-2, K7: Enter at line 0, 1,000 times, the view at the top:
+    // each builds at most 2 paragraphs (the lines below are cache hits),
+    // keeps pixels at 0, and the history stays under 32 MiB.
+    testWidgets('enter at the top', (t) async {
+      final c = await pumpEditable(t, codeLines(300000), caret: 0);
+      var writes = 0;
+      for (var i = 0; i < 1000; i++) {
+        caretAt(c, 0);
+        await t.pump();
+        final built = CodeTextStats.paragraphsBuilt;
+        final before = CoreStats.indexWrites;
+        await enter(t);
+        expect(CodeTextStats.paragraphsBuilt - built, lessThanOrEqualTo(2));
+        expect(verticalOf(t).pixels, 0);
+        writes += CoreStats.indexWrites - before;
+      }
+      expect(writes, lessThanOrEqualTo(1024288));
+      expect(CoreStats.historyBytes, lessThanOrEqualTo(32 << 20));
+    });
+
+    // B-CACHE-4: each document change re-keys at most 1,500 cache entries.
+    testWidgets('rekey bounded', (t) async {
+      final c = await pumpEditable(t, codeLines(300000), caret: 0);
+      for (var i = 0; i < 200; i++) {
+        caretAt(c, i.isEven ? 0 : c.document.lineStart(30));
+        await t.pump();
+        final rekeys = CodeTextStats.cacheRekeys;
+        await (i % 3 == 0 ? enter(t) : typeText(t, 'z'));
+        expect(CodeTextStats.cacheRekeys - rekeys, lessThanOrEqualTo(1500));
+      }
+    });
+
+    // B-SCROLL-9: typing at a caret in view keeps pixels; Enter at line 0
+    // with the view at the top keeps them 0 (the K7 loop above).
+    testWidgets('typing keeps the view', (t) async {
+      final c = await pumpEditable(t, codeLines(3000));
+      verticalOf(t).jumpTo(17.0 * 400);
+      await t.pump();
+      caretAt(c, c.document.lineStart(420));
+      await t.pump();
+      final pixels = verticalOf(t).pixels;
+      await typeEach(t, 'typed here');
+      expect(verticalOf(t).pixels, pixels);
+      await enter(t);
+      expect(verticalOf(t).pixels, pixels);
+    });
+
+    // K23 (S4, editable part): after Fold all, Enter typed at line 0 1,000
+    // times: the K7 bounds hold and each side table stays within
+    // 3 × 128 + 2b a key (2B more on a block split or merge).
+    testWidgets('enter at the top after fold all', (t) async {
+      final c = await pumpEditable(
+        t,
+        codeLines(300000),
+        language: 'go',
+        syntax: oneSpan,
+      );
+      await settleWork(t);
+      c.foldAll();
+      await t.pump();
+      const tables = 2;
+      const perKey = tables * (3 * 128 + 2 * _b);
+      var splits = 0;
+      for (var i = 0; i < 1000; i++) {
+        caretAt(c, 0);
+        await t.pump();
+        final built = CodeTextStats.paragraphsBuilt;
+        final before = CoreStats.sideTableWrites;
+        final rekeys = CodeTextStats.cacheRekeys;
+        await enter(t);
+        expect(CodeTextStats.paragraphsBuilt - built, lessThanOrEqualTo(2));
+        expect(CodeTextStats.cacheRekeys - rekeys, lessThanOrEqualTo(1500));
+        expect(verticalOf(t).pixels, 0);
+        final wrote = CoreStats.sideTableWrites - before;
+        if (wrote > perKey) {
+          splits++;
+          expect(wrote, lessThanOrEqualTo(perKey + tables * 2 * _blocks));
+        }
+      }
+      expect(splits, lessThanOrEqualTo(1000 ~/ 32 + 1));
+      expect(c.folds.isEmpty, isFalse);
+    });
+  }, skip: 'lane (a)');
 }

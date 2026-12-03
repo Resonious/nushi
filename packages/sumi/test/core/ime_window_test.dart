@@ -7,9 +7,9 @@ import 'package:test/test.dart';
 void main() {
   setUp(CoreStats.reset);
 
-  // SE6. Frozen pending S0's hand results (C.7.0): nobody builds imeWindow
-  // in this run.
-  test('the window rule', skip: 'lane (j)', () {
+  // SE6. S4's lane (a) builds imeWindow (the S0 rows are record-only,
+  // ruling 2026-12-03).
+  test('the window rule', skip: 'lane (a)', () {
     final doc = CodeDocument.fromRaw('first line\nsecond line\nthird\nfourth');
     final three = CodeSelection.single(SelectionRange(2, doc.lineStart(2) + 3));
     final w = imeWindow(doc, three, null);
