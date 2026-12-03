@@ -168,6 +168,39 @@ void main() {
       }
     });
 
+    // C5, C11: with more than 32 edits (List.sort is not stable there),
+    // theirs inserting lines at a line whose ending it also changed: both
+    // lists come sorted and apart, so the controller takes them, and they
+    // give theirs (into the base) and mine with theirs' changes.
+    test('many ending edits with insertions stay sorted and apart', () {
+      for (var seed = 0; seed < 60; seed++) {
+        final random = Random(seed);
+        final n = 40 + random.nextInt(200);
+        final base = [for (var i = 0; i < n; i++) 'line $i\n'];
+        final mine = [...base]..[0] = 'mine 0\n';
+        final theirs = [
+          for (var i = 0; i < n; i++) i.isEven ? 'line $i\r\n' : base[i],
+        ];
+        final at = 2 + 2 * random.nextInt((n - 4) ~/ 2);
+        theirs.insertAll(at, [for (var k = 0; k < 5; k++) 'new $k\r\n']);
+        final merge = mergeLineEdits(base, mine, theirs);
+        expect(merge, isNotNull, reason: 'seed $seed');
+        for (final edits in [merge!.intoMine, merge.intoBase]) {
+          for (var i = 1; i < edits.length; i++) {
+            expect(
+              edits[i].fromLine,
+              greaterThan(edits[i - 1].toLine),
+              reason: 'seed $seed: edits sorted and apart',
+            );
+          }
+        }
+        expect(applied(base, merge.intoBase), theirs, reason: 'seed $seed');
+        final merged = applied(mine, merge.intoMine);
+        expect(merged[0], 'mine 0\n', reason: 'seed $seed');
+        expect(merged.skip(1), theirs.skip(1), reason: 'seed $seed');
+      }
+    });
+
     // C13: an endings-only change on disk is no text change for the
     // diff: with a dirty edit it merges as ending-only edits.
     test('an endings-only change on disk merges into a dirty edit', () {

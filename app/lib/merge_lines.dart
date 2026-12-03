@@ -193,9 +193,15 @@ String _ending(String line) => line.endsWith('\r\n')
     : '';
 
 /// [edits] sorted by line, those that meet joined into one, so no two
-/// start at one line (an insertion and the line after it).
+/// start at one line (an insertion and the line after it). An insertion
+/// sorts before an edit of the line it precedes: `List.sort` is not
+/// stable past 32 items, so the tie needs its own order.
 List<LineEdit> _joined(List<LineEdit> edits) {
-  edits.sort((x, y) => x.fromLine.compareTo(y.fromLine));
+  edits.sort(
+    (x, y) => x.fromLine != y.fromLine
+        ? x.fromLine - y.fromLine
+        : x.toLine - y.toLine,
+  );
   final out = <LineEdit>[];
   for (final e in edits) {
     if (out.isNotEmpty && out.last.toLine == e.fromLine) {
