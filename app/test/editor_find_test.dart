@@ -9,11 +9,14 @@ import 'package:nushi/editor_find.dart';
 import 'package:nushi/file_view.dart';
 import 'package:nushi/files_pane.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/later_find.dart' show LaterHits;
 import 'package:nushi/main.dart';
 import 'package:nushi/native.dart';
+import 'package:nushi/sumi_find.dart' show CodeFind;
 import 'package:nushi/transcript_find.dart';
 import 'package:nushi/window_drag_linux.dart';
-import 'package:re_editor/re_editor.dart';
+import 'package:re_editor/re_editor.dart' show CodeEditor;
+import 'package:sumi/sumi.dart' show CodeMark, CodeText, MarkRole, MarkSink;
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
@@ -38,17 +41,52 @@ Finder get _bar => find.byType(FindBar);
 Finder get _field =>
     find.descendant(of: _bar, matching: find.byType(EditableText));
 
-EditorFind _findOf(WidgetTester tester) =>
-    tester.widget<EditorFindBar>(find.byType(EditorFindBar)).find;
+/// The bar's find, on either engine: re_editor's `EditorFind`, or the
+/// code view's.
+LaterHits _findOf(WidgetTester tester) =>
+    tester.widget<FindBar>(_bar).find as LaterHits;
+
+/// Whether the text starts below the bar, on either engine.
+bool _roomAbove(WidgetTester tester) => onNewEngine
+    ? (tester.state(editorView) as CodeFind).roomAbove.value
+    : tester
+          .widget<EditorFindBar>(find.byType(EditorFindBar))
+          .find
+          .roomAbove
+          .value;
+
+/// The matches marked as such, the current one not among them: on
+/// re_editor's engine every match its find selects but the current
+/// (none once it closes), on the code view's its hit marks.
+int _othersMarked(WidgetTester tester) {
+  if (!onNewEngine) {
+    final f = tester
+        .widget<CodeEditor>(find.byType(CodeEditor))
+        .findController!;
+    return f.value == null ? 0 : f.allMatchSelections!.length;
+  }
+  final view = tester.widget<CodeText>(editableCode);
+  final sink = _Sink();
+  for (var line = 0; line < view.controller.document.lineCount; line++) {
+    for (final m in view.marks) {
+      m.collect(line, 0, 1 << 20, sink);
+    }
+  }
+  return sink.marks.where((m) => m.role == MarkRole.hit).length;
+}
+
+final class _Sink implements MarkSink {
+  final marks = <CodeMark>[];
+
+  @override
+  void add(CodeMark mark) => marks.add(mark);
+}
 
 /// The editor focused, the caret at its start, then ⌘F.
 Future<void> _openFind(WidgetTester tester, Daemon d) async {
-  await tester.tap(find.byType(CodeEditor));
+  await tapEditor(tester);
+  placeCaret(editOf(d), 0, 0);
   await tester.pump();
-  editOf(d).controller.selection = const CodeLineSelection.collapsed(
-    index: 0,
-    offset: 0,
-  );
   await press(tester, LogicalKeyboardKey.keyF, cmd: true);
 }
 
@@ -66,8 +104,14 @@ Future<void> _look(WidgetTester tester, String q, String count) async {
 
 /// The editor's selection, as (line, start, end).
 (int, int, int) _selected(Daemon d) {
-  final s = editOf(d).controller.selection;
-  return (s.startIndex, s.startOffset, s.endOffset);
+  final (:anchor, :head) = selectionOf(editOf(d));
+  final (
+    start,
+    end,
+  ) = anchor.$1 < head.$1 || anchor.$1 == head.$1 && anchor.$2 <= head.$2
+      ? (anchor, head)
+      : (head, anchor);
+  return (start.$1, start.$2, end.$2);
 }
 
 Future<void> _shiftEnter(WidgetTester tester) async {
@@ -96,7 +140,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(_bar, findsNothing);
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'editor');
+    expect(editorFocused, isTrue);
     // The prompt box: the chat's find, the file's stays shut.
     await tester.tap(find.byType(EditableText).first);
     await tester.pumpAndSettle();
@@ -105,7 +149,7 @@ void main() {
     expect(find.text('Find in the chat'), findsOne);
     expect(find.text('Find in the file'), findsNothing);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('the count, ⏎ and ⇧⏎ through the matches (case aside) as the '
       'selection, round; Esc leaves the last selected', (tester) async {
@@ -127,16 +171,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 of 5'), findsOne);
     // The selected match isn't tinted with the others.
-    final marking = tester.widget<CodeEditor>(find.byType(CodeEditor));
-    expect(marking.findController!.allMatchSelections, hasLength(4));
+    expect(_othersMarked(tester), 4);
     await _look(tester, 'nowhere', 'None');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(_bar, findsNothing);
     expect(_selected(d), (0, 16, 21));
-    expect(marking.findController!.value, isNull);
+    expect(_othersMarked(tester), 0);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('typing in the bar neither edits the file nor saves it; the '
       'editor edits as before once it closes', (tester) async {
@@ -144,12 +187,8 @@ void main() {
       'main.go': utf8.encode(_source),
     });
     final e = editOf(d);
-    await tester.tap(find.byType(CodeEditor));
-    await tester.pump();
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 0,
-      offset: 0,
-    );
+    await tapEditor(tester);
+    placeCaret(e, 0, 0);
     await typeIn(tester, e, '// ');
     expect(e.unsaved, isTrue);
     await press(tester, LogicalKeyboardKey.keyF, cmd: true);
@@ -162,11 +201,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(fake.writes, isEmpty);
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'editor');
-    e.controller.selection = const CodeLineSelection.collapsed(
-      index: 0,
-      offset: 0,
-    );
+    expect(editorFocused, isTrue);
+    placeCaret(e, 0, 0);
     await typeIn(tester, e, 'x');
     expect(e.text, 'x// $_source');
     // The prompt box still saves.
@@ -174,7 +210,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(utf8.decode(fake.writes.single.data), 'x// $_source');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets("× with the focus in the prompt box: the editor doesn't take "
       "it, and what is typed next doesn't edit the file", (tester) async {
@@ -187,7 +223,7 @@ void main() {
     await tester.enterText(prompt, 'half a prompt');
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
-      isNot(anyOf('editor', 'find')),
+      isNot(anyOf(editorLabel, 'find')),
     );
     // The click unfocuses the prompt box (a text field's tap outside, as on
     // any button) before × closes the bar.
@@ -196,12 +232,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(_bar, findsNothing);
-    expect(FocusManager.instance.primaryFocus?.debugLabel, isNot('editor'));
+    expect(editorFocused, isFalse);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
     await tester.pumpAndSettle();
     expect(editOf(d).text, _source);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('typed fast, the count never says "None" for a text with '
       'matches while the search looks', (tester) async {
@@ -236,7 +272,7 @@ void main() {
     expect(counts.toSet(), {'1 of 5', 'None'});
     expect(f.count, 'None');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('an edit while the bar is open is found again at once, and '
       'leaves the caret where it typed', (tester) async {
@@ -244,31 +280,27 @@ void main() {
     await _openFind(tester, d);
     await _look(tester, 'println', '1 of 2');
     final f = _findOf(tester);
-    final e = editOf(d)
-      ..controller.selection = const CodeLineSelection.collapsed(
-        index: 6,
-        offset: 1,
-      );
+    final e = editOf(d);
+    placeCaret(e, 6, 1);
     await typeIn(tester, e, '\nprintln()');
     // The text's one segment looked at again, in the edit's own slice.
     expect(f.looking, isFalse);
     expect(f.hits, ['3:1', '4:1', '7:0']);
     expect(_selected(d), (7, 9, 9));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('Control+F on Linux', (tester) async {
     native
       ..conventions = linuxConventions
       ..window = const LinuxWindow();
     final (d, _) = await openEditor(tester, {'main.go': utf8.encode(_source)});
-    await tester.tap(find.byType(CodeEditor));
-    await tester.pump();
+    await tapEditor(tester);
     await press(tester, LogicalKeyboardKey.keyF, ctrl: true);
     expect(find.text('Find in the file'), findsOne);
     expect(chatC(d).find.query, isNull);
     await endEditor(tester, d);
-  }, variant: onLinux);
+  }, variant: onLinuxEngines);
 
   testWidgets('a match under the bar at the top: the text starts below it', (
     tester,
@@ -280,13 +312,12 @@ void main() {
     });
     await _openFind(tester, d);
     await _look(tester, 'needle', '1 of 1');
-    final f = _findOf(tester);
-    expect(f.roomAbove.value, isTrue);
+    expect(_roomAbove(tester), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(f.roomAbove.value, isFalse);
+    expect(_roomAbove(tester), isFalse);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   for (final brightness in Brightness.values) {
     testWidgets('the bar over the file (${brightness.name})', (tester) async {
@@ -297,11 +328,14 @@ void main() {
       await _look(tester, 'print', '1 of 5');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      await untilReal(tester, () => editOf(d).highlighted);
+      await highlightedIn(tester, editOf(d));
       await tester.pumpAndSettle();
+      // The new engine's image has a name of its own until re_editor
+      // goes (spec C.4.6).
+      final sumi = onNewEngine ? 'sumi_' : '';
       await expectLater(
         find.byType(FileView),
-        matchesGoldenFile('goldens/editor_find_${brightness.name}.png'),
+        matchesGoldenFile('goldens/editor_find_$sumi${brightness.name}.png'),
       );
       // The window, wide and narrow, to look at.
       for (final width in [1700.0, 720.0]) {
@@ -315,10 +349,10 @@ void main() {
         await render(
           tester,
           find.byType(NushiApp),
-          'editor_find_${width.toInt()}_${brightness.name}',
+          'editor_find_$sumi${width.toInt()}_${brightness.name}',
         );
       }
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
   }
 }
