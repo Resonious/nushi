@@ -15,7 +15,8 @@ import 'package:nushi/motion.dart';
 import 'package:nushi/source_editor.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:re_editor/re_editor.dart';
-import 'package:sumi/sumi.dart' show CodeText;
+import 'package:sumi/sumi.dart'
+    show CodeText, CodeTextController, GutterMetrics, GutterRow;
 
 import 'fake_daemon.dart' show FakeDaemon, loadFonts;
 import 'file_edit_helpers.dart';
@@ -458,6 +459,79 @@ void main() {
     expect(find.text('… 10 more lines'), findsOneWidget);
     expect(tester.getSize(find.byType(ChangeCard)).height, lessThan(270));
   });
+
+  // A folded header's row (spec C.1.3, ADR 0131's amendment): its mark
+  // is the strongest of its hidden lines' and its own, so a change folded
+  // away still shows; a press on it unfolds, then opens its card. The
+  // code view's only.
+  group('a folded row', () {
+    /// The view's change column and controller, `main` (9→10) folded:
+    /// line 9 has only the removal's wedge, hidden line 10 a change.
+    Future<(ChangeMarkColumn, CodeTextController)> folded(
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_source());
+      await flushWork(tester);
+      final view = tester.widget<CodeText>(find.byType(CodeText));
+      final c = view.controller;
+      expect(c.fold(9), isTrue);
+      await tester.pumpAndSettle();
+      return (view.gutters.whereType<ChangeMarkColumn>().single, c);
+    }
+
+    testWidgets('shows the strongest mark of its hidden lines', (tester) async {
+      if (!codeTextReadOnly) return;
+      final (column, _) = await folded(tester);
+      final canvas = TestRecordingCanvas();
+      const metrics = GutterMetrics(
+        lineHeight: 17,
+        column: 7,
+        textScaler: TextScaler.noScaling,
+        viewportWidth: 560,
+        lineCount: 15,
+      );
+      column.paint(
+        canvas,
+        const Rect.fromLTWH(0, 0, ChangeMarkColumn.width, 340),
+        const [
+          GutterRow(
+            line: 9,
+            lastLine: 10,
+            top: 0,
+            height: 17,
+            lineHeight: 17,
+            hasCaret: false,
+          ),
+        ],
+        metrics,
+      );
+      final bar = markColor(Tokens.dark, MarkKind.changed).toARGB32();
+      expect(
+        canvas.invocations.any(
+          (i) =>
+              i.invocation.memberName == #drawRect &&
+              i.invocation.positionalArguments.whereType<Paint>().any(
+                (p) => p.color.toARGB32() == bar,
+              ),
+        ),
+        isTrue,
+        reason: "the hidden line's change shows on the header's row",
+      );
+    }, variant: codeViews);
+
+    testWidgets('a press on its mark unfolds, then opens its card', (
+      tester,
+    ) async {
+      if (!codeTextReadOnly) return;
+      final (_, c) = await folded(tester);
+      // Lines 4 to 6, then the folded header's (9), then 12 and 13.
+      expect(_marks, findsNWidgets(6));
+      await tester.tap(_marks.at(3));
+      await tester.pump();
+      expect(c.folds.at(9), isNull);
+      expect(find.byType(ChangeCard), findsOneWidget);
+    }, variant: codeViews);
+  }, skip: 'lane (c)');
 
   for (final (name, tokens) in [
     ('light', Tokens.light),

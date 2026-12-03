@@ -1,0 +1,201 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/chat.dart' show ChatTab;
+import 'package:nushi/conventions.dart';
+import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/main.dart';
+import 'package:nushi/native.dart';
+import 'package:nushi/settings.dart';
+import 'package:nushi/sumi_keys.dart';
+import 'package:nushi/sumi_view.dart';
+import 'package:nushi/window_drag_linux.dart';
+import 'package:sumi/sumi.dart';
+
+import 'fake_daemon.dart';
+import 'harness.dart';
+import 'shown_source.dart';
+
+// The code view's keys the app owns (spec C.1.5): Fold and Unfold on the
+// keys chosen in Settings, ⌥⌘[ and ⌥⌘] (Ctrl+- and Ctrl+= on Linux) by
+// default, and the app's own keys still reaching it from a focused code
+// view. The code view's only: nothing to check under `codeTextReadOnly`
+// false.
+
+/// Go with ranges `0→4` and `1→2` (invented).
+const _go =
+    'func reader() int {\n'
+    '\tif ready {\n'
+    '\t\treturn 1\n'
+    '\t}\n'
+    '\treturn 0\n'
+    '}\n';
+
+/// A focused code view of [_go] with its ranges, the caret on line 2.
+Future<CodeTextController> _focused(WidgetTester tester) async {
+  await tester.pumpWidget(
+    themed(
+      const SizedBox(
+        width: 600,
+        height: 300,
+        child: CodeTextView(_go, path: 'reader.go'),
+      ),
+    ),
+  );
+  await flushWork(tester);
+  final view = find.byType(CodeText);
+  tester
+      .widget<Focus>(
+        find.descendant(of: view, matching: find.byType(Focus)).first,
+      )
+      .focusNode!
+      .requestFocus();
+  await tester.pump();
+  final c = tester.widget<CodeText>(view).controller;
+  expect(c.foldRanges.length, 2);
+  c.selection = CodeSelection.caret(c.document.lineStart(2) + 2);
+  await tester.pump();
+  return c;
+}
+
+void main() {
+  setUpAll(loadFonts);
+
+  group('fold keys', () {
+    // The view's bindings put Fold and Unfold on the keys chosen in
+    // Settings (their defaults: ⌥⌘[ and ⌥⌘]), and its fold column's
+    // tooltips name them.
+    testWidgets('the code view takes the chosen keys', (tester) async {
+      var keys = codeTextKeys();
+      expect(keys.overrides[CodeKey.fold], isNotEmpty);
+      expect(keys.overrides[CodeKey.unfold], isNotEmpty);
+      expect(keys.tooltipFor?.call(CodeKey.fold, 'Fold'), 'Fold ⌥⌘[');
+      expect(keys.tooltipFor?.call(CodeKey.unfold, 'Unfold'), 'Unfold ⌥⌘]');
+      shortcutKeys.value = {'fold': 'Alt+Cmd+9'};
+      keys = codeTextKeys();
+      expect(keys.tooltipFor?.call(CodeKey.fold, 'Fold'), 'Fold ⌥⌘9');
+      final fold = keys.overrides[CodeKey.fold]!.single as SingleActivator;
+      expect(
+        (fold.trigger, fold.meta, fold.alt),
+        (LogicalKeyboardKey.digit9, true, true),
+      );
+    }, variant: onMac);
+  }, skip: 'lane (c)');
+
+  group('fold keys', () {
+    // ⌥⌘[ folds the innermost range at the caret, again the next out;
+    // ⌥⌘] unfolds; on Linux Ctrl+- and Ctrl+=.
+    testWidgets('fold and unfold in a focused code view', (tester) async {
+      if (!codeTextReadOnly) return;
+      final c = await _focused(tester);
+      final mac = defaultTargetPlatform == TargetPlatform.macOS;
+      Future<void> fold() => mac
+          ? press(tester, LogicalKeyboardKey.bracketLeft, cmd: true, alt: true)
+          : press(tester, LogicalKeyboardKey.minus, ctrl: true);
+      Future<void> unfold() => mac
+          ? press(tester, LogicalKeyboardKey.bracketRight, cmd: true, alt: true)
+          : press(tester, LogicalKeyboardKey.equal, ctrl: true);
+      await fold();
+      expect([for (final b in c.folds.blocks) b.header], [1]);
+      await fold();
+      expect([for (final b in c.folds.blocks) b.header], [0, 1]);
+      await unfold();
+      await unfold();
+      expect(c.folds.isEmpty, isTrue);
+    }, variant: const CodeViews({TargetPlatform.macOS, TargetPlatform.linux}));
+
+    // A key chosen in Settings folds in its place.
+    testWidgets('a chosen key folds', (tester) async {
+      if (!codeTextReadOnly) return;
+      shortcutKeys.value = {'fold': 'Alt+Cmd+9'};
+      final c = await _focused(tester);
+      await press(tester, LogicalKeyboardKey.digit9, cmd: true, alt: true);
+      expect(c.folds.at(1), isNotNull);
+    }, variant: macCodeViews);
+  }, skip: 'lane (finish)');
+
+  // Ctrl+Shift+[ still goes to the previous tab from a focused code view
+  // on Linux (the fold keys took Ctrl+- and Ctrl+=, nothing near it):
+  // from the chat's first tab, it steps back round to its last.
+  testWidgets('Ctrl+Shift+[ goes to the previous tab from a code view', (
+    tester,
+  ) async {
+    if (!codeTextReadOnly) return;
+    final d = await _launch(tester);
+    final chat = d.chats['c']!..openInFiles('src/reader.go');
+    await tester.pumpAndSettle();
+    await flushWork(tester);
+    expect(chat.tab.value, ChatTab.chat);
+    await tester.tap(find.byType(CodeText), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    final focused = FocusManager.instance.primaryFocus?.context;
+    expect(
+      focused != null &&
+          find
+              .ancestor(
+                of: find.byWidget(focused.widget),
+                matching: find.byType(CodeText),
+              )
+              .evaluate()
+              .isNotEmpty,
+      isTrue,
+      reason: 'the code view has the focus',
+    );
+    await press(tester, LogicalKeyboardKey.bracketLeft, cmd: true, shift: true);
+    expect(chat.tab.value, isNot(ChatTab.chat), reason: 'stepped back');
+    await closeView(tester, d);
+  }, variant: onLinux);
+}
+
+/// The app on chat c with its Files pane, whose files are all [_go].
+Future<Daemon> _launch(WidgetTester tester) async {
+  // On Linux, its window and conventions, as a real Linux machine has.
+  if (defaultTargetPlatform == TargetPlatform.linux) {
+    native
+      ..window = const LinuxWindow()
+      ..conventions = linuxConventions;
+  }
+  viewport(tester, const Size(1700, 900));
+  final fake = FakeDaemon([chat('c', 'claude', 'Read the reader')]);
+  final opened = <StreamController<Object?>>[];
+  addTearDown(() {
+    for (final s in opened) {
+      unawaited(s.close());
+    }
+  });
+  fake
+    ..on(
+      (input) => switch (input) {
+        FindChatFilesRequest(:final paths) => FindChatFilesResponse(
+          found: paths,
+        ),
+        _ => null,
+      },
+    )
+    ..streams = (input) {
+      if (input is! WatchChatFileRequest) return null;
+      final s = StreamController<WatchChatFileResponse>()
+        ..add(
+          WatchChatFileResponse(
+            path: '/Users/me/nushi/${input.path}',
+            data: utf8.encode(_go),
+            size: Int64(_go.length),
+          ),
+        );
+      opened.add(s);
+      return s.stream;
+    };
+  filesChats.value = {'c'};
+  final d = await fake.connect(tester);
+  d.select('c');
+  await tester.pumpWidget(NushiApp(daemon: d));
+  await tester.pumpAndSettle();
+  return d;
+}

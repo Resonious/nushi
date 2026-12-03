@@ -8,6 +8,7 @@ import 'package:nushi/sumi_theme.dart';
 import 'package:sumi/sumi.dart';
 
 import 'harness.dart';
+import 'shown_source.dart' show flushWork;
 
 // The code view's right-click menu (issue 75): sumi reports the press,
 // placed as a text field places it, and the read-only source's rows open
@@ -200,4 +201,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Copy path'), findsNothing);
   }, variant: onMac);
+
+  // Fold all and Unfold all (spec C.1.3, S3): Fold all is off while the
+  // text has no range to fold, Unfold all while nothing is folded; each
+  // does its job on the view's text.
+  group('fold rows', () {
+    testWidgets('Fold all folds every range, Unfold all opens them', (
+      tester,
+    ) async {
+      final c = CodeTextController(_text, readOnly: true, language: 'go');
+      addTearDown(c.dispose);
+      final m = _Menu(c);
+      await m.show(tester);
+      await flushWork(tester);
+      expect(c.foldRanges.length, greaterThan(0));
+      await m.press(tester, 0);
+      expect(_on(tester, 'Fold all'), isTrue);
+      expect(_on(tester, 'Unfold all'), isFalse);
+      await tester.tap(_row('Fold all'));
+      await tester.pumpAndSettle();
+      expect(c.folds.at(2), isNotNull);
+      await m.press(tester, 0);
+      expect(_on(tester, 'Fold all'), isTrue);
+      expect(_on(tester, 'Unfold all'), isTrue);
+      await tester.tap(_row('Unfold all'));
+      await tester.pumpAndSettle();
+      expect(c.folds.isEmpty, isTrue);
+    });
+
+    testWidgets('Fold all is off with nothing to fold', (tester) async {
+      final c = CodeTextController('one line\nanother', readOnly: true);
+      addTearDown(c.dispose);
+      final m = _Menu(c);
+      await m.show(tester);
+      await flushWork(tester);
+      await m.press(tester, 0);
+      expect(_on(tester, 'Fold all'), isFalse);
+      expect(_on(tester, 'Unfold all'), isFalse);
+    });
+  }, skip: 'lane (c)');
 }
