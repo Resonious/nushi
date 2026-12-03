@@ -94,31 +94,8 @@ void main() {
   });
 
   group('B-A11Y', () {
-    // B-A11Y-5's S2 stand-in until imeWindow lands (S4's lane (a) deletes
-    // it): a selection across lines shows the caret line, the selection
-    // clipped to it.
-    testWidgets('selection across lines shows the caret line', (t) async {
-      final handle = t.ensureSemantics();
-      final c = testController('zero\nalpha\nbeta\ngamma\ndelta');
-      await pumpFocused(t, c);
-      final d = c.document;
-      c.selection = CodeSelection.single(
-        SelectionRange(d.lineStart(1) + 1, d.lineStart(3) + 2),
-      );
-      await t.pump();
-      final data = _node(t).getSemanticsData();
-      expect(data.value, 'gamma');
-      expect(
-        data.textSelection,
-        const TextSelection(baseOffset: 0, extentOffset: 2),
-      );
-      handle.dispose();
-    });
-  });
-
-  group('B-A11Y', () {
     // B-A11Y-5: a selection across three short lines is in the value
-    // whole (the window of A.4's imeWindow, which S4's lane (a) builds).
+    // whole (the window of A.4's imeWindow).
     testWidgets('selection across lines is in the value', (t) async {
       final handle = t.ensureSemantics();
       final c = testController('zero\nalpha\nbeta\ngamma\ndelta');
@@ -136,7 +113,7 @@ void main() {
       );
       handle.dispose();
     });
-  }, skip: 'lane (a)');
+  });
 
   group('B-A11Y-1 (editable)', () {
     // Editable: not read-only, the value is the input client's window (the
@@ -163,5 +140,5 @@ void main() {
       expect(readOnly.hasAction(SemanticsAction.paste), isFalse);
       handle.dispose();
     });
-  }, skip: 'lane (a)');
+  });
 }
