@@ -57,7 +57,39 @@ void main() {
       expect(value, isNotEmpty);
       handle.dispose();
     });
+  });
 
+  group('B.10 actions', () {
+    // Moves by character and word, and a set selection mapped from the
+    // window to the document, work in read-only mode.
+    testWidgets('move and select', (t) async {
+      final handle = t.ensureSemantics();
+      final c = testController('zero\nalpha beta\ngamma');
+      await pumpFocused(t, c);
+      final start = c.document.lineStart(1);
+      caretAt(c, start);
+      await t.pump();
+      final owner = codeBox(t).owner!.semanticsOwner!;
+      final id = _node(t).id;
+      owner.performAction(
+        id,
+        SemanticsAction.moveCursorForwardByCharacter,
+        false,
+      );
+      expect(c.selection.primary.head, start + 1);
+      owner.performAction(id, SemanticsAction.moveCursorForwardByWord, true);
+      expect(c.selection.primary.range, CodeRange(start + 1, start + 5));
+      owner.performAction(id, SemanticsAction.setSelection, {
+        'base': 6,
+        'extent': 10,
+      });
+      expect(c.selection.primary.range, CodeRange(start + 6, start + 10));
+      expect(c.document.text, 'zero\nalpha beta\ngamma');
+      handle.dispose();
+    });
+  });
+
+  group('B-A11Y', () {
     // B-A11Y-5: a selection across three short lines is in the value
     // whole (the window of A.4's imeWindow, which lane (j) of S1 builds).
     testWidgets('selection across lines is in the value', (t) async {
@@ -77,5 +109,5 @@ void main() {
       );
       handle.dispose();
     });
-  }, skip: 'lane (c)');
+  }, skip: 'lane (j)');
 }
