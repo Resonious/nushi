@@ -45,9 +45,11 @@ CodeTextTheme codeTextTheme(BuildContext context) {
     specialFill: t.needsSoft,
     indentGuide: muted,
     foldChevron: t.textMuted,
-    foldChevronFolded: t.textSecondary,
-    foldChip: t.segment,
-    foldChipText: t.textSecondary,
+    // A folded block is plain at a glance: its chevron and chip in the
+    // accent, as a pill link's ink on its soft fill.
+    foldChevronFolded: t.accentInk,
+    foldChip: t.accentSoft,
+    foldChipText: t.accentInk,
     foldHover: t.hover,
     inkOnFill: CodeOnFills(t.base),
   );
