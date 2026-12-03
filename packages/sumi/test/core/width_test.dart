@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 
 void main() {
   // OM6.
-  test('cells per cluster', skip: 'lane (h)', () {
+  test('cells per cluster', () {
     const vectors = {
       'a': 1, '日': 2, 'ｱ': 1, '　': 2, 'α': 1, '👨‍👩‍👧': 2, //
       '❤️': 2, 'é': 1, '​': 0,

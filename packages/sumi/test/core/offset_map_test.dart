@@ -4,8 +4,6 @@ import 'package:sumi/core.dart';
 import 'package:sumi/testing.dart';
 import 'package:test/test.dart';
 
-const _lane = 'lane (h)';
-
 const _pieces = [
   'ab', '\t', '日本', '👩‍💻', 'é', '\u0000', '\u202e', '\u200b', //
   'ｶﾞ', '\u2028', ' ', '\r', '\u0085', '\ufeff',
@@ -18,7 +16,7 @@ void main() {
   setUp(CoreStats.reset);
 
   // OM1.
-  test('only tabs change the length', skip: _lane, () {
+  test('only tabs change the length', () {
     final r = Random(1);
     for (var i = 0; i < 500; i++) {
       final text = _line(r, 20);
@@ -40,7 +38,7 @@ void main() {
   });
 
   // OM2, B-DISP-1.
-  test('columns round-trip', skip: _lane, () {
+  test('columns round-trip', () {
     final r = Random(2);
     for (var i = 0; i < 1000; i++) {
       final text = _line(r, 16);
@@ -56,7 +54,7 @@ void main() {
   });
 
   // OM3.
-  test('tab stops by cells', skip: _lane, () {
+  test('tab stops by cells', () {
     expect(LineDisplay.of('ab\tx', tabSize: 4).toDisplay(3), 4);
     expect(LineDisplay.of('\t\tx', tabSize: 4).toDisplay(2), 8);
     final kanji = LineDisplay.of('日本\tx', tabSize: 4);
@@ -67,7 +65,7 @@ void main() {
   });
 
   // OM4.
-  test('no control or bidi character reaches the paragraph', skip: _lane, () {
+  test('no control or bidi character reaches the paragraph', () {
     final r = Random(4);
     bool hidden(int u) =>
         u < 0x20 ||
@@ -92,7 +90,7 @@ void main() {
   });
 
   // OM5.
-  test('zero-width marks only on their own', skip: _lane, () {
+  test('zero-width marks only on their own', () {
     expect(LineDisplay.of('👨‍👩‍👧', tabSize: 4).specials, isEmpty);
     final zw = LineDisplay.of('a\u200bb', tabSize: 4);
     expect(zw.specials.map((s) => s.kind), [SpecialKind.zeroWidth]);
@@ -100,7 +98,8 @@ void main() {
   });
 
   // OM7.
-  test('chunk displays join', skip: _lane, () {
+  // Waits on CodeDocument.lineChunks.
+  test('chunk displays join', skip: 'lane (a)', () {
     final doc = CodeDocument.fromRaw(
       List.generate(3000, (i) => i.isEven ? 'ab\t日本' : 'x\t👩‍💻;').join(),
     );
