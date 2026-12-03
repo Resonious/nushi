@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat_area.dart';
+import 'package:nushi/chat_looks.dart' show ChatLook;
 import 'package:nushi/daemon.dart';
 import 'package:nushi/file_filter.dart';
 import 'package:nushi/file_view.dart';
@@ -21,6 +22,7 @@ import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/phone/preview_screen.dart';
 import 'package:nushi/preview_entry.dart';
 import 'package:nushi/preview_path.dart';
+import 'package:nushi/run_state.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/tree_rows.dart';
 
@@ -799,4 +801,43 @@ void main() {
       }, variant: onMac);
     }
   }
+
+  // An update quits the app and opens it again (ADR 0027's amendment of
+  // 2026-12-02): the keys come back on the row selected; on a row gone
+  // since, they go to the deepest folder above it that shows.
+  testWidgets('a relaunch puts the keys back on the row selected', (
+    tester,
+  ) async {
+    var (d, _) = await _app(tester);
+    await tester.tap(_row('docs'));
+    await tester.pumpAndSettle();
+    await tester.tap(_row('report.md'));
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    await closeView(tester, d);
+    final saved = readSaved();
+    forgetRunState();
+    for (final p in allPrefs) {
+      p.readFrom(saved);
+    }
+    (d, _) = await _app(tester);
+    expect(_view(tester, 'report.md').selected, isTrue);
+    expect(folderTreeOf(d.chats['c']!).selected, 'docs/report.md');
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('a row kept but gone since: the keys on its folder', (
+    tester,
+  ) async {
+    chatLooks.value = {
+      'c': const ChatLook(folders: ['docs'], row: 'docs/gone.md'),
+    };
+    final (d, _) = await _app(tester);
+    expect(_view(tester, 'docs').selected, isTrue);
+    expect(folderTreeOf(d.chats['c']!).selected, 'docs');
+    await closeView(tester, d);
+  }, variant: onMac);
 }

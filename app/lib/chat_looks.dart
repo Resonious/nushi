@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart' show immutable, listEquals;
 import 'package:nushi/changes_place.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/daemon.dart';
-import 'package:nushi/folder_tree.dart' show folderTreeMade, folderTreeOf;
+import 'package:nushi/folder_tree.dart'
+    show folderTreeMade, folderTreeOf, foldersOf;
 import 'package:nushi/preview_entry.dart' show BrowserTab;
 import 'package:nushi/pull_tabs_kept.dart' show keepPullFiles;
 import 'package:nushi/scroll_anchor.dart';
@@ -15,8 +16,8 @@ import 'package:nushi/settings.dart';
 // 2026-12-02): an update quits the app and opens the new one at once, and
 // a chat comes back on its tab, with its panes, its terminal tab, the
 // Changes view (its part in `changes_place.dart`), the Files tree's open
-// folders, the side pane expanded over it and where its transcript was
-// read.
+// folders and selected row, the side pane expanded over it and where its
+// transcript was read.
 
 /// What [chatLooks] keeps of a chat that isn't as a chat opens at first.
 /// Every list is bounded, so `app.json` stays small.
@@ -31,6 +32,7 @@ final class ChatLook {
     this.terminal,
     this.changes,
     this.folders = const [],
+    this.row,
     this.anchor,
     this.cover,
     this.step,
@@ -59,6 +61,10 @@ final class ChatLook {
 
   /// The Files tree's open folders.
   final List<String> folders;
+
+  /// The Files tree's selected row, by path (the tree's, not a filter's:
+  /// what's typed isn't kept).
+  final String? row;
 
   /// Where its transcript was read, scrolled up (ADR 0154); null at its
   /// end, following it.
@@ -105,6 +111,7 @@ final class ChatLook {
             null => null,
           },
       folders: _strings(saved['folders'], mostFolders),
+      row: _string(saved['row']),
       anchor: ScrollAnchor.read(saved['anchor']),
       cover: switch (saved['cover']) {
         final String c when c == 'filesPane' || c == 'browser' => c,
@@ -123,6 +130,7 @@ final class ChatLook {
     'terminal': ?terminal,
     if (changes case final c?) 'changes': c.json,
     if (folders.isNotEmpty) 'folders': folders,
+    'row': ?row,
     if (anchor case final a?) 'anchor': a.json,
     'cover': ?cover,
     'step': ?step,
@@ -148,6 +156,7 @@ final class ChatLook {
       other.terminal == terminal &&
       other.changes == changes &&
       listEquals(other.folders, folders) &&
+      other.row == row &&
       other.anchor == anchor &&
       other.cover == cover &&
       other.step == step;
@@ -162,6 +171,7 @@ final class ChatLook {
     terminal,
     changes,
     Object.hashAll(folders),
+    row,
     anchor,
     cover,
     step,
@@ -222,6 +232,7 @@ void putBackLook(Daemon d, ChatState chat) {
   if (look.terminal case final id?) d.terminals.active[chat.id] ??= id;
   if (look.changes case final c?) putBackChanges(chat, c);
   if (look.folders.isNotEmpty) folderTreeOf(chat).open.addAll(look.folders);
+  if (look.row case final row?) _putBackRow(chat, row);
   _cover[chat] = look.cover;
   if ((look.pane, look.step) case (final p?, final s?)) _step[chat] = (p, s);
   if (look.anchor case final a?) {
@@ -246,6 +257,14 @@ void putBackLook(Daemon d, ChatState chat) {
   }
 }
 
+/// Puts the Files tree's keys back on [row]; when every folder above it
+/// is open, the tree scrolls to it as it shows, and one gone since leaves
+/// the keys on the deepest folder above it that shows, as a reveal does.
+void _putBackRow(ChatState chat, String row) {
+  final tree = folderTreeOf(chat)..selected = row;
+  if (foldersOf([row]).every(tree.open.contains)) tree.revealing = row;
+}
+
 /// [chat]'s look as it stands.
 ChatLook lookOf(Daemon d, ChatState chat) {
   final tabs = chat.browser.tabs.value;
@@ -266,6 +285,10 @@ ChatLook lookOf(Daemon d, ChatState chat) {
       ...?folderTreeMade(chat)?.open
           .where((f) => f.isNotEmpty && f.length <= ChatLook.longest),
     ].take(ChatLook.mostFolders).toList(),
+    row: switch (folderTreeMade(chat)?.selected) {
+      final s? when s.isNotEmpty && s.length <= ChatLook.longest => s,
+      _ => null,
+    },
     anchor: anchorOf(chat),
     cover: chat.covered ?? _cover[chat],
     step: switch (chat.pane.value ?? _pendingPane[chat]) {
