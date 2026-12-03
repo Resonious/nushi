@@ -82,7 +82,12 @@ class CodeTextController extends ChangeNotifier {
       ..onLanded = _landed;
   }
 
-  /// The web's executor schedule: one slice per idle task (B.13).
+  /// The web's executor schedule: one slice per idle task (B.13). Flutter's
+  /// default scheduling strategy runs no idle task while a transient frame
+  /// callback is pending, and `_wake` holds one until the next frame: in a
+  /// browser slices wait for that frame, but under a test's fake clock the
+  /// event loop re-queues itself forever and `pump` never returns. A test
+  /// of this path overrides `binding.schedulingStrategy` (web_test).
   static void _idle(void Function() task) =>
       unawaited(SchedulerBinding.instance.scheduleTask(task, Priority.idle));
 

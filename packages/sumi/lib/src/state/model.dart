@@ -80,7 +80,8 @@ final class CodeModel {
     _rows = RowIndex(doc, WrapMetrics.unmeasured, tabSize: _tabSize);
     _columns = LineTable(doc.lineCount, _continuation);
     _tables.add(_columns);
-    _worker = (executor ?? platformExecutor()).start(
+    _executor = executor ?? platformExecutor();
+    _worker = _executor.start(
       DocWorker.create,
       _onResult,
       // A job's throw goes to the zone (A.11.2): tests fail on it and the
@@ -89,6 +90,13 @@ final class CodeModel {
     )..send(DocInit(0, raw, _settings));
     _askHosts();
   }
+
+  late final Executor _executor;
+
+  /// Tests: the executor the model's worker runs on (B.13: a
+  /// `SlicedExecutor` on the web).
+  @visibleForTesting
+  Executor get debugExecutor => _executor;
 
   /// An indent column for a line the last scan has not seen.
   static const int _continuation = 0xFFFE;
