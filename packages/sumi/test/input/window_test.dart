@@ -50,6 +50,34 @@ void main() {
     }, variant: macAndLinux);
   });
 
+  group('B.9.1, no echo', () {
+    // A typed delta is never echoed: the engine already holds what it
+    // sent, so the client sends no window after a character or an input
+    // method's Backspace (a deletion delta).
+    testWidgets('typing sends nothing back', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
+      await pumpEditable(t, 'one\ntwo\nthree', caret: 7);
+      for (final ch in ['a', 'b', 'c']) {
+        final before = t.testTextInput.log.length;
+        await typeText(t, ch);
+        expect(sentStates(t, from: before), isEmpty, reason: ch);
+      }
+      final v = agreedValue(t);
+      final at = v.selection.start;
+      final before = t.testTextInput.log.length;
+      await sendDeltas(t, [
+        TextEditingDeltaDeletion(
+          oldText: v.text,
+          deletedRange: TextRange(start: at - 1, end: at),
+          selection: TextSelection.collapsed(offset: at - 1),
+          composing: TextRange.empty,
+        ),
+      ]);
+      expect(sentStates(t, from: before), isEmpty, reason: 'Backspace');
+    }, variant: macAndLinux);
+  });
+
   group('B-IME-9', () {
     // An insertion whose oldText is not the agreed window lands at the
     // selection; the client counts one resync and sends the window again.
