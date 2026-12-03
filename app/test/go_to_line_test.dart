@@ -5,14 +5,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 
+import 'package:nushi/go_to_line.dart' show parsePlace;
+import 'package:nushi/settings.dart' show newCodeEditor;
+import 'package:nushi/sumi_view.dart';
+import 'package:sumi/sumi.dart';
+
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'sumi_edit_helpers.dart';
 
-// Go to line (spec C-D13, C.1.5): ⌃G (Ctrl+Shift+G on Linux and
-// Windows) opens a one-field bar in the find bar's place; it takes `L` or
-// `L:C`, Enter goes there, Esc closes it and gives the focus back.
+// Go to line (spec C.1.3, C.1.5): ⌃G (Ctrl+Shift+G on Linux and
+// Windows) opens a small dialog with one field; it takes `L` or `L:C`,
+// Enter goes there, Esc closes it and gives the focus back.
 
 /// [n] numbered lines (invented).
 String _lines(int n) =>
@@ -88,4 +93,79 @@ void main() {
       await endEditor(tester, d);
     }, variant: onLinux);
   }, skip: 'lane (e)');
+
+  // `L` and `L:C` from 1, as places from 0; the line clamped to the
+  // text's, full-width digits as a Japanese input method types them.
+  test('a place typed', () {
+    expect(parsePlace('300', 400), (299, 0));
+    expect(parsePlace(' 12:5 ', 400), (11, 4));
+    expect(parsePlace('900', 400), (399, 0));
+    expect(parsePlace('0', 400), (0, 0));
+    expect(parsePlace('１２：５', 400), (11, 4));
+    for (final wrong in ['', 'x', '12:', ':5', '1.5', '-3', '12:5:1']) {
+      expect(parsePlace(wrong, 400), isNull, reason: wrong);
+    }
+  });
+
+  group('go to line in a read-only file', () {
+    /// A focused read-only code view of 200 numbered lines, the new
+    /// editor switched [on].
+    Future<CodeTextController> focused(
+      WidgetTester tester, {
+      bool on = true,
+    }) async {
+      if (on) newCodeEditor.value = true;
+      await tester.pumpWidget(
+        themed(
+          SizedBox(
+            width: 600,
+            height: 300,
+            child: CodeTextView(_lines(200), path: 'main.go'),
+          ),
+        ),
+      );
+      final view = find.byType(CodeText);
+      tester
+          .widget<Focus>(
+            find.descendant(of: view, matching: find.byType(Focus)).first,
+          )
+          .focusNode!
+          .requestFocus();
+      await tester.pump();
+      return tester.widget<CodeText>(view).controller;
+    }
+
+    // With the new editor switched on, ⌃G in a read-only file asks too;
+    // a wrong place says so and stays, Go goes.
+    testWidgets('a wrong place says so, then Go goes', (tester) async {
+      final c = await focused(tester);
+      await press(tester, LogicalKeyboardKey.keyG, ctrl: true);
+      final field = find.widgetWithText(TextField, 'Go to line');
+      await tester.enterText(field, 'line nine');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(field, findsOneWidget, reason: 'a wrong place stays');
+      expect(find.textContaining('Type a line number'), findsOneWidget);
+      await tester.enterText(field, '150');
+      await tester.pump();
+      expect(find.textContaining('Type a line number'), findsNothing);
+      await tester.tap(find.text('Go'));
+      await tester.pumpAndSettle();
+      expect(field, findsNothing);
+      expect(c.document.lineAt(c.selection.primary.head), 149);
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<CodeText>(),
+        isNotNull,
+        reason: 'the view has the focus back',
+      );
+    }, variant: onMac);
+
+    // Off (as by default), the read-only view leaves ⌃G alone.
+    testWidgets('not while the new editor is off', (tester) async {
+      await focused(tester, on: false);
+      await press(tester, LogicalKeyboardKey.keyG, ctrl: true);
+      expect(find.widgetWithText(TextField, 'Go to line'), findsNothing);
+    }, variant: onMac);
+  });
 }

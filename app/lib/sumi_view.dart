@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:nushi/blame.dart';
 import 'package:nushi/blame_column.dart';
@@ -7,12 +9,13 @@ import 'package:nushi/chat.dart';
 import 'package:nushi/file_folds.dart';
 import 'package:nushi/file_places.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/go_to_line.dart';
 import 'package:nushi/line_changes.dart';
 import 'package:nushi/menu.dart' show Menu;
 import 'package:nushi/preview.dart' show baseName;
 import 'package:nushi/preview_find.dart' show FindInSlot, FindSlot;
 import 'package:nushi/preview_text.dart';
-import 'package:nushi/settings.dart' show showWhitespace;
+import 'package:nushi/settings.dart' show newEditorOn, showWhitespace;
 import 'package:nushi/source_menu.dart';
 import 'package:nushi/source_spans.dart' show defaultTabSize;
 import 'package:nushi/sumi_find.dart';
@@ -40,7 +43,8 @@ part 'sumi_view_save.dart';
 /// With [menu] a right-click opens its menu; under a [FindSlot] ⌘F finds
 /// in every line. In the Files pane it opens at the file's kept place
 /// (`file_places.dart`) with its folds (`file_folds.dart`; not for
-/// pretty-printed JSON, whose lines aren't the file's).
+/// pretty-printed JSON, whose lines aren't the file's). With the new
+/// editor switched on, ⌃G (Ctrl+Shift+G) asks for a line to go to.
 class CodeTextView extends StatefulWidget {
   const new(
     this.text, {
@@ -291,12 +295,15 @@ class _CodeTextViewState extends State<CodeTextView>
         marks: findMarks,
         gutters: _gutters,
         keys: codeTextKeys(),
+        onGoToLine: newEditorOn ? _goToLine : null,
         onSecondaryTap: onSecondaryTap,
         scrollbarBuilder: _scrollbar,
         semanticsLabel: baseName(widget.path),
       );
     },
   );
+
+  void _goToLine() => unawaited(goToLine(context, _controller));
 
   static Widget _scrollbar(
     BuildContext context,
