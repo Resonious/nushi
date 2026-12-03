@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:find/find.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/editor_find.dart';
+import 'package:nushi/find_marks.dart';
 import 'package:nushi/later_find.dart';
-import 'package:nushi/source_view.dart';
 import 'package:re_editor/re_editor.dart';
 
 import 'big_sql.dart';
@@ -14,13 +15,14 @@ import 'fake_daemon.dart' show loadFonts;
 import 'file_edit_helpers.dart';
 import 'harness.dart';
 import 'preview_find_fixture.dart';
+import 'shown_source.dart';
 
 // Timings of ⌘F in large files, to read, not to check: what a key holds
-// the UI thread for in a read-only source (5 MiB the most the Files pane
-// shows; 20 MB beyond it) and in the editor (1 MiB the most), and a
-// scroll with the matches marked. A debug build's times, a few times a
-// release build's. It asserts nothing about time, and runs only with
-// NUSHI_FIND_BENCH set:
+// the UI thread for in a read-only source, in sumi's code view and in
+// SourceView (5 MiB the most the Files pane shows; 20 MB beyond it), and
+// in the editor (1 MiB the most), and a scroll with the matches marked.
+// A debug build's times, a few times a release build's. It asserts
+// nothing about time, and runs only with NUSHI_FIND_BENCH set:
 //
 //   NUSHI_FIND_BENCH=1 flutter test test/find_big_bench_test.dart
 
@@ -76,8 +78,10 @@ void main() {
           '$mb MB, ${'\n'.allMatches(text).length} lines, $rows rows a line: '
           'opened in ${_ms(open.elapsedMicroseconds)} ms',
         );
-        await tester.tap(find.byType(SourceView));
+        await tester.tap(shownView, kind: PointerDeviceKind.mouse);
         await tester.pumpAndSettle();
+        final view = codeTextReadOnly ? 'code view' : 'SourceView';
+        _say('  in $view');
         await press(tester, LogicalKeyboardKey.keyF, cmd: true);
         await tester.pumpAndSettle();
         final lines = text.split('\n');
@@ -97,7 +101,9 @@ void main() {
           // A slice alone: what each later turn holds the thread for.
           final slice = Stopwatch()..start();
           Search().start(
-            LineHaystack(lines, cut: 5000),
+            codeTextReadOnly
+                ? DocHaystack(shownController(tester).document)
+                : LineHaystack(lines, cut: 5000),
             Query(q),
             done: (_) {},
           );
@@ -113,13 +119,13 @@ void main() {
         await tester.pumpAndSettle();
         final scroll = Stopwatch()..start();
         for (var i = 0; i < 10; i++) {
-          await tester.drag(find.byType(SourceView), const Offset(0, -400));
+          await tester.drag(shownView, const Offset(0, -400));
           await tester.pump();
         }
         _say('  scrolling: ${_ms(scroll.elapsedMicroseconds ~/ 10)} ms a drag');
         await endEditor(tester, d);
       },
-      variant: onMac,
+      variant: macCodeViews,
       skip: _skip,
       timeout: const Timeout.factor(10),
     );
