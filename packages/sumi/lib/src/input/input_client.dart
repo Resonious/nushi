@@ -271,7 +271,7 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     _applying = true;
     _ownSeen = ownDispatches(_model);
     try {
-      for (final d in textEditingDeltas) {
+      for (final (i, d) in textEditingDeltas.indexed) {
         final w = _window!;
         // AppKit's own text for a key the editor took by key (B-TABLE-6):
         // dropped, and the engine gets the window back.
@@ -290,7 +290,8 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
           }
           continue;
         }
-        final next = applyDelta(controller, w, d);
+        final more = i + 1 < textEditingDeltas.length;
+        final next = applyDelta(controller, w, d, more: more);
         if (next == null) {
           exact = false;
         } else {

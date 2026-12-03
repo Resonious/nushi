@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:sumi/src/change/change_set.dart';
 import 'package:sumi/src/state/commands.dart';
 import 'package:sumi/src/state/ime_window.dart';
+import 'package:sumi/src/state/indent.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/state/state.dart';
@@ -97,8 +98,9 @@ TextEditingDelta deltaBetween(ImeWindow w, TextEditingValue value) {
 ImeWindow? applyDelta(
   CodeTextController controller,
   ImeWindow w,
-  TextEditingDelta d,
-) {
+  TextEditingDelta d, {
+  bool more = false,
+}) {
   final (from, to, text) = spanOf(d);
   final model = modelOf(controller);
   final state = model.state;
@@ -122,8 +124,13 @@ ImeWindow? applyDelta(
     return null;
   }
   if (text.contains(_breaks)) {
-    typeAt(controller, w.start + from, w.start + to, text);
-    return null;
+    // A delta after this one in the same batch is built on the engine's
+    // text after the break, so the break then goes in as sent (no indent)
+    // and the engine and the document stay one, unit for unit (a CR's
+    // two units would not: that one is re-sent, the rest stale).
+    final asSent = more && !text.contains('\r');
+    typeAt(controller, w.start + from, w.start + to, text, indent: !asSent);
+    return asSent ? _windowOf(w, next) : null;
   }
   final changes = from == to && text.isEmpty
       ? null
@@ -209,7 +216,15 @@ void insertAtSelection(CodeTextController controller, String text) {
 /// inserted and each break runs the newline command with indent on the
 /// real selection (part A's `insertNewlineAndIndent`, the split line's
 /// own ending; the model opens a fold the break lands under, B-D9).
-void typeAt(CodeTextController controller, int from, int to, String text) {
+/// Without [indent] each break goes in alone, with the split line's own
+/// ending, as the input method sent it.
+void typeAt(
+  CodeTextController controller,
+  int from,
+  int to,
+  String text, {
+  bool indent = true,
+}) {
   final model = modelOf(controller);
   final parts = text.split(_breaks);
   final state = model.state;
@@ -234,9 +249,26 @@ void typeAt(CodeTextController controller, int from, int to, String text) {
     );
   }
   for (final part in parts.skip(1)) {
-    _newline(controller);
+    indent ? _newline(controller) : _run(model, _plainBreak);
     if (part.isNotEmpty) _run(model, (s) => insertText(s, part));
   }
+}
+
+/// One break at the selection with the split line's own ending, the
+/// caret after it (a `newline` step, so the model opens a fold it lands
+/// under, B-D9).
+Transaction? _plainBreak(CodeState s) {
+  final doc = s.doc;
+  final r = s.selection.primary;
+  final ending = splitEnding(doc, doc.posAt(r.end).line);
+  return s.update(
+    changes: ChangeSet([
+      Change(r.start, r.end, '\n', endings: [ending]),
+    ], doc.length),
+    selection: CodeSelection.caret(r.start + 1),
+    event: EditEvent.newline,
+    scrollIntoView: true,
+  );
 }
 
 void _newline(CodeTextController controller) {

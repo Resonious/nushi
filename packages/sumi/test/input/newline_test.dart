@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumi/sumi.dart';
 
 import '../support/widget/deltas.dart';
 import '../support/widget/editing.dart';
@@ -50,6 +51,63 @@ void main() {
       final crlf = await pumpEditable(t, 'ab\r\ncd', caret: 2);
       await typeText(t, 'x\ry');
       expect(crlf.document.toRawString(), 'abx\r\ny\r\ncd');
+    }, variant: macAndLinux);
+  });
+
+  group('B.9.1, a delta after a break in one batch', () {
+    // A delta that follows a "\n" delta in the same batch is built on the
+    // engine's text after the break: it applies as sent (its composing
+    // range kept), with no resync and no send while it composes.
+    testWidgets('applies on the text after the break', (t) async {
+      // The web is read-only (decision 4).
+      if (kIsWeb) return;
+      final c = await pumpEditable(t, '  ab', caret: 4);
+      final from = t.testTextInput.log.length;
+      await sendDeltas(t, [
+        const TextEditingDeltaInsertion(
+          oldText: '  ab',
+          textInserted: '\n',
+          insertionOffset: 4,
+          selection: TextSelection.collapsed(offset: 5),
+          composing: TextRange.empty,
+        ),
+        const TextEditingDeltaReplacement(
+          oldText: '  ab\n',
+          replacementText: 'に',
+          replacedRange: TextRange.collapsed(5),
+          selection: TextSelection.collapsed(offset: 6),
+          composing: TextRange(start: 5, end: 6),
+        ),
+      ]);
+      expect(c.document.text, '  ab\nに');
+      expect(c.composing, const CodeRange(5, 6));
+      expect(CodeTextStats.imeResyncs, 0);
+      expect(sentStates(t, from: from), isEmpty);
+      await commit(t, '日');
+      expect(c.document.text, '  ab\n日');
+      expect(c.isComposing, isFalse);
+      await typeText(t, 'x');
+      expect(c.document.text, '  ab\n日x');
+
+      // A deletion after the break in one batch is not dropped.
+      final d = await pumpEditable(t, 'ab', caret: 2);
+      await sendDeltas(t, [
+        const TextEditingDeltaInsertion(
+          oldText: 'ab',
+          textInserted: '\nxy',
+          insertionOffset: 2,
+          selection: TextSelection.collapsed(offset: 5),
+          composing: TextRange.empty,
+        ),
+        const TextEditingDeltaDeletion(
+          oldText: 'ab\nxy',
+          deletedRange: TextRange(start: 4, end: 5),
+          selection: TextSelection.collapsed(offset: 4),
+          composing: TextRange.empty,
+        ),
+      ]);
+      expect(d.document.text, 'ab\nx');
+      expect(CodeTextStats.imeResyncs, 0);
     }, variant: macAndLinux);
   });
 
