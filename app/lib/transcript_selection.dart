@@ -256,6 +256,27 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     widget.onPress(false);
   }
 
+  /// A pointer up in the Vim keys' mode, off the scrollbar: once the
+  /// selection has taken in the press (a double-click's word comes after
+  /// the pointer's up), the mode moves its cursor there or ends
+  /// (TranscriptVim.pointerUp).
+  void _pointerUp(PointerUpEvent e) {
+    final vim = widget.vim;
+    if (vim == null ||
+        !vim.on.value ||
+        e.localPosition.dx >= widget.width - _scrollbarEdge) {
+      return;
+    }
+    final at = e.position;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        scheduleMicrotask(() {
+          if (mounted) vim.pointerUp(at);
+        });
+      })
+      ..scheduleFrame();
+  }
+
   @override
   Widget build(BuildContext context) {
     final onReply = widget.onReply;
@@ -286,7 +307,10 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
               });
               _holdAgain();
             },
-            onPointerUp: (_) => _pointerGone(),
+            onPointerUp: (e) {
+              _pointerGone();
+              _pointerUp(e);
+            },
             onPointerCancel: (_) => _pointerGone(),
             child: SelectionArea(
               key: _area,

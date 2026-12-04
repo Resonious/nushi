@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nushi/bottom_follower.dart';
@@ -164,9 +165,12 @@ class TranscriptVim extends ChangeNotifier {
 
   /// Ends the mode: the selection goes, the cursor is kept for the chat.
   /// With [toBox], the chat's box takes the focus.
-  void leave({bool toBox = false}) {
+  void leave({bool toBox = false}) => _end(toBox: toBox, clear: true);
+
+  /// Ends the mode; with [clear], Visual mode's selection goes with it.
+  void _end({required bool toBox, required bool clear}) {
     if (_mode == VimMode.off) return;
-    if (_visual) _clear();
+    if (_visual && clear) _clear();
     _kept[chat] = _cursor;
     _mode = VimMode.off;
     _cursor = _anchor = null;
@@ -197,6 +201,27 @@ class TranscriptVim extends ChangeNotifier {
     if (k == null) return KeyEventResult.ignored;
     if (e is KeyDownEvent || e is KeyRepeatEvent && _repeats(k)) _press(k);
     return KeyEventResult.handled;
+  }
+
+  /// A pointer went up on the transcript at [global]. A selection made
+  /// by it (a drag, a double-click, a Shift+click) ends the mode, the
+  /// selection kept as the mouse made it; a click without one puts the
+  /// cursor on the character there, in Normal.
+  void pointerUp(Offset global) {
+    if (_mode == VimMode.off) return;
+    final root = _root();
+    if (root == null) return;
+    if (root.value.status == SelectionStatus.uncollapsed) {
+      return _end(toBox: false, clear: false);
+    }
+    final w = _walk();
+    final at = w == null ? null : spotAt(w, global);
+    if (w == null || at == null) return;
+    _cursor = TranscriptCursor.at(w, at);
+    _anchor = null;
+    _x = null;
+    _mode = VimMode.normal;
+    notifyListeners();
   }
 
   /// Sends Visual mode's selection: the cursor's edge first when it

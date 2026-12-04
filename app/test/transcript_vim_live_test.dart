@@ -123,6 +123,64 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets('a click moves the cursor in Normal, and in Visual drops the '
+      'selection for Normal', (tester) async {
+    final (d, _, vim) = await _normal(tester);
+    await tester.pump(kDoubleTapTimeout); // a click, not a double-click
+    await tester.tapAt(
+      vimAt(tester, 'paragraph'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(vim.mode, VimMode.normal);
+    expect(vimFrom(tester, vim.cursor!), startsWith('paragraph here.'));
+
+    await vimType(tester, 've');
+    expect(vimSelected(tester), 'paragraph');
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tapAt(vimAt(tester, 'first'), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(vim.mode, VimMode.normal);
+    expect(vimSelected(tester), '');
+    expect(vimFrom(tester, vim.cursor!), startsWith('first item'));
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('a drag or a double-click ends the mode, its selection kept', (
+    tester,
+  ) async {
+    final (d, _, vim) = await _normal(tester);
+    await tester.pump(kDoubleTapTimeout);
+    final mouse = await tester.startGesture(
+      vimAt(tester, 'second paragraph'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await mouse.moveTo(vimAt(tester, 'second paragraph', end: true));
+    await tester.pump();
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(vim.mode, VimMode.off);
+    expect(vimSelected(tester), 'second paragraph');
+
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tap(
+      find.textContaining('A second paragraph'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump(kDoubleTapTimeout);
+    await vimEsc(tester);
+    expect(vim.mode, VimMode.normal);
+    final word = vimAt(tester, 'warm');
+    await tester.tapAt(word, kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(word, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(vim.mode, VimMode.off);
+    expect(vimSelected(tester), 'warm');
+    await closeView(tester, d);
+  }, variant: onMac);
+
   testWidgets('the cursor is kept for the chat: entering again from the box '
       'finds it', (tester) async {
     final (d, _, vim) = await _normal(tester);
