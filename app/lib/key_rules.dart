@@ -6,6 +6,8 @@ import 'package:nushi/chat_keys.dart';
 import 'package:nushi/conventions.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/keys.dart';
+import 'package:nushi/transcript_vim.dart' show TranscriptVim;
+import 'package:nushi/vim_chat_keys.dart';
 
 // Which keys the user may choose in Settings › Keyboard shortcuts, and why
 // not the rest (ADR 0146): the system's, an input method's, a text
@@ -270,14 +272,25 @@ typedef FixedKey = ({
   String Function(String key)? why,
 });
 
-/// The fixed keys, in the page's order: Esc's, the chats' and terminals'
-/// numbers, Quit (a menu item macOS provides, Ctrl+Q elsewhere).
+/// The fixed keys, in the page's order: Stop's and Rewind's (Esc's, or
+/// with the Vim keys on Stop's ⌃C alone, ADR 0157), the chats' and
+/// terminals' numbers, Quit (a menu item macOS provides, Ctrl+Q
+/// elsewhere).
 List<FixedKey> fixedKeys() {
   const esc = SingleActivator(LogicalKeyboardKey.escape);
   final digits = [for (var n = 1; n <= 9; n++) n];
   return [
-    (label: 'Stop', shown: 'Esc', keys: [esc], why: null),
-    (label: 'Rewind', shown: 'Esc Esc', keys: [esc], why: null),
+    if (TranscriptVim.enabled)
+      (
+        label: 'Stop',
+        shown: stopKeyText,
+        keys: [vimStopKey],
+        why: (key) => '$key stops a turn',
+      )
+    else ...[
+      (label: 'Stop', shown: 'Esc', keys: [esc], why: null),
+      (label: 'Rewind', shown: 'Esc Esc', keys: [esc], why: null),
+    ],
     (
       label: 'Open chat 1–9',
       shown: '${keyLabel(chatNumberKey(1))}–${keyLabel(chatNumberKey(9))}',

@@ -14,6 +14,7 @@ import 'package:nushi/rewind.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/spinner.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/vim_chat_keys.dart';
 import 'package:nushi/widgets.dart';
 
 /// Stops the chat's running turn. If the agent hasn't answered the last
@@ -322,7 +323,7 @@ class SendButtons extends StatelessWidget {
             key: const ValueKey('stop'),
             play: pop,
             child: boxButton(
-              chat.stopping ? 'Stopping…' : withKey('Stop', 'Esc'),
+              chat.stopping ? 'Stopping…' : withKey('Stop', stopKeyText),
               () => stopTurn(context, chat, daemon),
               // Stopping, from the press until the turn has ended: the
               // same ring, a spinner turning in the square's place.

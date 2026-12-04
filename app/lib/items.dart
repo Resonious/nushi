@@ -26,6 +26,7 @@ import 'package:nushi/theme/theme.dart';
 import 'package:nushi/thinking.dart';
 import 'package:nushi/tool_calls.dart';
 import 'package:nushi/turn_retry.dart';
+import 'package:nushi/vim_chat_keys.dart';
 import 'package:nushi/widgets.dart';
 import 'package:nushi/workflow_card.dart';
 import 'package:nushi/workflows.dart';
@@ -306,7 +307,7 @@ class ItemView extends StatelessWidget {
             Icons.history,
             size: 15,
             color: t.textMuted,
-            tooltip: withKey('Rewind to here', 'Esc Esc'),
+            tooltip: withKey('Rewind to here', rewindKeyText ?? ''),
             onTap: rewind,
           ),
       ],

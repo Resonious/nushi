@@ -16,6 +16,7 @@ import 'package:nushi/preview_marks.dart';
 import 'package:nushi/settings_view.dart';
 import 'package:nushi/sumi_keys.dart';
 import 'package:nushi/terminal_panel.dart';
+import 'package:nushi/vim_chat_keys.dart';
 import 'package:sumi/sumi.dart' show CodeText;
 
 // The app's actions in one place: each is a row of the ⌘K palette, its
@@ -209,7 +210,7 @@ enum Act {
   chatWidth,
   unifiedDiff(menu: ActMenu.view, menuLabel: 'Show Diffs Unified'),
   terminal(key: toggleTerminalKey, keyName: 'Terminal'),
-  rewind(keyText: 'Esc Esc'), // the composer's
+  rewind, // Esc Esc in the composer, as the Vim keys have it
   sideChat(
     key: sideChatKey,
     menu: ActMenu.chat,
@@ -221,7 +222,7 @@ enum Act {
   // Not in the menu bar, whose items can't come and go: only the palette's
   // and the chat's menu, while the chat has a side chat.
   sendCommentsSide,
-  stop(keyText: 'Esc', menu: ActMenu.chat, menuLabel: 'Stop'), // the chat's
+  stop(menu: ActMenu.chat, menuLabel: 'Stop'), // the chat's own key
   rename(menu: ActMenu.chat, menuLabel: 'Rename'),
   pin(
     key: pinKey,
@@ -278,7 +279,6 @@ enum Act {
   new({
     this.key,
     this.shows,
-    this.keyText,
     this.menu,
     this.menuLabel,
     this.keyName,
@@ -288,7 +288,6 @@ enum Act {
   /// The key the app binds to it, wherever the focus is.
   final Cmd? key;
   final Cmd? shows; // shown, not bound: another widget has it
-  final String? keyText; // the same, in words
   final ActMenu? menu;
   final String? menuLabel;
 
@@ -301,13 +300,16 @@ enum Act {
   final ActMenu? keysIn;
 
   /// Its key as the palette and tooltips show it; null for none, a key
-  /// the user cleared too.
-  String? get shortcut =>
-      keyText ??
-      switch (key ?? shows) {
-        final k? when keyLabel(k).isNotEmpty => keyLabel(k),
-        _ => null,
-      };
+  /// the user cleared too. Stop's and Rewind's are the chat's own, in
+  /// words, as the Vim keys have them now (`vim_chat_keys.dart`).
+  String? get shortcut => switch (this) {
+    stop => stopKeyText,
+    rewind => rewindKeyText,
+    _ => switch (key ?? shows) {
+      final k? when keyLabel(k).isNotEmpty => keyLabel(k),
+      _ => null,
+    },
+  };
 }
 
 /// One row of the palette: what it says, whether it applies now, and what
