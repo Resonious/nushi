@@ -59,7 +59,8 @@ String _selectedIn(RenderParagraph paragraph) {
   final out = StringBuffer();
   var span = 0;
   for (var i = 0; i < all.length; i++) {
-    if (all.codeUnitAt(i) == _placeholder && span < spans.length) {
+    if (all.codeUnitAt(i) == PlaceholderSpan.placeholderCodeUnit &&
+        span < spans.length) {
       out.write(_selectedUnder(spans[span++]));
     } else if (ranges.any((r) => r.start <= i && i < r.end)) {
       out.writeCharCode(all.codeUnitAt(i));
@@ -76,6 +77,3 @@ String _selectedUnder(RenderObject object) {
   object.visitChildren((child) => out.write(_selectedUnder(child)));
   return out.toString();
 }
-
-/// Where a widget span sits in a paragraph's plain text.
-const _placeholder = 0xFFFC;

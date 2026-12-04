@@ -54,8 +54,4 @@ void main() {
       expect(wordClass('ー'), WordClass.katakana);
     });
   });
-
-  test('a flat text’s placeholder is Flutter’s', () {
-    expect(String.fromCharCode(placeholderChar), '\u{FFFC}');
-  });
 }

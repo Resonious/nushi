@@ -1,8 +1,4 @@
-import 'package:flutter/widgets.dart' show CharacterRange;
-
-/// What Flutter's text has for a widget span (a file link's chip): one
-/// character, so the chip is one stop of the cursor.
-const placeholderChar = 0xFFFC;
+import 'package:flutter/widgets.dart' show CharacterRange, PlaceholderSpan;
 
 /// A place in the transcript's text as a press reads it: an entry's index
 /// in the column and an offset in its [FlatText].
@@ -184,7 +180,10 @@ final _word = RegExp(r'^[\p{L}\p{N}\p{M}_]', unicode: true);
 /// [grapheme]'s [WordClass]; an empty one (the text's end) is blank.
 WordClass wordClass(String grapheme) {
   if (grapheme.isEmpty || _blank.hasMatch(grapheme)) return WordClass.blank;
-  if (grapheme.codeUnitAt(0) == placeholderChar) return WordClass.chip;
+  // A widget span (a file link's chip) is one character: one stop.
+  if (grapheme.codeUnitAt(0) == PlaceholderSpan.placeholderCodeUnit) {
+    return WordClass.chip;
+  }
   if (_han.hasMatch(grapheme)) return WordClass.han;
   if (_hiragana.hasMatch(grapheme)) return WordClass.hiragana;
   if (_katakana.hasMatch(grapheme)) return WordClass.katakana;

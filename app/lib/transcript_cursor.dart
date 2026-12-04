@@ -105,6 +105,6 @@ CursorBox cursorBox(TranscriptWalk walk, Spot spot, RenderBox column) {
           ),
     chip:
         spot.offset < flat.length &&
-        flat.codeUnitAt(spot.offset) == placeholderChar,
+        flat.codeUnitAt(spot.offset) == PlaceholderSpan.placeholderCodeUnit,
   );
 }
