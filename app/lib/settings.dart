@@ -48,8 +48,8 @@ import 'package:sumi/sumi.dart' show KeptFold;
 /// repository's merge method, each chat's pinned artifacts, and the Mac's
 /// notifications and Dock badge, the appearance and the color theme,
 /// whether the composer checks spelling, whether Enter starts a line in
-/// the boxes that send, whether the plan pinned over it
-/// shows collapsed, whether a chat's links open in a
+/// the boxes that send, whether the transcript takes Vim keys, whether
+/// the plan pinned over it shows collapsed, whether a chat's links open in a
 /// browser tab and which sites there may reach the local network, whether a
 /// preview's source wraps its lines and shows its whitespace,
 /// what reply cards ask the agent, the pull request each chat's tab shows,
@@ -534,6 +534,12 @@ final Pref<bool> checkSpelling = _plain('checkSpelling', true);
 /// Return always sends.
 final Pref<bool> enterStartsLine = _plain('enterStartsLine', false);
 
+/// Whether the transcript takes Vim keys (off at first; desktop only, read
+/// as `!kIsWeb && vimKeys.value`): with it on, Esc in the message box puts
+/// a cursor in the transcript to move and select from the keyboard, and
+/// Control+C stops a turn instead of Esc.
+final Pref<bool> vimKeys = _plain('vimKeys', false);
+
 /// Whether the plan pinned over the composer shows collapsed, its summary
 /// line alone (ADR 0135); every chat's, the Mac's only (the phone's opens
 /// collapsed).
@@ -805,6 +811,7 @@ List<Pref<Object?>> get allPrefs => [
   dockBadge,
   checkSpelling,
   enterStartsLine,
+  vimKeys,
   planCollapsed,
   linksInBrowserTab,
   localNetworkSites,
