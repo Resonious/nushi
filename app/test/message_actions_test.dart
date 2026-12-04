@@ -7,6 +7,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/items.dart';
 import 'package:nushi/message_actions.dart';
+import 'package:nushi/selection_lines.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -140,6 +141,56 @@ void main() {
     final (d, _) = await _hovered(tester, _user, [_user]);
     expect(find.byTooltip('Copy as Markdown'), findsOneWidget);
     expect(tester.getSize(find.byType(ItemView)).height, height);
+    d.dispose();
+  }, variant: onMac);
+
+  testWidgets('a selection over a hovered message holds no time', (
+    tester,
+  ) async {
+    // Text that shows inside a selection joins it, but only between two
+    // selected texts: the user's message, then two of the agent's.
+    final last = Item(
+      id: 'b',
+      kind: ItemKind.ITEM_KIND_AGENT_MESSAGE,
+      text: 'Done here.',
+    );
+    final items = [_user, _agent, last];
+    final d = await FakeDaemon([]).connect(tester);
+    final chat = ChatState('c', '/x')
+      ..agent = 'claude'
+      ..loaded = true
+      ..items.addAll(items);
+    await tester.pumpWidget(
+      themed(
+        SizedBox(
+          width: 800,
+          child: SelectionArea(
+            child: Column(
+              children: [
+                for (final item in items)
+                  ItemView(item, chat, d, live: false, still: false),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    tester
+        .state<SelectableRegionState>(find.byType(SelectableRegion))
+        .selectAll(SelectionChangedCause.keyboard);
+    await tester.pump();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('Run the suite')));
+    await tester.pumpAndSettle();
+    expect(find.text('1h ago'), findsOneWidget);
+    final copied = selectionLines(
+      tester.renderObject(find.byType(SelectableRegion)),
+    );
+    expect(copied, contains('Run the suite'));
+    expect(copied, contains('Done here.'));
+    expect(copied, isNot(contains('ago')));
     d.dispose();
   }, variant: onMac);
 }

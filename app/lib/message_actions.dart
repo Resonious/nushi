@@ -11,7 +11,8 @@ import 'package:nushi/widgets.dart';
 const messageActionsHeight = 28.0;
 
 /// A message with what can be done to it in a row under it, on hover: at
-/// its right under [end] (the user's), at its left otherwise.
+/// its right under [end] (the user's), at its left otherwise. The row is
+/// no part of the transcript's text: neither selected nor looked in.
 class MessageActions extends StatelessWidget {
   const new({
     required this.child,
@@ -32,19 +33,23 @@ class MessageActions extends StatelessWidget {
           : CrossAxisAlignment.stretch,
       children: [
         child,
-        // On hover only: a find's count doesn't change as the pointer passes.
+        // On hover only: a find's count doesn't change as the pointer passes,
+        // and a selection doesn't take its time in ("5m ago" showing inside
+        // a selected range would join it).
         Unmarked(
-          child: SizedBox(
-            height: messageActionsHeight,
-            child: hover
-                ? Row(
-                    mainAxisAlignment: end
-                        ? MainAxisAlignment.end
-                        : MainAxisAlignment.start,
-                    spacing: NushiTheme.iconGap,
-                    children: actions(),
-                  )
-                : null,
+          child: SelectionContainer.disabled(
+            child: SizedBox(
+              height: messageActionsHeight,
+              child: hover
+                  ? Row(
+                      mainAxisAlignment: end
+                          ? MainAxisAlignment.end
+                          : MainAxisAlignment.start,
+                      spacing: NushiTheme.iconGap,
+                      children: actions(),
+                    )
+                  : null,
+            ),
           ),
         ),
       ],
