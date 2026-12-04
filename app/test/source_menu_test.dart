@@ -7,7 +7,6 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings.dart' show wrapLines;
 import 'package:nushi/transcript_find.dart' show FindBar;
-import 'package:re_editor/re_editor.dart';
 
 import 'fake_desktop.dart';
 import 'file_edit_helpers.dart';
@@ -17,7 +16,8 @@ import 'shown_source.dart';
 // The right-click menu in a file's source in the Files pane (issue 75):
 // in the editor and in a read-only source, each row doing its job.
 
-/// Lines ending both in CRLF and LF: shown read-only.
+/// Lines ending both in CRLF and LF, in a file that can't be written:
+/// shown read-only.
 final List<int> _mixed = utf8.encode('package main\r\n\nfunc main() {\n}\n');
 
 /// The clipboard as the app sees it: what it was given, in order; a
@@ -62,19 +62,24 @@ Future<void> _pick(WidgetTester tester, String label) async {
 /// The editor on main.go, lines 6 to 8 selected (to `label`).
 Future<Daemon> _editing(WidgetTester tester) async {
   final (d, _) = await openEditor(tester, {'main.go': utf8.encode(tabbed)});
-  editOf(d).controller.selection = const CodeLineSelection(
-    baseIndex: 5,
-    baseOffset: 0,
-    extentIndex: 7,
-    extentOffset: 6,
-  );
+  placeCaret(editOf(d), 5, 0, toLine: 7, toColumn: 6);
   await tester.pumpAndSettle();
   return d;
 }
 
-/// A point inside the editor, over its text.
-Offset _inEditor(WidgetTester tester) =>
-    tester.getRect(find.byType(CodeEditor)).topLeft + const Offset(160, 140);
+/// A point inside the editor, over its text inside the selection (line
+/// 7): in sumi's editor a press outside the selection moves the caret,
+/// as in a text field.
+Offset _inEditor(WidgetTester tester) => onNewEngine
+    ? sumiController(tester).globalRectOfLines(6, 6)!.centerLeft +
+          const Offset(40, 0)
+    : tester.getRect(editorText).topLeft + const Offset(160, 140);
+
+/// A point on line [line] (from 0) of the editor, past its text's start.
+Offset _onLine(WidgetTester tester, int line) => onNewEngine
+    ? sumiController(tester).globalRectOfLines(line, line)!.centerLeft +
+          const Offset(160, 0)
+    : tester.getRect(editorText).topLeft + Offset(160, 28 + 18.0 * line);
 
 const _selected = 'type point struct {\n\tx, y\tint    // across\n\tlabel';
 
@@ -83,16 +88,16 @@ void main() {
       'Copy path gives its first line', (tester) async {
     final copied = _clipboard(tester);
     final d = await _editing(tester);
-    final before = editOf(d).controller.selection;
+    final before = selectionOf(editOf(d));
     await _rightClick(tester, _inEditor(tester));
-    expect(editOf(d).controller.selection, before);
+    expect(selectionOf(editOf(d)), before);
     for (final label in ['Cut', 'Copy', 'Paste', 'Copy path', 'Find…']) {
       expect(_on(tester, label), isTrue, reason: label);
     }
     await _pick(tester, 'Copy');
     expect(copied, [_selected]);
     expect(_row('Copy'), findsNothing);
-    expect(editOf(d).controller.selection, before);
+    expect(selectionOf(editOf(d)), before);
 
     await _rightClick(tester, _inEditor(tester));
     await _pick(tester, 'Copy path');
@@ -102,15 +107,15 @@ void main() {
     // Plain: a copy that worked is no failure (no ×, no failure's fill).
     expect(find.byTooltip('Dismiss'), findsNothing);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('in the editor with nothing selected: Copy, Cut and Quote '
       'in reply are off; Copy path gives the line clicked', (tester) async {
     final copied = _clipboard(tester);
     final (d, _) = await openEditor(tester, {'main.go': utf8.encode(tabbed)});
-    final editor = tester.getRect(find.byType(CodeEditor));
+    final editor = tester.getRect(editorText);
     // The first line, at the editor's top inset.
-    await _rightClick(tester, editor.topLeft + const Offset(160, 28));
+    await _rightClick(tester, _onLine(tester, 0));
     expect(_on(tester, 'Copy'), isFalse);
     expect(_on(tester, 'Cut'), isFalse);
     expect(_on(tester, 'Quote in reply'), isFalse);
@@ -121,7 +126,7 @@ void main() {
     await _pick(tester, 'Copy path');
     expect(copied.last, 'main.go:17');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('Quote in reply puts the lines in the box as a reply card', (
     tester,
@@ -134,7 +139,7 @@ void main() {
     expect(cards.single.quote, '`main.go`, lines 6–8:\n```go\n$_selected\n```');
     expect(cards.single.text, isEmpty);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('Show in Finder and Open in your editor ask the file manager', (
     tester,
@@ -149,7 +154,7 @@ void main() {
       ['-t', '/Users/me/nushi/main.go'],
     ]);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets("Cut and Paste edit; Find opens the editor's find", (
     tester,
@@ -172,7 +177,7 @@ void main() {
     await _pick(tester, 'Find…');
     expect(find.byType(FindBar), findsOneWidget);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('with the menu open the editor keeps the focus and ⌘C; Esc '
       'closes it', (tester) async {
@@ -180,15 +185,15 @@ void main() {
     final d = await _editing(tester);
     await _rightClick(tester, _inEditor(tester));
     expect(_row('Copy'), findsOneWidget);
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'editor');
+    expect(editorFocused, isTrue);
     await press(tester, LogicalKeyboardKey.keyC, cmd: true);
     expect(copied, [_selected]);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(_row('Copy'), findsNothing);
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'editor');
+    expect(editorFocused, isTrue);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a click elsewhere in the file closes the menu, the click the '
       "text's still", (tester) async {
@@ -196,19 +201,13 @@ void main() {
     await _rightClick(tester, _inEditor(tester));
     expect(_row('Copy'), findsOneWidget);
     // Clear of the menu, which opened down and right of the press.
-    await tester.tapAt(
-      _inEditor(tester) - const Offset(60, 80),
-      kind: PointerDeviceKind.mouse,
-    );
+    await tester.tapAt(_onLine(tester, 1), kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
     expect(_row('Copy'), findsNothing);
-    expect(
-      editOf(d).controller.selection.isCollapsed,
-      isTrue,
-      reason: 'the click put the caret there',
-    );
+    final s = selectionOf(editOf(d));
+    expect(s.anchor, s.head, reason: 'the click put the caret there');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('in a read-only source: the selection stays, Copy and Quote '
       'in reply take it; Find, but no Cut or Paste', (tester) async {
@@ -217,9 +216,10 @@ void main() {
       tester,
       {'mixed.go': _mixed},
       open: const ['mixed.go'],
+      readOnly: const {'mixed.go'},
     );
     expect(shownView, findsOneWidget);
-    expect(find.byType(CodeEditor), findsNothing);
+    expect(editorText, findsNothing);
     Finder line(String text) => find.text(text, findRichText: true);
     Offset at(String text, {double dx = 20}) => codeTextReadOnly
         ? pointAt(tester, text, dx: dx)
@@ -289,6 +289,7 @@ void main() {
       tester,
       {'mixed.go': _mixed},
       open: const ['mixed.go'],
+      readOnly: const {'mixed.go'},
     );
     Finder line(String text) => find.text(text, findRichText: true);
     Offset at(String text, {double dx = 4}) => codeTextReadOnly

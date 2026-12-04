@@ -40,6 +40,16 @@ class CodeTextMenu extends StatefulWidget {
   )
   builder;
 
+  /// Closes the menu above [context] when it is open; whether it was. An
+  /// editable view takes Esc itself (`CodeText.onEscape`), so the key
+  /// never reaches the menu's own handler: its Esc asks here first.
+  static bool closeAbove(BuildContext context) {
+    final menu = context.findAncestorStateOfType<_CodeTextMenuState>()?._menu;
+    if (menu == null || !menu.isOpen) return false;
+    menu.close();
+    return true;
+  }
+
   @override
   State<CodeTextMenu> createState() => _CodeTextMenuState();
 }

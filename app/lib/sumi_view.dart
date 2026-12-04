@@ -378,7 +378,7 @@ class _CodeTextViewState extends State<CodeTextView>
         gutters: _gutters,
         focusNode: editorFocus,
         keys: codeTextKeys(),
-        onEscape: _editing ? () => collapseFilesPane(context) : null,
+        onEscape: _editing ? () => _escape(context) : null,
         onGoToLine: _editing || newEditorOn ? _goToLine : null,
         onSecondaryTap: onSecondaryTap,
         scrollbarBuilder: _scrollbar,
@@ -388,6 +388,12 @@ class _CodeTextViewState extends State<CodeTextView>
   );
 
   void _goToLine() => unawaited(goToLine(context, _controller));
+
+  /// Esc in the editor: closes its right-click menu when open, as Esc does
+  /// in a read-only view, else collapses the Files pane (spec C-D14).
+  void _escape(BuildContext context) {
+    if (!CodeTextMenu.closeAbove(context)) collapseFilesPane(context);
+  }
 
   static Widget _scrollbar(
     BuildContext context,
