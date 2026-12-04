@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:nushi/app_log.dart';
 import 'package:nushi/bottom_follower.dart';
 import 'package:nushi/chat.dart';
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show ItemKind;
 import 'package:nushi/menu.dart' show openMenus;
 import 'package:nushi/settings.dart' show vimKeys;
 import 'package:nushi/toast.dart';
@@ -37,6 +38,10 @@ enum VimHint {
 
   /// A digit.
   noCounts('No counts'),
+
+  /// A digit while a question card waits for its answer: its keys are
+  /// not the transcript's.
+  question('Click the question to answer'),
 
   /// A motion that couldn't move: the pill's key hints flash.
   edge(null);

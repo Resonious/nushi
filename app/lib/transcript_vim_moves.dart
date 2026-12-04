@@ -65,7 +65,7 @@ extension _Moves on TranscriptVim {
       case VimKey.side when _visual:
         _side();
       case VimKey.count:
-        _flash(VimHint.noCounts);
+        _flash(_questionWaits ? VimHint.question : VimHint.noCounts);
       case _:
         _flash(VimHint.write);
     }
@@ -170,6 +170,21 @@ extension _Moves on TranscriptVim {
     _anchor = TranscriptCursor.at(w, span.from);
     _mode = VimMode.visual;
     _place(w, span.to);
+  }
+
+  /// Whether a question card waits for its answer: the newest prompt
+  /// still waiting is a question. Looked for from the newest item back,
+  /// only while the chat waits on the user, so the look stops near the
+  /// end, at that prompt.
+  bool get _questionWaits {
+    if (!chat.waiting) return false;
+    final newest = chat.items.reversed.followedBy(chat.asksBefore.reversed);
+    for (final it in newest) {
+      if (it.status != 'pending') continue;
+      if (it.kind == ItemKind.ITEM_KIND_QUESTION) return true;
+      if (it.kind == ItemKind.ITEM_KIND_PERMISSION) return false;
+    }
+    return false;
   }
 
   /// The cursor in [w]; in Normal, after the view scrolled away from it,

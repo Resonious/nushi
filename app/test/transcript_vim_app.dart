@@ -39,7 +39,8 @@ final List<Item> vimItems = [
 ];
 
 /// The app on chat c of [items], the Vim keys setting [on], its turn
-/// running when [busy], its agent able to fork side chats with [fork],
+/// running when [busy], waiting on the user when [waiting] (a question
+/// among [items]), its agent able to fork side chats with [fork],
 /// the [files] named there in its folder (their names are links), in
 /// [brightness]'s theme, settled; Linux's window and conventions on
 /// Linux.
@@ -49,6 +50,7 @@ Future<(Daemon, FakeDaemon)> vimApp(
   Size size = const Size(1400, 900),
   bool on = true,
   bool busy = false,
+  bool waiting = false,
   bool fork = false,
   List<String> files = const [],
   Brightness? brightness,
@@ -62,6 +64,7 @@ Future<(Daemon, FakeDaemon)> vimApp(
   showDetails.value = false;
   final status = ChatStatus(
     busy: busy,
+    waiting: waiting,
     canFork: fork,
     started: busy ? Int64(clock().millisecondsSinceEpoch) : null,
   );

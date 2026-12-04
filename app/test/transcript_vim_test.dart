@@ -165,6 +165,50 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets('a digit says to click the question while one waits for its '
+      'answer, and No counts once it is answered', (tester) async {
+    Item question(String status) => Item(
+      id: 'q',
+      kind: ItemKind.ITEM_KIND_QUESTION,
+      status: status,
+      text: 'Which format?',
+      fields: [
+        Field(
+          id: 'f',
+          title: 'Format',
+          type: FieldType.FIELD_TYPE_CHOICE,
+          options: [
+            Option(id: 'csv', name: 'CSV'),
+            Option(id: 'tsv', name: 'TSV'),
+          ],
+          values: status == 'pending' ? const [] : ['csv'],
+        ),
+      ],
+    );
+    for (final (status, hint) in [
+      ('pending', VimHint.question),
+      ('answered', VimHint.noCounts),
+    ]) {
+      final (d, _) = await vimApp(
+        tester,
+        items: [...vimItems, question(status)],
+        waiting: status == 'pending',
+      );
+      await tester.tap(
+        find.textContaining('A second paragraph'),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await vimEsc(tester);
+      final vim = vimOf(d);
+      expect(vim.mode, VimMode.normal);
+      await vimType(tester, '2');
+      expect(vim.hint, hint, reason: status);
+      expect(vim.mode, VimMode.normal);
+      await closeView(tester, d);
+    }
+  }, variant: onMac);
+
   testWidgets('Shift, Control, Option and ⌘ pressed alone flash nothing: '
       'V after Shift starts Visual line with no hint', (tester) async {
     final (d, _, vim) = await _normal(tester);

@@ -144,7 +144,7 @@ Settings › General › **Vim keys** (off at first; not on the phone) selects t
 - **Select**: `v` Visual, `V` Visual line, `o` swaps the ends, `iw` `aw` `ip` a word or a block. Then `y` (or ⌘C) copies with lines, `r` opens the Reply box on it, `s` asks a side chat about it. Esc goes back to Normal.
 - **Back to the box**: `i`, `a`, `A`, `I`, or a click on the box. A click in the transcript moves the cursor; a drag or a double-click selects as the mouse does and ends the mode.
 - **With Vim keys on, Esc never stops a turn and Esc Esc never opens Rewind**: ⌃C stops (Ctrl+C on Linux and Windows, which still copies a selection there), and Rewind is in the chat's menu and the palette. Stop's tooltip and its menu item show the key.
-- A key with no meaning, a digit or Esc in Normal types nothing and flashes a hint in the pill. No counts, operators or registers; folded content stays closed. Settings › Keyboard shortcuts lists the keys while the setting is on.
+- A key with no meaning, a digit or Esc in Normal types nothing and flashes a hint in the pill; a digit while a question waits says to click the question, whose keys aren't the transcript's. No counts, operators or registers; folded content stays closed. Settings › Keyboard shortcuts lists the keys while the setting is on.
 
 ## The palette
 
