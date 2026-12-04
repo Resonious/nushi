@@ -1,11 +1,16 @@
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RenderBox;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/change_marks.dart' show markBar, markGap;
+import 'package:nushi/conventions.dart' show linuxConventions;
 import 'package:nushi/daemon.dart';
 import 'package:nushi/file_edit.dart';
+import 'package:nushi/native.dart' show native;
 import 'package:nushi/settings.dart' show newCodeEditor;
+import 'package:nushi/window_drag_linux.dart' show LinuxWindow;
 import 'package:re_editor/re_editor.dart' show DefaultCodeLineNumber;
 
 import 'fake_daemon.dart';
@@ -14,8 +19,9 @@ import 'harness.dart';
 import 'shown_source.dart' show codeColumn;
 
 // The known differences of the new editor from re_editor (spec C.4.5, the
-// S4 rows), each run on both engines with each engine's side asserted: a
-// difference that was not planned, or one that went away, fails here.
+// S4 rows and the S4 rulings' rows), each run on both engines with each
+// engine's side asserted: a difference that was not planned, or one that
+// went away, fails here.
 
 /// The app with [text] as [path] in the editor, focused, the caret at
 /// [column] of [line].
@@ -146,4 +152,108 @@ void main() {
     expect(caretOf(e), (2, 2));
     await endEditor(tester, d);
   }, variant: onMac);
+
+  // S4 ruling: the new editor's text starts 12 px further right than
+  // re_editor's, the fold column's width, between the change marks and
+  // the text. One file in each engine, side by side in one pane.
+  testWidgets('the text starts 12 px right of re_editor’s', (tester) async {
+    newCodeEditor.value = false;
+    final (d, _) = await openEditor(tester, {
+      'main.go': utf8.encode(goSource),
+      'b.go': utf8.encode(goSource),
+    });
+    final field = tester.allRenderObjects.firstWhere(
+      (r) => r.runtimeType.toString() == '_CodeFieldRender',
+    ) as RenderBox;
+    // re_editor's text starts at its field's left padding (source_editor).
+    final old = field.localToGlobal(Offset.zero).dx + 14 - markGap - markBar;
+    newCodeEditor.value = true;
+    chatC(d).openInFiles('b.go');
+    await tester.pumpAndSettle();
+    final now = sumiController(tester).globalRectOfLines(0, 0)!.left;
+    expect(now - old, closeTo(12, 0.5));
+    await endEditor(tester, d);
+  }, variant: onMac);
+
+  // S4 ruling: in a file indenting with spaces, Tab mid-line inserts a
+  // whole indent unit on sumi's engine; re_editor went to the next stop
+  // (from column 5, three spaces to 8).
+  testWidgets('Tab mid-line in a spaces file', (tester) async {
+    final (d, e) = await _editing(
+      tester,
+      'def f():\n    x = 1\n',
+      path: 'brew.py',
+      line: 1,
+      column: 5,
+    );
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(
+      e.text,
+      onNewEngine ? 'def f():\n    x     = 1\n' : 'def f():\n    x    = 1\n',
+    );
+    await endEditor(tester, d);
+  }, variant: onMacEngines);
+
+  // S4 ruling: on Linux and Windows Ctrl+T stays the app's (New terminal
+  // in a terminal): sumi's editor leaves it alone, where re_editor
+  // transposed. Transpose is ⌃T on the Mac only, in both engines.
+  testWidgets('Ctrl+T on Linux is left to the app', (tester) async {
+    native
+      ..conventions = linuxConventions
+      ..window = const LinuxWindow();
+    final (d, _) = await openEditor(
+      tester,
+      {'notes.txt': utf8.encode('ab\n')},
+      open: const ['notes.txt'],
+    );
+    await tapEditor(tester);
+    final e = editOf(d, 'notes.txt');
+    placeCaret(e, 0, 1);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    final taken = await tester.sendKeyDownEvent(LogicalKeyboardKey.keyT);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyT);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(e.text, onNewEngine ? 'ab\n' : 'ba\n');
+    expect(taken, !onNewEngine);
+    await endEditor(tester, d);
+  }, variant: onLinuxEngines);
+
+  testWidgets('⌃T in the editor on the Mac', (tester) async {
+    final (d, e) = await _editing(tester, 'ab\n', column: 1);
+    await press(tester, LogicalKeyboardKey.keyT, ctrl: true);
+    expect(e.text, 'ba\n');
+    await endEditor(tester, d);
+  }, variant: onMacEngines);
+
+  // S4 ruling: Home and End on the Mac move the caret to the line's
+  // start and end in an editable view, ⇧ extending, in both engines (the
+  // spec's scroll is kept for read-only views).
+  testWidgets('Home and End on the Mac move to the line’s edges', (
+    tester,
+  ) async {
+    final (d, e) = await _editing(tester, 'one two\nthree\n', column: 3);
+    await press(tester, LogicalKeyboardKey.end);
+    expect(caretOf(e), (0, 7));
+    await press(tester, LogicalKeyboardKey.home);
+    expect(caretOf(e), (0, 0));
+    await press(tester, LogicalKeyboardKey.end, shift: true);
+    expect(selectionOf(e), (anchor: (0, 0), head: (0, 7)));
+    await endEditor(tester, d);
+  }, variant: onMacEngines);
+
+  // S4 ruling: with nothing selected, copy and cut take the caret's whole
+  // line in an editable view, as re_editor did (B.9.3 had copied
+  // nothing).
+  testWidgets('copy and cut with nothing selected', (tester) async {
+    final copied = clipboardCopies(tester);
+    final (d, e) = await _editing(tester, 'one\ntwo\nthree\n', line: 1);
+    await press(tester, LogicalKeyboardKey.keyC, cmd: true);
+    expect(copied, ['two\n']);
+    await press(tester, LogicalKeyboardKey.keyX, cmd: true);
+    expect(copied, ['two\n', 'two\n']);
+    expect(e.text, 'one\nthree\n');
+    await endEditor(tester, d);
+  }, variant: onMacEngines);
 }
