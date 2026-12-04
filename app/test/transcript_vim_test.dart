@@ -165,6 +165,25 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets('Shift, Control, Option and ⌘ pressed alone flash nothing: '
+      'V after Shift starts Visual line with no hint', (tester) async {
+    final (d, _, vim) = await _normal(tester);
+    for (final k in [
+      LogicalKeyboardKey.shiftLeft,
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.altLeft,
+      LogicalKeyboardKey.metaLeft,
+    ]) {
+      await tester.sendKeyEvent(k);
+      await tester.pump();
+      expect(vim.hint, isNull, reason: '$k');
+    }
+    await vimType(tester, 'V');
+    expect(vim.mode, VimMode.visualLine);
+    expect(vim.hint, isNull);
+    await closeView(tester, d);
+  }, variant: onMac);
+
   testWidgets('Shift+arrows and ⌘A change nothing; a held j repeats; ⌥8 '
       'types { on a German layout and Shift 0 is 0 on AZERTY', (tester) async {
     final (d, _, vim) = await _normal(tester);

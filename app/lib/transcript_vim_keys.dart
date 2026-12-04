@@ -98,13 +98,14 @@ enum VimKey {
 }
 
 /// What [e] is to the transcript's Vim keys, or null for a key that
-/// passes on: an app key with ⌘, Control or Alt (`appOwns`) but ⌃D, ⌃U
-/// and ⌃[, which the mode takes; Control+C on the Mac (stop); Tab;
-/// PageUp and PageDown. The command key with C is [VimKey.copy]. Letters
-/// are read by their logical key (any layout), symbols by the character
-/// typed, ⌥ allowed on the Mac and AltGr on Windows, which type them on
-/// other layouts (`{` is ⌥8 on a German Mac). Control is physical
-/// Control on every platform but in ⌘C's place.
+/// passes on: a modifier pressed alone (Shift before a capital); an app
+/// key with ⌘, Control or Alt (`appOwns`) but ⌃D, ⌃U and ⌃[, which the
+/// mode takes; Control+C on the Mac (stop); Tab; PageUp and PageDown.
+/// The command key with C is [VimKey.copy]. Letters are read by their
+/// logical key (any layout), symbols by the character typed, ⌥ allowed
+/// on the Mac and AltGr on Windows, which type them on other layouts
+/// (`{` is ⌥8 on a German Mac). Control is physical Control on every
+/// platform but in ⌘C's place.
 VimKey? vimKeyOf(KeyEvent e) {
   final keys = HardwareKeyboard.instance;
   final k = e.logicalKey;
@@ -112,7 +113,8 @@ VimKey? vimKeyOf(KeyEvent e) {
   final ctrl = keys.isControlPressed;
   final alt = keys.isAltPressed;
   final shift = keys.isShiftPressed;
-  if (k == LogicalKeyboardKey.pageUp ||
+  if (_modifiers.contains(k) ||
+      k == LogicalKeyboardKey.pageUp ||
       k == LogicalKeyboardKey.pageDown ||
       k == LogicalKeyboardKey.tab) {
     return null;
@@ -145,6 +147,21 @@ VimKey? vimKeyOf(KeyEvent e) {
     _ => _letter(k, shift: shift),
   };
 }
+
+/// The keys held for another's sake: alone they mean nothing to the mode.
+final Set<LogicalKeyboardKey> _modifiers = {
+  LogicalKeyboardKey.shiftLeft,
+  LogicalKeyboardKey.shiftRight,
+  LogicalKeyboardKey.controlLeft,
+  LogicalKeyboardKey.controlRight,
+  LogicalKeyboardKey.altLeft,
+  LogicalKeyboardKey.altRight,
+  LogicalKeyboardKey.altGraph,
+  LogicalKeyboardKey.metaLeft,
+  LogicalKeyboardKey.metaRight,
+  LogicalKeyboardKey.capsLock,
+  LogicalKeyboardKey.fn,
+};
 
 VimKey? _symbol(String? c) => switch (c) {
   '0' => VimKey.lineStart,
