@@ -1,5 +1,7 @@
+import 'package:diff_view/diff_view.dart' show SideBySideDiff;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/transcript_cursor.dart';
 import 'package:nushi/transcript_flat.dart';
 import 'package:nushi/transcript_screen_motions.dart';
@@ -121,6 +123,59 @@ void main() {
     expect(s.entry, 1);
     s = _line(w, s, down: false);
     expect(s, (entry: 0, offset: 0));
+  }, variant: onMac);
+
+  testWidgets('j and k step over an open diff and a folded thought to the '
+      'text past them', (tester) async {
+    final tree = await vimTree(
+      tester,
+      await itemEntries(tester, [
+        agentSays('a', 'Before the edit.'),
+        Item(
+          id: 'e',
+          kind: ItemKind.ITEM_KIND_TOOL_CALL,
+          toolKind: 'edit',
+          title: 'Edit lib/tool.dart',
+          paths: ['lib/tool.dart'],
+          status: 'completed',
+          diffs: [
+            FileChange(
+              path: 'lib/tool.dart',
+              oldText: 'alpha = 1\nbeta = 2\n',
+              newText: 'alpha = 1\nbeta = 3\n',
+            ),
+          ],
+        ),
+        Item(
+          id: 't',
+          kind: ItemKind.ITEM_KIND_THOUGHT,
+          text: 'A thought kept folded.',
+        ),
+        agentSays('z', 'After the edit.'),
+      ]),
+      size: const Size(800, 900),
+    );
+    // The card opened: its diff shows under its title.
+    await tester.tap(
+      find.textContaining('Edit lib/tool.dart', findRichText: true).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SideBySideDiff), findsOne);
+    final w = tree.walk();
+    expect(w.flat(1).text, startsWith('Edit lib/tool.dart'));
+    expect(w.flat(1).text, isNot(contains('beta'))); // the diff's no part
+    expect(w.flat(2).text, isNot(contains('folded'))); // its header only
+
+    var s = _line(w, (entry: 0, offset: 0), down: true);
+    expect(s, (entry: 1, offset: 0));
+    s = _line(w, s, down: true);
+    expect(s.entry, 2);
+    s = _line(w, s, down: true);
+    expect(s.entry, 3);
+    s = _line(w, s, down: false);
+    expect(s.entry, 2);
+    s = _line(w, s, down: false);
+    expect(s.entry, 1);
   }, variant: onMac);
 
   testWidgets('j and k go cell to cell in a table and past a list’s marker', (
