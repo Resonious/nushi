@@ -1,11 +1,9 @@
 import 'dart:async' show FutureOr;
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:nushi/app_actions.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/composer.dart';
-import 'package:nushi/composer_parts.dart';
 import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -21,6 +19,7 @@ import 'package:nushi/theme/theme.dart';
 import 'package:nushi/top_notices.dart';
 import 'package:nushi/transcript.dart';
 import 'package:nushi/turn_status.dart';
+import 'package:nushi/vim_chat_keys.dart';
 import 'package:nushi/widgets.dart';
 
 /// A side chat: a forked session beside the chat, which knows the
@@ -46,11 +45,9 @@ class SideChat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            stopTurn(context, side, daemon),
-      },
+    return StopKeys(
+      chat: side,
+      daemon: daemon,
       child: ComposingKeys(
         child: ListenableBuilder(
           listenable: side,

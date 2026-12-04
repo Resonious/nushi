@@ -9,6 +9,7 @@ import 'package:nushi/replies.dart';
 import 'package:nushi/selection_lines.dart';
 import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/type_to_box.dart';
+import 'package:nushi/vim_chat_keys.dart';
 
 /// How wide the scrollbar's strip is, at the transcript's right edge.
 const _scrollbarEdge = 16.0;
@@ -276,12 +277,13 @@ class _TranscriptSelectionState extends State<TranscriptSelection>
   }
 
   /// ⌘C: the selection with its lines, not the run-together text the
-  /// selection area itself copies.
+  /// selection area itself copies. Control and C too, but on the Mac
+  /// with the Vim keys on, where it stops the turn (controlCopies).
   KeyEventResult _copy(FocusNode _, KeyEvent e) {
     final keys = HardwareKeyboard.instance;
     if (e is KeyUpEvent ||
         e.logicalKey != LogicalKeyboardKey.keyC ||
-        !(keys.isMetaPressed || keys.isControlPressed) ||
+        !(keys.isMetaPressed || keys.isControlPressed && controlCopies) ||
         _selected.isEmpty) {
       return KeyEventResult.ignored;
     }

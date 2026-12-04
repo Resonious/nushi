@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/services.dart';
 import 'package:nushi/attached_files.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_column.dart';
 import 'package:nushi/chat_menu.dart';
 import 'package:nushi/checks_watch.dart';
 import 'package:nushi/composer.dart';
-import 'package:nushi/composer_parts.dart';
 import 'package:nushi/composing.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -24,12 +22,14 @@ import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript.dart';
 import 'package:nushi/transcript_find.dart';
 import 'package:nushi/turn_status.dart';
+import 'package:nushi/vim_chat_keys.dart';
 import 'package:nushi/widgets.dart';
 
 /// A chat's transcript with the composer under it, and its find bar.
-/// Escape stops a running turn. What's being written belongs to the chat
-/// (its draft), so it outlives the view. The panes beside it, its details
-/// and its terminal are the chat area's (`ChatArea`, ADR 0123).
+/// Escape stops a running turn, or ⌃C with the Vim keys on (StopKeys).
+/// What's being written belongs to the chat (its draft), so it outlives
+/// the view. The panes beside it, its details and its terminal are the
+/// chat area's (`ChatArea`, ADR 0123).
 class ChatView extends StatefulWidget {
   const new({required this.chat, required this.daemon, super.key, this.onPull});
 
@@ -91,11 +91,9 @@ class _ChatViewState extends State<ChatView> {
                 ),
               )
             : null,
-        child: CallbackShortcuts(
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.escape): () =>
-                stopTurn(context, chat, widget.daemon),
-          },
+        child: StopKeys(
+          chat: chat,
+          daemon: widget.daemon,
           child: ComposingKeys(
             child: ListenableBuilder(
               listenable: Listenable.merge([chat, chat.forking, chatFullWidth]),

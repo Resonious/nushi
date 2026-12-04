@@ -33,6 +33,7 @@ import 'package:nushi/settings.dart';
 import 'package:nushi/spell_check.dart';
 import 'package:nushi/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/vim_chat_keys.dart';
 import 'package:nushi/widgets.dart';
 import 'package:nushi/worktree.dart';
 
@@ -53,8 +54,10 @@ import 'package:nushi/worktree.dart';
 /// command (command mode, `command_mode.dart`); `/` completes the
 /// agent's commands and `@` the folder's files (sent as links); Up in an
 /// empty box brings back the last prompt; Esc Esc lists your messages to
-/// rewind to (on a Mac). While a message is on its way back to the box
-/// ([ChatState.rewinding]) the box is read-only and sends nothing.
+/// rewind to (on a Mac), or with the Vim keys on Esc moves into the
+/// transcript (`vim_chat_keys.dart`). While a message is on its way back
+/// to the box ([ChatState.rewinding]) the box is read-only and sends
+/// nothing.
 class Composer extends StatefulWidget {
   const new({
     required this.chat,
@@ -225,6 +228,7 @@ class _ComposerState extends State<Composer> {
     _esc = null;
     // An Esc that closes the choices isn't the first of two.
     if (_completions.onKey(e, shift: shift)) return KeyEventResult.handled;
+    if (vimBoxEsc(widget.chat, e) case final r?) return r; // ADR 0157
     if (esc && !TouchTargets.of(context)) {
       if (second) {
         unawaited(pickRewind(context, widget.daemon, widget.chat));
