@@ -112,9 +112,11 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   }
 
   /// A code block's sideways scroll tells nobody where its text went: what
-  /// shows of a selection there would sit where it was.
+  /// shows of a selection there would sit where it was. Not in the Vim
+  /// keys' mode, whose cursor scrolls it and whose selection follows.
   bool _sideways(ScrollUpdateNotification n) {
-    if (n.depth > 0 &&
+    if (!_vimOn &&
+        n.depth > 0 &&
         n.metrics.axis == Axis.horizontal &&
         _selected.isNotEmpty &&
         _replyTo == null) {
@@ -262,9 +264,9 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   /// (TranscriptVim.pointerUp).
   void _pointerUp(PointerUpEvent e) {
     final vim = widget.vim;
-    if (vim == null ||
-        !vim.on.value ||
-        e.localPosition.dx >= widget.width - _scrollbarEdge) {
+    if (vim == null) return;
+    if (!vim.on.value || e.localPosition.dx >= widget.width - _scrollbarEdge) {
+      vim.pressing = false;
       return;
     }
     final at = e.position;
@@ -298,6 +300,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
           onNotification: _sideways,
           child: Listener(
             onPointerDown: (e) {
+              widget.vim?.pressing = true;
               _startSelection(e);
               widget.onPress(true);
               setState(() {
@@ -311,7 +314,10 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
               _pointerGone();
               _pointerUp(e);
             },
-            onPointerCancel: (_) => _pointerGone(),
+            onPointerCancel: (_) {
+              widget.vim?.pressing = false;
+              _pointerGone();
+            },
             child: SelectionArea(
               key: _area,
               focusNode: _areaFocus,

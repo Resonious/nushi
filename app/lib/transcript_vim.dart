@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nushi/bottom_follower.dart';
@@ -63,7 +64,9 @@ final _shown = Expando<TranscriptVim>('transcript Vim keys');
 /// Flutter's own selection. [enter] starts it in Normal; `i`, `a`, `A`
 /// and `I` leave to the box; focus leaving the transcript ends it. Keys
 /// reach it through the transcript's focus ([key]); a press walks the
-/// cursor's entry and its neighbours only.
+/// cursor's entry and its neighbours only. While Visual is on, each
+/// frame checks the selection still shows what the model holds (text
+/// streaming into it, a layout shift above) and sends it again if not.
 class TranscriptVim extends ChangeNotifier {
   new(this.chat, {required this.layout, required this.follower}) {
     _shown[chat] = this;
@@ -121,8 +124,13 @@ class TranscriptVim extends ChangeNotifier {
   /// What the pill flashes now, if anything.
   VimHint? get hint => _hint;
 
+  /// A pointer is down on the transcript: the frame check waits for it.
+  bool pressing = false;
+
   VimKey? _pending; // `g`, or `i` and `a` in Visual
   double? _x; // the column `j`, `k`, ⌃D and ⌃U keep
+  SentSelection? _sent; // what was last sent to the selection
+  bool _watching = false; // a frame check is due
   bool _gone = false;
 
   bool get _visual => _mode == VimMode.visual || _mode == VimMode.visualLine;
@@ -208,6 +216,7 @@ class TranscriptVim extends ChangeNotifier {
   /// selection kept as the mouse made it; a click without one puts the
   /// cursor on the character there, in Normal.
   void pointerUp(Offset global) {
+    pressing = false;
     if (_mode == VimMode.off) return;
     final root = _root();
     if (root == null) return;
@@ -219,6 +228,7 @@ class TranscriptVim extends ChangeNotifier {
     if (w == null || at == null) return;
     _cursor = TranscriptCursor.at(w, at);
     _anchor = null;
+    _sent = null;
     _x = null;
     _mode = VimMode.normal;
     notifyListeners();
@@ -240,6 +250,8 @@ class TranscriptVim extends ChangeNotifier {
       cursor: cursor,
       anchorFirst: !shows(w, cursor, view) && shows(w, anchor, view),
     );
+    _sent = SentSelection.of(w, anchor, cursor);
+    _watch();
   }
 
   /// The anchor's and the cursor's places in [w] as the selection's
@@ -251,9 +263,40 @@ class TranscriptVim extends ChangeNotifier {
     return _mode == VimMode.visualLine ? lineEnds(w, a, c) : (a, c);
   }
 
+  /// Checks the selection after each frame while Visual is on: after
+  /// the frame, then once the selection has taken in what the frame
+  /// laid out (a post-frame callback alone runs before it does).
+  void _watch() {
+    if (_watching || !_visual || _gone) return;
+    _watching = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _watching = false;
+      if (!_visual || _gone) return;
+      scheduleMicrotask(_check);
+      _watch();
+    });
+  }
+
+  /// Sends the selection again when its ends moved or their entries'
+  /// text changed; waits while both are off screen (the next motion
+  /// shows the cursor) or a pointer is down.
+  void _check() {
+    if (!_visual || _gone || pressing) return;
+    final w = _walk();
+    final l = layout();
+    final ends = w == null ? null : _ends(w);
+    if (w == null || l == null || ends == null) return;
+    final (anchor, cursor) = ends;
+    if (SentSelection.of(w, anchor, cursor) == _sent) return;
+    final view = viewOf(l.column);
+    if (!shows(w, cursor, view) && !shows(w, anchor, view)) return;
+    _select(w);
+  }
+
   void _clear() {
     if (_root() case final root?) clearSpots(root);
     _anchor = null;
+    _sent = null;
   }
 
   /// Tells the mode's listeners (the cursor's painter, the pill) it

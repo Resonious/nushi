@@ -120,3 +120,36 @@ bool shows(TranscriptWalk walk, Spot spot, Rect view) {
     Offset.zero & box.size,
   ).contains(middle);
 }
+
+/// What a selection was sent from ([selectSpots]): its ends' glyphs and
+/// their entries' paragraphs and texts, by identity. Flutter's selection
+/// keeps stale global points when a layout above shifts or a selected
+/// paragraph's text changes, so a change in any means it may no longer
+/// show what was sent, and it is sent again.
+@immutable
+class SentSelection {
+  const new _(this.anchor, this.cursor, this.parts);
+
+  /// The selection from [anchor] to [cursor] of [w], as laid out now.
+  factory of(TranscriptWalk w, Spot anchor, Spot cursor) =>
+      SentSelection._(glyphAt(w, anchor), glyphAt(w, cursor), [
+        for (final e in {anchor.entry, cursor.entry})
+          for (final p in w.text(e).parts) ...[p.paragraph, p.paragraph.text],
+      ]);
+
+  final Rect anchor;
+  final Rect cursor;
+  final List<Object> parts;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SentSelection &&
+      other.anchor == anchor &&
+      other.cursor == cursor &&
+      other.parts.length == parts.length &&
+      Iterable<int>.generate(parts.length)
+          .every((i) => identical(other.parts[i], parts[i]));
+
+  @override
+  int get hashCode => Object.hash(anchor, cursor, parts.length);
+}

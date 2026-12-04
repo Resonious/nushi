@@ -43,6 +43,15 @@ Future<(Daemon, FakeDaemon, TranscriptVim)> _normal(
   return (d, fake, vim);
 }
 
+/// What the model's anchor and cursor hold in entry a, as Visual takes
+/// them in.
+String _model(WidgetTester tester, TranscriptVim vim) {
+  final (from, to) = vim.anchor!.offset < vim.cursor!.offset
+      ? (vim.anchor!, vim.cursor!)
+      : (vim.cursor!, vim.anchor!);
+  return vimText(tester, to.entry).substring(from.offset, to.offset + 1);
+}
+
 ScrollPosition _scroll(WidgetTester tester) => tester
     .state<ScrollableState>(
       find
@@ -62,6 +71,40 @@ final List<Item> _long = [
 
 void main() {
   setUpAll(loadFonts);
+
+  testWidgets('the selected message streaming more, a shift above and a '
+      "prefix: two frames later the model's characters are selected", (
+    tester,
+  ) async {
+    final (d, fake, vim) = await _normal(tester);
+    await vimType(tester, 'wve');
+    expect(vimSelected(tester), 'cache');
+
+    fake.emit(_chunk('a', '\n\nMore words at the end.'));
+    await tester.pump();
+    await tester.pump();
+    expect(vimSelected(tester), 'cache');
+
+    fake.emit(
+      EventsResponse(
+        chatId: 'c',
+        seq: Int64(++_seq),
+        item: ItemEvent(
+          item: userSays('u', 'How warm is the cache?\n\nAnd a second line.'),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(vimSelected(tester), 'cache');
+
+    fake.emit(_chunk('a', 'Now: $vimAnswer', append: false));
+    await tester.pump();
+    await tester.pump();
+    expect(vimSelected(tester), _model(tester, vim));
+    expect(vimSelected(tester), ' The ');
+    await closeView(tester, d);
+  }, variant: onMac);
 
   testWidgets('a paragraph that turns into a list keeps the cursor in its '
       'entry', (tester) async {
@@ -120,6 +163,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(p.pixels, bottom);
     expect(p.maxScrollExtent, greaterThan(bottom));
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('Visual survives a wheel to the bottom and the stream it '
+      'follows; the next key holds the view again', (tester) async {
+    final (d, fake, vim) = await _normal(
+      tester,
+      items: _long,
+      busy: true,
+      on: 'The stream starts',
+    );
+    final p = _scroll(tester);
+    await vimType(tester, 'wvb');
+    final selected = vimSelected(tester);
+    expect(selected, isNotEmpty);
+    // A wheel to the bottom follows the stream again until the next key.
+    tester.binding.handlePointerEvent(
+      PointerScrollEvent(
+        position: tester.getCenter(find.byType(TranscriptSelection)),
+        scrollDelta: const Offset(0, 4000),
+      ),
+    );
+    await tester.pumpAndSettle();
+    fake.emit(_chunk('z', ' And on.'));
+    await tester.pumpAndSettle();
+    expect(p.pixels, p.maxScrollExtent);
+    expect(vimSelected(tester), selected);
+
+    await vimType(tester, 'l');
+    final held = p.pixels;
+    fake.emit(_chunk('z', '\n\nThe last paragraph.'));
+    await tester.pumpAndSettle();
+    expect(p.pixels, held);
+    expect(p.maxScrollExtent, greaterThan(held));
+    expect(vim.mode, VimMode.visual);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets(r'a code line wider than the view: $ scrolls it sideways and '
+      'Visual keeps its selection', (tester) async {
+    final wide = List.generate(40, (i) => 'w$i').join(' ');
+    final (d, _, vim) = await _normal(
+      tester,
+      items: [
+        userSays('u', 'Show the long line.'),
+        agentSays('a', 'Here:\n\n```\nshort\nlong = "$wide end"\n```'),
+      ],
+      on: 'Here',
+    );
+    await vimType(tester, 'jjv');
+    expect(vimSelected(tester), 'l');
+    await vimType(tester, r'$');
+    await tester.pumpAndSettle();
+    final code = tester
+        .stateList<ScrollableState>(
+          find.descendant(
+            of: find.byType(TranscriptSelection),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .where((s) => s.position.axis == Axis.horizontal)
+        .single;
+    expect(code.position.pixels, greaterThan(0));
+    expect(vimSelected(tester), 'long = "$wide end"');
     await closeView(tester, d);
   }, variant: onMac);
 
