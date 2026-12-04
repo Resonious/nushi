@@ -167,7 +167,20 @@ With **Enter starts a new line** on, **⌘⏎** queues and **⇧⌘⏎** stops a
 
 ## Stop the agent
 
-Press **Esc**, or click the round red **Stop** button at the end of the box's row. Queued messages wait until you send again.
+Press **Esc**, or click the round red **Stop** button at the end of the box's row. Queued messages wait until you send again. With **Vim keys** on, press **⌃C** instead (Ctrl+C on Linux and Windows).
+
+## Select text from the keyboard
+
+With **Vim keys** on, you can move a cursor through the transcript and select text as in Vim, then copy it, reply to it or ask a side chat about it.
+
+1. Open **Settings**, then **General**, and turn on **Vim keys**.
+2. In the message box, press **Esc**. A cursor shows in the transcript, and a pill at its bottom left says **Normal**.
+3. Move with `h` `j` `k` `l`, `w` `b` `e`, `0` `$`, `{` `}`, `gg` `G`, or ⌃D and ⌃U.
+4. Press `v` to select characters or `V` to select whole lines, and move to grow the selection.
+5. Press `y` to copy it, `r` to reply to it, or `s` to ask a side chat about it.
+6. Press `i` (or click the box) to go back to writing.
+
+With Vim keys on, Esc never stops the agent: ⌃C does. Settings › Keyboard shortcuts lists every Vim key while the setting is on.
 
 ## Get back to the latest
 

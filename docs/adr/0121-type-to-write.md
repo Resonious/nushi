@@ -1,6 +1,6 @@
 # 0121. Typing anywhere in the chat writes in its box
 
-Status: accepted, 2026-11-14. Amended by [0125](0125-the-app-runs-on-windows.md): on Windows a character typed with Control and Alt (AltGr, which Windows reports as both) goes into the box, and the rule holds in Windows's window as in the Mac's and Linux's.
+Status: accepted, 2026-11-14. Amended by [0125](0125-the-app-runs-on-windows.md): on Windows a character typed with Control and Alt (AltGr, which Windows reports as both) goes into the box, and the rule holds in Windows's window as in the Mac's and Linux's. Amended by [0157](0157-vim-keys-in-the-transcript.md): the transcript's Vim keys.
 
 ## Context
 A key typed with the transcript focused (after a click on a message, or on the empty pane) did nothing: the box had to be clicked first. Claude's desktop app and Claude Code's take it into the message box. The same was approved.
@@ -13,3 +13,6 @@ A key typed with the transcript focused (after a click on a message, or on the e
 
 ## Amendment (2026-11-15): a scope around the window's focus
 A `FocusScope` sits between the app's keys and the window's own `Focus`. On the desktop a click outside a text field lets go of it (the framework's unfocus), which gives the focus to the field's scope; that was the route's, above the app's `Shortcuts`, so after a click on a header tab with the box focused no key of the window's reached them (⌃Tab and ⌃⇧Tab, ⌘K, ⌘1–9) and nothing typed went into the box, until something else took the focus. Now the focus stays in the scope, under the keys, and a character typed there goes into the box as from the window's `Focus`.
+
+## Amended
+- 2026-12-04 ([0157](0157-vim-keys-in-the-transcript.md)): with the Vim keys setting on, Esc in the box or the transcript enters the transcript's Normal mode instead of stopping a turn, Esc Esc opens no Rewind, and ⌃C stops. While the mode is on, a letter typed in the transcript is its key: one with no meaning is swallowed and flashes a hint, never typed into the box. With the setting off, or on and the mode not entered, letters still go to the box as above.
