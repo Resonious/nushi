@@ -6,6 +6,7 @@ import 'package:nushi/items.dart';
 import 'package:nushi/preview.dart';
 import 'package:nushi/selection_lines.dart';
 import 'package:nushi/transcript_text.dart';
+import 'package:nushi/transcript_vim_edges.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -13,14 +14,16 @@ import 'harness.dart';
 const _column = ValueKey<String>('column');
 
 /// A tree shaped as the transcript's: one `SelectionArea`, a context
-/// directly under it ([root]), a scroll view and a column of keyed
-/// entries.
+/// directly under it ([root]), a scroll view with [TranscriptScrollPhysics]
+/// and a column of keyed entries.
 class VimTree {
-  new _(this.tester, this.keys, this.scroll);
+  new _(this.tester, this.keys, this.byKeys, this.scroll);
 
   final WidgetTester tester;
   final List<String> keys;
 
+  /// Whether the keys move the selection: the physics reads it.
+  final ValueNotifier<bool> byKeys;
   final ScrollController scroll;
   late BuildContext root;
 
@@ -43,9 +46,16 @@ Future<VimTree> vimTree(
   Size size = const Size(800, 600),
 }) async {
   viewport(tester, size);
+  final byKeys = ValueNotifier(true);
   final scroll = ScrollController();
+  addTearDown(byKeys.dispose);
   addTearDown(scroll.dispose);
-  final tree = VimTree._(tester, [for (final (k, _) in entries) k], scroll);
+  final tree = VimTree._(
+    tester,
+    [for (final (k, _) in entries) k],
+    byKeys,
+    scroll,
+  );
   await tester.pumpWidget(
     themed(
       SelectionArea(
@@ -54,6 +64,7 @@ Future<VimTree> vimTree(
             tree.root = context;
             return SingleChildScrollView(
               controller: scroll,
+              physics: TranscriptScrollPhysics(byKeys),
               child: Column(
                 key: _column,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
