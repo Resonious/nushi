@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/acts.dart';
 import 'package:nushi/controls.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/key_choice.dart';
 import 'package:nushi/key_rules.dart';
 import 'package:nushi/palette.dart';
 import 'package:nushi/settings.dart';
@@ -75,6 +76,22 @@ void main() {
       await closeView(tester, d);
     }, variant: macAndLinux);
   }
+
+  test('a binding chosen as ⌃C with the setting off goes as the setting '
+      'turns on, and comes back as it turns off, at once', () {
+    const ctrlC = SingleActivator(LogicalKeyboardKey.keyC, control: true);
+    chooseKey(pinKey, ctrlC);
+    expect(sameKey(effectiveKey('pin', pinKey.standard)!, ctrlC), isTrue);
+
+    vimKeys.value = true;
+    final now = resolved('pin');
+    expect(sameKey(now.key!, pinKey.standard), isTrue);
+    expect(now.issue, "Your ⌃C isn't used: ⌃C stops a turn");
+
+    vimKeys.value = false;
+    expect(sameKey(resolved('pin').key!, ctrlC), isTrue);
+    expect(resolved('pin').issue, isNull);
+  });
 
   test("Stop's and Rewind's words and the fixed keys: Esc's Stop and Rewind "
       "with the setting off; with it on, Stop's ⌃C, which a binding can't "

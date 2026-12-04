@@ -306,19 +306,22 @@ typedef Resolved = ({
 Map<String, String>? _from;
 CommandKey? _fromKey;
 bool? _fromAltGr;
+bool? _fromVim;
 Map<String, Resolved> _settled = const {};
 
-/// Every binding settled, kept until the choices or the conventions (a
-/// test's) change.
+/// Every binding settled, kept until the choices, the conventions (a
+/// test's) or the Vim keys' setting (which fixes ⌃C, ADR 0157) change.
 Map<String, Resolved> get _now {
   final saved = shortcutKeys.value;
   if (!identical(saved, _from) ||
       commandKey != _fromKey ||
-      conventions.altGr != _fromAltGr) {
+      conventions.altGr != _fromAltGr ||
+      vimKeysOn != _fromVim) {
     _settled = _settle(saved);
     _from = saved;
     _fromKey = commandKey;
     _fromAltGr = conventions.altGr;
+    _fromVim = vimKeysOn;
   }
   return _settled;
 }
