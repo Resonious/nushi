@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:nushi/flutter_ui.dart';
 
 import 'package:nushi/motion.dart';
+import 'package:nushi/paced.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A tool call's title typing out as it arrives ([Arriving]): [span] is
@@ -11,7 +12,8 @@ import 'package:nushi/theme/theme.dart';
 /// painted clear, a caret in the tool accent at their end. Once all are
 /// there the caret fades and the title shines while [shine]. A title that
 /// changes (a generic one, then the command) types what was added, or all
-/// of it again, quicker. With Reduce Motion it's there whole.
+/// of it again, quicker. With Reduce Motion, or while someone selects in
+/// the transcript ([PacingHold]), it's there whole.
 class Typed extends StatefulWidget {
   const new(this.span, {super.key, this.keep = 0, this.shine = false});
 
@@ -64,7 +66,7 @@ class _TypedState extends State<Typed>
 
   void _type(int from, Duration most) {
     final n = widget.span.toPlainText().length - from;
-    if (n <= 0 || reduceMotion(context)) return;
+    if (n <= 0 || reduceMotion(context) || PacingHold.of(context)) return;
     _from = from;
     _typeMs = min(n / Typed.rate * 1000, most.inMilliseconds.toDouble());
     runFor(Duration(microseconds: (_typeMs * 1000).round()) + Typed.fade);
@@ -74,7 +76,9 @@ class _TypedState extends State<Typed>
   Widget build(BuildContext context) {
     Widget text(InlineSpan span) =>
         Text.rich(span, maxLines: 1, overflow: TextOverflow.ellipsis);
-    if (!running) return Shine(on: widget.shine, child: text(widget.span));
+    if (!running || PacingHold.of(context)) {
+      return Shine(on: widget.shine, child: text(widget.span));
+    }
     final ms = ranMs;
     final all = widget.span.toPlainText().length;
     final shown = _from + ((all - _from) * part(ms, 0, _typeMs)).floor();
@@ -92,7 +96,8 @@ class _TypedState extends State<Typed>
 /// run first shows ([Arriving]) and as calls follow. What [now] starts
 /// typing is held until typed, [hold] at least; what comes meanwhile
 /// waits, and only the latest shows then, those between skipped. With
-/// Reduce Motion each shows whole as it comes.
+/// Reduce Motion, or while someone selects in the transcript
+/// ([PacingHold]), each shows whole as it comes.
 class RunLine extends StatefulWidget {
   const new(this.done, this.now, {required this.style, super.key});
 
@@ -121,10 +126,18 @@ class _RunLineState extends State<RunLine>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    _show(widget.done, widget.now, type: Arriving.of(context));
+    if (!_started) {
+      _started = true;
+      _show(widget.done, widget.now, type: Arriving.of(context));
+    } else if (_next case (final done, final now)? when _held) {
+      // Held as it waited: the latest shows now, whole.
+      _next = null;
+      _show(done, now);
+    }
   }
+
+  /// Whether someone selects in the transcript: what comes shows whole.
+  bool get _held => PacingHold.of(context);
 
   @override
   void didUpdateWidget(RunLine old) {
@@ -132,7 +145,7 @@ class _RunLineState extends State<RunLine>
     final next = (widget.done, widget.now);
     if (next == (_done, _now)) {
       _next = null;
-    } else if (running && ranMs < _holdMs) {
+    } else if (running && ranMs < _holdMs && !_held) {
       _next = next;
     } else {
       _show(next.$1, next.$2);
@@ -151,7 +164,9 @@ class _RunLineState extends State<RunLine>
     final was = _now;
     _done = done;
     _now = now;
-    if (now == null || now == was || !type || reduceMotion(context)) return;
+    if (now == null || now == was || !type || reduceMotion(context) || _held) {
+      return;
+    }
     final from = was != null && now.startsWith(was) ? was.length : 0;
     final n = now.length - from;
     if (n <= 0) return;
@@ -175,7 +190,7 @@ class _RunLineState extends State<RunLine>
     if (now == null) return text(TextSpan(text: _done, style: style));
     final span = TextSpan(text: now, style: style);
     final Widget doing;
-    if (running && ranMs < _typeMs + Typed.fade.inMilliseconds) {
+    if (running && ranMs < _typeMs + Typed.fade.inMilliseconds && !_held) {
       final ms = ranMs;
       final shown =
           _from + ((now.length - _from) * part(ms, 0, _typeMs)).floor();

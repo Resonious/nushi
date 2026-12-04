@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -301,6 +302,55 @@ void main() {
       ..notifyListeners();
     await tester.pump();
     expect(find.text(r'$ make lint'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    done();
+  });
+
+  testWidgets('while pacing holds (a press on the transcript) a title and '
+      "a run's next call show whole as they come", (tester) async {
+    final (chat, done) = await open(
+      tester,
+      items: [read('a', 'lib/a.dart', done: true), read('b', 'lib/b.dart')],
+    );
+    final press = await tester.startGesture(
+      tester.getCenter(find.text('Hi')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+
+    chat
+      ..items[2].status = 'completed'
+      ..items.add(read('c', 'lib/c.dart'))
+      ..notifyListeners();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(line(tester), (
+      'Read 2 files, ',
+      'reading lib/c.dart',
+      'reading lib/c.dart',
+    ));
+    // The next, 20 ms on, doesn't wait for a hold.
+    chat
+      ..items[3].status = 'completed'
+      ..items.add(read('d', 'lib/d.dart'))
+      ..notifyListeners();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(line(tester), (
+      'Read 3 files, ',
+      'reading lib/d.dart',
+      'reading lib/d.dart',
+    ));
+
+    chat
+      ..items.add(Item(id: 'n', kind: ItemKind.ITEM_KIND_AGENT_MESSAGE))
+      ..items.add(_call('e', 'make test-app SHARD=1/2'))
+      ..notifyListeners();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(_shown(tester, 'SHARD'), r'$ make test-app SHARD=1/2');
+
+    await press.up();
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
     done();
   });
