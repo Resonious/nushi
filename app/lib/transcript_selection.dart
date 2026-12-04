@@ -12,6 +12,8 @@ import 'package:nushi/type_to_box.dart';
 import 'package:nushi/typed.dart';
 import 'package:nushi/vim_chat_keys.dart';
 
+part 'transcript_selection_vim.dart';
+
 /// How wide the scrollbar's strip is, at the transcript's right edge.
 const _scrollbarEdge = 16.0;
 
@@ -57,8 +59,7 @@ class TranscriptSelection extends StatefulWidget {
   State<TranscriptSelection> createState() => _TranscriptSelectionState();
 }
 
-class _TranscriptSelectionState extends State<TranscriptSelection>
-    implements VimSelection {
+class _TranscriptSelectionState extends State<TranscriptSelection> {
   final _area = GlobalKey<SelectionAreaState>();
   // A click outside (the composer) takes the focus and clears the
   // selection without reporting it: the toolbar goes with it. An open reply
@@ -86,63 +87,8 @@ class _TranscriptSelectionState extends State<TranscriptSelection>
     // with text selected, which replies.
     typesThrough.add(_areaFocus);
     widget.vim
-      ?..attach(focus: _areaFocus, selection: this)
+      ?..attach(focus: _areaFocus, selection: _VimSelection(this))
       ..on.addListener(_vimChanged);
-  }
-
-  @override
-  String get text => _selectedText();
-
-  @override
-  bool get canReply => widget.onReply != null;
-
-  @override
-  bool get canSide => widget.onSide != null;
-
-  @override
-  bool holds(FocusNode node) {
-    final at = node.context;
-    return _replyTo != null &&
-        at != null &&
-        at.findAncestorWidgetOfExactType<ReplyBox>() != null &&
-        at.findAncestorStateOfType<_TranscriptSelectionState>() == this;
-  }
-
-  @override
-  void reply(String quote) => setState(() {
-    _at = _anchors();
-    _replyTo = quote;
-    _anchor = _Anchor();
-  });
-
-  @override
-  void side(String text) => widget.onSide?.call(text);
-
-  /// Esc in the Reply box the Vim keys' `r` opened: it closes, and the
-  /// mode goes back to Normal with the transcript's focus.
-  void _cancelReply() {
-    widget.vim?.cancelReply();
-    _closeToolbar();
-  }
-
-  /// A reply handed over from the Reply box: the box takes it (and the
-  /// focus); the Vim keys' mode, if on, ends.
-  void _replied(Reply r) {
-    widget.onReply?.call(r);
-    widget.vim?.leave();
-  }
-
-  bool get _vimOn => widget.vim?.on.value ?? false;
-
-  /// The Vim keys' mode came or went. Entering clears a mouse's
-  /// selection through the root delegate, which tells nobody: its text
-  /// and toolbar go here.
-  void _vimChanged() {
-    if (_vimOn) {
-      _selected = '';
-      if (_at != null && _replyTo == null) _closeToolbar();
-    }
-    _holdAgain();
   }
 
   /// Whether pacing holds: one rule wherever what it reads changes.
@@ -194,9 +140,11 @@ class _TranscriptSelectionState extends State<TranscriptSelection>
     );
   }
 
-  void _openReply() => setState(() {
-    _at ??= _anchors();
-    _replyTo = _selectedText();
+  /// Opens the reply box on what is selected; with [quote] (the Vim
+  /// keys' `r`), on that, placed at the selection as it is now.
+  void _openReply([String? quote]) => setState(() {
+    _at = quote == null ? _at ?? _anchors() : _anchors();
+    _replyTo = quote ?? _selectedText();
     _anchor = _Anchor();
   });
 
@@ -306,27 +254,6 @@ class _TranscriptSelectionState extends State<TranscriptSelection>
     _holdAgain();
     _offer();
     widget.onPress(false);
-  }
-
-  /// A pointer up in the Vim keys' mode, off the scrollbar: once the
-  /// selection has taken in the press (a double-click's word comes after
-  /// the pointer's up), the mode moves its cursor there or ends
-  /// (TranscriptVim.pointerUp).
-  void _pointerUp(PointerUpEvent e) {
-    final vim = widget.vim;
-    if (vim == null) return;
-    if (!vim.on.value || e.localPosition.dx >= widget.width - _scrollbarEdge) {
-      vim.pressing = false;
-      return;
-    }
-    final at = e.position;
-    WidgetsBinding.instance
-      ..addPostFrameCallback((_) {
-        scheduleMicrotask(() {
-          if (mounted) vim.pointerUp(at);
-        });
-      })
-      ..scheduleFrame();
   }
 
   @override
