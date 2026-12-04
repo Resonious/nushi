@@ -172,21 +172,6 @@ extension _Moves on TranscriptVim {
     _place(w, span.to);
   }
 
-  /// Whether a question card waits for its answer: the newest prompt
-  /// still waiting is a question. Looked for from the newest item back,
-  /// only while the chat waits on the user, so the look stops near the
-  /// end, at that prompt.
-  bool get _questionWaits {
-    if (!chat.waiting) return false;
-    final newest = chat.items.reversed.followedBy(chat.asksBefore.reversed);
-    for (final it in newest) {
-      if (it.status != 'pending') continue;
-      if (it.kind == ItemKind.ITEM_KIND_QUESTION) return true;
-      if (it.kind == ItemKind.ITEM_KIND_PERMISSION) return false;
-    }
-    return false;
-  }
-
   /// The cursor in [w]; in Normal, after the view scrolled away from it,
   /// moved onto the nearest line wholly in view, at its column.
   Spot? _spot(TranscriptWalk w) {

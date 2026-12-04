@@ -23,6 +23,7 @@ import 'package:nushi/transcript_vim_places.dart';
 
 part 'transcript_vim_acts.dart';
 part 'transcript_vim_check.dart';
+part 'transcript_vim_hints.dart';
 part 'transcript_vim_moves.dart';
 
 /// The transcript's Vim keys' modes: [off] (the setting off, or on and
@@ -30,27 +31,6 @@ part 'transcript_vim_moves.dart';
 /// characters from the anchor to the cursor) and [visualLine] (their
 /// whole logical lines).
 enum VimMode { off, normal, visual, visualLine }
-
-/// What the mode's pill flashes for a press that did nothing.
-enum VimHint {
-  /// A key with no meaning, or Esc in Normal.
-  write('i to write'),
-
-  /// A digit.
-  noCounts('No counts'),
-
-  /// A digit while a question card waits for its answer: its keys are
-  /// not the transcript's.
-  question('Click the question to answer'),
-
-  /// A motion that couldn't move: the pill's key hints flash.
-  edge(null);
-
-  new(this.text);
-
-  /// The words shown, or null to flash the key hints.
-  final String? text;
-}
 
 /// The transcript as a press reads it: its column, the keys of the
 /// entries laid out in it and how many of its children come before them
@@ -60,10 +40,6 @@ typedef VimLayout = ({RenderBox column, List<String> keys, int skip});
 /// Where the mode's lines go (ADR 0038): the app's log, or a test's own.
 @visibleForTesting
 AppLog? vimLogTo;
-
-/// How long a hint flashes.
-// design: how long a state shows, not motion
-const _hintFor = Duration(milliseconds: 1200);
 
 /// A chat's transcript cursor, kept for the session as its mode is left.
 final _kept = Expando<TranscriptCursor>('transcript cursor');
@@ -325,25 +301,8 @@ class TranscriptVim extends ChangeNotifier {
   }
 
   /// Tells the mode's listeners (the cursor's painter, the pill) it
-  /// changed; for its moves, which are an extension.
+  /// changed; for its moves, acts and hints, which are extensions.
   void _changed() => notifyListeners();
-
-  /// A toast over the transcript saying [text], in place of one it shows.
-  void _say(String text) {
-    if (area case final at? when at.mounted) {
-      showToast(Toasts.maybeOf(at), text, replace: true);
-    }
-  }
-
-  void _flash(VimHint h) {
-    _hint = h;
-    _hintTimer?.cancel();
-    _hintTimer = Timer(_hintFor, () {
-      _hint = null;
-      notifyListeners();
-    });
-    notifyListeners();
-  }
 
   TranscriptWalk? _walk() {
     final l = layout();
