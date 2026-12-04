@@ -314,7 +314,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.files.tabs.value, hasLength(2), reason: 'not in its place');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   for (final (name, tokens) in [
     ('dark', Tokens.dark),
