@@ -347,11 +347,19 @@ class ReplyBox extends StatefulWidget {
     required this.onReply,
     required this.onClose,
     super.key,
+    this.onCancel,
   });
 
   final String quote;
   final void Function(Reply) onReply;
+
+  /// The box closes: after a reply is handed over, and on Escape unless
+  /// [onCancel] takes it.
   final VoidCallback onClose;
+
+  /// Escape, when it means more than closing: the transcript's Vim keys
+  /// go back to Normal mode on their selection.
+  final VoidCallback? onCancel;
 
   @override
   State<ReplyBox> createState() => _ReplyBoxState();
@@ -390,7 +398,8 @@ class _ReplyBoxState extends State<ReplyBox> {
     final t = theme.t;
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
+        const SingleActivator(LogicalKeyboardKey.escape):
+            widget.onCancel ?? widget.onClose,
       },
       child: Container(
         width: 400,

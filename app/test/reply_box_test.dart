@@ -122,6 +122,38 @@ const _lines = [
 void main() {
   setUpAll(loadFonts);
 
+  testWidgets('Esc goes to onCancel when one is given, else closes; a '
+      'reply handed over closes', (tester) async {
+    final replies = <Reply>[];
+    var closed = 0;
+    var cancelled = 0;
+    Future<void> show({required bool cancels}) => tester.pumpWidget(
+      themed(
+        ReplyBox(
+          key: ValueKey(cancels),
+          quote: 'The queue drains every minute.',
+          onReply: replies.add,
+          onClose: () => closed++,
+          onCancel: cancels ? () => cancelled++ : null,
+        ),
+      ),
+    );
+    await show(cancels: true);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect((closed, cancelled), (0, 1));
+    await tester.enterText(find.byType(TextField), 'Why a minute?');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(replies.single.text, 'Why a minute?');
+    expect((closed, cancelled), (1, 1));
+
+    await show(cancels: false);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect((closed, cancelled), (2, 1));
+  });
+
   testWidgets('R on a selection opens the reply box on it, empty; with a '
       'modifier, or with nothing selected, it opens none, and is typed in '
       'the chat’s box (ADR 0121)', (tester) async {
