@@ -206,67 +206,67 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
     _searchFocus.requestFocus();
   }
 
+  // The Vim keys' group comes and goes with its setting.
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: shortcutKeys,
-    builder: (context, saved, _) {
-      final groups = [
-        for (final g in shortcutGroupsShown())
-          if (g.rows.where((e) => _shows(g, e)).toList() case final rows
-              when rows.isNotEmpty)
-            (group: g, rows: rows),
-      ];
-      final theme = NushiTheme.of(context);
-      return SettingsPage(
-        title: 'Keyboard shortcuts',
-        actions: [
-          // Off rather than gone, so it never moves.
-          Button(
-            key: const ValueKey('shortcuts-reset-all'),
-            label: 'Reset all to defaults',
-            onPressed: rebindable.any((b) => saved.containsKey(b.id))
-                ? _resetAll
-                : null,
-          ),
-        ],
-        head: Padding(
-          padding: const EdgeInsets.only(bottom: 18),
-          child: ShortcutSearchField(
-            controller: _search,
-            focusNode: _searchFocus,
-          ),
-        ),
-        children: [
-          if (groups.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 2),
-              child: Text(
-                'Nothing matches',
-                key: const ValueKey('shortcuts-none'),
-                style: theme.ui(theme.t.textMuted),
-              ),
-            ),
-          for (final (:group, :rows) in groups)
-            if (shortcutLane(context, group) case final lane)
-              SettingsGroup(
-                title: group.title,
-                about: group.about,
-                children: [
-                  for (final e in rows)
-                    if (e.binding case final b?)
-                      _row(context, b, lane)
-                    else
-                      FixedShortcutRow(
-                        label: e.label,
-                        keys: e.keys,
-                        lane: lane,
-                      ),
-                ],
-              ),
-        ],
-      );
-    },
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: vimKeys,
+    builder: (context, _) =>
+        ValueListenableBuilder(valueListenable: shortcutKeys, builder: _page),
   );
+
+  Widget _page(BuildContext context, Map<String, String> saved, Widget? _) {
+    final groups = [
+      for (final g in shortcutGroupsShown())
+        if (g.rows.where((e) => _shows(g, e)).toList() case final rows
+            when rows.isNotEmpty)
+          (group: g, rows: rows),
+    ];
+    final theme = NushiTheme.of(context);
+    return SettingsPage(
+      title: 'Keyboard shortcuts',
+      actions: [
+        // Off rather than gone, so it never moves.
+        Button(
+          key: const ValueKey('shortcuts-reset-all'),
+          label: 'Reset all to defaults',
+          onPressed: rebindable.any((b) => saved.containsKey(b.id))
+              ? _resetAll
+              : null,
+        ),
+      ],
+      head: Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: ShortcutSearchField(
+          controller: _search,
+          focusNode: _searchFocus,
+        ),
+      ),
+      children: [
+        if (groups.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 2),
+            child: Text(
+              'Nothing matches',
+              key: const ValueKey('shortcuts-none'),
+              style: theme.ui(theme.t.textMuted),
+            ),
+          ),
+        for (final (:group, :rows) in groups)
+          if (shortcutLane(context, group) case final lane)
+            SettingsGroup(
+              title: group.title,
+              about: group.about,
+              children: [
+                for (final e in rows)
+                  if (e.binding case final b?)
+                    _row(context, b, lane)
+                  else
+                    FixedShortcutRow(label: e.label, keys: e.keys, lane: lane),
+              ],
+            ),
+      ],
+    );
+  }
 
   /// Whether [e]'s row in [g] shows: it matches the search, or it's the
   /// row being worked on (in a clash, refused, or last listened on), which

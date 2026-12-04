@@ -1,5 +1,6 @@
 import 'dart:math' show max;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:nushi/app_actions.dart' show secondKeys;
@@ -10,6 +11,7 @@ import 'package:nushi/keys.dart';
 import 'package:nushi/settings.dart' show newEditorOn;
 import 'package:nushi/shortcut_row.dart';
 import 'package:nushi/sumi_keys.dart' show commentKey, goToLineKey;
+import 'package:nushi/transcript_vim.dart' show TranscriptVim;
 
 // Settings › Keyboard shortcuts' list (ADR 0146): its groups and rows in
 // the page's order, the keys a search finds each by, and the fixed keys'
@@ -33,7 +35,7 @@ typedef ShortcutGroup = ({
 });
 
 /// Every group and its rows, in the page's order: the menus' groups, then
-/// the fixed keys.
+/// the fixed keys, then the Vim keys' while that setting is on.
 List<ShortcutGroup> shortcutGroupsShown() => [
   for (final (name, keys) in shortcutGroups)
     (
@@ -58,7 +60,72 @@ List<ShortcutGroup> shortcutGroupsShown() => [
         (label: f.label, binding: null, keys: f.shown, match: f.keys),
     ],
   ),
+  if (TranscriptVim.enabled)
+    (
+      title: 'Vim keys',
+      about: 'In the transcript, after Esc in the message box',
+      rows: _vimRows(),
+    ),
 ];
+
+/// The transcript's Vim keys (ADR 0157), fixed: listed only while the
+/// setting is on. A row of keys that are each one press is written from
+/// them, as the platform writes keys (`H J K L`: any of them); two
+/// presses in turn are written together (`GG`), and a symbol typed with
+/// Shift as itself.
+List<ShortcutEntry> _vimRows() {
+  ShortcutEntry row(String label, List<SingleActivator> keys, [String? as]) => (
+    label: label,
+    binding: null,
+    keys: as ?? [for (final k in keys) keyLabel(k)].join(' '),
+    match: keys,
+  );
+  SingleActivator k(LogicalKeyboardKey key, {bool shift = false}) =>
+      SingleActivator(key, shift: shift);
+  const esc = SingleActivator(LogicalKeyboardKey.escape);
+  final i = k(LogicalKeyboardKey.keyI);
+  final a = k(LogicalKeyboardKey.keyA);
+  return [
+    row('Start in Normal mode', [esc], 'Esc'),
+    row('Left, down, up, right', [
+      k(LogicalKeyboardKey.keyH),
+      k(LogicalKeyboardKey.keyJ),
+      k(LogicalKeyboardKey.keyK),
+      k(LogicalKeyboardKey.keyL),
+    ]),
+    row('Word, back, word end', [
+      k(LogicalKeyboardKey.keyW),
+      k(LogicalKeyboardKey.keyB),
+      k(LogicalKeyboardKey.keyE),
+    ]),
+    row('Line start, end', const [], r'0 $'),
+    row('Block start, end', const [], '{ }'),
+    row('First character', [k(LogicalKeyboardKey.keyG)], 'GG'),
+    row('Last character', [k(LogicalKeyboardKey.keyG, shift: true)]),
+    row('Half a view down, up', const [
+      SingleActivator(LogicalKeyboardKey.keyD, control: true),
+      SingleActivator(LogicalKeyboardKey.keyU, control: true),
+    ]),
+    row('Visual', [k(LogicalKeyboardKey.keyV)]),
+    row('Visual line', [k(LogicalKeyboardKey.keyV, shift: true)]),
+    row('Select a word, a block', [
+      i,
+      k(LogicalKeyboardKey.keyW),
+      k(LogicalKeyboardKey.keyP),
+    ], 'IW IP'),
+    row('Swap the ends', [k(LogicalKeyboardKey.keyO)]),
+    row('Copy', [k(LogicalKeyboardKey.keyY)]),
+    row('Reply', [k(LogicalKeyboardKey.keyR)]),
+    row('Side chat', [k(LogicalKeyboardKey.keyS)]),
+    row('Back to Normal', [esc], 'Esc'),
+    row('Back to the message box', [
+      i,
+      a,
+      k(LogicalKeyboardKey.keyA, shift: true),
+      k(LogicalKeyboardKey.keyI, shift: true),
+    ]),
+  ];
+}
 
 /// The new code editor's own keys, which do nothing with its switch off
 /// (re_editor binds neither), so listed only while it is on (spec C.1.6).

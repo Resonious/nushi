@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/conventions.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/place.dart';
 import 'package:nushi/settings.dart';
@@ -7,9 +8,11 @@ import 'package:nushi/settings_rows.dart';
 
 import 'fake_daemon.dart';
 import 'settings_harness.dart';
+import 'shortcuts_harness.dart';
 
 // The Vim keys setting in Settings (ADR 0157): its row in General's Chats
-// group, read live.
+// group, read live, and the group of its keys in Keyboard shortcuts,
+// listed only while it is on.
 
 /// The Vim keys row's switch.
 Finder get _switch => find.descendant(
@@ -56,4 +59,42 @@ void main() {
       d.dispose();
     });
   }
+
+  testWidgets('Keyboard shortcuts lists the Vim keys while the setting is '
+      'on, and Stop as ⌃C in Fixed then, Rewind gone', (tester) async {
+    final d = await shortcutsPage(tester);
+    expect(find.text('Vim keys'), findsNothing);
+    expect(find.byKey(const ValueKey('shortcut-fixed-Rewind')), findsOne);
+    vimKeys.value = true;
+    await tester.pumpAndSettle();
+    expect(find.text('Vim keys'), findsOne);
+    for (final (label, keys) in [
+      ('Left, down, up, right', 'H J K L'),
+      ('First character', 'GG'),
+      ('Last character', '⇧G'),
+      ('Half a view down, up', '⌃D ⌃U'),
+      ('Visual line', '⇧V'),
+      ('Back to the message box', 'I A ⇧A ⇧I'),
+    ]) {
+      final row = find.byKey(ValueKey('shortcut-fixed-$label'));
+      expect(row, findsOne, reason: label);
+      expect(
+        find.descendant(of: row, matching: find.text(keys, findRichText: true)),
+        findsOne,
+        reason: label,
+      );
+    }
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('shortcut-fixed-Stop')),
+        matching: find.text('⌃C', findRichText: true),
+      ),
+      findsOne,
+    );
+    expect(find.byKey(const ValueKey('shortcut-fixed-Rewind')), findsNothing);
+    vimKeys.value = false;
+    await tester.pumpAndSettle();
+    expect(find.text('Vim keys'), findsNothing);
+    d.dispose();
+  });
 }
