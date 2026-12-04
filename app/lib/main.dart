@@ -23,6 +23,7 @@ import 'package:nushi/daemon_banner.dart';
 import 'package:nushi/daemon_update.dart';
 import 'package:nushi/drafts.dart';
 import 'package:nushi/drafts_mac.dart';
+import 'package:nushi/editor_log.dart';
 import 'package:nushi/file_edit.dart';
 import 'package:nushi/file_folds.dart' show keepFileFolds;
 import 'package:nushi/file_places.dart' show keepFilePlaces;
@@ -73,6 +74,7 @@ void main() => runZonedGuarded(() {
   if (Platform.isMacOS) logMouseRepairs();
   limitImageCache();
   catchErrors();
+  logEditor();
   themeFiles
     ..load()
     ..watch();
