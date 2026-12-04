@@ -109,3 +109,55 @@ Spot _spotAt(TranscriptWalk w, int e, int i, Rect r, double x, double y) {
   final at = text.offsetAt(i, Offset(x.clamp(r.left, r.right - .5), y));
   return (entry: e, offset: text.flat.stop(at));
 }
+
+/// The place at [global] (a click, a line at the view's edge): in the
+/// first entry with text whose box reaches below it, found by halving
+/// (entries are laid out top to bottom), the character there, else the
+/// nearest on the line level with it, or on that entry's nearest line.
+/// Among paragraphs side by side the one nearest its x. Null with no
+/// text at or below it, nor above.
+Spot? spotAt(TranscriptWalk w, Offset global) {
+  var lo = 0;
+  var hi = w.length;
+  while (lo < hi) {
+    final mid = (lo + hi) >> 1;
+    if (w.box(mid).bottom <= global.dy) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  int? e;
+  for (var i = lo; i < w.length && e == null; i++) {
+    if (w.text(i).parts.isNotEmpty) e = i;
+  }
+  for (var i = lo - 1; i >= 0 && e == null; i--) {
+    if (w.text(i).parts.isNotEmpty) e = i;
+  }
+  if (e == null) return null;
+  final text = w.text(e);
+  (int, Rect)? best;
+  var bestD = (double.infinity, double.infinity);
+  for (var i = 0; i < text.parts.length; i++) {
+    final r = text.partBox(i);
+    final dy = _off(global.dy, r.top, r.bottom);
+    final dx = _off(global.dx, r.left, r.right);
+    if (dy < bestD.$1 || dy == bestD.$1 && dx < bestD.$2) {
+      bestD = (dy, dx);
+      best = (i, r);
+    }
+  }
+  final (i, r) = best!;
+  return _spotAt(
+    w,
+    e,
+    i,
+    r,
+    global.dx,
+    global.dy.clamp(r.top + .5, r.bottom - .5),
+  );
+}
+
+/// How far [v] is outside [from] to [to]; 0 inside.
+double _off(double v, double from, double to) =>
+    v < from ? from - v : (v > to ? v - to : 0);

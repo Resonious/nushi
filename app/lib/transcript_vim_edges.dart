@@ -53,20 +53,21 @@ Offset endPoint(Rect glyph) => Offset(glyph.right - .5, glyph.center.dy);
 
 /// Selects from [anchor] to [cursor] of [walk], both characters included
 /// whichever comes first (Vim's Visual mode), through [root]: the
-/// selection cleared, then both edges, the cursor's first. The cursor's
-/// must be on screen ([reveal] it first): the first edge after a clear,
-/// sent off screen, is put at the content's start by the scroll view.
-/// The anchor's may be anywhere while [TranscriptScrollPhysics] holds
-/// the edge scrolling off.
+/// selection cleared, then both edges, the cursor's first, or the
+/// anchor's with [anchorFirst]. The first must be on screen ([reveal]
+/// the cursor first): the first edge after a clear, sent off screen, is
+/// put at the content's start by the scroll view. The other may be
+/// anywhere while [TranscriptScrollPhysics] holds the edge scrolling off.
 void selectSpots(
   SelectionContainerDelegate root,
   TranscriptWalk walk, {
   required Spot anchor,
   required Spot cursor,
+  bool anchorFirst = false,
 }) {
-  final cursorFirst = !spotBefore(anchor, cursor);
-  final from = cursorFirst ? cursor : anchor;
-  final to = cursorFirst ? anchor : cursor;
+  final cursorStarts = !spotBefore(anchor, cursor);
+  final from = cursorStarts ? cursor : anchor;
+  final to = cursorStarts ? anchor : cursor;
   final start = SelectionEdgeUpdateEvent.forStart(
     globalPosition: startPoint(glyphAt(walk, from)),
   );
@@ -74,7 +75,7 @@ void selectSpots(
     globalPosition: endPoint(glyphAt(walk, to)),
   );
   root.dispatchSelectionEvent(const ClearSelectionEvent());
-  (cursorFirst ? [start, end] : [end, start]).forEach(
+  (cursorStarts != anchorFirst ? [start, end] : [end, start]).forEach(
     root.dispatchSelectionEvent,
   );
 }
@@ -92,4 +93,30 @@ void reveal(TranscriptWalk walk, Spot spot) {
   final (paragraph, _) = text.local(spot.offset);
   final glyph = text.localGlyph(spot.offset);
   paragraph.showOnScreen(rect: glyph.inflate(3 * glyph.height));
+}
+
+/// The box [column] (the transcript's) is seen through, in global
+/// coordinates: its scroll view's.
+Rect viewOf(RenderBox column) {
+  final view = RenderAbstractViewport.of(column) as RenderBox;
+  return MatrixUtils.transformRect(
+    view.getTransformTo(null),
+    Offset.zero & view.size,
+  );
+}
+
+/// Whether [spot]'s character of [walk] is seen: its middle inside
+/// [view] and inside the scroll view nearest it (a code block's own).
+bool shows(TranscriptWalk walk, Spot spot, Rect view) {
+  final text = walk.text(spot.entry);
+  final middle = text.glyph(spot.offset).center;
+  if (!view.contains(middle)) return false;
+  final (paragraph, _) = text.local(spot.offset);
+  final inner = RenderAbstractViewport.maybeOf(paragraph);
+  if (inner is! RenderBox) return true;
+  final box = inner! as RenderBox;
+  return MatrixUtils.transformRect(
+    box.getTransformTo(null),
+    Offset.zero & box.size,
+  ).contains(middle);
 }
