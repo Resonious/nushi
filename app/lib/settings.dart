@@ -535,10 +535,13 @@ final Pref<bool> checkSpelling = _plain('checkSpelling', true);
 final Pref<bool> enterStartsLine = _plain('enterStartsLine', false);
 
 /// Whether the transcript takes Vim keys (off at first; desktop only, read
-/// as `!kIsWeb && vimKeys.value`): with it on, Esc in the message box puts
-/// a cursor in the transcript to move and select from the keyboard, and
-/// Control+C stops a turn instead of Esc.
+/// as [vimKeysOn]): with it on, Esc in the message box puts a cursor in
+/// the transcript to move and select from the keyboard, and Control+C
+/// stops a turn instead of Esc.
 final Pref<bool> vimKeys = _plain('vimKeys', false);
+
+/// Whether the Vim keys are on here: the setting, on the desktop only.
+bool get vimKeysOn => !kIsWeb && vimKeys.value;
 
 /// Whether the plan pinned over the composer shows collapsed, its summary
 /// line alone (ADR 0135); every chat's, the Mac's only (the phone's opens

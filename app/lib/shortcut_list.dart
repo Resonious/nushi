@@ -8,10 +8,9 @@ import 'package:nushi/controls.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/key_rules.dart';
 import 'package:nushi/keys.dart';
-import 'package:nushi/settings.dart' show newEditorOn;
+import 'package:nushi/settings.dart' show newEditorOn, vimKeysOn;
 import 'package:nushi/shortcut_row.dart';
 import 'package:nushi/sumi_keys.dart' show commentKey, goToLineKey;
-import 'package:nushi/transcript_vim.dart' show TranscriptVim;
 
 // Settings › Keyboard shortcuts' list (ADR 0146): its groups and rows in
 // the page's order, the keys a search finds each by, and the fixed keys'
@@ -60,7 +59,7 @@ List<ShortcutGroup> shortcutGroupsShown() => [
         (label: f.label, binding: null, keys: f.shown, match: f.keys),
     ],
   ),
-  if (TranscriptVim.enabled)
+  if (vimKeysOn)
     (
       title: 'Vim keys',
       about: 'In the transcript, after Esc in the message box',

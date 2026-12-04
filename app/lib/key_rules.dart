@@ -6,7 +6,7 @@ import 'package:nushi/chat_keys.dart';
 import 'package:nushi/conventions.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/keys.dart';
-import 'package:nushi/transcript_vim.dart' show TranscriptVim;
+import 'package:nushi/settings.dart' show vimKeysOn;
 import 'package:nushi/vim_chat_keys.dart';
 
 // Which keys the user may choose in Settings › Keyboard shortcuts, and why
@@ -280,7 +280,7 @@ List<FixedKey> fixedKeys() {
   const esc = SingleActivator(LogicalKeyboardKey.escape);
   final digits = [for (var n = 1; n <= 9; n++) n];
   return [
-    if (TranscriptVim.enabled)
+    if (vimKeysOn)
       (
         label: 'Stop',
         shown: stopKeyText,

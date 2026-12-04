@@ -8,6 +8,7 @@ import 'package:nushi/composing.dart';
 import 'package:nushi/conventions.dart' show CommandKey;
 import 'package:nushi/daemon.dart';
 import 'package:nushi/keys.dart';
+import 'package:nushi/settings.dart' show vimKeysOn;
 import 'package:nushi/transcript_vim.dart';
 
 // A chat's Esc and stop keys as the Vim keys setting has them (ADR 0157).
@@ -27,18 +28,17 @@ const _esc = SingleActivator(LogicalKeyboardKey.escape);
 
 /// The key that stops a chat's turn now, as the Stop item, the palette
 /// and Stop's tooltip write it.
-String get stopKeyText => TranscriptVim.enabled ? keyLabel(vimStopKey) : 'Esc';
+String get stopKeyText => vimKeysOn ? keyLabel(vimStopKey) : 'Esc';
 
 /// The keys that open Rewind from the box now; null with the Vim keys
 /// on, where Esc Esc doesn't (Rewind stays in the chat's menu and the
 /// palette).
-String? get rewindKeyText => TranscriptVim.enabled ? null : 'Esc Esc';
+String? get rewindKeyText => vimKeysOn ? null : 'Esc Esc';
 
 /// Whether Control and C copies a selection: always with the Vim keys
 /// off, and on only where Control is the command key; on the Mac it
 /// stops the turn.
-bool get controlCopies =>
-    !TranscriptVim.enabled || commandKey == CommandKey.control;
+bool get controlCopies => !vimKeysOn || commandKey == CommandKey.control;
 
 /// Esc in [chat]'s box with the Vim keys on, once an open completions
 /// list has had it: Normal mode in the transcript showing the chat, never
@@ -46,7 +46,7 @@ bool get controlCopies =>
 /// held with a modifier or repeating goes on. Null with the setting off,
 /// or for any other key: the box goes on as before.
 KeyEventResult? vimBoxEsc(ChatState chat, KeyEvent e) {
-  if (!TranscriptVim.enabled || e.logicalKey != LogicalKeyboardKey.escape) {
+  if (!vimKeysOn || e.logicalKey != LogicalKeyboardKey.escape) {
     return null;
   }
   if (composingKey(e) case final r?) return r;
@@ -84,14 +84,14 @@ class StopKeys extends StatelessWidget {
 
   KeyEventResult _key(BuildContext context, KeyEvent e) {
     final keys = HardwareKeyboard.instance;
-    final stops = TranscriptVim.enabled
+    final stops = vimKeysOn
         ? vimStopKey.accepts(e, keys) && !_fieldCopies()
         : _esc.accepts(e, keys);
     if (stops) {
       unawaited(stopTurn(context, chat, daemon));
       return KeyEventResult.handled;
     }
-    if (TranscriptVim.enabled &&
+    if (vimKeysOn &&
         e is KeyDownEvent &&
         _esc.accepts(e, keys) &&
         (TranscriptVim.of(chat)?.enter() ?? false)) {

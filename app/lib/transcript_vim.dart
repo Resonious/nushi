@@ -10,7 +10,7 @@ import 'package:nushi/bottom_follower.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show ItemKind;
 import 'package:nushi/menu.dart' show openMenus;
-import 'package:nushi/settings.dart' show vimKeys;
+import 'package:nushi/settings.dart' show vimKeys, vimKeysOn;
 import 'package:nushi/toast.dart';
 import 'package:nushi/transcript_cursor.dart';
 import 'package:nushi/transcript_flat.dart';
@@ -86,9 +86,6 @@ class TranscriptVim extends ChangeNotifier {
 
   /// The mode of the transcript showing [chat], if one does.
   static TranscriptVim? of(ChatState chat) => _shown[chat];
-
-  /// Whether the setting is on here (desktop only).
-  static bool get enabled => !kIsWeb && vimKeys.value;
 
   final ChatState chat;
 
@@ -170,7 +167,7 @@ class TranscriptVim extends ChangeNotifier {
   /// view. Nothing to stand on (an empty transcript, a kept place being
   /// put back) shows a toast and leaves it off. Whether it started.
   bool enter() {
-    if (!enabled || _gone) return false;
+    if (!vimKeysOn || _gone) return false;
     if (_mode != VimMode.off) {
       _focus?.requestFocus();
       return true;
@@ -225,7 +222,7 @@ class TranscriptVim extends ChangeNotifier {
   /// and all pass while a menu is open.
   KeyEventResult key(KeyEvent e) {
     if (_mode == VimMode.off) {
-      if (!enabled ||
+      if (!vimKeysOn ||
           e is! KeyDownEvent ||
           e.logicalKey != LogicalKeyboardKey.escape ||
           HardwareKeyboard.instance.logicalKeysPressed.length > 1) {
@@ -389,7 +386,7 @@ class TranscriptVim extends ChangeNotifier {
   }
 
   void _settingChanged() {
-    if (!enabled) leave();
+    if (!vimKeysOn) leave();
   }
 
   @override
