@@ -7,6 +7,14 @@ import 'package:nushi/transcript_vim.dart';
 /// its key hints (a side chat's pane).
 const vimHintsFrom = 400.0;
 
+/// What the pill leaves clear either side of the transcript's middle,
+/// where the Jump chip is: half its widest look ("Needs you ↓") and a
+/// gap.
+const _chipRoom = 64.0;
+
+/// The pill's distance from the transcript's left and bottom edges.
+const _inset = 12.0;
+
 /// The transcript's Vim keys' cursor, painted over the transcript's
 /// column inside its scroll view, so it scrolls with the text and what
 /// floats over the transcript stays on top: a block over the character
@@ -55,9 +63,10 @@ class VimCursorPainter extends CustomPainter {
 /// left a pill naming the mode with the keys that matter in it. The
 /// hints are labels, not buttons (a press would take the focus and the
 /// selection); in a pane narrower than [vimHintsFrom] the pill shows
-/// alone. A hint flashing turns the pill amber, with its words, if any,
-/// in place of the key hints. Lying over the pane, neither moves
-/// anything.
+/// alone, and in a wider one it keeps left of the Jump chip, in the
+/// middle, showing the hints that fit there. A hint flashing turns the
+/// pill amber, with its words, if any, in place of the key hints. Lying
+/// over the pane, neither moves anything.
 class VimCue extends StatelessWidget {
   const new(this.vim, {required this.width, super.key});
 
@@ -84,13 +93,16 @@ class VimCue extends StatelessWidget {
               ),
             ),
             Positioned(
-              left: 12,
-              bottom: 12,
-              child: _Pill(
-                mode,
-                hint: vim.hint,
-                hints: width < vimHintsFrom ? const [] : _hints(mode),
-              ),
+              left: _inset,
+              bottom: _inset,
+              child: width < vimHintsFrom
+                  ? _Pill(mode, hint: vim.hint, hints: const [])
+                  : ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: width / 2 - _chipRoom - _inset,
+                      ),
+                      child: _Pill(mode, hint: vim.hint, hints: _hints(mode)),
+                    ),
             ),
           ],
         ),
@@ -109,10 +121,11 @@ class VimCue extends StatelessWidget {
         ];
 }
 
-/// The mode's name in a pill as wide as the widest name, then [hints]
-/// (a key and its words each), or a flashing [hint]'s words, on a chip
-/// lifted off the text as the Jump chip is: its fill and a soft shadow,
-/// no outline (ADR 0111).
+/// The mode's name in a pill as wide as the widest name, then those of
+/// [hints] (a key and its words each) that fit in the width it is given,
+/// whole and in order, or a flashing [hint]'s words, on a chip lifted
+/// off the text as the Jump chip is: its fill and a soft shadow, no
+/// outline (ADR 0111).
 class _Pill extends StatelessWidget {
   const new(this.mode, {required this.hint, required this.hints});
 
@@ -141,12 +154,7 @@ class _Pill extends StatelessWidget {
         ],
       ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          3,
-          3,
-          said == null && hints.isEmpty ? 3 : 10,
-          3,
-        ),
+        padding: EdgeInsets.fromLTRB(3, 3, said == null ? 3 : _end, 3),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -174,23 +182,68 @@ class _Pill extends StatelessWidget {
                   style: theme.ui(t.needs, size: 12, weight: FontWeight.w600),
                 ),
               )
-            else
-              for (final (key, words) in hints)
-                Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 4,
-                    children: [
-                      keyHint(context, key),
-                      Text(words, style: theme.ui(t.textSecondary, size: 12)),
-                    ],
-                  ),
+            else if (hints.isNotEmpty)
+              Flexible(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final fit = _fitting(context, box.maxWidth - _end);
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final (key, words) in fit)
+                          Padding(
+                            padding: const EdgeInsets.only(left: _gap),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: _keyGap,
+                              children: [
+                                keyHint(context, key),
+                                Text(words, style: _words(theme)),
+                              ],
+                            ),
+                          ),
+                        // The pill's own end, after the last hint shown.
+                        if (fit.isNotEmpty) const SizedBox(width: _end - 3),
+                      ],
+                    );
+                  },
                 ),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  static const _gap = 10.0; // before each hint
+  static const _end = 10.0; // after the words or hints
+  static const _keyGap = 4.0; // between a hint's key and its words
+
+  static TextStyle _words(NushiTheme theme) =>
+      theme.ui(theme.t.textSecondary, size: 12);
+
+  /// The first of [hints] that fit in [room] together, measured as they
+  /// are drawn, at the text's scale.
+  List<(String, String)> _fitting(BuildContext context, double room) {
+    final theme = NushiTheme.of(context);
+    final keys = theme.code(theme.t.textMuted, size: 11);
+    final style = DefaultTextStyle.of(context).style.merge(_words(theme));
+    var left = room;
+    final fit = <(String, String)>[];
+    for (final (key, words) in hints) {
+      final p = TextPainter(
+        text: TextSpan(text: words, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final w = _gap + keyTextWidth(context, key, keys) + _keyGap + p.width;
+      p.dispose();
+      if (w.ceilToDouble() > left) break;
+      left -= w.ceilToDouble();
+      fit.add((key, words));
+    }
+    return fit;
   }
 
   static String _name(VimMode mode) => switch (mode) {

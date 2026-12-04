@@ -6,6 +6,7 @@ import 'package:nushi/controls.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/jump_chip.dart';
 import 'package:nushi/main.dart' show NushiApp;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_selection.dart';
@@ -294,6 +295,27 @@ void main() {
     expect(find.text('No counts'), findsOne);
     expect(vim.mode, VimMode.normal);
     await tester.pump(const Duration(milliseconds: 1300));
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('the pill keeps left of the Jump chip, showing the hints that '
+      'fit whole', (tester) async {
+    final (d, _) = await vimApp(tester, fork: true, size: const Size(720, 900));
+    await tester.tap(
+      find.textContaining('A second paragraph'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await vimEsc(tester);
+    await vimType(tester, 'v');
+    await tester.pumpAndSettle();
+    final chip = tester.getRect(find.byType(JumpChip));
+    expect(find.text('Copy'), findsOne);
+    expect(tester.getRect(find.text('Copy')).right, lessThan(chip.left));
+    // What doesn't fit whole isn't drawn at all.
+    expect(find.text('Side chat'), findsNothing);
+    expect(find.text('Normal'), findsNothing);
+    expect(tester.takeException(), isNull);
     await closeView(tester, d);
   }, variant: onMac);
 
