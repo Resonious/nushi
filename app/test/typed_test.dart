@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/settings.dart' show vimKeys;
 import 'package:nushi/transcript.dart';
+import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/typed.dart';
 
 import 'fake_daemon.dart';
@@ -306,16 +308,14 @@ void main() {
     done();
   });
 
-  testWidgets('while pacing holds (a press on the transcript) a title and '
-      "a run's next call show whole as they come", (tester) async {
+  testWidgets("while the transcript's Vim keys' mode is on a title and a "
+      "run's next call show whole as they come", (tester) async {
     final (chat, done) = await open(
       tester,
       items: [read('a', 'lib/a.dart', done: true), read('b', 'lib/b.dart')],
     );
-    final press = await tester.startGesture(
-      tester.getCenter(find.text('Hi')),
-      kind: PointerDeviceKind.mouse,
-    );
+    vimKeys.value = true;
+    expect(TranscriptVim.of(chat)!.enter(), isTrue);
     await tester.pump();
 
     chat
@@ -348,6 +348,42 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
     expect(_shown(tester, 'SHARD'), r'$ make test-app SHARD=1/2');
+
+    TranscriptVim.of(chat)!.leave();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    done();
+  });
+
+  testWidgets('a press on the transcript with the Vim keys off leaves a '
+      "title and a run's next call typing, as before", (tester) async {
+    final (chat, done) = await open(
+      tester,
+      items: [read('a', 'lib/a.dart', done: true), read('b', 'lib/b.dart')],
+    );
+    final press = await tester.startGesture(
+      tester.getCenter(find.text('Hi')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+
+    chat
+      ..items[2].status = 'completed'
+      ..items.add(read('c', 'lib/c.dart'))
+      ..notifyListeners();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final (d, all, shown) = line(tester);
+    expect((d, all), ('Read 2 files, ', 'reading lib/c.dart'));
+    expect(shown, isNot(all));
+
+    chat
+      ..items.add(Item(id: 'n', kind: ItemKind.ITEM_KIND_AGENT_MESSAGE))
+      ..items.add(_call('e', 'make test-app SHARD=1/2'))
+      ..notifyListeners();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(_shown(tester, 'SHARD'), isNot(r'$ make test-app SHARD=1/2'));
 
     await press.up();
     await tester.pumpAndSettle();

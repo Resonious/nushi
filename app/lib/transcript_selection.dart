@@ -9,6 +9,7 @@ import 'package:nushi/replies.dart';
 import 'package:nushi/selection_lines.dart';
 import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/type_to_box.dart';
+import 'package:nushi/typed.dart';
 import 'package:nushi/vim_chat_keys.dart';
 
 /// How wide the scrollbar's strip is, at the transcript's right edge.
@@ -382,7 +383,10 @@ class _TranscriptSelectionState extends State<TranscriptSelection>
               child: Builder(
                 builder: (context) {
                   widget.vim?.area = context;
-                  return PacingHold(notifier: _hold, child: widget.child);
+                  return TypingHold(
+                    notifier: widget.vim?.on,
+                    child: PacingHold(notifier: _hold, child: widget.child),
+                  );
                 },
               ),
             ),

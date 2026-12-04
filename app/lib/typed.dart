@@ -1,10 +1,26 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:nushi/flutter_ui.dart';
 
 import 'package:nushi/motion.dart';
-import 'package:nushi/paced.dart';
+import 'package:nushi/paced.dart' show PacingHold;
 import 'package:nushi/theme/theme.dart';
+
+/// Holds tool titles' typing while the transcript's Vim keys' mode is on
+/// ([notifier]): each shows whole as it comes, as text does while pacing
+/// holds ([PacingHold]), so the mode's cursor and selection stand on
+/// what is there. A mouse selection leaves them typing, as before.
+class TypingHold extends InheritedNotifier<ValueListenable<bool>> {
+  const new({required super.child, super.notifier, super.key});
+
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<TypingHold>()
+          ?.notifier
+          ?.value ??
+      false;
+}
 
 /// A tool call's title typing out as it arrives ([Arriving]): [span] is
 /// laid out whole, so nothing reflows, and its characters after the first
@@ -12,8 +28,8 @@ import 'package:nushi/theme/theme.dart';
 /// painted clear, a caret in the tool accent at their end. Once all are
 /// there the caret fades and the title shines while [shine]. A title that
 /// changes (a generic one, then the command) types what was added, or all
-/// of it again, quicker. With Reduce Motion, or while someone selects in
-/// the transcript ([PacingHold]), it's there whole.
+/// of it again, quicker. With Reduce Motion, or while the transcript's
+/// Vim keys' mode is on ([TypingHold]), it's there whole.
 class Typed extends StatefulWidget {
   const new(this.span, {super.key, this.keep = 0, this.shine = false});
 
@@ -66,7 +82,7 @@ class _TypedState extends State<Typed>
 
   void _type(int from, Duration most) {
     final n = widget.span.toPlainText().length - from;
-    if (n <= 0 || reduceMotion(context) || PacingHold.of(context)) return;
+    if (n <= 0 || reduceMotion(context) || TypingHold.of(context)) return;
     _from = from;
     _typeMs = min(n / Typed.rate * 1000, most.inMilliseconds.toDouble());
     runFor(Duration(microseconds: (_typeMs * 1000).round()) + Typed.fade);
@@ -76,7 +92,7 @@ class _TypedState extends State<Typed>
   Widget build(BuildContext context) {
     Widget text(InlineSpan span) =>
         Text.rich(span, maxLines: 1, overflow: TextOverflow.ellipsis);
-    if (!running || PacingHold.of(context)) {
+    if (!running || TypingHold.of(context)) {
       return Shine(on: widget.shine, child: text(widget.span));
     }
     final ms = ranMs;
@@ -96,8 +112,8 @@ class _TypedState extends State<Typed>
 /// run first shows ([Arriving]) and as calls follow. What [now] starts
 /// typing is held until typed, [hold] at least; what comes meanwhile
 /// waits, and only the latest shows then, those between skipped. With
-/// Reduce Motion, or while someone selects in the transcript
-/// ([PacingHold]), each shows whole as it comes.
+/// Reduce Motion, or while the transcript's Vim keys' mode is on
+/// ([TypingHold]), each shows whole as it comes.
 class RunLine extends StatefulWidget {
   const new(this.done, this.now, {required this.style, super.key});
 
@@ -136,8 +152,9 @@ class _RunLineState extends State<RunLine>
     }
   }
 
-  /// Whether someone selects in the transcript: what comes shows whole.
-  bool get _held => PacingHold.of(context);
+  /// Whether the transcript's Vim keys' mode is on: what comes shows
+  /// whole.
+  bool get _held => TypingHold.of(context);
 
   @override
   void didUpdateWidget(RunLine old) {
