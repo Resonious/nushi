@@ -114,6 +114,22 @@ void main() {
       await closeView(tester, d);
     }, variant: onMac);
 
+    testWidgets('an input method composing in the box keeps its Esc: '
+        'nothing enters and nothing stops', (tester) async {
+      final (d, fake) = await _inBox(tester, busy: true);
+      d.chats['c']!.draft.text.value = const TextEditingValue(
+        text: 'かん',
+        selection: TextSelection.collapsed(offset: 2),
+        composing: TextRange(start: 0, end: 2),
+      );
+      await tester.pump();
+      await vimEsc(tester);
+      expect(vimOf(d).mode, VimMode.off);
+      expect(vimBox(tester).hasFocus, isTrue);
+      expect(vimStops(fake), 0);
+      await closeView(tester, d);
+    }, variant: onMac);
+
     testWidgets('Esc Esc never opens Rewind, in the mode or where it '
         "can't start", (tester) async {
       var (d, _) = await _inBox(tester);

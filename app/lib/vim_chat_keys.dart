@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/composer_parts.dart' show stopTurn;
-import 'package:nushi/composing.dart';
 import 'package:nushi/conventions.dart' show CommandKey;
 import 'package:nushi/daemon.dart';
 import 'package:nushi/keys.dart';
@@ -42,14 +41,14 @@ bool get controlCopies => !vimKeysOn || commandKey == CommandKey.control;
 
 /// Esc in [chat]'s box with the Vim keys on, once an open completions
 /// list has had it: Normal mode in the transcript showing the chat, never
-/// a stop or Rewind. An input method composing keeps its Esc, and one
-/// held with a modifier or repeating goes on. Null with the setting off,
-/// or for any other key: the box goes on as before.
+/// a stop or Rewind. One held with a modifier or repeating goes on; an
+/// input method composing never gets here (the box's ComposingKeys keeps
+/// its Esc). Null with the setting off, or for any other key: the box
+/// goes on as before.
 KeyEventResult? vimBoxEsc(ChatState chat, KeyEvent e) {
   if (!vimKeysOn || e.logicalKey != LogicalKeyboardKey.escape) {
     return null;
   }
-  if (composingKey(e) case final r?) return r;
   if (e is! KeyDownEvent || !_esc.accepts(e, HardwareKeyboard.instance)) {
     return KeyEventResult.ignored;
   }
