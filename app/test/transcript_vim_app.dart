@@ -40,7 +40,9 @@ final List<Item> vimItems = [
 
 /// The app on chat c of [items], the Vim keys setting [on], its turn
 /// running when [busy], its agent able to fork side chats with [fork],
-/// settled; Linux's window and conventions on Linux.
+/// the [files] named there in its folder (their names are links), in
+/// [brightness]'s theme, settled; Linux's window and conventions on
+/// Linux.
 Future<(Daemon, FakeDaemon)> vimApp(
   WidgetTester tester, {
   List<Item>? items,
@@ -48,6 +50,8 @@ Future<(Daemon, FakeDaemon)> vimApp(
   bool on = true,
   bool busy = false,
   bool fork = false,
+  List<String> files = const [],
+  Brightness? brightness,
 }) async {
   if (defaultTargetPlatform == TargetPlatform.linux) {
     native
@@ -69,9 +73,10 @@ Future<(Daemon, FakeDaemon)> vimApp(
         items: items ?? vimItems,
         status: status,
       ),
+      FindChatFilesRequest() => FindChatFilesResponse(found: files),
       _ => null,
     };
-  final d = await openApp(tester, fake, size: size);
+  final d = await openApp(tester, fake, size: size, brightness: brightness);
   if (busy) {
     fake.emit(EventsResponse(chatId: 'c', seq: Int64(9), status: status));
     await tester.pump();

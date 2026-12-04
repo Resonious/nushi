@@ -147,6 +147,13 @@ class TranscriptVim extends ChangeNotifier {
   bool _gone = false;
   int _resent = 0; // selections sent again by the frame check, for the log
   bool _badRoot = false; // the root delegate's type was logged as wrong
+  final _paint = ValueNotifier<int>(0);
+  late final Listenable _paints = Listenable.merge([this, _paint]);
+
+  /// When the cursor's painter draws again: the mode changing, and its
+  /// character moving under it (a layout shift, a code block's sideways
+  /// scroll) as the frame check or [scrolled] finds it.
+  Listenable get paints => _paints;
 
   AppLog get _log => vimLogTo ?? appLog;
 
@@ -284,6 +291,23 @@ class TranscriptVim extends ChangeNotifier {
     return _mode == VimMode.visualLine ? lineEnds(w, a, c) : (a, c);
   }
 
+  /// Where the cursor is drawn, in the transcript column's coordinates;
+  /// null while off or with nothing laid out. Walks the cursor's entry.
+  CursorBox? cursorAt() {
+    if (_mode == VimMode.off) return null;
+    final l = layout();
+    final w = _walk();
+    final at = w == null ? null : _cursor?.spotIn(w);
+    if (l == null || w == null || at == null) return null;
+    return cursorBox(w, at, l.column);
+  }
+
+  /// A code block scrolled sideways: the cursor's painter draws again,
+  /// its character having moved under it. Nothing while off.
+  void scrolled() {
+    if (_mode != VimMode.off) _paint.value++;
+  }
+
   /// Esc in the Reply box `r` opened: back to Normal, the cursor where
   /// it was, with the transcript's focus.
   void cancelReply() {
@@ -372,6 +396,7 @@ class TranscriptVim extends ChangeNotifier {
     _hintTimer?.cancel();
     if (identical(_shown[chat], this)) _shown[chat] = null;
     _on.dispose();
+    _paint.dispose();
     super.dispose();
   }
 }

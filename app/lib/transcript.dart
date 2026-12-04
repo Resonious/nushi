@@ -37,6 +37,7 @@ import 'package:nushi/transcript_pages.dart';
 import 'package:nushi/transcript_selection.dart';
 import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/transcript_vim_edges.dart';
+import 'package:nushi/transcript_vim_view.dart';
 import 'package:nushi/turn_retry.dart';
 import 'package:nushi/widgets.dart';
 
@@ -1004,7 +1005,8 @@ class _TranscriptState extends State<Transcript> {
     _follower.stick();
     _restoreAfterLayout();
     _anchor.afterLayout();
-    final colors = findColors(NushiTheme.of(context).t);
+    final tokens = NushiTheme.of(context).t;
+    final colors = findColors(tokens);
     // A find looks in all of it, once it's built: while it fills in, what
     // it found stays as it was.
     if (_tail == null || query.isEmpty) {
@@ -1078,30 +1080,33 @@ class _TranscriptState extends State<Transcript> {
                         ),
                         child: _codeBars(
                           behavior,
-                          Column(
-                            key: _column,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (header case final h?)
-                                Padding(padding: sides, child: h),
-                              for (final (i, e) in entries.indexed.skip(from))
-                                _entry(
-                                  before,
-                                  e,
-                                  live: live && i == liveAt,
-                                  still: chat.waiting,
-                                  top: entryGap(
-                                    entries,
-                                    i,
-                                    header: header != null,
-                                    phone: TouchTargets.of(context),
+                          _withCursor(
+                            tokens,
+                            Column(
+                              key: _column,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (header case final h?)
+                                  Padding(padding: sides, child: h),
+                                for (final (i, e) in entries.indexed.skip(from))
+                                  _entry(
+                                    before,
+                                    e,
+                                    live: live && i == liveAt,
+                                    still: chat.waiting,
+                                    top: entryGap(
+                                      entries,
+                                      i,
+                                      header: header != null,
+                                      phone: TouchTargets.of(context),
+                                    ),
+                                    sides: sides,
+                                    rise: arrived.contains(_key(e)),
                                   ),
-                                  sides: sides,
-                                  rise: arrived.contains(_key(e)),
-                                ),
-                              if (widget.footer case final f?)
-                                Padding(padding: sides, child: f),
-                            ],
+                                if (widget.footer case final f?)
+                                  Padding(padding: sides, child: f),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1156,6 +1161,21 @@ class _TranscriptState extends State<Transcript> {
   /// OverBottom draws it.
   Widget _ownBar(BuildContext context, Widget list) =>
       widget.bottom == null ? list : withoutOwnScrollbar(context, list);
+
+  /// The transcript's [column] with the Vim keys' cursor painted over it
+  /// (VimCursorPainter): a block at 40% of the text's colour, a chip's
+  /// ring in the focus ring's. Where it has no Vim keys, the column.
+  Widget _withCursor(Tokens t, Widget column) => switch (_vim) {
+    final vim? => CustomPaint(
+      foregroundPainter: VimCursorPainter(
+        vim,
+        block: t.text.withValues(alpha: .4),
+        ring: t.focus,
+      ),
+      child: column,
+    ),
+    null => column,
+  };
 
   /// What's in the list (a code block's sideways scroll) with the app's
   /// scrollbars, as [behavior] had them above the list.

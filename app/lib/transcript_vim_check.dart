@@ -29,6 +29,7 @@ extension _Check on TranscriptVim {
     if (w == null || l == null || ends == null) return;
     final (anchor, cursor) = ends;
     if (SentSelection.of(w, anchor, cursor) == _sent) return;
+    _paint.value++;
     final view = viewOf(l.column);
     if (!shows(w, cursor, view) && !shows(w, anchor, view)) return;
     _resent++;

@@ -67,3 +67,44 @@ Rect glyphAt(TranscriptWalk walk, Spot spot) =>
 /// Whether [a] comes before [b] in reading order.
 bool spotBefore(Spot a, Spot b) =>
     a.entry < b.entry || (a.entry == b.entry && a.offset < b.offset);
+
+/// Where the transcript's cursor is drawn (`cursorBox`), in its column's
+/// coordinates: the character's `rect`, the box of the scroll view
+/// nearest it that cuts it off (`clip`: the transcript's, or a code
+/// block's sideways one), and whether the character is a chip (`chip`),
+/// which takes a ring round it in place of a block.
+typedef CursorBox = ({Rect rect, Rect? clip, bool chip});
+
+/// The [CursorBox] of [spot]'s character of [walk], in [column]'s
+/// coordinates. At a line's end, where a caret has no width, the block
+/// is half as wide as the line is high.
+CursorBox cursorBox(TranscriptWalk walk, Spot spot, RenderBox column) {
+  final text = walk.text(spot.entry);
+  final (paragraph, _) = text.local(spot.offset);
+  var glyph = text.localGlyph(spot.offset);
+  if (glyph.width == 0) {
+    glyph = Rect.fromLTWH(
+      glyph.left,
+      glyph.top,
+      glyph.height / 2,
+      glyph.height,
+    );
+  }
+  final flat = text.flat.text;
+  final view = switch (RenderAbstractViewport.maybeOf(paragraph)) {
+    final RenderBox box => box,
+    _ => null,
+  };
+  return (
+    rect: MatrixUtils.transformRect(paragraph.getTransformTo(column), glyph),
+    clip: view == null
+        ? null
+        : MatrixUtils.transformRect(
+            view.getTransformTo(column),
+            Offset.zero & view.size,
+          ),
+    chip:
+        spot.offset < flat.length &&
+        flat.codeUnitAt(spot.offset) == placeholderChar,
+  );
+}

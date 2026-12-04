@@ -153,6 +153,9 @@ class _TranscriptSelectionState extends State<TranscriptSelection>
   /// shows of a selection there would sit where it was. Not in the Vim
   /// keys' mode, whose cursor scrolls it and whose selection follows.
   bool _sideways(ScrollUpdateNotification n) {
+    if (_vimOn && n.depth > 0 && n.metrics.axis == Axis.horizontal) {
+      widget.vim?.scrolled();
+    }
     if (!_vimOn &&
         n.depth > 0 &&
         n.metrics.axis == Axis.horizontal &&
