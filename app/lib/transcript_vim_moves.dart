@@ -58,6 +58,12 @@ extension _Moves on TranscriptVim {
         leave(toBox: true);
       case VimKey.escape when _visual:
         _toNormal();
+      case VimKey.yank || VimKey.copy when _visual:
+        _yank();
+      case VimKey.reply when _visual:
+        _reply();
+      case VimKey.side when _visual:
+        _side();
       case VimKey.count:
         _flash(VimHint.noCounts);
       case _:

@@ -39,13 +39,15 @@ final List<Item> vimItems = [
 ];
 
 /// The app on chat c of [items], the Vim keys setting [on], its turn
-/// running when [busy], settled; Linux's window and conventions on Linux.
+/// running when [busy], its agent able to fork side chats with [fork],
+/// settled; Linux's window and conventions on Linux.
 Future<(Daemon, FakeDaemon)> vimApp(
   WidgetTester tester, {
   List<Item>? items,
   Size size = const Size(1400, 900),
   bool on = true,
   bool busy = false,
+  bool fork = false,
 }) async {
   if (defaultTargetPlatform == TargetPlatform.linux) {
     native
@@ -56,6 +58,7 @@ Future<(Daemon, FakeDaemon)> vimApp(
   showDetails.value = false;
   final status = ChatStatus(
     busy: busy,
+    canFork: fork,
     started: busy ? Int64(clock().millisecondsSinceEpoch) : null,
   );
   final c = chat('c', 'claude', 'A chat about a cache', status: status);

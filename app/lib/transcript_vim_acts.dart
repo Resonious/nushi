@@ -1,0 +1,68 @@
+part of 'transcript_vim.dart';
+
+/// What the transcript's selection does for the mode's `y`, `r` and `s`
+/// (`TranscriptSelection`): what is selected, with its lines; the Reply
+/// box opened on it; a side chat asked about it.
+abstract interface class VimSelection {
+  /// The selection's text with its lines (`selectionLines`).
+  String get text;
+
+  /// Whether the chat takes replies: not archived, its session there.
+  bool get canReply;
+
+  /// Whether the chat has a side chat to ask: it can fork, and takes
+  /// replies.
+  bool get canSide;
+
+  /// Whether the Reply box `r` opened is open: the mode keeps going while
+  /// it has the focus.
+  bool get replying;
+
+  /// Opens the Reply box on the selection, quoting [quote], its field
+  /// focused.
+  void reply(String quote);
+
+  /// Opens the chat's side chat with [text] quoted in its box.
+  void side(String text);
+}
+
+/// What Visual mode's `y`, ⌘C, `r` and `s` do with the selection, each
+/// showing its effect: a toast, the Reply box, the side chat.
+extension _Acts on TranscriptVim {
+  /// `y` and ⌘C: the selection with its lines to the clipboard, the
+  /// "Copied" toast, then Normal with the cursor at the selection's
+  /// start.
+  void _yank() {
+    final text = _selection?.text ?? '';
+    if (text.isEmpty) return _flash(VimHint.edge);
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
+    _say('Copied');
+    final w = _walk();
+    final a = w == null ? null : _anchor?.spotIn(w);
+    final c = w == null ? null : _cursor?.spotIn(w);
+    if (w != null && a != null && c != null) {
+      _cursor = TranscriptCursor.at(w, spotBefore(a, c) ? a : c);
+    }
+    _x = null;
+    _toNormal();
+  }
+
+  /// `r`: the Reply box on the selection, its field focused; the mode
+  /// stays while it's open. A chat that takes no replies says so.
+  void _reply() {
+    final s = _selection;
+    if (s == null || !s.canReply) return _say('No replies in this chat');
+    final text = s.text;
+    s.reply(text);
+  }
+
+  /// `s`: a side chat asked about the selection, and the mode ends. A
+  /// chat with none says so, and nothing else changes.
+  void _side() {
+    final s = _selection;
+    if (s == null || !s.canSide) return _say('No side chat for this chat');
+    final text = s.text;
+    leave();
+    s.side(text);
+  }
+}

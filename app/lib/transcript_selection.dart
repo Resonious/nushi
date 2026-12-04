@@ -18,7 +18,8 @@ const _scrollbarEdge = 16.0;
 /// ([onSide]) or to reply to it ([onReply]), and the reply box; selected
 /// by touch, the selection's own menu has those beside Copy. ⌘C copies it
 /// with its lines; R opens the reply box, as Reply does. With [vim], the
-/// Vim keys' mode takes its keys first and its focus. Pacing holds while
+/// Vim keys' mode takes its keys first and its focus, and its `y`, `r`
+/// and `s` act on the selection here (VimSelection). Pacing holds while
 /// a pointer is down, text is selected or the mode is on. It spans the
 /// transcript's box, where the toolbar is placed.
 class TranscriptSelection extends StatefulWidget {
@@ -54,7 +55,8 @@ class TranscriptSelection extends StatefulWidget {
   State<TranscriptSelection> createState() => _TranscriptSelectionState();
 }
 
-class _TranscriptSelectionState extends State<TranscriptSelection> {
+class _TranscriptSelectionState extends State<TranscriptSelection>
+    implements VimSelection {
   final _area = GlobalKey<SelectionAreaState>();
   // A click outside (the composer) takes the focus and clears the
   // selection without reporting it: the toolbar goes with it. An open reply
@@ -82,8 +84,44 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     // with text selected, which replies.
     typesThrough.add(_areaFocus);
     widget.vim
-      ?..attach(focus: _areaFocus, keeps: () => _replyTo != null)
+      ?..attach(focus: _areaFocus, selection: this)
       ..on.addListener(_vimChanged);
+  }
+
+  @override
+  String get text => _selectedText();
+
+  @override
+  bool get canReply => widget.onReply != null;
+
+  @override
+  bool get canSide => widget.onSide != null;
+
+  @override
+  bool get replying => _replyTo != null;
+
+  @override
+  void reply(String quote) => setState(() {
+    _at = _anchors();
+    _replyTo = quote;
+    _anchor = _Anchor();
+  });
+
+  @override
+  void side(String text) => widget.onSide?.call(text);
+
+  /// Esc in the Reply box the Vim keys' `r` opened: it closes, and the
+  /// mode goes back to Normal with the transcript's focus.
+  void _cancelReply() {
+    widget.vim?.cancelReply();
+    _closeToolbar();
+  }
+
+  /// A reply handed over from the Reply box: the box takes it (and the
+  /// focus); the Vim keys' mode, if on, ends.
+  void _replied(Reply r) {
+    widget.onReply?.call(r);
+    widget.vim?.leave();
   }
 
   bool get _vimOn => widget.vim?.on.value ?? false;
@@ -348,8 +386,9 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
                 final quote? => RepaintBoundary(
                   child: ReplyBox(
                     quote: quote,
-                    onReply: onReply!,
+                    onReply: _replied,
                     onClose: _closeToolbar,
+                    onCancel: _vimOn ? _cancelReply : null,
                   ),
                 ),
                 null => SelectionToolbar(onSide: side, onReply: reply),

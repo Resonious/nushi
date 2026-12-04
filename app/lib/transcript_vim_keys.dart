@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:nushi/conventions.dart';
+import 'package:nushi/keys.dart' show cmdPressed;
 import 'package:nushi/sumi_keys.dart' show appOwns;
 
 /// A key the transcript's Vim keys read: what it is, not yet what it
@@ -74,6 +75,18 @@ enum VimKey {
   /// `p`, after `i` or `a`: a block.
   block,
 
+  /// `y`.
+  yank,
+
+  /// ⌘C (Ctrl+C where Control is the command key).
+  copy,
+
+  /// `r`.
+  reply,
+
+  /// `s`.
+  side,
+
   /// Esc and ⌃[.
   escape,
 
@@ -86,11 +99,12 @@ enum VimKey {
 
 /// What [e] is to the transcript's Vim keys, or null for a key that
 /// passes on: an app key with ⌘, Control or Alt (`appOwns`) but ⌃D, ⌃U
-/// and ⌃[, which the mode takes; Control+C and ⌘C (stop and copy); Tab;
-/// PageUp and PageDown. Letters are read by their logical key (any
-/// layout), symbols by the character typed, ⌥ allowed on the Mac and
-/// AltGr on Windows, which type them on other layouts (`{` is ⌥8 on a
-/// German Mac). Control is physical Control on every platform.
+/// and ⌃[, which the mode takes; Control+C on the Mac (stop); Tab;
+/// PageUp and PageDown. The command key with C is [VimKey.copy]. Letters
+/// are read by their logical key (any layout), symbols by the character
+/// typed, ⌥ allowed on the Mac and AltGr on Windows, which type them on
+/// other layouts (`{` is ⌥8 on a German Mac). Control is physical
+/// Control on every platform but in ⌘C's place.
 VimKey? vimKeyOf(KeyEvent e) {
   final keys = HardwareKeyboard.instance;
   final k = e.logicalKey;
@@ -103,7 +117,9 @@ VimKey? vimKeyOf(KeyEvent e) {
       k == LogicalKeyboardKey.tab) {
     return null;
   }
-  if ((ctrl || meta) && k == LogicalKeyboardKey.keyC) return null;
+  if ((ctrl || meta) && k == LogicalKeyboardKey.keyC) {
+    return cmdPressed() && !alt && !shift ? VimKey.copy : null;
+  }
   if (ctrl && !meta && !alt && !shift) {
     switch (k) {
       case LogicalKeyboardKey.keyD:
@@ -161,5 +177,8 @@ VimKey _letter(LogicalKeyboardKey k, {required bool shift}) => shift
         LogicalKeyboardKey.keyI => VimKey.inner,
         LogicalKeyboardKey.keyA => VimKey.around,
         LogicalKeyboardKey.keyP => VimKey.block,
+        LogicalKeyboardKey.keyY => VimKey.yank,
+        LogicalKeyboardKey.keyR => VimKey.reply,
+        LogicalKeyboardKey.keyS => VimKey.side,
         _ => VimKey.other,
       };

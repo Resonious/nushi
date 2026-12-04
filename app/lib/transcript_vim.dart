@@ -19,6 +19,7 @@ import 'package:nushi/transcript_vim_edges.dart';
 import 'package:nushi/transcript_vim_keys.dart';
 import 'package:nushi/transcript_vim_places.dart';
 
+part 'transcript_vim_acts.dart';
 part 'transcript_vim_check.dart';
 part 'transcript_vim_moves.dart';
 
@@ -91,15 +92,21 @@ class TranscriptVim extends ChangeNotifier {
   BuildContext? area;
 
   FocusNode? _focus;
-  bool Function() _keeps = _never;
+  VimSelection? _selection;
 
   /// Takes [focus], the transcript's, which the mode owns: focus moving
-  /// anywhere else ends it, unless [keeps] says that place keeps it (the
-  /// Reply box opened on its selection).
-  void attach({required FocusNode focus, required bool Function() keeps}) {
+  /// anywhere else ends it, but to the Reply box opened on its selection;
+  /// and [selection], which `y`, `r` and `s` act on.
+  void attach({required FocusNode focus, required VimSelection selection}) {
     _focus = focus;
-    _keeps = keeps;
+    _selection = selection;
   }
+
+  /// Whether `r` can open a Reply box here.
+  bool get canReply => _selection?.canReply ?? false;
+
+  /// Whether `s` can ask a side chat here.
+  bool get canSide => _selection?.canSide ?? false;
 
   final _on = ValueNotifier<bool>(false);
 
@@ -153,9 +160,7 @@ class TranscriptVim extends ChangeNotifier {
         ? null
         : startSpot(w, viewOf(l.column), kept: _kept[chat]?.spotIn(w));
     if (w == null || start == null) {
-      if (area case final at? when at.mounted) {
-        showToast(Toasts.maybeOf(at), 'Nothing to select yet', replace: true);
-      }
+      _say('Nothing to select yet');
       return false;
     }
     if (_root() case final root?) clearSpots(root);
@@ -207,7 +212,10 @@ class TranscriptVim extends ChangeNotifier {
     }
     if (openMenus.value > 0) return KeyEventResult.ignored;
     final k = vimKeyOf(e);
-    if (k == null) return KeyEventResult.ignored;
+    // ⌘C copies only a selection; else it passes on.
+    if (k == null || k == VimKey.copy && !_visual) {
+      return KeyEventResult.ignored;
+    }
     if (e is KeyDownEvent || e is KeyRepeatEvent && _repeats(k)) _press(k);
     return KeyEventResult.handled;
   }
@@ -264,6 +272,14 @@ class TranscriptVim extends ChangeNotifier {
     return _mode == VimMode.visualLine ? lineEnds(w, a, c) : (a, c);
   }
 
+  /// Esc in the Reply box `r` opened: back to Normal, the cursor where
+  /// it was, with the transcript's focus.
+  void cancelReply() {
+    if (_mode == VimMode.off) return;
+    _focus?.requestFocus();
+    if (_visual) _toNormal();
+  }
+
   void _clear() {
     if (_root() case final root?) clearSpots(root);
     _anchor = null;
@@ -273,6 +289,13 @@ class TranscriptVim extends ChangeNotifier {
   /// Tells the mode's listeners (the cursor's painter, the pill) it
   /// changed; for its moves, which are an extension.
   void _changed() => notifyListeners();
+
+  /// A toast over the transcript saying [text], in place of one it shows.
+  void _say(String text) {
+    if (area case final at? when at.mounted) {
+      showToast(Toasts.maybeOf(at), text, replace: true);
+    }
+  }
 
   void _flash(VimHint h) {
     _hint = h;
@@ -295,8 +318,8 @@ class TranscriptVim extends ChangeNotifier {
     return at != null && at.mounted ? rootDelegate(at) : null;
   }
 
-  /// Focus left the transcript for anything but what [attach]'s `keeps`
-  /// allows: the mode ends. Not while the app isn't in front, which
+  /// Focus left the transcript for anything but the Reply box `r`
+  /// opened: the mode ends. Not while the app isn't in front, which
   /// takes the focus away and gives it back.
   void _focusMoved() {
     final state = WidgetsBinding.instance.lifecycleState;
@@ -305,7 +328,9 @@ class TranscriptVim extends ChangeNotifier {
     final mine = _focus;
     if (mine != null &&
         now != null &&
-        (now == mine || now.ancestors.contains(mine) || _keeps())) {
+        (now == mine ||
+            now.ancestors.contains(mine) ||
+            (_selection?.replying ?? false))) {
       return;
     }
     leave();
@@ -327,5 +352,3 @@ class TranscriptVim extends ChangeNotifier {
     super.dispose();
   }
 }
-
-bool _never() => false;
