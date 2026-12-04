@@ -1,11 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/composer.dart';
+import 'package:nushi/controls.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart' show NushiApp;
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript_selection.dart';
 import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/transcript_vim_view.dart';
 
@@ -13,7 +16,8 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'transcript_vim_app.dart';
 
-// What the transcript's Vim keys show: the cursor's painted box.
+// What the transcript's Vim keys show: the cursor's painted box, the
+// focus ring round the pane and the pill naming the mode with its hints.
 
 /// An answer with a blank code line, a file's name and a code line
 /// wider than the view.
@@ -85,6 +89,21 @@ Rect _char(WidgetTester tester, String text, {int i = 0}) {
       .toRect();
   return MatrixUtils.transformRect(p.getTransformTo(null), box);
 }
+
+/// The pill's mode name.
+String _pill(WidgetTester tester) =>
+    tester.widget<NotePill>(find.byKey(const ValueKey('vim mode'))).label;
+
+/// The focus ring round the transcript's pane, if shown.
+Finder _ring() => find.descendant(
+  of: find.byType(VimCue),
+  matching: find.byWidgetPredicate(
+    (w) =>
+        w is DecoratedBox &&
+        w.decoration is BoxDecoration &&
+        (w.decoration as BoxDecoration).border != null,
+  ),
+);
 
 void main() {
   setUpAll(loadFonts);
@@ -188,6 +207,93 @@ void main() {
     final back = vim.cursorAt()!;
     expect(back.clip, view);
     expect(back.rect.left, greaterThan(view.right)); // cut off, not drawn
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('the pill names each mode with its hints; the ring and pill '
+      'come and go without moving anything', (tester) async {
+    final (d, _) = await vimApp(tester, fork: true);
+    final box = find.descendant(
+      of: find.byType(Composer),
+      matching: find.byType(EditableText),
+    );
+    final text = find.textContaining('The cache', findRichText: true).last;
+    final before = (tester.getRect(box), tester.getRect(text));
+    expect(_ring(), findsNothing);
+
+    await tester.tap(
+      find.textContaining('A second paragraph'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await vimEsc(tester);
+    final vim = vimOf(d);
+    expect(_pill(tester), 'Normal');
+    expect(_ring(), findsOne);
+    final ring = tester.widget<DecoratedBox>(_ring());
+    final border = (ring.decoration as BoxDecoration).border! as Border;
+    final t = NushiTheme.of(tester.element(_ring())).t;
+    expect((border.top.color, border.top.width), (t.focus, 2));
+    for (final words in ['Select', 'Lines', 'Write']) {
+      expect(find.text(words), findsOne);
+    }
+    expect((tester.getRect(box), tester.getRect(text)), before);
+    final pill = tester.getRect(find.byKey(const ValueKey('vim mode')));
+
+    await vimType(tester, 'v');
+    expect(_pill(tester), 'Visual');
+    for (final words in ['Copy', 'Reply', 'Side chat', 'Normal']) {
+      expect(find.text(words), findsOne);
+    }
+    expect(find.text('Select'), findsNothing);
+    // As wide in every mode.
+    expect(tester.getRect(find.byKey(const ValueKey('vim mode'))), pill);
+
+    await vimType(tester, 'V');
+    expect(_pill(tester), 'Visual line');
+    expect(tester.getRect(find.byKey(const ValueKey('vim mode'))), pill);
+
+    await vimType(tester, 'x');
+    expect(find.text('i to write'), findsOne);
+    expect(find.text('Copy'), findsNothing);
+    expect(
+      tester.widget<NotePill>(find.byKey(const ValueKey('vim mode'))).tone,
+      NoteTone.needs,
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    expect(find.text('i to write'), findsNothing);
+    expect(find.text('Copy'), findsOne);
+
+    await vimEsc(tester);
+    await vimType(tester, 'i');
+    expect(vim.mode, VimMode.off);
+    expect(find.byKey(const ValueKey('vim mode')), findsNothing);
+    expect(_ring(), findsNothing);
+    expect((tester.getRect(box), tester.getRect(text)), before);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('a chat without a side chat leaves out its hint', (tester) async {
+    final (d, _) = await _normal(tester);
+    await vimType(tester, 'v');
+    expect(find.text('Copy'), findsOne);
+    expect(find.text('Side chat'), findsNothing);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('in a narrow pane the pill shows alone, and still says what '
+      'a press did', (tester) async {
+    final (d, vim) = await _normal(tester, size: const Size(400, 800));
+    expect(
+      tester.getSize(find.byType(TranscriptSelection)).width,
+      lessThan(vimHintsFrom),
+    );
+    expect(_pill(tester), 'Normal');
+    expect(find.text('Select'), findsNothing);
+    await vimType(tester, '3');
+    expect(find.text('No counts'), findsOne);
+    expect(vim.mode, VimMode.normal);
+    await tester.pump(const Duration(milliseconds: 1300));
     await closeView(tester, d);
   }, variant: onMac);
 

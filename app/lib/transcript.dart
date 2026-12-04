@@ -1130,6 +1130,9 @@ class _TranscriptState extends State<Transcript> {
                   onPick: (id) => unawaited(_pick(id)),
                 ),
               ),
+            // The Vim keys' ring and pill, under the Jump chip.
+            if (_vim case final vim?)
+              Positioned.fill(child: VimCue(vim, width: box.maxWidth)),
             // On the phone at the right, where a thumb reaches; on the Mac
             // in the middle of the column (#51), and of what the side
             // panes leave of it while they lie over the view.
