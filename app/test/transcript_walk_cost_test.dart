@@ -1,0 +1,91 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/transcript_cursor.dart';
+import 'package:nushi/transcript_flat.dart';
+import 'package:nushi/transcript_motions.dart';
+import 'package:nushi/transcript_screen_motions.dart';
+import 'package:nushi/transcript_text.dart';
+import 'package:nushi/transcript_vim_edges.dart';
+
+import 'fake_daemon.dart';
+import 'harness.dart';
+import 'transcript_vim_fixture.dart';
+
+const _style = TextStyle(fontSize: 14);
+
+/// An entry as a transcript's has them: a header that isn't selected, a
+/// paragraph and a closing line.
+Widget _entry(int i) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    SelectionContainer.disabled(child: Text('Header $i', style: _style)),
+    Text(
+      'Entry $i has a paragraph of words, long enough to say something.',
+      style: _style,
+    ),
+    Text('Entry $i ends here.', style: _style),
+  ],
+);
+
+void main() {
+  setUpAll(loadFonts);
+
+  testWidgets('a press walks the cursor’s entry and its neighbours, not a '
+      '2,000-entry transcript', (tester) async {
+    final tree = await vimTree(tester, [
+      for (var i = 0; i < 2000; i++) ('e$i', _entry(i)),
+    ]);
+    // An entry's own cost.
+    final one = tree.walk()..text(1000);
+    final entry = one.visited;
+    expect(entry, greaterThan(3));
+
+    const from = (entry: 1000, offset: 12);
+    final cost = <String, int>{};
+    void measure(String name, Spot Function(TranscriptWalk, Spot) motion) {
+      final w = tree.walk();
+      motion(w, from);
+      cost[name] = w.visited;
+    }
+
+    Spot vertical(TranscriptWalk w, Spot s, {double? by, bool down = true}) {
+      final glyph = glyphAt(w, s);
+      final x = glyph.left + 2;
+      return by == null
+          ? lineBy(w, s, glyph: glyph, x: x, down: down)
+          : pageBy(w, s, glyph: glyph, x: x, by: by);
+    }
+
+    measure('h', left);
+    measure('l', right);
+    measure('0', lineStart);
+    measure(r'$', lineEnd);
+    measure('w', wordForward);
+    measure('b', wordBack);
+    measure('e', wordEnd);
+    measure('{', blockStart);
+    measure('}', blockEnd);
+    measure('gg', first);
+    measure('G', last);
+    measure('iw', (w, s) => innerWord(w, s).to);
+    measure('aw', (w, s) => aWord(w, s).to);
+    measure('ip', (w, s) => block(w, s).to);
+    measure('j', vertical);
+    measure('k', (w, s) => vertical(w, s, down: false));
+    measure('⌃D', (w, s) => vertical(w, s, by: 300));
+    measure('⌃U', (w, s) => vertical(w, s, by: -300));
+    measure('cursor', (w, s) => const TranscriptCursor('e1000', 4).spotIn(w)!);
+    measure('select', (w, s) {
+      selectSpots(
+        rootDelegate(tree.root)!,
+        w,
+        anchor: (entry: 999, offset: 0),
+        cursor: s,
+      );
+      return s;
+    });
+    for (final MapEntry(:key, :value) in cost.entries) {
+      expect(value, lessThanOrEqualTo(3 * entry), reason: key);
+    }
+  }, variant: onMac);
+}
