@@ -4,6 +4,7 @@ import 'package:sumi/src/fold/fold_range.dart';
 import 'package:sumi/src/fold/offers.dart';
 import 'package:sumi/src/fold/profiles.dart';
 import 'package:sumi/src/text/line_reader.dart';
+import 'package:sumi/src/text/long_line.dart';
 
 /// An indent column for a blank line.
 const int indentBlank = 0xFFFF;
@@ -94,36 +95,58 @@ final class FoldLexer {
 
   /// Lexes the next line, or rewinds for the one rescan when the end left
   /// a string or comment open (A.8.3.1); returns the units used.
+  ///
+  /// A line stored as chunks (over `longLineUnits`) is never joined: its
+  /// indent column comes from its leading whitespace, read chunk by chunk,
+  /// a Markdown line is judged by its first chunk, and its tokens are not
+  /// lexed, so the state before it goes on after it (as VS Code leaves
+  /// lines over its tokenization limit untokenized). Its work is its
+  /// leading whitespace, not its length (A-D24).
   int lexLine() {
     if (line >= _reader.lineCount) {
       _rewind();
       return 1;
     }
     final l = line++;
-    final text = _reader.textOf(l);
-    final units = text.length + 32;
+    final entry = _reader.entryOf(l);
+    final long = entry is LongLine;
+    final text = long ? entry.chunks.first : entry as String;
     final resume = _resumeCol;
     _resumeCol = -1;
     if (resume >= 0) {
+      // A rescan resumes on the line its construct opened on, which is
+      // never a long one: long lines open nothing.
       _lexUnits(l, text, resume);
       _endLine(l, text, 0);
-      return units;
+      return text.length + 32;
     }
 
     var col = 0;
     var i = 0;
-    while (i < text.length) {
-      final c = text.codeUnitAt(i);
-      if (c == _space || c == _cr || c == _bom) {
-        col++;
-      } else if (c == _tab) {
-        col = (col ~/ _tabSize + 1) * _tabSize;
-      } else {
+    var blank = true;
+    var chunk = text;
+    for (var n = 1; ; n++) {
+      var k = 0;
+      while (k < chunk.length) {
+        final c = chunk.codeUnitAt(k);
+        if (c == _space || c == _cr || c == _bom) {
+          col++;
+        } else if (c == _tab) {
+          col = (col ~/ _tabSize + 1) * _tabSize;
+        } else {
+          break;
+        }
+        k++;
+      }
+      i += k;
+      if (k < chunk.length) {
+        blank = false;
         break;
       }
-      i++;
+      if (!long || n >= entry.chunks.length) break;
+      chunk = entry.chunks[n];
     }
-    final blank = i == text.length;
+    final units = (long ? i : text.length) + 32;
     if (col > _maxColumn) col = _maxColumn;
 
     if (_scalarIndent >= 0) {
@@ -145,6 +168,7 @@ final class FoldLexer {
     if (_profile.markdown && _depth == 0 && _markdownLine(l, text, i, col)) {
       return units;
     }
+    if (long) return units;
     _lexUnits(l, text, i);
     _endLine(l, text, col);
     return units;

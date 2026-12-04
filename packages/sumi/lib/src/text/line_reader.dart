@@ -31,15 +31,7 @@ final class LineReader {
   /// Line [line]'s text; a long line is joined once and kept until another
   /// line is read. Leaves entered are counted (CoreStats.leafVisits).
   String textOf(int line) {
-    RangeError.checkValueInInterval(line, 0, lineCount - 1, 'line');
-    var leaf = _leaf;
-    if (leaf == null || line < _first || line >= _first + leaf.lineCount) {
-      final at = findLine(doc.tree, line);
-      _leaf = leaf = at.leaf;
-      _first = at.firstLine;
-      CoreStats.leafVisits++;
-    }
-    final entry = leaf.entries[line - _first];
+    final entry = entryOf(line);
     if (entry is String) {
       _joinedLine = -1;
       _joined = '';
@@ -50,5 +42,21 @@ final class LineReader {
       _joinedLine = line;
     }
     return _joined;
+  }
+
+  /// Line [line] as stored, never joined: a `String`, or a `LongLine` of
+  /// chunks for a line over `longLineUnits`. Leaves entered are counted
+  /// (CoreStats.leafVisits).
+  @internal
+  Object entryOf(int line) {
+    RangeError.checkValueInInterval(line, 0, lineCount - 1, 'line');
+    var leaf = _leaf;
+    if (leaf == null || line < _first || line >= _first + leaf.lineCount) {
+      final at = findLine(doc.tree, line);
+      _leaf = leaf = at.leaf;
+      _first = at.firstLine;
+      CoreStats.leafVisits++;
+    }
+    return leaf.entries[line - _first];
   }
 }

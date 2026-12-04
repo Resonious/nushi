@@ -102,6 +102,19 @@ void main() {
     expect(_scan('javascript', [oneLine(2000000)]), isEmpty);
   });
 
+  // A line over longLineUnits is never joined: its indent comes from its
+  // leading whitespace and its tokens are skipped, so brackets around it
+  // fold as if it held none, and a comment open across it stays open.
+  test('a long line is read for its indent only', () {
+    final long = '\t\t${oneLine(5000)}{(';
+    expect(_scan('go', ['func f() {', long, '}']), ['0→1 bracket']);
+    expect(_scan('go', ['/*', long, '*/', 'x']), ['0→1 block']);
+    expect(_scan('python', ['def f():', long, '  y', 'z']), ['0→2 indent']);
+    final blank = ' ' * 5000;
+    expect(_scan('python', ['def f():', '  x', blank, '  y']), ['0→3 indent']);
+    expect(CoreStats.unitsJoined, 0);
+  });
+
   // FS2: research-folding 4.6's shapes; a bracket inside a string,
   // comment or block scalar makes no bracket range.
   test('brackets in strings and comments are skipped', () {

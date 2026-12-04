@@ -100,6 +100,31 @@ void main() {
     });
   });
 
+  group('long line scans', () {
+    // Opening a 2 MB line with a language, and the typing pause after a
+    // key, scan folds and highlight without joining the line: the fold
+    // scan reads it chunk by chunk (A-D24).
+    testWidgets('open and pause join nothing', (t) async {
+      final c = await pumpEditable(
+        t,
+        oneLine(2000000),
+        caret: 100000,
+        wrap: false,
+        language: 'go',
+        syntax: recordingLimited,
+      );
+      await settleWork(t);
+      expect(CoreStats.unitsJoined, 0, reason: 'open');
+      // The scan reads the line's leading whitespace, not its length.
+      expect(CoreStats.foldScanUnits, lessThan(4096));
+      await typeText(t, 'k');
+      await t.pump(const Duration(milliseconds: 300));
+      await settleWork(t);
+      expect(c.document.length, 2000001);
+      expect(CoreStats.unitsJoined, 0, reason: 'pause');
+    });
+  });
+
   group('K24', () {
     // A 2 MB line with a language, editable, the caret where the spans
     // are: 100 each of typing, Backspace, ←, ⌥→ (Ctrl+→ on Linux), ⌥⌫
