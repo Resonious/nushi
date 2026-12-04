@@ -9,7 +9,7 @@ import 'package:nushi/open_file.dart';
 import 'package:nushi/palette.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/side_chat.dart';
-import 'package:nushi/source_editor.dart';
+import 'package:nushi/transcript_find.dart' show FindBar;
 
 import 'browser_fixture.dart' show browserFakes;
 import 'file_edit_helpers.dart';
@@ -93,18 +93,19 @@ void main() {
     final (d, _) = await openEditor(tester, {
       'main.go': utf8.encode('package main\n'),
     });
-    await tester.tap(find.byType(SourceEditor));
+    await tapEditor(tester);
     await tester.pumpAndSettle();
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'editor');
+    expect(editorFocused, isTrue);
     await _flips(tester, 'the editor');
     // Its find bar: the tree hides and shows, the bar stays open.
-    await tester.tap(find.byType(SourceEditor));
+    await tapEditor(tester);
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.keyF, cmd: true);
     final find0 = FocusManager.instance.primaryFocus;
+    expect(find0?.context?.findAncestorWidgetOfExactType<FindBar>(), isNotNull);
     expect(
-      find0?.context?.findAncestorWidgetOfExactType<SourceEditor>(),
-      isNotNull,
+      find.descendant(of: editorView, matching: find.byType(FindBar)),
+      findsOneWidget,
     );
     await _flips(tester, 'the editor’s find bar');
     // Go to file's box (⌘P), a dialog: nothing.
@@ -116,5 +117,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(OpenFileBox), findsNothing);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 }
