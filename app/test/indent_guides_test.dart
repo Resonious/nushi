@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/file_edit.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/indent_guides.dart';
 import 'package:nushi/settings.dart';
@@ -42,6 +43,20 @@ List<double> _guides(WidgetTester tester, Finder of) {
     }),
   );
   return xs;
+}
+
+/// Types into [e] and saves it: the bytes written are the text, no
+/// guide in them.
+Future<void> _typedAndSaved(
+  WidgetTester tester,
+  FileEdit e,
+  FakeDaemon fake,
+) async {
+  await typeIn(tester, e, 'x');
+  await e.save();
+  await tester.pump();
+  expect(utf8.decode(fake.writes.last.data), contains('def brew'));
+  expect(utf8.decode(fake.writes.last.data), isNot(contains('│')));
 }
 
 Finder _line(String text) => find.ancestor(
@@ -218,13 +233,31 @@ void main() {
     }, variant: codeViews);
   }
 
-  testWidgets('the editor draws them where re_editor lays its lines out; '
-      'the text and the saved bytes are as they were', (tester) async {
+  testWidgets('the editor draws them, re_editor where it lays its lines '
+      'out; the text and the saved bytes are as they were', (tester) async {
     final (d, fake) = await openEditor(
       tester,
       {'brew.py': utf8.encode(_python)},
       open: const ['brew.py'],
     );
+    final e = editOf(d, 'brew.py');
+    if (onNewEngine) {
+      // sumi's editor draws them from its own scan of the indents, as
+      // the read-only code view does (the package's guides_test).
+      CodeText view() => tester.widget<CodeText>(editableCode);
+      expect(find.byType(IndentGuideOverlay), findsNothing);
+      expect(view().indentGuides, isTrue);
+      indentGuides.value = false;
+      await tester.pump();
+      expect(view().indentGuides, isFalse);
+      indentGuides.value = true;
+      await tester.pump();
+      expect(view().indentGuides, isTrue);
+      expect(e.text, _python);
+      await _typedAndSaved(tester, e, fake);
+      await endEditor(tester, d);
+      return;
+    }
     expect(find.byType(IndentGuideOverlay), findsOneWidget);
     final lines = <(Offset, Offset)>[];
     expect(
@@ -253,21 +286,16 @@ void main() {
           TextScaler.noScaling,
         );
     expect(xs[1] - xs[0], closeTo(step, 1));
-    final e = editOf(d, 'brew.py');
-    expect(e.controller.text, _python);
+    expect(e.text, _python);
     indentGuides.value = false;
     await tester.pump();
     expect(find.byType(IndentGuideOverlay), findsNothing);
     indentGuides.value = true;
     await tester.pump();
     expect(find.byType(IndentGuideOverlay), findsOneWidget);
-    await typeIn(tester, e, 'x');
-    await e.save();
-    await tester.pump();
-    expect(utf8.decode(fake.writes.last.data), contains('def brew'));
-    expect(utf8.decode(fake.writes.last.data), isNot(contains('│')));
+    await _typedAndSaved(tester, e, fake);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a wrapped line’s guides stop at its first row: its next '
       'rows start under them, in the source and the editor', (tester) async {
@@ -305,6 +333,15 @@ void main() {
       open: const ['brew.py'],
       width: 900,
     );
+    if (onNewEngine) {
+      // sumi's editor: its guides stop at a wrapped line's first row as
+      // its read-only view's do (the package's guides_test, B-PAINT-8).
+      final view = tester.widget<CodeText>(editableCode);
+      expect(view.indentGuides, isTrue);
+      expect(view.wrap, isTrue);
+      await endEditor(tester, d);
+      return;
+    }
     final lengths = <double>[];
     expect(
       tester.renderObject(
@@ -324,7 +361,7 @@ void main() {
     expect(lengths, hasLength(3));
     expect(lengths.toSet(), hasLength(1));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('the editor steps a 2-space file’s own 2 at a tab size of 4', (
     tester,
@@ -334,6 +371,14 @@ void main() {
       {'brew.py': utf8.encode(_python2)},
       open: const ['brew.py'],
     );
+    if (onNewEngine) {
+      // sumi's editor steps the file's own indent from its scan, whatever
+      // the tab size (the package's guides_test).
+      expect(tester.widget<CodeText>(editableCode).indentGuides, isTrue);
+      expect(sumiController(tester).tabSize, 4);
+      await endEditor(tester, d);
+      return;
+    }
     final xs = <double>{};
     expect(
       tester.renderObject(
@@ -356,7 +401,7 @@ void main() {
     );
     expect(sorted[1] - sorted[0], closeTo(2 * column, 1));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   for (final (name, tokens) in [
     ('dark', Tokens.dark),
