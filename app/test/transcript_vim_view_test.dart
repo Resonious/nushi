@@ -298,26 +298,44 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('the pill keeps left of the Jump chip, showing the hints that '
-      'fit whole', (tester) async {
-    final (d, _) = await vimApp(tester, fork: true, size: const Size(720, 900));
-    await tester.tap(
-      find.textContaining('A second paragraph'),
-      kind: PointerDeviceKind.mouse,
-    );
-    await tester.pump();
-    await vimEsc(tester);
-    await vimType(tester, 'v');
-    await tester.pumpAndSettle();
-    final chip = tester.getRect(find.byType(JumpChip));
-    expect(find.text('Copy'), findsOne);
-    expect(tester.getRect(find.text('Copy')).right, lessThan(chip.left));
-    // What doesn't fit whole isn't drawn at all.
-    expect(find.text('Side chat'), findsNothing);
-    expect(find.text('Normal'), findsNothing);
-    expect(tester.takeException(), isNull);
-    await closeView(tester, d);
-  }, variant: onMac);
+  for (final waiting in [false, true]) {
+    testWidgets('the pill keeps left of the Jump chip '
+        '(${waiting ? 'its wide Needs you look' : 'its round face'}), '
+        'showing the hints that fit whole, the way out first', (tester) async {
+      final (d, _) = await vimApp(
+        tester,
+        fork: true,
+        waiting: waiting,
+        size: const Size(720, 900),
+      );
+      await tester.tap(
+        find.textContaining('A second paragraph'),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await vimEsc(tester);
+      await tester.pumpAndSettle();
+      final chip = tester.getRect(find.byType(JumpChip));
+      final shown = [
+        for (final w in ['Write', 'Select', 'Lines'])
+          if (find.text(w).evaluate().isNotEmpty) w,
+      ];
+      expect(shown, waiting ? ['Write'] : ['Write', 'Select']);
+      expect(tester.getRect(find.text(shown.last)).right, lessThan(chip.left));
+
+      await vimType(tester, 'v');
+      await tester.pumpAndSettle();
+      final visual = [
+        for (final w in ['Copy', 'Normal', 'Reply', 'Side chat'])
+          if (find.text(w).evaluate().isNotEmpty) w,
+      ];
+      // What doesn't fit whole isn't drawn at all.
+      expect(visual, ['Copy']);
+      expect(tester.getRect(find.text(visual.last)).right, lessThan(chip.left));
+      expect(tester.takeException(), isNull);
+      await closeView(tester, d);
+    }, variant: onMac);
+  }
 
   for (final size in const [Size(1700, 1000), Size(720, 900)]) {
     renderTest('render: Normal, Visual and a chip in the transcript at '

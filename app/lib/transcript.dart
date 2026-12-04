@@ -1024,6 +1024,7 @@ class _TranscriptState extends State<Transcript> {
     final view = LayoutBuilder(
       builder: (context, box) {
         final sides = chatSides(context, box.maxWidth);
+        final needs = widget.items == null && chat.waiting;
         final jump = ListenableBuilder(
           listenable: _follower,
           builder: (context, _) => ChipFade(
@@ -1031,7 +1032,7 @@ class _TranscriptState extends State<Transcript> {
             show: !_follower.following && !_follower.gliding,
             builder: (context) => JumpChip(
               // A prompt waits below: the chip says so.
-              needs: widget.items == null && chat.waiting,
+              needs: needs,
               // The agent works below: Nushi's mark turns on it.
               working: live,
               onTap: () {
@@ -1132,7 +1133,9 @@ class _TranscriptState extends State<Transcript> {
               ),
             // The Vim keys' ring and pill, under the Jump chip.
             if (_vim case final vim?)
-              Positioned.fill(child: VimCue(vim, width: box.maxWidth)),
+              Positioned.fill(
+                child: VimCue(vim, width: box.maxWidth, needs: needs),
+              ),
             // On the phone at the right, where a thumb reaches; on the Mac
             // in the middle of the column (#51), and of what the side
             // panes leave of it while they lie over the view.

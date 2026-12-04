@@ -1,5 +1,6 @@
 import 'package:nushi/controls.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/jump_chip.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_vim.dart';
 
@@ -7,10 +8,14 @@ import 'package:nushi/transcript_vim.dart';
 /// its key hints (a side chat's pane).
 const vimHintsFrom = 400.0;
 
-/// What the pill leaves clear either side of the transcript's middle,
-/// where the Jump chip is: half its widest look ("Needs you ↓") and a
-/// gap.
-const _chipRoom = 64.0;
+/// What the pill leaves clear left of the transcript's middle, where the
+/// Jump chip is: half its look and a gap. Its round face mostly; its
+/// widest look ("Needs you ↓") while a prompt waits.
+double _chipRoom({required bool needs}) =>
+    needs ? 64.0 : JumpChip.face / 2 + _chipGap;
+
+/// Between the pill and the Jump chip.
+const _chipGap = 6.0;
 
 /// The pill's distance from the transcript's left and bottom edges.
 const _inset = 12.0;
@@ -64,16 +69,20 @@ class VimCursorPainter extends CustomPainter {
 /// hints are labels, not buttons (a press would take the focus and the
 /// selection); in a pane narrower than [vimHintsFrom] the pill shows
 /// alone, and in a wider one it keeps left of the Jump chip, in the
-/// middle, showing the hints that fit there. A hint flashing turns the
+/// middle, as wide as the chip is drawn ([needs]), showing the hints that
+/// fit there, the way out of the mode first. A hint flashing turns the
 /// pill amber, with its words, if any, in place of the key hints. Lying
 /// over the pane, neither moves anything.
 class VimCue extends StatelessWidget {
-  const new(this.vim, {required this.width, super.key});
+  const new(this.vim, {required this.width, required this.needs, super.key});
 
   final TranscriptVim vim;
 
   /// The transcript pane's width.
   final double width;
+
+  /// Whether the Jump chip says a prompt waits, its widest look.
+  final bool needs;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -99,7 +108,7 @@ class VimCue extends StatelessWidget {
                   ? _Pill(mode, hint: vim.hint, hints: const [])
                   : ConstrainedBox(
                       constraints: BoxConstraints(
-                        maxWidth: width / 2 - _chipRoom - _inset,
+                        maxWidth: width / 2 - _chipRoom(needs: needs) - _inset,
                       ),
                       child: _Pill(mode, hint: vim.hint, hints: _hints(mode)),
                     ),
@@ -110,14 +119,16 @@ class VimCue extends StatelessWidget {
     },
   );
 
-  /// The keys that matter in [mode], with their words.
+  /// The keys that matter in [mode], with their words, those a narrow
+  /// pane drops last first: Normal's way back to the box, Visual's copy
+  /// and way back to Normal.
   List<(String, String)> _hints(VimMode mode) => mode == VimMode.normal
-      ? const [('v', 'Select'), ('V', 'Lines'), ('i', 'Write')]
+      ? const [('i', 'Write'), ('v', 'Select'), ('V', 'Lines')]
       : [
           ('y', 'Copy'),
+          ('Esc', 'Normal'),
           if (vim.canReply) ('r', 'Reply'),
           if (vim.canSide) ('s', 'Side chat'),
-          ('Esc', 'Normal'),
         ];
 }
 
