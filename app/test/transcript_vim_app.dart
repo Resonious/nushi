@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/clock.dart';
+import 'package:nushi/composer.dart';
 import 'package:nushi/conventions.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -89,6 +90,20 @@ Future<(Daemon, FakeDaemon)> vimApp(
 
 /// Chat c's Vim keys.
 TranscriptVim vimOf(Daemon d) => TranscriptVim.of(d.chats['c']!)!;
+
+/// The message box's focus.
+FocusNode vimBox(WidgetTester tester) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.byType(Composer),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .focusNode;
+
+/// How many times [fake] was asked to stop a turn.
+int vimStops(FakeDaemon fake) =>
+    fake.calls.whereType<CancelTurnRequest>().length;
 
 /// [keys] typed one at a time, as a keyboard sends them: each with its
 /// character, Shift held for a capital, `$`, `{` and `}`.

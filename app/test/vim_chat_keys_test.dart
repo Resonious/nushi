@@ -19,23 +19,11 @@ import 'transcript_vim_app.dart';
 // the turn, copying instead where Control is the command key and there
 // is a selection.
 
-int _stops(FakeDaemon fake) => fake.calls.whereType<CancelTurnRequest>().length;
-
 /// The message box's field.
 Finder get _field => find.descendant(
   of: find.byType(Composer),
   matching: find.byType(TextField),
 );
-
-/// The message box's focus.
-FocusNode _box(WidgetTester tester) => tester
-    .widget<EditableText>(
-      find.descendant(
-        of: find.byType(Composer),
-        matching: find.byType(EditableText),
-      ),
-    )
-    .focusNode;
 
 /// [vimApp] with the message box focused, as after a click on it.
 Future<(Daemon, FakeDaemon)> _inBox(
@@ -67,9 +55,9 @@ void main() {
   group('with the setting off nothing changes', () {
     testWidgets('Esc in the box stops the turn', (tester) async {
       final (d, fake) = await _inBox(tester, on: false, busy: true);
-      expect(_box(tester).hasFocus, isTrue);
+      expect(vimBox(tester).hasFocus, isTrue);
       await vimEsc(tester);
-      expect(_stops(fake), 1);
+      expect(vimStops(fake), 1);
       expect(vimOf(d).mode, VimMode.off);
       await closeView(tester, d);
     }, variant: onMac);
@@ -85,7 +73,7 @@ void main() {
     testWidgets('Control and C neither stops nor enters', (tester) async {
       final (d, fake) = await _inBox(tester, on: false, busy: true);
       await _ctrlC(tester);
-      expect(_stops(fake), 0);
+      expect(vimStops(fake), 0);
       expect(vimOf(d).mode, VimMode.off);
       await closeView(tester, d);
     }, variant: macAndLinux);
@@ -95,17 +83,17 @@ void main() {
     testWidgets('Esc in the box enters Normal mode and never stops the turn; '
         'Esc in Normal stays there', (tester) async {
       final (d, fake) = await _inBox(tester, busy: true);
-      expect(_box(tester).hasFocus, isTrue);
+      expect(vimBox(tester).hasFocus, isTrue);
       await vimEsc(tester);
       final vim = vimOf(d);
       expect(vim.mode, VimMode.normal);
       expect(vim.cursor!.entry, 'a');
-      expect(_box(tester).hasFocus, isFalse);
+      expect(vimBox(tester).hasFocus, isFalse);
       await vimEsc(tester);
       await vimEsc(tester);
       expect(vim.mode, VimMode.normal);
       expect(vim.hint, VimHint.write);
-      expect(_stops(fake), 0);
+      expect(vimStops(fake), 0);
       await closeView(tester, d);
     }, variant: macAndLinux);
 
@@ -119,7 +107,7 @@ void main() {
       await vimEsc(tester);
       expect(find.textContaining('/compact', findRichText: true), findsNothing);
       expect(vimOf(d).mode, VimMode.off);
-      expect(_box(tester).hasFocus, isTrue);
+      expect(vimBox(tester).hasFocus, isTrue);
       await vimEsc(tester);
       expect(vimOf(d).mode, VimMode.normal);
       expect(d.chats['c']!.draft.text.text, '/comp');
@@ -138,7 +126,7 @@ void main() {
       await _escEsc(tester);
       expect(find.byType(RewindPicker), findsNothing);
       expect(find.text('Nothing to select yet'), findsOne);
-      expect(_box(tester).hasFocus, isTrue);
+      expect(vimBox(tester).hasFocus, isTrue);
       await closeView(tester, d);
     }, variant: onMac);
 
@@ -146,13 +134,13 @@ void main() {
         'transcript', (tester) async {
       final (d, fake) = await _inBox(tester, busy: true);
       await _ctrlC(tester);
-      expect(_stops(fake), 1);
+      expect(vimStops(fake), 1);
       // The stop's own wait ended: a second press asks again.
       await tester.pumpAndSettle();
       await vimEsc(tester);
       expect(vimOf(d).mode, VimMode.normal);
       await _ctrlC(tester);
-      expect(_stops(fake), 2);
+      expect(vimStops(fake), 2);
       expect(vimOf(d).mode, VimMode.normal);
       await closeView(tester, d);
     }, variant: macAndLinux);
@@ -173,7 +161,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(vimSelected(tester), isNotEmpty);
       await _ctrlC(tester);
-      expect(_stops(fake), 1);
+      expect(vimStops(fake), 1);
       expect(copies, isEmpty);
       await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
       expect(copies, hasLength(1));
@@ -205,7 +193,7 @@ void main() {
       expect(find.text('Nothing to select yet'), findsOne);
       expect(TranscriptVim.of(side)!.mode, VimMode.off);
       expect(vimOf(d).mode, VimMode.off);
-      expect(_stops(fake), 0);
+      expect(vimStops(fake), 0);
       await closeView(tester, d);
     }, variant: onMac);
 
@@ -218,10 +206,10 @@ void main() {
         await vimType(tester, 've');
         await _ctrlC(tester);
         expect(copies, ['The']);
-        expect(_stops(fake), 0);
+        expect(vimStops(fake), 0);
         expect(vimOf(d).mode, VimMode.normal);
         await _ctrlC(tester);
-        expect(_stops(fake), 1);
+        expect(vimStops(fake), 1);
         expect(copies, ['The']);
         await closeView(tester, d);
       }, variant: onLinux);
@@ -237,11 +225,11 @@ void main() {
         await tester.pump();
         await _ctrlC(tester);
         expect(copies, ['warm']);
-        expect(_stops(fake), 0);
+        expect(vimStops(fake), 0);
         text.selection = const TextSelection.collapsed(offset: 4);
         await tester.pump();
         await _ctrlC(tester);
-        expect(_stops(fake), 1);
+        expect(vimStops(fake), 1);
         expect(copies, ['warm']);
         await closeView(tester, d);
       }, variant: onLinux);

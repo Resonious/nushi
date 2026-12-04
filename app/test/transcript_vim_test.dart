@@ -40,18 +40,6 @@ Future<(Daemon, FakeDaemon, TranscriptVim)> _normal(
 String _at(WidgetTester tester, TranscriptVim vim) =>
     vimFrom(tester, vim.cursor!);
 
-/// The message box's focus.
-FocusNode _box(WidgetTester tester) => tester
-    .widget<EditableText>(
-      find.descendant(
-        of: find.byType(Composer),
-        matching: find.byType(EditableText),
-      ),
-    )
-    .focusNode;
-
-int _stops(FakeDaemon fake) => fake.calls.whereType<CancelTurnRequest>().length;
-
 /// A drag from [from] to [to], as a mouse makes it.
 Future<void> _drag(WidgetTester tester, Offset from, Offset to) async {
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -158,7 +146,7 @@ void main() {
     expect(vim.hint, VimHint.write);
     expect(vim.mode, VimMode.normal);
     expect(vim.cursor, was);
-    expect(_stops(fake), 0);
+    expect(vimStops(fake), 0);
     expect(d.chats['c']!.draft.text.text, '');
     await tester.pump(const Duration(seconds: 2));
     expect(vim.hint, isNull);
@@ -277,13 +265,27 @@ void main() {
   }, variant: macAndLinux);
 
   for (final key in ['i', 'a', 'A', 'I']) {
-    testWidgets('$key leaves to the box, the draft as it was', (tester) async {
-      final (d, _, vim) = await _normal(tester);
+    testWidgets('$key leaves to the box, the draft and its caret as they '
+        'were', (tester) async {
+      final (d, _) = await vimApp(tester);
+      final draft = d.chats['c']!.draft.text
+        ..text = 'warm cache'
+        ..selection = const TextSelection.collapsed(offset: 4);
+      await tester.pump();
+      await tester.tap(
+        find.textContaining('A second paragraph'),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await vimEsc(tester);
+      final vim = vimOf(d);
+      expect(vim.mode, VimMode.normal);
       await vimType(tester, key);
       await tester.pump();
       expect(vim.mode, VimMode.off);
-      expect(_box(tester).hasFocus, isTrue);
-      expect(d.chats['c']!.draft.text.text, '');
+      expect(vimBox(tester).hasFocus, isTrue);
+      expect(draft.text, 'warm cache');
+      expect(draft.selection, const TextSelection.collapsed(offset: 4));
       await closeView(tester, d);
     }, variant: onMac);
   }
@@ -312,7 +314,7 @@ void main() {
     );
     await tester.pump();
     expect(vim.mode, VimMode.off);
-    expect(_box(tester).hasFocus, isTrue);
+    expect(vimBox(tester).hasFocus, isTrue);
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -381,7 +383,7 @@ void main() {
       );
       await tester.pump();
       await vimEsc(tester);
-      expect(_stops(fake), 1);
+      expect(vimStops(fake), 1);
       expect(vimOf(d).mode, VimMode.off);
       await closeView(tester, d);
     }, variant: onMac);
@@ -397,7 +399,7 @@ void main() {
       await tester.pump();
       await vimType(tester, 'v');
       expect(d.chats['c']!.draft.text.text, 'v');
-      expect(_box(tester).hasFocus, isTrue);
+      expect(vimBox(tester).hasFocus, isTrue);
       await closeView(tester, d);
     }, variant: onMac);
 
