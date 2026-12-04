@@ -60,7 +60,7 @@ enum CodeKey {
 @immutable
 final class CodeTextKeys {
   /// Bindings with the given changes from the defaults.
-  const new({this.overrides = const {}, this.passThrough, this.tooltipFor});
+  const new({this.overrides = const {}, this.passThrough});
 
   /// A command's activators instead of its default ones; null unbinds it.
   final Map<CodeKey, List<ShortcutActivator>?> overrides;
@@ -69,7 +69,4 @@ final class CodeTextKeys {
   /// field keeps): checked after the composing guard, before the editor's
   /// own commands (B.9.2 step 2), and passed to the ancestors when true.
   final bool Function(KeyEvent event)? passThrough;
-
-  /// Words for the fold column's tooltips with their key ("Fold ⌥⌘[").
-  final String Function(CodeKey key, String words)? tooltipFor;
 }

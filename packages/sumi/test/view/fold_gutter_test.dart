@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/sumi.dart';
 
 import '../support/widget/folds.dart';
@@ -95,57 +94,11 @@ void main() {
       expect(rectsIn(recordPaint(t), theme.foldHover), isEmpty);
     });
 
-    // Under an Overlay, a chevron rested on says Fold or Unfold with the
-    // key the host names, and a chip its hidden lines; the tip goes when
-    // the pointer leaves.
-    testWidgets('tooltips', (t) async {
-      final c = testController(goFolds, language: 'go');
-      await pumpOnSurface(
-        t,
-        Overlay(
-          initialEntries: [
-            OverlayEntry(
-              builder: (_) => CodeText(
-                controller: c,
-                theme: testTheme(),
-                keys: CodeTextKeys(
-                  tooltipFor: (key, words) =>
-                      key == CodeKey.fold ? '$words (keys)' : words,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-      await settleWork(t);
-      final p = await mouse(t);
-      await hoverTo(t, p, chevronPoint(t, 2));
-      await t.pump(const Duration(milliseconds: 600));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Fold (keys)'), findsOneWidget);
-      await hoverTo(t, p, chevronPoint(t, 0));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Fold (keys)'), findsNothing);
-      c.fold(8);
-      await t.pump();
-      await hoverTo(t, p, chevronPoint(t, 8));
-      await t.pump(const Duration(milliseconds: 600));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Unfold'), findsOneWidget);
-      final end = c.document.lineText(8).length;
-      await hoverTo(t, p, globalAt(t, 8, end, dx: 4 + 6));
-      await t.pump(const Duration(milliseconds: 600));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('1 line'), findsOneWidget);
-      await hoverTo(t, p, const Offset(999, 1019));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('1 line'), findsNothing);
-    });
-
-    // A pointer resting anywhere on a chevron or a chip, its centre
-    // included, keeps the tip: the bubble lies clear of the row and takes
-    // no pointer, so the view sees no exit and the tip never blinks.
-    testWidgets('a resting tooltip stays', (t) async {
+    // Under an Overlay, the pointer resting on an open chevron, a folded
+    // chevron or a chip, well past a tooltip's wait, shows no tooltip:
+    // the arrows and the chip's `…` say what they do, and a tip would
+    // cover the code. The hover still lands on each.
+    testWidgets('no tooltips', (t) async {
       final c = testController(goFolds, language: 'go');
       await pumpOnSurface(
         t,
@@ -161,35 +114,24 @@ void main() {
       c.fold(8);
       await t.pump();
       final box = codeBox(t);
-      final g = box.geometry!;
-      final chevron = chevronBox(g.gutter, rowY(t, 2), g.lineHeight);
-      final chip = chipBoxOf(
-        pieceOf(t, 8)!,
-        modelOf(c),
-        g,
-        box.metrics!,
-        wrap: box.wrap,
-      )!;
+      final end = c.document.lineText(8).length;
       final p = await mouse(t);
-      for (final (words, target, local) in [
-        ('Fold', chevron, chevron.center),
-        ('Fold', chevron, chevron.bottomCenter - const Offset(0, 1)),
-        ('1 line', chip, chip.center),
+      for (final (what, at, chevron) in [
+        ('open chevron', chevronPoint(t, 2), 2),
+        ('folded chevron', chevronPoint(t, 8), 8),
+        ('chip', globalAt(t, 8, end, dx: 4 + 6), null),
       ]) {
-        await hoverTo(t, p, box.localToGlobal(local));
-        final hover = box.foldHover;
+        await hoverTo(t, p, at);
         for (var i = 0; i < 20; i++) {
           await t.pump(const Duration(milliseconds: 100));
         }
-        expect(find.text(words), findsOneWidget, reason: '$words at $local');
-        expect(box.foldHover, hover, reason: 'no exit at $local');
-        final row = Rect.fromLTWH(0, target.top, g.size.width, g.lineHeight);
-        final global = box.localToGlobal(row.topLeft) & row.size;
-        expect(
-          t.getRect(find.text(words)).overlaps(global),
-          isFalse,
-          reason: 'the bubble is clear of the row',
-        );
+        expect(box.foldHover.chevron, chevron, reason: what);
+        if (chevron == null) {
+          expect(box.foldChipAt(box.globalToLocal(at)), 8, reason: what);
+        }
+        expect(find.byType(RawTooltip), findsNothing, reason: what);
+        expect(find.textContaining('Fold'), findsNothing, reason: what);
+        expect(find.textContaining('line'), findsNothing, reason: what);
       }
     });
 

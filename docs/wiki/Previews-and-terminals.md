@@ -88,7 +88,6 @@ A folded block still tells you what's inside it:
 
 - A change mark inside shows on its first line. Click the mark to unfold the block and see what those lines were.
 - A find match inside fills the **…** in the match colour. Stepping to that match unfolds the block.
-- Pointing at the **…** says how many lines are folded.
 - Moving the cursor with the arrow keys steps over a folded block, and copying across it copies the folded lines too.
 
 Folds are kept: a file opens with the blocks you folded still folded, after a quit or an update too, as long as its tab is open or kept. If the file changed in the meantime, each fold finds its block again nearby, or opens.

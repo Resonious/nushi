@@ -12,8 +12,8 @@ import 'package:sumi/sumi.dart'
 // fold and unfold keys (⌥⌘[ and ⌥⌘], Ctrl+- and Ctrl+=), its comment key
 // (⌘/, Ctrl+/) and its go to line key (⌃G, Ctrl+Shift+G) as the app's
 // settable Cmds, their Acts in the View group (`acts.dart`), the app's
-// own keys the view passes on, the tooltips the fold column shows with
-// its keys, and the palette's rows for the focused code view's folds.
+// own keys the view passes on, and the palette's rows for the focused
+// code view's folds.
 
 /// ⌥⌘[: folds the innermost block at the caret in a focused code view,
 /// again the next one out (VS Code's key on the Mac). On Linux and
@@ -52,10 +52,9 @@ const goToLineKey = Cmd(
 );
 
 /// The bindings a code view passes to its `CodeText`: the fold, unfold,
-/// comment and go to line commands on the keys chosen in Settings, the
-/// app's own keys passed on to it, and the fold column's tooltips with
-/// their key ("Fold ⌥⌘["). Cheap: a new object lays out nothing, so a
-/// view builds it in `build`.
+/// comment and go to line commands on the keys chosen in Settings, and
+/// the app's own keys passed on to it. Cheap: a new object lays out
+/// nothing, so a view builds it in `build`.
 CodeTextKeys codeTextKeys() => CodeTextKeys(
   overrides: {
     CodeKey.fold: _held(foldKey, _foldToo),
@@ -64,7 +63,6 @@ CodeTextKeys codeTextKeys() => CodeTextKeys(
     CodeKey.goToLine: _held(goToLineKey, _noneToo),
   },
   passThrough: appOwns,
-  tooltipFor: _tooltip,
 );
 
 /// Whether [e] is a key the app binds wherever the focus is ([appKeys]),
@@ -116,17 +114,6 @@ List<SingleActivator> _unfoldToo() => const [
   SingleActivator(LogicalKeyboardKey.equal, control: true, shift: true),
   SingleActivator(LogicalKeyboardKey.numpadAdd, control: true),
 ];
-
-String _tooltip(CodeKey key, String words) => switch (key) {
-  CodeKey.fold => _withKey(words, foldKey),
-  CodeKey.unfold => _withKey(words, unfoldKey),
-  _ => words,
-};
-
-String _withKey(String words, Cmd key) => switch (keyLabel(key)) {
-  '' => words,
-  final label => '$words $label',
-};
 
 /// A [Cmd]'s key as held now, taken as the app takes it ([Cmd.accepts]:
 /// a chosen ⇧ key as the character ⇧ makes of it too), so the code view

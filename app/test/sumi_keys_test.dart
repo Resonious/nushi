@@ -73,17 +73,13 @@ void main() {
 
   group('fold keys', () {
     // The view's bindings put Fold and Unfold on the keys chosen in
-    // Settings (their defaults: ⌥⌘[ and ⌥⌘]), and its fold column's
-    // tooltips name them.
+    // Settings (their defaults: ⌥⌘[ and ⌥⌘]).
     testWidgets('the code view takes the chosen keys', (tester) async {
       var keys = codeTextKeys();
       expect(keys.overrides[CodeKey.fold], isNotEmpty);
       expect(keys.overrides[CodeKey.unfold], isNotEmpty);
-      expect(keys.tooltipFor?.call(CodeKey.fold, 'Fold'), 'Fold ⌥⌘[');
-      expect(keys.tooltipFor?.call(CodeKey.unfold, 'Unfold'), 'Unfold ⌥⌘]');
       shortcutKeys.value = {'fold': 'Alt+Cmd+F'};
       keys = codeTextKeys();
-      expect(keys.tooltipFor?.call(CodeKey.fold, 'Fold'), 'Fold ⌥⌘F');
       final fold = keys.overrides[CodeKey.fold]!.single as SingleActivator;
       expect(
         (fold.trigger, fold.meta, fold.alt),

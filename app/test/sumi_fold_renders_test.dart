@@ -21,9 +21,9 @@ import 'shown_source.dart';
 // pointer over the gutter (the open chevrons show), an inner block
 // folded, an outer block folded with a change mark and a find hit inside
 // it, everything folded, the pointer resting on a chevron and on a chip
-// (the tint and the tooltips); and Markdown in Japanese and English with
-// a section folded. Each at 1700 and 720 wide, in dark, and the outer
-// fold in light too. Only drawn: `make renders
+// (the tint, the hit colour and no tooltip); and Markdown in Japanese
+// and English with a section folded. Each at 1700 and 720 wide, in dark,
+// and the outer fold in light too. Only drawn: `make renders
 // TEST=test/sumi_fold_renders_test.dart RENDERS=<folder>`.
 
 /// Invented Go: `Add` (15→27) holds an `if` (18→19) and a loop (21→24)
@@ -163,15 +163,15 @@ _states = {
     await tester.pumpAndSettle();
   },
   'chevron_hover': (tester, c) async {
-    // The pointer resting on Add's chevron (15), past the tooltip's
-    // wait: its range tinted and its tooltip shown clear of the row.
+    // The pointer resting on Add's chevron (15), past a tooltip's wait:
+    // its range tinted and no tooltip.
     final row = c.globalRectOfLines(15, 15)!;
     await _rest(tester, Offset(row.left - 6, row.top + 8));
-    expect(find.textContaining('Fold'), findsOneWidget);
+    expect(find.textContaining('Fold'), findsNothing);
   },
   'chip_hover': (tester, c) async {
     // Clear (38) folded, with a hit inside, and the pointer resting on
-    // its chip: the chip in the hit colour and its "N lines" tooltip.
+    // its chip: the chip in the hit colour and no tooltip.
     _find(tester, 'limit');
     await tester.pumpAndSettle();
     expect(c.fold(38), isTrue);
@@ -197,7 +197,7 @@ _states = {
           ? Offset(row.left + chip / 2, row.bottom + 8)
           : Offset(row.left + width + 4 + chip / 2, row.top + 8),
     );
-    expect(find.text('7 lines'), findsOneWidget);
+    expect(find.text('7 lines'), findsNothing);
   },
   'inner': (tester, c) async {
     expect(c.fold(21), isTrue);
@@ -227,14 +227,15 @@ void _find(WidgetTester tester, String query) =>
       ..open()
       ..query = query;
 
-/// A mouse resting at [at] past the fold tooltip's wait and its fade.
+/// A mouse resting at [at] past a tooltip's wait and fade, where the
+/// fold column and the chip show none.
 Future<void> _rest(WidgetTester tester, Offset at) async {
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
   addTearDown(mouse.removePointer);
   await mouse.addPointer(location: Offset.zero);
   await mouse.moveTo(at);
   await tester.pump();
-  // The wait, the tip built, then its fade in.
+  // A platform tooltip's wait, then its fade in.
   await tester.pump(const Duration(milliseconds: 600));
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));

@@ -161,7 +161,7 @@ class RenderCodeText extends RenderBox with OverlayChildren {
   Offset? hoverPoint;
 
   /// Called after a layout while [hoverPoint] is set, for what the
-  /// gestures show from it (the tooltip and the pointer's cursor).
+  /// gestures show from it (the pointer's cursor).
   VoidCallback? onLaidOutUnderPointer;
 
   /// The controller shown.

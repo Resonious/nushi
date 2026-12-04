@@ -305,8 +305,6 @@ class _CodeTextState extends State<CodeText> {
           box: _box,
           focusNode: _focus,
           onSecondaryTap: w.onSecondaryTap,
-          keys: w.keys,
-          theme: w.theme,
           child: CodeScrollFrame(
             wrap: w.wrap,
             vertical: w.verticalScroll,
