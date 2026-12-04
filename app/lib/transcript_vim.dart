@@ -377,7 +377,7 @@ class TranscriptVim extends ChangeNotifier {
         now != null &&
         (now == mine ||
             now.ancestors.contains(mine) ||
-            (_selection?.replying ?? false))) {
+            (_selection?.holds(now) ?? false))) {
       return;
     }
     leave();

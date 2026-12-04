@@ -14,9 +14,9 @@ abstract interface class VimSelection {
   /// replies.
   bool get canSide;
 
-  /// Whether the Reply box `r` opened is open: the mode keeps going while
-  /// it has the focus.
-  bool get replying;
+  /// Whether [node] is in the Reply box open on the selection: the mode
+  /// keeps going while the focus is there, and only there.
+  bool holds(FocusNode node);
 
   /// Opens the Reply box on the selection, quoting [quote], its field
   /// focused.

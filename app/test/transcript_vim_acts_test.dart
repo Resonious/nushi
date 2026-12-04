@@ -138,6 +138,26 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets('with the Reply box open, a click on the message box ends '
+      'the mode, the Reply box staying', (tester) async {
+    final (d, _, vim) = await _typed(tester, 'veeeee');
+    await vimType(tester, 'r');
+    expect(_field(tester, ReplyBox).hasFocus, isTrue);
+    expect(vim.mode, VimMode.visual);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Composer),
+        matching: find.byType(EditableText),
+      ),
+    );
+    await tester.pump();
+    expect(_field(tester, Composer).hasFocus, isTrue);
+    expect(vim.mode, VimMode.off);
+    expect(vimSelected(tester), '');
+    expect(find.byType(ReplyBox), findsOne);
+    await closeView(tester, d);
+  }, variant: onMac);
+
   testWidgets('s opens the side chat with the selection quoted and ends the '
       'mode', (tester) async {
     final (d, fake, vim) = await _typed(tester, 'wve', fork: true);

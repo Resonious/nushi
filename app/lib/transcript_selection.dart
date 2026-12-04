@@ -99,7 +99,13 @@ class _TranscriptSelectionState extends State<TranscriptSelection>
   bool get canSide => widget.onSide != null;
 
   @override
-  bool get replying => _replyTo != null;
+  bool holds(FocusNode node) {
+    final at = node.context;
+    return _replyTo != null &&
+        at != null &&
+        at.findAncestorWidgetOfExactType<ReplyBox>() != null &&
+        at.findAncestorStateOfType<_TranscriptSelectionState>() == this;
+  }
 
   @override
   void reply(String quote) => setState(() {
