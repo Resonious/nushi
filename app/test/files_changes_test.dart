@@ -5,6 +5,7 @@ import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/change_mark_column.dart';
 import 'package:nushi/change_marks.dart';
 import 'package:nushi/changes_view.dart';
 import 'package:nushi/controls.dart';
@@ -12,11 +13,12 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/files_tree.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/hover_card.dart';
 import 'package:nushi/line_changes.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/preview_path.dart';
-import 'package:nushi/source_editor.dart';
+import 'package:sumi/sumi.dart' show CodeText;
 
 import 'change_marks_test.dart' show changeBase, changeShown;
 import 'fake_daemon.dart' show FakeDaemon, loadFonts, wrote;
@@ -129,14 +131,37 @@ Finder _status(String words) =>
 Finder get _pill =>
     find.descendant(of: find.byType(PathLine), matching: find.byType(NotePill));
 
-/// The marks in the editor or the source, whichever shows.
-Finder get _marks => find.byType(ChangeMark);
+/// The marks in the editor or the source, whichever shows: where the
+/// pointer finds a line's mark, re_editor's [ChangeMark] or the target
+/// over the code view's gutter cell.
+Finder get _marks => onNewEngine
+    ? find.descendant(
+        of: find.byType(CodeText),
+        matching: find.byType(HoverCard),
+      )
+    : find.byType(ChangeMark);
+
+/// The marks' cells, top to bottom: the editable code view's change
+/// column's, or re_editor's marks'.
+List<MarkCell> _cells(WidgetTester tester) => onNewEngine
+    ? tester
+          .widget<CodeText>(editableCode)
+          .gutters
+          .whereType<ChangeMarkColumn>()
+          .single
+          .cells
+          .nonNulls
+          .toList()
+    : [for (final m in tester.widgetList<ChangeMark>(_marks)) m.cell];
 
 /// The lines [lineMarks] marks, as the path row counts them.
 int sumOfMarks(String base, String now) => lineMarks(
   base,
   now,
 ).fold(0, (n, m) => n + (m.kind == MarkKind.removed ? m.old.length : m.count));
+
+/// A render's mark of the engine: `_sumi` on the new editor's.
+String get _engine => onNewEngine ? '_sumi' : '';
 
 /// The chat shows [path] in Files.
 Future<void> _show(WidgetTester tester, Daemon d, String path) async {
@@ -162,7 +187,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ChangesView), findsOneWidget);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a new file: every line barred, New file on its path row, '
       'its card says so', (tester) async {
@@ -172,31 +197,25 @@ void main() {
     expect(pill.tone, NoteTone.done);
     expect(pill.onTap, isNull);
     // Its five lines, each barred as added.
-    final marks = tester.widgetList<ChangeMark>(_marks).toList();
-    expect(marks, hasLength(5));
-    expect(marks.every((m) => m.cell.bar?.kind == MarkKind.added), isTrue);
+    final cells = _cells(tester);
+    expect(cells, hasLength(5));
+    expect(cells.every((c) => c.bar?.kind == MarkKind.added), isTrue);
     await tester.tap(_marks.first);
     await tester.pumpAndSettle();
     expect(find.text('Not in main'), findsOneWidget);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a changed file: marks in its editor, and how many lines '
       'since what on its path row', (tester) async {
     final (d, _) = await _open(tester);
-    expect(
-      find.descendant(
-        of: find.byType(SourceEditor),
-        matching: find.byType(ChangeMark),
-      ),
-      findsNWidgets(7),
-    );
+    expect(find.descendant(of: editorView, matching: _marks), findsNWidgets(7));
     final n = sumOfMarks(changeBase, changeShown);
     expect(_status('$n changed lines since main'), findsOneWidget);
     expect(tester.widget<NotePill>(_pill).tone, NoteTone.accent);
     expect(find.text('New file'), findsNothing);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a written file the same as its base: No changes since main; '
       'a file the chat never wrote says nothing', (tester) async {
@@ -206,13 +225,13 @@ void main() {
     await _show(tester, d, 'README.md');
     expect(_pill, findsNothing);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets("a rendered Markdown file's changes: a pill that leads to "
       'its source, where they are marked', (tester) async {
     final (d, _) = await _open(tester, open: ['plan.md']);
     // Markdown opens rendered: no gutter there.
-    expect(find.byType(SourceEditor), findsNothing);
+    expect(editorView, findsNothing);
     expect(_marks, findsNothing);
     final words = '${sumOfMarks(_planBase, _planNow)} changed lines since main';
     expect(_status(words), findsOneWidget);
@@ -224,7 +243,7 @@ void main() {
     expect(_status(words), findsOneWidget);
     expect(tester.widget<NotePill>(_pill).onTap, isNull);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a new rendered Markdown file: New file leads to its source', (
     tester,
@@ -235,7 +254,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_marks, findsNWidgets(3));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   group('a chat on main itself', () {
     final began = fixtureNow.millisecondsSinceEpoch ~/ 1000;
@@ -267,7 +286,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Before this chat'), findsOneWidget);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
 
     testWidgets('no commit since it began: since the last commit', (
       tester,
@@ -279,7 +298,7 @@ void main() {
       final n = sumOfMarks(changeBase, changeShown);
       expect(_status('$n changed lines since the last commit'), findsOneWidget);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
   });
 
   for (final (what, change, words, tone) in [
@@ -325,7 +344,7 @@ void main() {
       expect(tester.widget<NotePill>(_pill).tone, tone);
       expect(_marks, findsNothing);
       await endEditor(tester, d);
-    }, variant: onMac);
+    }, variant: onMacEngines);
   }
 
   testWidgets('a failure says so, its words a click away', (tester) async {
@@ -343,7 +362,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('exit status 128'), findsWidgets);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('a slow answer: nothing at first, then a quiet Comparing…, '
       'then the word', (tester) async {
@@ -368,7 +387,7 @@ void main() {
     expect(find.text('Comparing…'), findsNothing);
     expect(_pill, findsOneWidget);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets("on the chat's branch, the marks count from main and stay "
       'after a commit; the card says so', (tester) async {
@@ -388,18 +407,18 @@ void main() {
         if (r.path == 'main.go') r,
     ];
     expect(asked().last.base, 'main');
-    expect(find.byType(ChangeMark), findsNWidgets(7));
+    expect(_marks, findsNWidgets(7));
 
     committed = true;
     chatC(d).committed();
     await tester.pumpAndSettle();
     expect(asked().last.base, 'main');
-    expect(find.byType(ChangeMark), findsNWidgets(7));
-    await tester.tap(find.byType(ChangeMark).first);
+    expect(_marks, findsNWidgets(7));
+    await tester.tap(_marks.first);
     await tester.pumpAndSettle();
     expect(find.text('Before this branch'), findsOneWidget);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   testWidgets('on main itself, from the last commit, and the card says '
       'Before', (tester) async {
@@ -409,12 +428,12 @@ void main() {
       (r) => r.path == 'main.go',
     );
     expect(asked.last.base, isEmpty);
-    await tester.tap(find.byType(ChangeMark).first);
+    await tester.tap(_marks.first);
     await tester.pumpAndSettle();
     expect(find.text('Before'), findsOneWidget);
     expect(find.text('Before this branch'), findsNothing);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacEngines);
 
   for (final brightness in Brightness.values) {
     final theme = brightness.name;
@@ -430,31 +449,31 @@ void main() {
         );
         await tester.pumpAndSettle();
         final app = find.byType(NushiApp);
-        await render(tester, app, 'cl_${w}_marks_$theme');
+        await render(tester, app, 'cl_${w}_marks${_engine}_$theme');
 
         // A changed run's card, and the removal's.
-        await tester.tap(find.byType(ChangeMark).first);
+        await tester.tap(_marks.first);
         await tester.pumpAndSettle();
         expect(find.byType(ChangeCard), findsOneWidget);
-        await render(tester, app, 'cl_${w}_card_changed_$theme');
+        await render(tester, app, 'cl_${w}_card_changed${_engine}_$theme');
         // A second click hides it.
-        await tester.tap(find.byType(ChangeMark).first);
+        await tester.tap(_marks.first);
         await tester.pumpAndSettle();
         expect(find.byType(ChangeCard), findsNothing);
-        await tester.tap(find.byType(ChangeMark).at(3));
+        await tester.tap(_marks.at(3));
         await tester.pumpAndSettle();
         expect(find.text('2 lines removed'), findsOneWidget);
-        await render(tester, app, 'cl_${w}_card_removed_$theme');
-        await tester.tap(find.byType(ChangeMark).at(3));
+        await render(tester, app, 'cl_${w}_card_removed${_engine}_$theme');
+        await tester.tap(_marks.at(3));
         await tester.pumpAndSettle();
 
         // The pointer on an added line's mark.
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
         await mouse.addPointer(location: Offset.zero);
-        await mouse.moveTo(tester.getCenter(find.byType(ChangeMark).last));
+        await mouse.moveTo(tester.getCenter(_marks.last));
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text('New lines'), findsOneWidget);
-        await render(tester, app, 'cl_${w}_card_added_$theme');
+        await render(tester, app, 'cl_${w}_card_added${_engine}_$theme');
         await mouse.moveTo(Offset.zero);
         await tester.pumpAndSettle();
         await mouse.removePointer();
@@ -463,16 +482,16 @@ void main() {
         if (_row('main.go').evaluate().isNotEmpty) {
           await tester.tap(_row('main.go'), buttons: kSecondaryButton);
           await tester.pumpAndSettle();
-          await render(tester, app, 'cl_${w}_menu_$theme');
+          await render(tester, app, 'cl_${w}_menu${_engine}_$theme');
           await tester.tapAt(tester.getCenter(find.byType(PathLine)));
           await tester.pumpAndSettle();
         }
 
         chatC(d).openInFiles('notes.md');
         await tester.pumpAndSettle();
-        await render(tester, app, 'cl_${w}_new_file_$theme');
+        await render(tester, app, 'cl_${w}_new_file${_engine}_$theme');
         await endEditor(tester, d);
-      }, variant: onMac);
+      }, variant: onMacEngines);
       renderTest(
         "renders: the path row's word on each kind of file, $w, $theme",
         (tester) async {
@@ -483,16 +502,20 @@ void main() {
             width: width,
             brightness: brightness,
           );
-          await render(tester, app, 'marks_${w}_new_file_$theme');
+          await render(tester, app, 'marks_${w}_new_file${_engine}_$theme');
           await _show(tester, d, 'main.go');
-          await render(tester, app, 'marks_${w}_edited_$theme');
+          await render(tester, app, 'marks_${w}_edited${_engine}_$theme');
           await _show(tester, d, 'same.go');
-          await render(tester, app, 'marks_${w}_unchanged_$theme');
+          await render(tester, app, 'marks_${w}_unchanged${_engine}_$theme');
           await _show(tester, d, 'plan.md');
-          await render(tester, app, 'marks_${w}_markdown_$theme');
+          await render(tester, app, 'marks_${w}_markdown${_engine}_$theme');
           await tester.tap(_pill);
           await tester.pumpAndSettle();
-          await render(tester, app, 'marks_${w}_markdown_source_$theme');
+          await render(
+            tester,
+            app,
+            'marks_${w}_markdown_source${_engine}_$theme',
+          );
           await endEditor(tester, d);
 
           (d, fake) = await _open(
@@ -511,11 +534,15 @@ void main() {
           );
           await _show(tester, d, 'main.go');
           expect(_status('Not in a git repository'), findsOneWidget);
-          await render(tester, app, 'marks_${w}_no_repository_$theme');
+          await render(
+            tester,
+            app,
+            'marks_${w}_no_repository${_engine}_$theme',
+          );
           expectTextInside(tester, width);
           await endEditor(tester, d);
         },
-        variant: onMac,
+        variant: onMacEngines,
       );
       renderTest("renders: a long old line's card, $w, $theme", (tester) async {
         // The comment was 130 columns long before.
@@ -527,12 +554,16 @@ void main() {
           base: changeBase.replaceFirst('// greet says hello.', long),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(ChangeMark).first);
+        await tester.tap(_marks.first);
         await tester.pumpAndSettle();
         expectTextInside(tester, width);
-        await render(tester, find.byType(NushiApp), 'cl_${w}_card_long_$theme');
+        await render(
+          tester,
+          find.byType(NushiApp),
+          'cl_${w}_card_long${_engine}_$theme',
+        );
         await endEditor(tester, d);
-      }, variant: onMac);
+      }, variant: onMacEngines);
     }
   }
 }
