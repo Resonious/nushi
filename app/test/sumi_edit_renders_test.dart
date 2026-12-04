@@ -164,7 +164,7 @@ void main() {
         SettingsSection.appearance,
         size: Size(width, 1000),
       );
-      newCodeEditor.value = on ? true : null;
+      newCodeEditor.value = on ? null : false;
       final row = find.text('New code editor');
       await tester.scrollUntilVisible(
         row,

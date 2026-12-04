@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/place.dart' show SettingsSection;
 import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart' show SettingsPage;
+import 'package:nushi/settings_rows.dart' show SettingsPage, SettingsSwitch;
 import 'package:nushi/source_editor.dart';
 
 import 'fake_daemon.dart';
@@ -88,35 +88,35 @@ void main() {
   });
 
   group('the switch', () {
-    // Off by default, nothing stored: today's editor.
-    testWidgets('off by default', (tester) async {
+    // On by default since S5, nothing stored: the new editor.
+    testWidgets('on by default', (tester) async {
       expect(newCodeEditor.value, isNull);
-      expect(newEditorOn, isFalse);
+      expect(newEditorOn, isTrue);
       final (d, _) = await openEditor(tester, {
         'main.go': utf8.encode(goSource),
       });
-      expect(find.byType(SourceEditor), findsOneWidget);
-      expect(editableCode, findsNothing);
+      expect(editableCode, findsOneWidget);
+      expect(find.byType(SourceEditor), findsNothing);
       await endEditor(tester, d);
-      // Null until pressed, so a later default reaches it (C.1.6).
+      // Null until pressed, so the default reaches it (C.1.6).
       expect(readSaved()['newCodeEditor'], isNull);
     }, variant: onMac);
 
-    // On: files opened after it edit in the new editor; an edit open
-    // before keeps re_editor until its tab closes.
-    testWidgets('on applies to files opened after', (tester) async {
+    // Off: files opened after it edit in re_editor; an edit open before
+    // keeps the new editor until its tab closes.
+    testWidgets('off applies to files opened after', (tester) async {
       final (d, _) = await openEditor(tester, {
         'main.go': utf8.encode(goSource),
         'b.go': utf8.encode('package b\n'),
       });
-      expect(find.byType(SourceEditor), findsOneWidget);
-      newCodeEditor.value = true;
+      expect(editableCode, findsOneWidget);
+      newCodeEditor.value = false;
       await tester.pumpAndSettle();
-      expect(find.byType(SourceEditor), findsOneWidget, reason: 'kept');
+      expect(editableCode, findsOneWidget, reason: 'kept');
       chatC(d).openInFiles('b.go');
       await tester.pumpAndSettle();
-      expect(editableCode, findsOneWidget);
-      expect(sumiController(tester).document.text, 'package b\n');
+      expect(find.byType(SourceEditor), findsOneWidget);
+      expect(editOf(d, 'b.go').text, 'package b\n');
       await endEditor(tester, d);
     }, variant: onMac);
 
@@ -125,6 +125,7 @@ void main() {
     // read-only (its unsaved text kept). Only the tab showing watches its
     // file, so each change comes while its tab shows.
     testWidgets('an open edit keeps its line endings', (tester) async {
+      newCodeEditor.value = false;
       final (d, fake) = await openEditor(tester, {
         'main.go': utf8.encode('a\nb\n'),
         'b.go': utf8.encode('x\ny\n'),
@@ -153,6 +154,7 @@ void main() {
     testWidgets('a read-only reason stays when the switch turns on', (
       tester,
     ) async {
+      newCodeEditor.value = false;
       final (d, _) = await openEditor(tester, {
         'main.go': utf8.encode('a\r\nb\n'),
       });
@@ -188,17 +190,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'Edit files in Nushi’s own editor. Files opened after a change '
-          'use it.',
+          'Edit files in Nushi’s own editor. Turned off, files opened '
+          'after that use the old editor.',
         ),
         findsOneWidget,
+      );
+      // On while nothing is stored: the default.
+      expect(
+        tester
+            .widget<SettingsSwitch>(
+              find.byKey(const ValueKey('new-code-editor')),
+            )
+            .value,
+        isTrue,
       );
       expect(readSaved()['newCodeEditor'], isNull);
       await tester.tap(find.byKey(const ValueKey('new-code-editor')));
       await tester.pumpAndSettle();
-      expect(newCodeEditor.value, isTrue);
+      expect(newCodeEditor.value, isFalse);
       await tester.pump(const Duration(seconds: 2));
-      expect(readSaved()['newCodeEditor'], isTrue);
+      expect(readSaved()['newCodeEditor'], isFalse);
       await closeView(tester, d);
     }, variant: onMac);
   });

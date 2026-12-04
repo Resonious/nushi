@@ -569,9 +569,10 @@ final Pref<bool> showWhitespace = _plain('whitespace', false);
 /// `FileEdit` is made: an open edit keeps its engine until its tab closes.
 final Pref<bool?> newCodeEditor = _plain('newCodeEditor', null);
 
-/// What [newCodeEditor] means while it's null: off until the new editor
-/// is the default (S5).
-const bool newEditorDefault = false;
+/// What [newCodeEditor] means while it's null: on since the new editor
+/// became the default (S5). A release that sets it back to false rolls the
+/// default back for everyone who never pressed the switch.
+const bool newEditorDefault = true;
 
 /// Whether a file opened for editing now gets the new editor.
 bool get newEditorOn => newCodeEditor.value ?? newEditorDefault;

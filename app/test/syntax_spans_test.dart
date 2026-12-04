@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/settings.dart' show newCodeEditor;
 import 'package:nushi/sumi_view.dart';
 import 'package:nushi/syntax.dart';
 import 'package:nushi/syntax_spans.dart';
@@ -200,7 +199,6 @@ void main() {
       '*/',
     ].join('\n');
     expect(utf8.encode(text).length, inExclusiveRange(200000, 1 << 20));
-    newCodeEditor.value = true;
     final (d, _) = await openEditor(
       tester,
       {'big.go': utf8.encode(text)},

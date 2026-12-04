@@ -176,7 +176,6 @@ void main() {
   // written now) swaps to the new editor where the read-only view stood:
   // its top line and caret (spec C.1.4, O23).
   testWidgets('a file that turns editable keeps its place', (tester) async {
-    newCodeEditor.value = true;
     final d = await _launch(tester);
     await tester.pumpAndSettle();
     final c = d.chats['c']!..openInFiles(_readOnly);

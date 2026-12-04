@@ -136,7 +136,6 @@ void main() {
   testWidgets('a click while composing commits and moves (macOS)', (
     tester,
   ) async {
-    newCodeEditor.value = true;
     final (d, e) = await _editing(tester, 'one\ntwo\nthree\n');
     await composeIn(tester, e, 'に');
     expect(e.buffer.isComposing, isTrue);

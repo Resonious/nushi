@@ -242,7 +242,6 @@ void main() {
     testWidgets('an edited file’s folds, back after a relaunch', (
       tester,
     ) async {
-      newCodeEditor.value = true;
       final raw = _go(40, {4: ('dig', 'turn'), 20: ('sow', 'seed')});
       var d = await _launch(tester, {_file: raw}, editable: true);
       d.chats['c']!.openInFiles(_file);

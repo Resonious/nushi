@@ -125,8 +125,8 @@ Nushi remembers all of it. ⌘1–⌘9 and ⌥⌘↑ ⌥⌘↓ go through the ch
 | ⇧⌘Y | Show or hide the Files pane's tree (View › Show File Tree); with the pane closed, open it with its tree. |
 | ⌥Z | Wrap a source's lines in the Files pane, or not, while its file has the focus (View › Wrap Lines); in a file being edited it types its character. |
 | ⌥⌘[ and ⌥⌘] | Fold the block at the cursor in a read-only file's source in the Files pane, again the block around it, or unfold it, while its file has the focus (the palette's Fold and Unfold too; Fold all and Unfold all are in the source's right-click menu and the palette). On Linux and Windows Ctrl+- and Ctrl+=. |
-| ⌘/ | Comment out the line at the cursor, or the selected lines, in a file being edited in the Files pane's new code editor (Settings › Appearance › New code editor), or back in when they all are. On Linux and Windows Ctrl+/. |
-| ⌃G | Go to a line, or a line and column written as `12:5`, in a file's source in the Files pane while the new code editor is on: a small dialog asks, Enter goes there, Esc closes it. On Linux and Windows Ctrl+Shift+G (Ctrl+G is GitHub's). |
+| ⌘/ | Comment out the line at the cursor, or the selected lines, in a file being edited in the Files pane (with Settings › Appearance › New code editor on, as it is at first), or back in when they all are. On Linux and Windows Ctrl+/. |
+| ⌃G | Go to a line, or a line and column written as `12:5`, in a file's source in the Files pane while New code editor is on (as it is at first): a small dialog asks, Enter goes there, Esc closes it. On Linux and Windows Ctrl+Shift+G (Ctrl+G is GitHub's). |
 | Esc | Stop a running turn. |
 | Esc Esc | Rewind: list your messages. |
 

@@ -165,7 +165,7 @@ void main() {
       WidgetTester tester, {
       bool on = true,
     }) async {
-      if (on) newCodeEditor.value = true;
+      newCodeEditor.value = on;
       await tester.pumpWidget(
         themed(
           SizedBox(

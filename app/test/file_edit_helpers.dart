@@ -188,24 +188,15 @@ const onMacReEditor = Engines({TargetPlatform.macOS}, reEditorOnly: true);
 /// Whether files open in sumi's engine in this test (the switch on).
 bool get onNewEngine => newEditorOn;
 
-/// [openEditor] with the new editor switched on before the files open:
-/// for a test of the new engine alone.
+/// [openEditor] on the new editor, the default since S5: for a test of
+/// the new engine alone.
 Future<(Daemon, FakeDaemon)> openSumiEditor(
   WidgetTester tester,
   Map<String, List<int>?> files, {
   List<String> open = const ['main.go'],
   double width = 1700,
   Set<String> readOnly = const {},
-}) {
-  newCodeEditor.value = true;
-  return openEditor(
-    tester,
-    files,
-    open: open,
-    width: width,
-    readOnly: readOnly,
-  );
-}
+}) => openEditor(tester, files, open: open, width: width, readOnly: readOnly);
 
 /// The view of the file being edited: re_editor's [SourceEditor], or the
 /// code view of an edit.

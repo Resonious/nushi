@@ -76,7 +76,7 @@ While it's asked, the path's row says **Blaming…**. A file git has no history 
 
 ## Fold code
 
-In a file that shows read-only (it says **Read-only** above its text), or one you edit in the new code editor (above), you can fold a block (a function, a bracketed list, an indented block, a comment, a Markdown section) down to its first line, to see the rest of the file around it.
+In a file that shows read-only (it says **Read-only** above its text), or one you edit (unless you turned off **New code editor**, below), you can fold a block (a function, a bracketed list, an indented block, a comment, a Markdown section) down to its first line, to see the rest of the file around it.
 
 1. Point at the line numbers: an arrow shows beside each line that starts a block.
 2. Click the arrow to fold the block. Its first line stays, with **…** after its text, and the arrow turns to point right, in the accent.
@@ -116,7 +116,7 @@ If the agent changes the lines you're editing, you see **Changed on disk**, with
 
 If the file grows past 1 MiB while you have unsaved changes, they can't be saved, but they stay on show under **Read-only: it’s over 1 MiB.** Select and copy them before you discard them.
 
-To try Nushi's own editor, turn on **New code editor** in Settings › Appearance (under **Files**). It's off at first, and nothing changes until you turn it on. Files you open after that use it; a file already open keeps its editor until you close its tab. Turn it off the same way to go back. In the new editor:
+Files open in Nushi's own code editor. To go back to the old editor, turn off **New code editor** in Settings › Appearance (under **Files**). Files you open after that use the old one; a file already open keeps its editor until you close its tab. Turn it on again the same way. In the new editor:
 
 - A file whose lines end in both CRLF and LF can be edited, each line keeping its own ending; a save changes only the lines you changed.
 - Undo still works after a change from disk is merged in: ⌘Z takes back your own typing, never the disk's change.

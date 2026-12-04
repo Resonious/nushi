@@ -109,8 +109,8 @@ class _Layout extends StatelessWidget {
 }
 
 /// Whether a file opened for editing in the Files pane gets Nushi's own
-/// code editor (spec C.1.6, ADR 0096): off at first, and nothing is stored
-/// until the switch is pressed, so a later default reaches everyone who
+/// code editor (spec C.1.6, ADR 0096): on at first (S5), and nothing is
+/// stored until the switch is pressed, so the default reaches everyone who
 /// never pressed it. A file already open keeps its editor until its tab
 /// closes.
 class _Files extends StatelessWidget {
@@ -125,8 +125,8 @@ class _Files extends StatelessWidget {
         builder: (context, on, _) => SettingsRow(
           'New code editor',
           description:
-              'Edit files in Nushi’s own editor. Files opened after a change '
-              'use it.',
+              'Edit files in Nushi’s own editor. Turned off, files opened '
+              'after that use the old editor.',
           control: SettingsSwitch(
             key: const ValueKey('new-code-editor'),
             value: on ?? newEditorDefault,
