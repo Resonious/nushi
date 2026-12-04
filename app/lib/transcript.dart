@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:markdown_view/markdown_view.dart';
@@ -34,6 +35,8 @@ import 'package:nushi/transcript_entries.dart';
 import 'package:nushi/transcript_find.dart';
 import 'package:nushi/transcript_pages.dart';
 import 'package:nushi/transcript_selection.dart';
+import 'package:nushi/transcript_vim.dart';
+import 'package:nushi/transcript_vim_edges.dart';
 import 'package:nushi/turn_retry.dart';
 import 'package:nushi/widgets.dart';
 
@@ -548,6 +551,31 @@ class _TranscriptState extends State<Transcript> {
   /// last.
   bool get _placing => _restore != null || _anchor.placing;
 
+  /// The Vim keys (the `vimKeys` setting): a chat's transcript on the
+  /// desktop only, not a subagent's steps.
+  late final TranscriptVim? _vim = widget.items != null || kIsWeb
+      ? null
+      : TranscriptVim(
+          widget.chat,
+          follower: _follower,
+          layout: () => switch (_column.currentContext?.findRenderObject()) {
+            final RenderFlex column when !_placing => (
+              column: column,
+              keys: _laidKeys,
+              skip: _hadHeader ? 1 : 0,
+            ),
+            _ => null,
+          },
+        );
+
+  /// The list's physics: a selection's edge off screen scrolls it, but
+  /// not while the Vim keys select. One object always, so the mode coming
+  /// and going never swaps the scroll position.
+  late final ScrollPhysics? _physics = switch (_vim) {
+    final vim? => TranscriptScrollPhysics(vim.on),
+    null => null,
+  };
+
   /// Opens the chat where it was left, scrolled up, unless it needs you:
   /// in this run by its distance from the bottom, else at the anchor kept
   /// from the last launch.
@@ -658,6 +686,7 @@ class _TranscriptState extends State<Transcript> {
     widget.chat.find.removeListener(_findChanged);
     widget.chat.streamed.removeListener(_streamed);
     _marks.dispose();
+    _vim?.dispose();
     _follower.dispose();
     super.dispose();
   }
@@ -1003,7 +1032,10 @@ class _TranscriptState extends State<Transcript> {
               needs: widget.items == null && chat.waiting,
               // The agent works below: Nushi's mark turns on it.
               working: live,
-              onTap: () => _follower.follow(glide: !reduceMotion(context)),
+              onTap: () {
+                _vim?.leave(); // Jump to latest goes back to the stream
+                _follower.follow(glide: !reduceMotion(context));
+              },
             ),
           ),
         );
@@ -1017,6 +1049,7 @@ class _TranscriptState extends State<Transcript> {
               onReply: widget.onReply,
               onSide: chat.canFork ? widget.onSide : null,
               onPress: _pressed,
+              vim: _vim,
               // Every item is laid out, so the list knows its exact height:
               // the scrollbar keeps its size and nothing shifts as items come
               // into view. Unchanged items keep their widget, so a streamed
@@ -1038,6 +1071,7 @@ class _TranscriptState extends State<Transcript> {
                       context,
                       SingleChildScrollView(
                         controller: _follower.scroll,
+                        physics: _physics,
                         padding: EdgeInsets.only(
                           top: _padTop = _roomAbove ? _findBarHeight + 8 : 2,
                           bottom: 14,

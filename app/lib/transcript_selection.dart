@@ -7,6 +7,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/paced.dart';
 import 'package:nushi/replies.dart';
 import 'package:nushi/selection_lines.dart';
+import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/type_to_box.dart';
 
 /// How wide the scrollbar's strip is, at the transcript's right edge.
@@ -16,8 +17,9 @@ const _scrollbarEdge = 16.0;
 /// it offers: a toolbar above selected text to ask a side chat about it
 /// ([onSide]) or to reply to it ([onReply]), and the reply box; selected
 /// by touch, the selection's own menu has those beside Copy. ⌘C copies it
-/// with its lines; R opens the reply box, as Reply does. Pacing holds
-/// while a pointer is down or text is selected. It spans the
+/// with its lines; R opens the reply box, as Reply does. With [vim], the
+/// Vim keys' mode takes its keys first and its focus. Pacing holds while
+/// a pointer is down, text is selected or the mode is on. It spans the
 /// transcript's box, where the toolbar is placed.
 class TranscriptSelection extends StatefulWidget {
   const new({
@@ -27,6 +29,7 @@ class TranscriptSelection extends StatefulWidget {
     required this.onPress,
     required this.child,
     super.key,
+    this.vim,
   });
 
   /// The transcript's width: a press at its right edge is on the scrollbar.
@@ -40,6 +43,10 @@ class TranscriptSelection extends StatefulWidget {
 
   /// A pointer went down on the transcript (true), or up (false).
   final ValueChanged<bool> onPress;
+
+  /// The transcript's Vim keys; null where it has none (a subagent's
+  /// steps, the phone).
+  final TranscriptVim? vim;
 
   final Widget child;
 
@@ -60,7 +67,8 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
       });
   String _selected = '';
   bool _down = false; // a pointer is down on the transcript
-  // Pacing holds while a pointer is down or text is selected.
+  // Pacing holds while a pointer is down, text is selected or the Vim
+  // keys' mode is on.
   final _hold = ValueNotifier<bool>(false);
   bool _touch = false; // the last pointer down was a finger (or a pen)
   Rect? _at; // the selection's top and bottom middle, where the toolbar shows
@@ -73,10 +81,30 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     // A character typed with it focused goes to the box (ADR 0121), but R
     // with text selected, which replies.
     typesThrough.add(_areaFocus);
+    widget.vim
+      ?..attach(focus: _areaFocus, keeps: () => _replyTo != null)
+      ..on.addListener(_vimChanged);
   }
+
+  bool get _vimOn => widget.vim?.on.value ?? false;
+
+  /// The Vim keys' mode came or went. Entering clears a mouse's
+  /// selection through the root delegate, which tells nobody: its text
+  /// and toolbar go here.
+  void _vimChanged() {
+    if (_vimOn) {
+      _selected = '';
+      if (_at != null && _replyTo == null) _closeToolbar();
+    }
+    _holdAgain();
+  }
+
+  /// Whether pacing holds: one rule wherever what it reads changes.
+  void _holdAgain() => _hold.value = _vimOn || _down || _selected.isNotEmpty;
 
   @override
   void dispose() {
+    widget.vim?.on.removeListener(_vimChanged);
     typesThrough.remove(_areaFocus);
     _hold.dispose();
     _areaFocus.dispose();
@@ -175,10 +203,15 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     return lines.isEmpty ? _selected : lines;
   }
 
-  /// The selection's keys: R replies to it ([_reply]), ⌘C copies it
-  /// ([_copy]).
-  KeyEventResult _key(FocusNode node, KeyEvent e) =>
-      _reply(e) ? KeyEventResult.handled : _copy(node, e);
+  /// The selection's keys: the Vim keys' first, then R replies to it
+  /// ([_reply]), ⌘C copies it ([_copy]).
+  KeyEventResult _key(FocusNode node, KeyEvent e) {
+    if (widget.vim?.key(e) case final r? when r != KeyEventResult.ignored) {
+      return r;
+    }
+    if (_vimOn) return KeyEventResult.ignored;
+    return _reply(e) ? KeyEventResult.handled : _copy(node, e);
+  }
 
   /// R, no modifier, with text selected and no reply box open: opens one
   /// on it, as the toolbar's Reply does.
@@ -218,7 +251,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
 
   void _pointerGone() {
     _down = false;
-    _hold.value = _selected.isNotEmpty;
+    _holdAgain();
     _offer();
     widget.onPress(false);
   }
@@ -247,10 +280,11 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
               _startSelection(e);
               widget.onPress(true);
               setState(() {
-                _down = _hold.value = true;
+                _down = true;
                 _touch = e.kind != PointerDeviceKind.mouse;
                 _at = _replyTo = null;
               });
+              _holdAgain();
             },
             onPointerUp: (_) => _pointerGone(),
             onPointerCancel: (_) => _pointerGone(),
@@ -261,10 +295,17 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
                   _menu(region, onSide: side, onReply: reply),
               onSelectionChanged: (c) {
                 _selected = c?.plainText ?? '';
-                _hold.value = _down || _selected.isNotEmpty;
+                _holdAgain();
                 _offer();
               },
-              child: PacingHold(notifier: _hold, child: widget.child),
+              // Directly under the SelectionArea: where the Vim keys send
+              // their selection (rootDelegate).
+              child: Builder(
+                builder: (context) {
+                  widget.vim?.area = context;
+                  return PacingHold(notifier: _hold, child: widget.child);
+                },
+              ),
             ),
           ),
         ),

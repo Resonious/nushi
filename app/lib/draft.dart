@@ -63,6 +63,10 @@ class Draft extends ChangeNotifier {
   /// the focus; whether it took it.
   bool Function(String typed)? typed;
 
+  /// Takes the focus to the box, while it's there, its caret where it
+  /// was: the transcript's Vim keys' `i`, `a`, `A` and `I`.
+  VoidCallback? focusBox;
+
   /// The subagent a message taken back was for: its call and type. The
   /// message goes there again.
   final toSubagent = ValueNotifier<(String call, String agent)?>(null);

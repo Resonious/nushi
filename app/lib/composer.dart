@@ -120,7 +120,13 @@ class _ComposerState extends State<Composer> {
     widget.chat.takeBack.addListener(_takeBack);
     _takeBack(); // one taken back while the box wasn't there
     _pasted = pastedFiles.stream.listen(_paste);
-    _draft.typed = _typed;
+    _draft
+      ..typed = _typed
+      ..focusBox = _takeFocus;
+  }
+
+  void _takeFocus() {
+    if (mounted) _focus.requestFocus();
   }
 
   /// A character typed elsewhere in the chat (ADR 0121): at the box's end,
@@ -170,6 +176,7 @@ class _ComposerState extends State<Composer> {
   @override
   void dispose() {
     if (_draft.typed == _typed) _draft.typed = null;
+    if (_draft.focusBox == _takeFocus) _draft.focusBox = null;
     _draft.removeListener(_draftChanged);
     _draft.quote.removeListener(_quote);
     _draft.put.removeListener(_put);

@@ -1,0 +1,157 @@
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/clock.dart';
+import 'package:nushi/conventions.dart';
+import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/native.dart';
+import 'package:nushi/selection_lines.dart';
+import 'package:nushi/settings.dart';
+import 'package:nushi/transcript_cursor.dart';
+import 'package:nushi/transcript_selection.dart';
+import 'package:nushi/transcript_text.dart';
+import 'package:nushi/transcript_vim.dart';
+import 'package:nushi/window_drag_linux.dart';
+
+import 'fake_daemon.dart';
+import 'harness.dart';
+
+/// An agent's answer with two paragraphs, a list and a code block.
+const vimAnswer =
+    'The cache is warm. Tests pass.\n\n'
+    'A second paragraph here.\n\n'
+    '- first item\n'
+    '- second item\n\n'
+    '```\n'
+    'alpha = 1\n'
+    'retries = 3\n'
+    'omega = 9\n'
+    '```';
+
+/// A question and [vimAnswer] to it.
+final List<Item> vimItems = [
+  userSays('u', 'How warm is the cache?'),
+  agentSays('a', vimAnswer),
+];
+
+/// The app on chat c of [items], the Vim keys setting [on], its turn
+/// running when [busy], settled; Linux's window and conventions on Linux.
+Future<(Daemon, FakeDaemon)> vimApp(
+  WidgetTester tester, {
+  List<Item>? items,
+  Size size = const Size(1400, 900),
+  bool on = true,
+  bool busy = false,
+}) async {
+  if (defaultTargetPlatform == TargetPlatform.linux) {
+    native
+      ..window = const LinuxWindow()
+      ..conventions = linuxConventions;
+  }
+  vimKeys.value = on;
+  showDetails.value = false;
+  final status = ChatStatus(
+    busy: busy,
+    started: busy ? Int64(clock().millisecondsSinceEpoch) : null,
+  );
+  final c = chat('c', 'claude', 'A chat about a cache', status: status);
+  final fake = FakeDaemon([c])
+    ..answer = (input) => switch (input) {
+      GetChatRequest(chatId: 'c') => GetChatResponse(
+        chat: c,
+        items: items ?? vimItems,
+        status: status,
+      ),
+      _ => null,
+    };
+  final d = await openApp(tester, fake, size: size);
+  if (busy) {
+    fake.emit(EventsResponse(chatId: 'c', seq: Int64(9), status: status));
+    await tester.pump();
+  }
+  return (d, fake);
+}
+
+/// Chat c's Vim keys.
+TranscriptVim vimOf(Daemon d) => TranscriptVim.of(d.chats['c']!)!;
+
+/// [keys] typed one at a time, as a keyboard sends them: each with its
+/// character, Shift held for a capital, `$`, `{` and `}`.
+Future<void> vimType(WidgetTester tester, String keys) async {
+  for (final c in keys.split('')) {
+    final (key, shift) = switch (c) {
+      r'$' => (LogicalKeyboardKey.digit4, true),
+      '{' => (LogicalKeyboardKey.bracketLeft, true),
+      '}' => (LogicalKeyboardKey.bracketRight, true),
+      _ when RegExp('[0-9]').hasMatch(c) => (
+        LogicalKeyboardKey(LogicalKeyboardKey.digit0.keyId + int.parse(c)),
+        false,
+      ),
+      _ => (
+        LogicalKeyboardKey(c.toLowerCase().codeUnitAt(0)),
+        c != c.toLowerCase(),
+      ),
+    };
+    if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(key, character: c);
+    if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+  }
+}
+
+/// Esc, then a frame.
+Future<void> vimEsc(WidgetTester tester) async {
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  await tester.pump();
+}
+
+/// The transcript's text as the cursor reads it in entry [key].
+String vimText(WidgetTester tester, String key) => EntryText.read(
+  tester.renderObject(
+    find.descendant(
+      of: find.byType(TranscriptSelection),
+      matching: find.byKey(ValueKey(key)),
+    ),
+  ),
+  () {},
+).flat.text;
+
+/// The text from [c] on, in its entry.
+String vimFrom(WidgetTester tester, TranscriptCursor c) =>
+    vimText(tester, c.entry).substring(c.offset);
+
+/// What the transcript's selection holds, with its lines.
+String vimSelected(WidgetTester tester) => selectionLines(
+  tester.renderObject(
+    find
+        .descendant(
+          of: find.byType(TranscriptSelection),
+          matching: find.byType(SelectableRegion),
+        )
+        .first,
+  ),
+);
+
+/// Just inside [text]'s first character on screen, at its left; with
+/// [end], just inside its last character, at its right.
+Offset vimAt(WidgetTester tester, String text, {bool end = false}) {
+  final p = tester.renderObject<RenderParagraph>(
+    find.textContaining(text, findRichText: true).last,
+  );
+  final i = p.text.toPlainText().indexOf(text);
+  final box = p
+      .getBoxesForSelection(
+        TextSelection(baseOffset: i, extentOffset: i + text.length),
+      )
+      .first
+      .toRect();
+  return p.localToGlobal(
+    end
+        ? box.centerRight - const Offset(1, 0)
+        : box.centerLeft + const Offset(1, 0),
+  );
+}
