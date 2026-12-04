@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:nushi/app_log.dart';
 import 'package:nushi/bottom_follower.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/menu.dart' show openMenus;
@@ -50,6 +51,10 @@ enum VimHint {
 /// entries laid out in it and how many of its children come before them
 /// (the Earlier messages header).
 typedef VimLayout = ({RenderBox column, List<String> keys, int skip});
+
+/// Where the mode's lines go (ADR 0038): the app's log, or a test's own.
+@visibleForTesting
+AppLog? vimLogTo;
 
 /// How long a hint flashes.
 // design: how long a state shows, not motion
@@ -140,6 +145,10 @@ class TranscriptVim extends ChangeNotifier {
   SentSelection? _sent; // what was last sent to the selection
   bool _watching = false; // a frame check is due
   bool _gone = false;
+  int _resent = 0; // selections sent again by the frame check, for the log
+  bool _badRoot = false; // the root delegate's type was logged as wrong
+
+  AppLog get _log => vimLogTo ?? appLog;
 
   bool get _visual => _mode == VimMode.visual || _mode == VimMode.visualLine;
 
@@ -169,7 +178,9 @@ class TranscriptVim extends ChangeNotifier {
     _anchor = null;
     _x = null;
     _mode = VimMode.normal;
+    _resent = 0;
     _on.value = true;
+    _log.info('transcript Vim keys on');
     FocusManager.instance.addListener(_focusMoved);
     vimKeys.addListener(_settingChanged);
     _focus?.requestFocus();
@@ -190,6 +201,7 @@ class TranscriptVim extends ChangeNotifier {
     _cursor = _anchor = null;
     _pending = null;
     _on.value = false;
+    _log.info('transcript Vim keys off', {'resent': '$_resent'});
     FocusManager.instance.removeListener(_focusMoved);
     vimKeys.removeListener(_settingChanged);
     if (toBox) chat.draft.focusBox?.call();
@@ -313,9 +325,20 @@ class TranscriptVim extends ChangeNotifier {
     return TranscriptWalk.column(l.column, l.keys, skip: l.skip);
   }
 
+  /// The transcript's root selection delegate; null, and logged once,
+  /// where Flutter's has another type than the mode selects through.
   SelectionContainerDelegate? _root() {
     final at = area;
-    return at != null && at.mounted ? rootDelegate(at) : null;
+    if (at == null || !at.mounted) return null;
+    final root = rootDelegate(at);
+    if (root == null && !_badRoot) {
+      _badRoot = true;
+      _log.warn(
+        "the transcript's selection delegate is not one the Vim keys "
+        'select through',
+      );
+    }
+    return root;
   }
 
   /// Focus left the transcript for anything but the Reply box `r`

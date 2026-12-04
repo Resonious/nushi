@@ -37,6 +37,7 @@ extension _Acts on TranscriptVim {
     if (text.isEmpty) return _flash(VimHint.edge);
     unawaited(Clipboard.setData(ClipboardData(text: text)));
     _say('Copied');
+    _acted('copy', text);
     final w = _walk();
     final a = w == null ? null : _anchor?.spotIn(w);
     final c = w == null ? null : _cursor?.spotIn(w);
@@ -53,6 +54,7 @@ extension _Acts on TranscriptVim {
     final s = _selection;
     if (s == null || !s.canReply) return _say('No replies in this chat');
     final text = s.text;
+    _acted('reply', text);
     s.reply(text);
   }
 
@@ -62,7 +64,15 @@ extension _Acts on TranscriptVim {
     final s = _selection;
     if (s == null || !s.canSide) return _say('No side chat for this chat');
     final text = s.text;
+    _acted('side', text);
     leave();
     s.side(text);
   }
+
+  /// The app's log line for an act: what it was and how many characters
+  /// it took, never the text (ADR 0038).
+  void _acted(String act, String text) => _log.info(
+    'transcript Vim keys acted',
+    {'act': act, 'characters': '${text.length}'},
+  );
 }

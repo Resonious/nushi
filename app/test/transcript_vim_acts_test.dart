@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/app_log.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -13,7 +16,8 @@ import 'harness.dart';
 import 'transcript_vim_app.dart';
 
 // Visual mode's acts in the transcript's Vim keys: y and ⌘C copy, r
-// replies, s asks a side chat; each shows its effect.
+// replies, s asks a side chat; each shows its effect, and the app's log
+// gets what was done in counts only.
 
 /// The app with the mode entered (a click in the transcript, then Esc)
 /// and [keys] typed.
@@ -171,6 +175,31 @@ void main() {
     expect(find.byType(ReplyBox), findsNothing);
     expect(fake.calls.whereType<ForkChatRequest>(), isEmpty);
     expect(vim.mode, VimMode.normal);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets("the app's log has the mode coming and going and each act, "
+      'in counts, never the text', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('vim-log-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    vimLogTo = AppLog('${dir.path}/app.log');
+    addTearDown(() => vimLogTo = null);
+    clipboardCopies(tester);
+    final (d, _, _) = await _typed(tester, 'veeeeey');
+    await vimType(tester, 'i');
+    final lines = File('${dir.path}/app.log').readAsLinesSync();
+    expect(lines, hasLength(3));
+    expect(lines[0], contains('msg="transcript Vim keys on"'));
+    expect(
+      lines[1],
+      allOf(
+        contains('msg="transcript Vim keys acted"'),
+        contains('act=copy'),
+        contains('characters=18'),
+      ),
+    );
+    expect(lines[2], contains('msg="transcript Vim keys off" source=app '));
+    expect(lines.join('\n'), isNot(contains('cache')));
     await closeView(tester, d);
   }, variant: onMac);
 }

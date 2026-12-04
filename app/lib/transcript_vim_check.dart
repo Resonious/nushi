@@ -31,6 +31,7 @@ extension _Check on TranscriptVim {
     if (SentSelection.of(w, anchor, cursor) == _sent) return;
     final view = viewOf(l.column);
     if (!shows(w, cursor, view) && !shows(w, anchor, view)) return;
+    _resent++;
     _select(w);
   }
 }
