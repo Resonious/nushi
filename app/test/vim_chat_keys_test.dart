@@ -6,6 +6,7 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/rewind_picker.dart';
+import 'package:nushi/side_chat.dart';
 import 'package:nushi/transcript_vim.dart';
 
 import 'fake_daemon.dart';
@@ -176,6 +177,35 @@ void main() {
       expect(copies, isEmpty);
       await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
       expect(copies, hasLength(1));
+      await closeView(tester, d);
+    }, variant: onMac);
+
+    testWidgets("Esc in the side chat's box acts on the side chat's own "
+        'transcript, not the chat beside it', (tester) async {
+      final (d, fake) = await vimApp(tester, fork: true);
+      await tester.tap(
+        find.textContaining('A second paragraph'),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await vimEsc(tester);
+      await vimType(tester, 'wves');
+      await tester.pumpAndSettle();
+      final side = d.chats['c']!.side.value!;
+      final box = find.descendant(
+        of: find.byType(SideChat),
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(box).focusNode.hasFocus, isTrue);
+      expect(TranscriptVim.of(side), isNotNull);
+      await vimEsc(tester);
+      await tester.pump();
+      // The side chat's transcript is empty: its mode says so and stays
+      // off, and the chat beside it doesn't start.
+      expect(find.text('Nothing to select yet'), findsOne);
+      expect(TranscriptVim.of(side)!.mode, VimMode.off);
+      expect(vimOf(d).mode, VimMode.off);
+      expect(_stops(fake), 0);
       await closeView(tester, d);
     }, variant: onMac);
 
