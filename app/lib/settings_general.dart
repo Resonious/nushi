@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:nushi/alerts_settings.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/daemon_settings.dart';
@@ -13,6 +15,7 @@ import 'package:nushi/settings.dart';
 import 'package:nushi/settings_rows.dart';
 import 'package:nushi/settings_updates.dart';
 import 'package:nushi/speller.dart';
+import 'package:nushi/vim_chat_keys.dart' show vimStopKey;
 import 'package:nushi/web_views.dart';
 import 'package:nushi/widgets.dart';
 
@@ -80,8 +83,9 @@ class GeneralSection extends StatelessWidget {
 /// were each a group of one row: when idle chats sleep (the daemon's, once
 /// it said), spelling (the app's own preference, where there's a checker;
 /// ADR 0083), whether Enter starts a line in the boxes that send (ADR
-/// 0147), local links in a browser tab beside the chat (ADR 0094;
-/// where there are web views).
+/// 0147), the transcript's Vim keys (ADR 0157; on the desktop), local
+/// links in a browser tab beside the chat (ADR 0094; where there are web
+/// views).
 class _ChatsGroup extends StatelessWidget {
   const new(this.settings);
 
@@ -140,6 +144,23 @@ class _ChatsGroup extends StatelessWidget {
           ),
         ),
       ),
+      // The desktop's only (ADR 0157): the phone's transcript has no keys.
+      if (!kIsWeb)
+        ValueListenableBuilder(
+          valueListenable: vimKeys,
+          builder: (context, on, _) => SettingsRow(
+            'Vim keys',
+            description:
+                'Esc in the message box moves a cursor into the transcript '
+                'to select text from the keyboard.',
+            // Its own line: a description is one.
+            note: '${keyLabel(vimStopKey)} stops the turn instead of Esc.',
+            control: SettingsSwitch(
+              value: on,
+              onChanged: (v) => vimKeys.value = v,
+            ),
+          ),
+        ),
       if (webEmbedded)
         ValueListenableBuilder(
           valueListenable: linksInBrowserTab,
