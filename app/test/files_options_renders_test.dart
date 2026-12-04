@@ -9,7 +9,6 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/settings.dart';
-import 'package:nushi/source_editor.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'file_edit_helpers.dart';
@@ -41,6 +40,9 @@ final String _go = [
   for (var i = 0; i < 40; i++)
     'func step$i() {\n\tif ready {\n\t\tpour($i)\n\t}\n}\n',
 ].join('\n');
+
+/// A render's mark of the editor's engine: `_sumi` on the new one's.
+String get _engine => onNewEngine ? '_sumi' : '';
 
 Finder get _more => find.descendant(
   of: find.byType(FilesBar),
@@ -118,50 +120,58 @@ void main() {
         await closeView(tester, d);
       }, variant: macAndLinux);
 
-      renderTest('a source: guides, whitespace, tab sizes, past its end, '
-          '$w, $theme', (tester) async {
-        final (d, _) = await openEditor(
-          tester,
-          {'main.go': utf8.encode(_go)},
-          width: width,
-          brightness: brightness,
-          folder: [FolderEntry(name: 'main.go', kind: 'file')],
-        );
-        await tester.pump(const Duration(seconds: 1));
-        await tester.pumpAndSettle();
-        final app = find.byType(NushiApp);
-        await render(tester, app, 'fo_${w}_guides_$theme');
-        showWhitespace.value = true;
-        await tester.pumpAndSettle();
-        await render(tester, app, 'fo_${w}_whitespace_$theme');
-        showWhitespace.value = false;
-        for (final size in [2, 8]) {
-          tabSize.value = size;
+      renderTest(
+        'a file being edited: guides, whitespace, tab sizes, past its end, '
+        '$w, $theme',
+        (tester) async {
+          final (d, _) = await openEditor(
+            tester,
+            {'main.go': utf8.encode(_go)},
+            width: width,
+            brightness: brightness,
+            folder: [FolderEntry(name: 'main.go', kind: 'file')],
+          );
+          await tester.pump(const Duration(seconds: 1));
           await tester.pumpAndSettle();
-          await render(tester, app, 'fo_${w}_tab_size_${size}_$theme');
-        }
-        tabSize.value = 4;
-        scrollPastEnd.value = true;
-        await tester.pumpAndSettle();
-        final down = tester
-            .state<ScrollableState>(
-              find
-                  .descendant(
-                    of: find.byType(SourceEditor),
-                    matching: find.byWidgetPredicate(
-                      (w) =>
-                          w is Scrollable &&
-                          w.axisDirection == AxisDirection.down,
-                    ),
-                  )
-                  .first,
-            )
-            .position;
-        down.jumpTo(down.maxScrollExtent);
-        await tester.pumpAndSettle();
-        await render(tester, app, 'fo_${w}_past_end_$theme');
-        await endEditor(tester, d);
-      }, variant: onMac);
+          final app = find.byType(NushiApp);
+          await render(tester, app, 'fo_${w}_guides${_engine}_$theme');
+          showWhitespace.value = true;
+          await tester.pumpAndSettle();
+          await render(tester, app, 'fo_${w}_whitespace${_engine}_$theme');
+          showWhitespace.value = false;
+          for (final size in [2, 8]) {
+            tabSize.value = size;
+            await tester.pumpAndSettle();
+            await render(
+              tester,
+              app,
+              'fo_${w}_tab_size_$size${_engine}_$theme',
+            );
+          }
+          tabSize.value = 4;
+          scrollPastEnd.value = true;
+          await tester.pumpAndSettle();
+          final down = tester
+              .state<ScrollableState>(
+                find
+                    .descendant(
+                      of: editorView,
+                      matching: find.byWidgetPredicate(
+                        (w) =>
+                            w is Scrollable &&
+                            w.axisDirection == AxisDirection.down,
+                      ),
+                    )
+                    .first,
+              )
+              .position;
+          down.jumpTo(down.maxScrollExtent);
+          await tester.pumpAndSettle();
+          await render(tester, app, 'fo_${w}_past_end${_engine}_$theme');
+          await endEditor(tester, d);
+        },
+        variant: onMacEngines,
+      );
     }
   }
 }
