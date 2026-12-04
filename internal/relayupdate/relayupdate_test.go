@@ -376,8 +376,13 @@ func TestFollowsTheLink(t *testing.T) {
 
 // The update has a deadline: a host that never answers ends it.
 func TestDeadline(t *testing.T) {
-	stuck := httptest.NewTLSServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
+	// The handler waits for the test's end, not for its request's: a
+	// request that ended early on the host's side would answer an empty
+	// 200 before the deadline.
+	done := make(chan struct{})
+	stuck := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-done }))
 	defer stuck.Close()
+	defer close(done)
 	f := newFakeGitHub(t)
 	r := f.newRun(t, "1.2.9")
 	r.u.API, r.u.Client = stuck.URL, NewClient(stuck.Client().Transport)
