@@ -7,6 +7,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/key_rules.dart';
 import 'package:nushi/palette.dart';
+import 'package:nushi/rewind_picker.dart';
 import 'package:nushi/settings.dart';
 
 import 'fake_daemon.dart';
@@ -76,6 +77,35 @@ void main() {
       await closeView(tester, d);
     }, variant: macAndLinux);
   }
+
+  testWidgets('with the setting on Rewind stays in the palette, with no '
+      'key, and opens the picker', (tester) async {
+    final (d, _) = await vimApp(
+      tester,
+      rewind: true,
+      items: [
+        userSays('u', 'How warm is the cache?')..rewindable = true,
+        agentSays('a', vimAnswer),
+      ],
+    );
+    await press(tester, LogicalKeyboardKey.keyK, cmd: true);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(Palette),
+        matching: find.byType(TextField),
+      ),
+      'Rewind',
+    );
+    await tester.pump();
+    expect(_inPalette('Rewind…'), findsOne);
+    expect(_inPalette('Esc Esc'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(RewindPicker), findsOne);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await closeView(tester, d);
+  }, variant: onMac);
 
   test('a binding chosen as ⌃C with the setting off goes as the setting '
       'turns on, and comes back as it turns off, at once', () {

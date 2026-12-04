@@ -41,7 +41,8 @@ final List<Item> vimItems = [
 
 /// The app on chat c of [items], the Vim keys setting [on], its turn
 /// running when [busy], waiting on the user when [waiting] (a question
-/// among [items]), its agent able to fork side chats with [fork],
+/// among [items]), its agent able to fork side chats with [fork] and to
+/// rewind with [rewind],
 /// the [files] named there in its folder (their names are links), in
 /// [brightness]'s theme, settled; Linux's window and conventions on
 /// Linux.
@@ -53,6 +54,7 @@ Future<(Daemon, FakeDaemon)> vimApp(
   bool busy = false,
   bool waiting = false,
   bool fork = false,
+  bool rewind = false,
   List<String> files = const [],
   Brightness? brightness,
 }) async {
@@ -67,6 +69,7 @@ Future<(Daemon, FakeDaemon)> vimApp(
     busy: busy,
     waiting: waiting,
     canFork: fork,
+    canRewind: rewind,
     started: busy ? Int64(clock().millisecondsSinceEpoch) : null,
   );
   final c = chat('c', 'claude', 'A chat about a cache', status: status);

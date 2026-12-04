@@ -8,6 +8,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/items.dart';
 import 'package:nushi/message_actions.dart';
 import 'package:nushi/selection_lines.dart';
+import 'package:nushi/settings.dart' show vimKeys;
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -97,6 +98,19 @@ void main() {
     // Plain: a copy that worked is no failure (no ×, no failure's fill).
     expect(find.byTooltip('Dismiss'), findsNothing);
     await tester.tap(find.byTooltip('Rewind to here\u2002Esc Esc'));
+    expect(rewound, 1);
+    d.dispose();
+  }, variant: onMac);
+
+  testWidgets('with the Vim keys on, Rewind says no key: Esc Esc no '
+      'longer opens it', (tester) async {
+    vimKeys.value = true;
+    var rewound = 0;
+    final (d, _) = await _hovered(tester, _user, [
+      _user,
+    ], onRewind: () => rewound++);
+    expect(find.byTooltip('Rewind to here\u2002Esc Esc'), findsNothing);
+    await tester.tap(find.byTooltip('Rewind to here'));
     expect(rewound, 1);
     d.dispose();
   }, variant: onMac);
