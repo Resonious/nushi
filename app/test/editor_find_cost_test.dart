@@ -130,7 +130,7 @@ void main() {
     expect(f.count, '1 of 10,000+');
     expect(Search.looked, lessThan(10002 * (4 + segmentCharge)));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   testWidgets('a frame paints the matches in sight; a step repaints the two '
       'it moves between, and lays out only for the selection', (tester) async {
@@ -180,7 +180,7 @@ void main() {
     expect(layouts(), 1, reason: "the selection's, and no scroll");
     expect(down.position.pixels, at);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   testWidgets('a step to a match far out of sight jumps near it by the line '
       'height, then onto it once laid out', (tester) async {
@@ -207,7 +207,7 @@ void main() {
     // The selection's layout, the jump's and at most a correction's.
     expect(layouts(), lessThanOrEqualTo(3));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   testWidgets('an edit while the bar is open looks again only from the '
       'segment it changed; the matches before it stand', (tester) async {
@@ -236,7 +236,7 @@ void main() {
     // Typing in the editor neither moves the selection nor the view.
     expect(_selected(tester), (299991, 3, 3));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   testWidgets('in 300,000 lines of one character, a key looks at a '
       "slice's worth of lines, not a slice's worth of characters", (
@@ -260,5 +260,5 @@ void main() {
     await _counted(tester, f);
     expect(f.count, 'None');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 }

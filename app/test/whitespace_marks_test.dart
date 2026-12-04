@@ -195,7 +195,7 @@ void main() {
       closeTo(left + line.offset.dx + space.center.dx, 0.01),
     );
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   testWidgets('scrolled sideways, the overlay marks where the line is now, '
       'only what shows', (tester) async {
@@ -254,7 +254,7 @@ void main() {
     );
     await render(tester, find.byType(SourceEditor), 'whitespace_scrolled');
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   testWidgets('Settings › Appearance has Show whitespace, off at first', (
     tester,

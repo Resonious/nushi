@@ -44,7 +44,7 @@ void main() {
     expect(flooredAsks - before, 3);
     expect(editOf(d, 'notes.txt').controller.codeLines.length, 48);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   // How it was met (as reported): with Scroll past end on, a short
   // file can scroll, and re_editor's own find, bringing a match to the
@@ -113,5 +113,5 @@ void main() {
     expect(flooredAsks - before, 0, reason: 'asked above the start');
     expect(editOf(d, 'Dockerfile').controller.codeLines.length, 49);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 }

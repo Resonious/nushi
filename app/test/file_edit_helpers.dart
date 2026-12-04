@@ -141,15 +141,19 @@ Finder get unsavedDot => find.byType(UnsavedDot);
 
 /// A test on each of [platforms], once on re_editor's engine and once on
 /// sumi's: the new code editor's switch off, then on, before any file
-/// opens (an edit keeps the engine it was made with, spec C.1.6).
+/// opens (an edit keeps the engine it was made with, spec C.1.6); with
+/// [reEditorOnly], on re_editor's alone, for what goes with it at S6.
 final class Engines extends TestVariant<(TargetPlatform, bool)> {
-  const new(this.platforms);
+  const new(this.platforms, {this.reEditorOnly = false});
 
   final Set<TargetPlatform> platforms;
 
+  /// Whether the test runs on re_editor's engine only.
+  final bool reEditorOnly;
+
   @override
   Iterable<(TargetPlatform, bool)> get values => [
-    for (final p in platforms) ...[(p, false), (p, true)],
+    for (final p in platforms) ...[(p, false), if (!reEditorOnly) (p, true)],
   ];
 
   @override
@@ -176,6 +180,10 @@ const onMacEngines = Engines({TargetPlatform.macOS});
 
 /// Both engines on Linux.
 const onLinuxEngines = Engines({TargetPlatform.linux});
+
+/// re_editor's engine alone on the Mac, the switch off: a test of what
+/// goes with re_editor at S6 (spec C.4.6).
+const onMacReEditor = Engines({TargetPlatform.macOS}, reEditorOnly: true);
 
 /// Whether files open in sumi's engine in this test (the switch on).
 bool get onNewEngine => newEditorOn;

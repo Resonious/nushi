@@ -91,7 +91,7 @@ void main() {
     final line = _dump.split('\n').first.toLowerCase();
     expect(first, hasLength('s'.allMatches(line).length - 1));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   testWidgets('scrolled to the end, the matches there are painted', (
     tester,
@@ -130,7 +130,7 @@ void main() {
     expect(painted.where((m) => m.startIndex == last), isNotEmpty);
     expect(painted.length, lessThan(3000));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   testWidgets("a long wrapped line's matches are painted half a screen "
       'past what shows, above and below, every one in sight', (tester) async {
@@ -166,7 +166,7 @@ void main() {
     // A screen of them, and half a screen's more above and below.
     expect(painted.length, lessThan(inSight.length * 2.5));
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 
   testWidgets('⏎ goes on past the 10,000 matches kept; ⇧⏎ from the first '
       "goes to the file's last, ⏎ from there round to the first", (
@@ -222,5 +222,5 @@ void main() {
     expect(selected(), (0, 11));
     expect(_shows(tester, 0), isTrue);
     await endEditor(tester, d);
-  }, variant: onMac);
+  }, variant: onMacReEditor);
 }
