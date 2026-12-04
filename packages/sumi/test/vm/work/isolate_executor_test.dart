@@ -43,4 +43,35 @@ void main() {
       );
     },
   );
+
+  // A worker's isolate has no sink of its own: its slow steps come back
+  // as results and are written on the UI's side.
+  test(
+    "a worker's slow step is logged from the isolate",
+    timeout: const Timeout(Duration(seconds: 30)),
+    () async {
+      final lines = StreamController<CodeLogLine>();
+      addTearDown(lines.close);
+      // Before the stream closes: a late line has nowhere to go.
+      addTearDown(CodeLog.debugReset);
+      CodeLog.sink = lines.add;
+      // Every step is slow, whatever the machine.
+      CodeLog.workerLimit = 0;
+      final model = CodeModel(
+        codeLines(400),
+        options: const CodeModelOptions(language: 'go'),
+        executor: IsolateExecutor(),
+      );
+      addTearDown(model.dispose);
+      await expectLater(
+        lines.stream.where((l) => l.attrs['what'] == 'worker read'),
+        emits(
+          isA<CodeLogLine>()
+              .having((l) => l.level, 'level', CodeLogLevel.info)
+              .having((l) => l.attrs['lines'], 'lines', '400')
+              .having((l) => l.attrs['lang'], 'lang', 'go'),
+        ),
+      );
+    },
+  );
 }

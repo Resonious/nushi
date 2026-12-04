@@ -35,7 +35,7 @@ String _code(String path) =>
 const _coreFolders = [
   'lib/src/text', 'lib/src/change', 'lib/src/state', 'lib/src/unicode', //
   'lib/src/display', 'lib/src/fold', 'lib/src/words', 'lib/src/work',
-  'lib/src/highlight', 'lib/src/testing',
+  'lib/src/highlight', 'lib/src/testing', 'lib/src/log',
 ];
 
 List<String> _coreFiles() => [
@@ -71,7 +71,7 @@ const _coreNames = {
   'deleteBy', 'moveBy', 'selectAll', 'selectWordAt', 'selectLineAt',
   'insertNewlineAndIndent', 'indentLines', 'outdentLines',
   'toggleLineComment', 'transpose', 'killToLineEnd', 'yank', 'openLine',
-  'moveLines', 'deleteToLineEdge',
+  'moveLines', 'deleteToLineEdge', 'CodeLog', 'CodeLogLevel', 'CodeLogLine',
 };
 
 /// Part B's public names (B.9.3, B.11, B.12, B.15): all sumi.dart adds.

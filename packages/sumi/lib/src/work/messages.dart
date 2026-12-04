@@ -5,8 +5,8 @@ import 'package:sumi/src/work/doc_worker.dart';
 
 // The DocWorker protocol (A.11.2). UI to worker: DocInit, DocChange,
 // DocHint, DocSettingsChange, DocScanNow. Worker to UI: CellsResult,
-// FoldScanResult, SpansResult; each array is owned by its message and
-// never reused by the worker.
+// FoldScanResult, SpansResult, and a WorkReport for a slow step; each
+// array is owned by its message and never reused by the worker.
 
 /// The document's raw text, sent once per document.
 final class DocInit {
@@ -153,4 +153,29 @@ final class SpansResult {
 
   /// The packed triples.
   final Uint32List spans;
+}
+
+/// A step or a message that took `DocSettings.reportOver` or longer in
+/// the worker, for the package's log (`CodeLog`): only numbers and the
+/// work's name, as every log line.
+final class WorkReport {
+  /// [what] took [micros] on a document of [lines] lines and [chars]
+  /// UTF-16 units, spending [spent] units of its budget.
+  const new(this.what, this.micros, this.spent, this.lines, this.chars);
+
+  /// The work: `worker read`, `worker change`, `worker cells`,
+  /// `worker fold scan`, `worker highlight view`, `worker highlight all`.
+  final String what;
+
+  /// How long it took, in microseconds.
+  final int micros;
+
+  /// Budget units the step used (0 for a message).
+  final int spent;
+
+  /// The worker's document: its lines.
+  final int lines;
+
+  /// The worker's document: its UTF-16 units.
+  final int chars;
 }

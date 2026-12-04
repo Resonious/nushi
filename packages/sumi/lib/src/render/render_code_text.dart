@@ -11,6 +11,7 @@ import 'package:sumi/src/display/wrap_metrics.dart';
 import 'package:sumi/src/layout/code_metrics.dart';
 import 'package:sumi/src/layout/line_layout.dart';
 import 'package:sumi/src/layout/line_measurer.dart';
+import 'package:sumi/src/log/code_log.dart';
 import 'package:sumi/src/render/content_picture.dart';
 import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/src/render/fold_hit.dart';
@@ -438,6 +439,9 @@ class RenderCodeText extends RenderBox with OverlayChildren {
 
   @override
   void performLayout() {
+    final started = CodeLog.start();
+    final shaped = CodeTextStats.linesShaped;
+    final built = CodeTextStats.paragraphsBuilt;
     final model = _model;
     final metrics = _metrics ??= CodeMetrics.measure(_theme, _textScaler);
     final gutterMetrics = _gutterMetrics = GutterMetrics(
@@ -500,6 +504,12 @@ class RenderCodeText extends RenderBox with OverlayChildren {
       final held = fix.vertical == 0 && fix.horizontal == 0;
       if (held && settledY && settledX) break;
       if (cycle == 2) {
+        if (!held) {
+          CodeLog.odd(
+            'editor needed a third layout cycle',
+            () => {'wrap': '$_wrap', ...model.logShape},
+          );
+        }
         assert(held, 'RenderCodeText needed a third layout cycle (B.5.1)');
         break;
       }
@@ -522,6 +532,17 @@ class RenderCodeText extends RenderBox with OverlayChildren {
       onLaidOutUnderPointer?.call();
     }
     _content.dirty = true;
+    CodeLog.slow(
+      'layout',
+      started,
+      () => {
+        'shaped': '${CodeTextStats.linesShaped - shaped}',
+        'paragraphs': '${CodeTextStats.paragraphsBuilt - built}',
+        'rows': '${rows.isEmpty ? 0 : rows.lastLine - rows.firstLine + 1}',
+        'wrap': '$_wrap',
+        ...model.logShape,
+      },
+    );
   }
 
   PaintContext _paintContext(FrameGeometry geometry) => PaintContext(
@@ -547,8 +568,21 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     final geometry = _geometry;
     if (geometry == null) return;
     assert(offset == Offset.zero, 'a repaint boundary paints at zero');
+    final started = CodeLog.start();
+    final shaped = CodeTextStats.linesShaped;
+    final built = CodeTextStats.paragraphsBuilt;
     _content.paint(context, _rows, _paintContext(geometry));
     paintOverlays(context, offset);
+    CodeLog.slow(
+      'paint',
+      started,
+      () => {
+        'shaped': '${CodeTextStats.linesShaped - shaped}',
+        'paragraphs': '${CodeTextStats.paragraphsBuilt - built}',
+        'wrap': '$_wrap',
+        ..._model.logShape,
+      },
+    );
   }
 
   @override

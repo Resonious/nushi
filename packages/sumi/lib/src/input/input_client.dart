@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:sumi/src/input/delta_edits.dart';
 import 'package:sumi/src/input/input_geometry.dart';
 import 'package:sumi/src/input/key_router.dart';
+import 'package:sumi/src/log/code_log.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/src/state/ime_window.dart';
 import 'package:sumi/src/state/model.dart';
@@ -303,6 +304,10 @@ class CodeInputClient with TextInputClient, DeltaTextInputClient {
     }
     if (stale) {
       CodeTextStats.imeResyncs++;
+      CodeLog.odd(
+        'editor sent its input window again',
+        () => {'deltas': '${textEditingDeltas.length}', ..._model.logShape},
+      );
       _sendWindow(force: true);
     } else if (echoed || (_foreign && !_model.isComposing)) {
       _sendWindow(force: true);

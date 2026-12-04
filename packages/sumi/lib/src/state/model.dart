@@ -13,6 +13,7 @@ import 'package:sumi/src/fold/fold_source.dart';
 import 'package:sumi/src/fold/fold_state.dart';
 import 'package:sumi/src/fold/kept_fold.dart';
 import 'package:sumi/src/highlight/syntax_engine.dart';
+import 'package:sumi/src/log/code_log.dart';
 import 'package:sumi/src/state/commands.dart';
 import 'package:sumi/src/state/disk_change.dart';
 import 'package:sumi/src/state/history.dart';
@@ -74,6 +75,7 @@ final class CodeModel {
        _history = History(capBytes: options.historyCapBytes),
        _sources = List.unmodifiable(options.foldSources),
        _ranges = ModelRanges(options.foldSources.length) {
+    final started = CodeLog.start();
     final doc = CodeDocument.fromRaw(raw);
     final at = caret == null ? 0 : doc.offsetAt(caret);
     _state = CodeState(doc: doc, selection: CodeSelection.caret(at));
@@ -90,11 +92,26 @@ final class CodeModel {
       DocWorker.create,
       _onResult,
       // A job's throw goes to the zone (A.11.2): tests fail on it and the
-      // app's zone logs it.
-      onError: (e, s) => Zone.current.handleUncaughtError(e, s),
+      // app's zone logs it. The log's own line says what document it was.
+      onError: (e, s) {
+        CodeLog.odd('editor worker failed', _shape);
+        Zone.current.handleUncaughtError(e, s);
+      },
     )..send(DocInit(0, raw, _settings));
     _askHosts();
+    CodeLog.slow('open', started, _shape);
   }
+
+  /// The document in numbers, for a log line: never its text.
+  Map<String, String> _shape() => {
+    'lines': '${doc.lineCount}',
+    'chars': '${doc.length}',
+    'lang': ?_language,
+  };
+
+  /// [_shape] for Part B's lines (layout, paint, the input method).
+  @internal
+  Map<String, String> get logShape => _shape();
 
   late final Executor _executor;
 
@@ -138,8 +155,12 @@ final class CodeModel {
   /// Whether a fold scan was asked while composing.
   bool _scanHeld = false;
 
-  DocSettings get _settings =>
-      DocSettings(tabSize: _tabSize, language: _language, syntax: _syntax);
+  DocSettings get _settings => DocSettings(
+    tabSize: _tabSize,
+    language: _language,
+    syntax: _syntax,
+    reportOver: CodeLog.on ? CodeLog.workerLimit : null,
+  );
 
   /// The current state.
   CodeState get state => _state;
@@ -225,7 +246,14 @@ final class CodeModel {
             tr.event == EditEvent.redo)) {
       throw ArgumentError.value(tr.event, 'tr.event', 'not for dispatch');
     }
-    if (_disposed || !identical(tr.before, _state)) return false;
+    if (_disposed) return false;
+    if (!identical(tr.before, _state)) {
+      CodeLog.odd(
+        'editor refused a stale edit',
+        () => {'event': tr.event.name, ..._shape()},
+      );
+      return false;
+    }
     if (readOnly && tr.docChanged) return false;
     _apply(tr);
     return true;
@@ -488,6 +516,7 @@ final class CodeModel {
 
   /// The orchestration of the class comment, for an accepted [tr].
   void _apply(Transaction tr, {ExternalHistory? history}) {
+    final started = CodeLog.start();
     _depth++;
     try {
       if (tr.event != EditEvent.external && _folds.count > 0) {
@@ -549,6 +578,7 @@ final class CodeModel {
     } finally {
       _depth--;
     }
+    CodeLog.slow('edit', started, () => {'event': tr.event.name, ..._shape()});
     _drain();
   }
 
@@ -590,6 +620,7 @@ final class CodeModel {
   /// unchanged.
   bool _setFolds(FoldState next) {
     if (identical(next, _folds)) return false;
+    final started = CodeLog.start();
     final before = _state;
     final r = selection.primary;
     final block =
@@ -620,6 +651,11 @@ final class CodeModel {
     } finally {
       _depth--;
     }
+    CodeLog.slow(
+      'fold',
+      started,
+      () => {'folded': '${_folds.count}', ..._shape()},
+    );
     _drain();
     return true;
   }
@@ -650,6 +686,32 @@ final class CodeModel {
   }
 
   void _handle(Object result) {
+    if (result is WorkReport) {
+      return CodeLog.worked(
+        result.what,
+        result.micros,
+        () => {
+          'spent': '${result.spent}',
+          'lines': '${result.lines}',
+          'chars': '${result.chars}',
+          'lang': ?_language,
+        },
+      );
+    }
+    final started = CodeLog.start();
+    _land(result);
+    CodeLog.slow(
+      switch (result) {
+        FoldScanResult() => 'fold scan landing',
+        CellsResult() => 'cells landing',
+        _ => 'highlight landing',
+      },
+      started,
+      _shape,
+    );
+  }
+
+  void _land(Object result) {
     switch (result) {
       case FoldScanResult():
         final hops = _splices.since(result.version);

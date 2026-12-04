@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:sumi/src/log/code_log.dart';
 
 /// Work counters for cost tests, reset in each test's `setUp`.
 ///
@@ -108,9 +109,14 @@ abstract final class CoreStats {
   /// spans (B-HL-12): the chunks the edit touched, never every chunk.
   static int spanChunksVisited = 0;
 
-  /// Sets every counter back to 0. It does not touch the executor
-  /// (`debugDefaultExecutor`), which each test's `setUp` sets fresh.
+  /// Sets every counter back to 0 and the log (`CodeLog`) back to no sink,
+  /// so no test sees a line another asked for. It does not touch the
+  /// executor (`debugDefaultExecutor`), which each test's `setUp` sets
+  /// fresh.
   static void reset() {
+    // Marked for tests, as this class is.
+    // ignore: invalid_use_of_visible_for_testing_member
+    CodeLog.debugReset();
     unitsScanned = unitsJoined = unitsCopied = nodesCopied = 0;
     leafVisits = linesCompared = 0;
     indexWrites = indexReads = rowsEstimated = sideTableWrites = 0;

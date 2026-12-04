@@ -19,6 +19,7 @@ A file in the Files pane showed in one of two views: re_editor for a file the ed
 - Find counts matches past 5,000 characters on a long line, which `SourceView` cut away.
 - Japanese and English mixed keep one baseline grid: the code font's strut is forced, and a wide character's measured advance sets its cells.
 - Two read-only views stay in the tree until S6.
+- Amended 2026-12-04: **the package has a log of its own** (`CodeLog` in `package:sumi/core.dart`). The host sets one sink (`editor_log.dart` sends the lines to the app's log, ADR 0038); with no sink nothing is timed. Two kinds of line: `editor slow`, for work that took its limit or longer (16 ms on the UI's isolate: opening, an edit, a result landing, a fold, layout, paint; 100 ms for a worker's step: reading the text, cells, the fold scan, highlighting, which a worker reports as a result since its isolate has no sink), and the odd things by name (an edit refused as stale, a third layout cycle, an input method's window sent again, a worker's job that threw). A line carries what it was, how long it took, the document in numbers (lines, characters, language) and what the work built; never text of the file or its name. A kind of line is written at most once in 10 s and all kinds together at most 6, then one in 10 s; what was held back is counted on the kind's next line. Costs in the tests stay counted: the tests of the log run on a clock they set.
 
 ## Alternatives considered
 - **Fixing re_editor**: its line model, input client and scroll are the problems, and a fork would be ours to keep anyway.

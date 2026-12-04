@@ -17,6 +17,7 @@ export 'src/fold/kept_fold.dart' show KeptFold;
 export 'src/fold/profiles.dart' show LanguageProfile;
 export 'src/highlight/syntax_engine.dart'
     show LineSpans, LineTokenizer, SyntaxEngine, SyntaxFactory;
+export 'src/log/code_log.dart' show CodeLog, CodeLogLevel, CodeLogLine;
 export 'src/state/commands.dart'
     show
         Command,

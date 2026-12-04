@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import 'package:sumi/src/change/change_set.dart';
 import 'package:sumi/src/highlight/highlight_job.dart';
 import 'package:sumi/src/highlight/syntax_engine.dart';
+import 'package:sumi/src/log/code_log.dart';
 import 'package:sumi/src/stats.dart';
 import 'package:sumi/src/text/document.dart';
 import 'package:sumi/src/work/cells_job.dart';
@@ -37,7 +38,7 @@ abstract interface class DocJob {
 @immutable
 final class DocSettings {
   /// The settings.
-  const new({this.tabSize = 4, this.language, this.syntax});
+  const new({this.tabSize = 4, this.language, this.syntax, this.reportOver});
 
   /// Tab stops in cells.
   final int tabSize;
@@ -48,15 +49,20 @@ final class DocSettings {
   /// Builds the highlight engine; null: no highlighting.
   final SyntaxFactory? syntax;
 
+  /// Microseconds from which the worker posts a `WorkReport` for a step
+  /// or a message; null: the worker reads no clock (`CodeLog`).
+  final int? reportOver;
+
   @override
   bool operator ==(Object other) =>
       other is DocSettings &&
       other.tabSize == tabSize &&
       other.language == language &&
+      other.reportOver == reportOver &&
       identical(other.syntax, syntax);
 
   @override
-  int get hashCode => Object.hash(tabSize, language, syntax);
+  int get hashCode => Object.hash(tabSize, language, syntax, reportOver);
 }
 
 /// One worker per document (A.11.2), internal. Holds its own
@@ -70,7 +76,8 @@ final class DocSettings {
 /// dropped for that document and its error posted once as a
 /// [JobFailure], which the executor reports on `onError`; the other jobs
 /// go on. `DocScanNow` is also the typing pause for highlighting: both
-/// its steps run again (B.7.2).
+/// its steps run again (B.7.2). With `DocSettings.reportOver` set, a
+/// message or a step that took that long is posted as a `WorkReport`.
 final class DocWorker implements Deferrable {
   /// A worker waiting for its `DocInit`.
   new();
@@ -83,15 +90,20 @@ final class DocWorker implements Deferrable {
   final FoldJob _fold = FoldJob();
   final Set<DocJob> _dropped = {};
   final List<JobFailure> _failures = [];
+  final List<WorkReport> _reports = [];
   CodeDocument? _doc;
+  int? _reportOver;
 
   List<DocJob> get _jobs => [_highlight, _cells, _fold];
 
   @override
   void receive(Object message) {
     if (message is DocInit) {
+      _reportOver = message.settings.reportOver;
+      final started = _start();
       final doc = _doc = CodeDocument.fromRaw(message.raw);
       _each((job) => job.init(doc, message.version, message.settings));
+      _report('worker read', started, 0);
       return;
     }
     final doc = _doc;
@@ -100,11 +112,14 @@ final class DocWorker implements Deferrable {
     }
     switch (message) {
       case DocChange(:final version, :final changes):
+        final started = _start();
         final after = _doc = changes.apply(doc);
         _each((job) => job.changed(changes, after, version));
+        _report('worker change', started, 0);
       case DocHint(:final firstLine, :final lastLine):
         _each((job) => job.hint(firstLine, lastLine));
       case DocSettingsChange(:final settings):
+        _reportOver = settings.reportOver;
         _each((job) => job.settings(settings));
       case DocScanNow():
         _guard(_fold, _fold.request);
@@ -119,15 +134,24 @@ final class DocWorker implements Deferrable {
     _failures
       ..forEach(post)
       ..clear();
+    _reports
+      ..forEach(post)
+      ..clear();
     final job = _nextJob();
     if (job != null) {
+      final what = _name(job);
+      final started = _start();
       _guard(job, () {
         final used = job.step(budget, post);
         // A whole highlight pass is one indivisible engine call, bounded
         // by B.7.2's sizes instead (EX2).
         if (!identical(job, _highlight)) _countStep(used);
+        _report(what, started, used);
       });
       _failures
+        ..forEach(post)
+        ..clear();
+      _reports
         ..forEach(post)
         ..clear();
     }
@@ -137,6 +161,7 @@ final class DocWorker implements Deferrable {
   @override
   bool get deferrable =>
       _failures.isEmpty &&
+      _reports.isEmpty &&
       identical(_nextJob(), _highlight) &&
       !_highlight.hasWindow;
 
@@ -153,6 +178,28 @@ final class DocWorker implements Deferrable {
   }
 
   bool _live(DocJob job) => !_dropped.contains(job);
+
+  /// The step [job] is about to run, as a `WorkReport` names it.
+  String _name(DocJob job) => identical(job, _cells)
+      ? 'worker cells'
+      : identical(job, _fold)
+      ? 'worker fold scan'
+      : _highlight.hasWindow
+      ? 'worker highlight view'
+      : 'worker highlight all';
+
+  int _start() => _reportOver == null ? -1 : CodeLog.now();
+
+  /// Holds a report of [what], begun at [started], when it took
+  /// `reportOver` or longer; the next step posts it.
+  void _report(String what, int started, int spent) {
+    final over = _reportOver;
+    final doc = _doc;
+    if (over == null || started < 0 || doc == null) return;
+    final took = CodeLog.now() - started;
+    if (took < over) return;
+    _reports.add(WorkReport(what, took, spent, doc.lineCount, doc.length));
+  }
 
   void _each(void Function(DocJob job) call) {
     for (final job in _jobs) {
