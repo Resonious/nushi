@@ -175,7 +175,7 @@ With **Vim keys** on, you can move a cursor through the transcript and select te
 
 1. Open **Settings**, then **General**, and turn on **Vim keys**.
 2. In the message box, press **Esc**. A cursor shows in the transcript, and a pill at its bottom left says **Normal**.
-3. Move with `h` `j` `k` `l`, `w` `b` `e`, `0` `$`, `{` `}`, `gg` `G`, or ⌃D and ⌃U, and `f` with a character to jump to it on the line. A number first repeats a move (`3j`).
+3. Move with `h` `j` `k` `l`, `w` `b` `e`, `0` `$`, `{` `}`, `gg` `G`, or ⌃D and ⌃U, and `f` with a character to jump to it on the line. A number first repeats a move (`3j`). Press `/` to search: type, then press Enter to put the cursor on the match, and `n` or `N` for the next or previous one.
 4. Press `v` to select characters or `V` to select whole lines, and move to grow the selection.
 5. Press `y` to copy it, `r` to reply to it, or `s` to ask a side chat about it. In Normal mode, `yy` copies the cursor's line.
 6. Press `i` (or click the box) to go back to writing.
