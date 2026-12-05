@@ -65,9 +65,8 @@ const IconData paneIcon = Icons.view_sidebar_outlined;
 /// 2 tools, 1m 03s". The count shows only when its steps are known (a
 /// background subagent's aren't after the chat reopened), the tokens once
 /// the agent reported them, the time only when the daemon knows it.
-/// Without [time], its tokens and time are left to [subagentTime].
-String subagentState(SubagentRun s, {bool time = true}) {
-  final spent = time ? subagentTime(s) : '';
+String subagentState(SubagentRun s) {
+  final spent = subagentTime(s);
   return [..._stateWords(s), if (spent.isNotEmpty) spent].join(', ');
 }
 
@@ -159,19 +158,10 @@ String settingText(Setting s) => s.name.isEmpty
 /// [subagentState] in [style] (red once it failed), its time ticking while
 /// the subagent works.
 class SubagentState extends StatelessWidget {
-  const new(
-    this.s, {
-    required this.style,
-    super.key,
-    this.time = true,
-    this.fitted = false,
-  });
+  const new(this.s, {required this.style, super.key, this.fitted = false});
 
   final SubagentRun s;
   final TextStyle style;
-
-  /// Whether its time and tokens show ([subagentState]).
-  final bool time;
 
   /// Whether it's the fullest of [subagentStatesNarrow] that fits whole,
   /// its time first.
@@ -184,7 +174,7 @@ class SubagentState extends StatelessWidget {
         : this.style;
     if (!fitted) {
       return LiveText(
-        () => subagentState(s, time: time),
+        () => subagentState(s),
         live: subagentRunning(s),
         style: style,
       );
