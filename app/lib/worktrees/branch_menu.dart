@@ -232,10 +232,7 @@ class BranchMenu extends StatelessWidget {
   }
 
   Future<void> _newBranch(BuildContext context) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => NewBranchDialog(from: branch),
-    );
+    final name = await askNewBranch(context, branch);
     if (name != null && context.mounted) {
       await _switch(context, name, create: true);
     }

@@ -161,6 +161,7 @@ Everything clickable is one of these (`controls.dart` and its parts, ADR [0049](
 | `SettingsSwitch` | a `Toggle` in a settings row, and everywhere else an on/off sits; `run` makes it a call | |
 | `nushiDialog` (`widgets.dart`) | every dialog: a title, content 460 wide (`width` for a form), actions large at the right; `onClose` puts a × at the title's end (a list to manage) | an `AlertDialog` of a view's own |
 | `confirm` | a yes/no question: Cancel and the action, `destructive` in red (Cancel then has the focus) | |
+| `askText` (`ask_text.dart`) | a line of text to name something: a field, a muted note under it, Cancel and the action; `check` keeps the dialog open on an error it shows | a new dialog of its own with one field |
 | `cardBox`, `floatBox`, `framed` (`theme.dart`) | a card on a pane; what floats (hairline, soft shadow); a picture that needs an edge | an outlined box |
 | `PhasePill`, `NeedsYou`, `StatePill`/`ItemStatePill` | a state in words: its ink on its soft fill; "Needs you" on a card that waits; a pull request's state | a tinted card |
 | `NotePill` | a short note in words, a state's ink on its soft fill (`NoteTone`: quiet, accent, done, needs, crashed); with `onTap` a button with a `trailing` icon of where it goes (the Files pane's path row: "3 changed lines since main ›" to the source), with `icon` one leading it (a diff's "2 sent", which opens its sent comments' list) | a muted word for a state that must be seen; a chat's state (`PhasePill`) |

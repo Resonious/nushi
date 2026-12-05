@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:nushi/controls/ask_text.dart';
 import 'package:nushi/controls/menu.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -31,32 +32,15 @@ Future<JiraBoard?> pickBoard(BuildContext context, List<JiraBoard> boards) =>
       ),
     );
 
-/// Asks a saved search's name; null when cancelled.
-Future<String?> askName(BuildContext context) async {
-  // Not disposed: the dialog may still be closing.
-  final name = TextEditingController();
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => nushiDialog(
-      'Save the search',
-      TextField(
-        controller: name,
-        autofocus: true,
-        decoration: const InputDecoration(hintText: 'Name'),
-        onSubmitted: (_) => Navigator.pop(context, true),
-      ),
-      [
-        Button(label: 'Cancel', onPressed: () => Navigator.pop(context, false)),
-        Button(
-          label: 'Save',
-          kind: ButtonKind.primary,
-          onPressed: () => Navigator.pop(context, true),
-        ),
-      ],
-    ),
-  );
-  return ok ?? false ? name.text.trim() : null;
-}
+/// Asks a saved search's name; null when cancelled, empty when saved
+/// without one.
+Future<String?> askName(BuildContext context) => askText(
+  context,
+  title: 'Save the search',
+  action: 'Save',
+  hint: 'Name',
+  allowEmpty: true,
+);
 
 /// A status's color by its category: to do, in progress, done.
 Color statusColor(Tokens t, String category) => switch (category) {

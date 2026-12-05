@@ -10,7 +10,6 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/items.dart';
-import 'package:nushi/worktrees/branch_dialogs.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -146,7 +145,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Rename'));
       await tester.pumpAndSettle();
-      expect(find.byType(RenameBranchDialog), findsOneWidget);
+      expect(find.text('Rename branch'), findsOneWidget);
       await expectLater(
         find.byType(AlertDialog),
         matchesGoldenFile('goldens/branch_rename_$name.png'),
@@ -178,7 +177,7 @@ void main() {
     await tester.pumpAndSettle();
     final sent = fake.calls.whereType<RenameBranchRequest>().single;
     expect((sent.chatId, sent.branch), ('c', 'me/login-fix'));
-    expect(find.byType(RenameBranchDialog), findsNothing);
+    expect(find.text('Rename branch'), findsNothing);
     expect(reads(), greaterThan(before));
     d.dispose();
   });
@@ -204,7 +203,7 @@ void main() {
     expect(find.text('not a name git takes'), findsNothing);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.byType(RenameBranchDialog), findsNothing);
+    expect(find.text('Rename branch'), findsNothing);
     d.dispose();
   });
 
@@ -216,7 +215,7 @@ void main() {
     );
     await tester.tap(_pencil, warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.byType(RenameBranchDialog), findsNothing);
+    expect(find.text('Rename branch'), findsNothing);
     d.dispose();
   });
 
