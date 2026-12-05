@@ -516,10 +516,7 @@ class _TranscriptState extends State<Transcript> {
       pinned: pinned,
       moveHere: moveHere,
       onPin: pinnable
-          ? () => tryOrShow(
-              context,
-              () => toggleMessagePin(widget.daemon, widget.chat, e),
-            )
+          ? () => toggleMessagePin(widget.daemon, widget.chat, e)
           : null,
     ),
   };

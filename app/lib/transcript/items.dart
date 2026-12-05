@@ -191,7 +191,7 @@ class ItemView extends StatelessWidget {
           // Continue when the turn got somewhere, else Try again.
           'turn_failed' when again != null => (
             again.label,
-            () => tryOrShow(context, () async {
+            () async {
               // Its images, if they came as references, go whole.
               final r = again.request;
               final images = await daemon.images.whole(chat.id, r.images);
@@ -200,7 +200,7 @@ class ItemView extends StatelessWidget {
                   ..images.clear()
                   ..images.addAll(images),
               );
-            }),
+            },
           ),
           // A session gone: the bar in the composer's place has Delete….
           _ => null,

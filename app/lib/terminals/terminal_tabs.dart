@@ -73,7 +73,7 @@ class TerminalTabs extends StatelessWidget {
               footer: IconTap(
                 Icons.add,
                 tooltip: withKey('New terminal', keyLabel(newTerminalKey)),
-                onTap: () => tryOrShow(context, () => terms.open(chatId)),
+                onTap: () => terms.open(chatId),
               ),
               itemBuilder: (context, i) => ReorderableDragStartListener(
                 key: ValueKey(list[i].id),

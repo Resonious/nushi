@@ -337,14 +337,9 @@ class _HistorySectionState extends State<HistorySection> {
                             : () => widget.daemon.select(r.id),
                         // At once, unless the copy is all there is: then
                         // the chat goes with it, which is asked first.
-                        onClear: () => tryOrShow(
-                          context,
-                          () => r.gone
-                              ? _clearMany([r])
-                              : _clear(
-                                  ClearTranscriptsRequest(chatIds: [r.id]),
-                                ),
-                        ),
+                        onClear: () => r.gone
+                            ? _clearMany([r])
+                            : _clear(ClearTranscriptsRequest(chatIds: [r.id])),
                       );
                       return row;
                     },
@@ -360,7 +355,7 @@ class _HistorySectionState extends State<HistorySection> {
           : HistorySelectionBar(
               picked,
               onDeselect: () => setState(_selected.clear),
-              onClear: () => tryOrShow(context, () => _clearMany(picked)),
+              onClear: () => _clearMany(picked),
             ),
       children: [
         SettingsGroup(
@@ -387,10 +382,7 @@ class _HistorySectionState extends State<HistorySection> {
                   kind: ButtonKind.destructive,
                   onPressed: rows.isEmpty
                       ? null
-                      : () => tryOrShow(
-                          context,
-                          () => _clearMany(rows, all: true),
-                        ),
+                      : () => _clearMany(rows, all: true),
                 ),
               ),
             if (set != null && set.hasTranscriptDays())

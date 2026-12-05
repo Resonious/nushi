@@ -78,8 +78,7 @@ class _StartAtLoginState extends State<StartAtLogin> {
           'Login Items',
           control: Button(
             label: 'Open Login Items…',
-            onPressed: () =>
-                tryOrShow(context, () => _call(native.loginItem.openSettings)),
+            onPressed: () => _call(native.loginItem.openSettings),
           ),
         ),
     ]);

@@ -221,10 +221,7 @@ class _DeviceRow extends StatelessWidget {
           Button(
             label: 'Revoke',
             kind: ButtonKind.destructive,
-            onPressed: () => tryOrShow(
-              context,
-              () => client.revokeDevice(RevokeDeviceRequest(id: d.id)),
-            ),
+            onPressed: () => client.revokeDevice(RevokeDeviceRequest(id: d.id)),
           ),
         ],
       ),

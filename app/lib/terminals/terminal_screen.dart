@@ -219,8 +219,7 @@ class TerminalScreen extends StatelessWidget {
                 ),
                 Button(
                   label: 'Restart',
-                  onPressed: () =>
-                      tryOrShow(context, () => terms.restart(info.id)),
+                  onPressed: () => terms.restart(info.id),
                 ),
               ],
             ),

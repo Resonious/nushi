@@ -83,8 +83,7 @@ class RunnableBlock extends StatelessWidget {
                 padding: 4,
                 color: style.muted,
                 tooltip: 'Running, click to cancel',
-                onTap: () =>
-                    tryOrShow(context, () => chat.runs.stop(terms, run)),
+                onTap: () => chat.runs.stop(terms, run),
               )
             else
               IconTap(
@@ -95,10 +94,7 @@ class RunnableBlock extends StatelessWidget {
                 tooltip:
                     'Run, and send its output to ${chat.agentName} with '
                     'your next message',
-                onTap: () => tryOrShow(
-                  context,
-                  () => chat.runs.start(terms, run, script),
-                ),
+                onTap: () => chat.runs.start(terms, run, script),
               ),
           ],
           footer: run.state == RunState.idle

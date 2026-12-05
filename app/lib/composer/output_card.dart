@@ -98,10 +98,7 @@ class OutputCard extends StatelessWidget {
             size: 13,
             padding: 3,
             tooltip: 'Stop',
-            onTap: () => tryOrShow(
-              context,
-              () => chat.runs.stopCommand(daemon.terminals, run),
-            ),
+            onTap: () => chat.runs.stopCommand(daemon.terminals, run),
           ),
         ] else ...[
           // A gap, not a comma: against the command's code ink a comma

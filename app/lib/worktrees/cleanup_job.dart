@@ -351,13 +351,10 @@ class CleanUpProgress extends StatelessWidget {
                       RunButton(
                         label: 'Restore branch',
                         icon: Icons.undo,
-                        run: () => tryOrShow(context, job.restore),
+                        run: job.restore,
                       ),
                     if (job.canUnarchive)
-                      RunButton(
-                        label: 'Unarchive',
-                        run: () => tryOrShow(context, job.unarchive),
-                      ),
+                      RunButton(label: 'Unarchive', run: job.unarchive),
                   ],
                 ),
               ),

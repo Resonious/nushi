@@ -62,7 +62,7 @@ class _NotificationsGroupState extends State<NotificationsGroup> {
               descriptionColor: t.needs,
               control: Button(
                 label: 'Open Notifications…',
-                onPressed: () => tryOrShow(context, native.alerts.openSettings),
+                onPressed: () => native.alerts.openSettings(),
               ),
             ),
           row(
