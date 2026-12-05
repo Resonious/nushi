@@ -4,7 +4,7 @@ import 'package:nushi/jump_chip.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/transcript_vim_actions.dart';
-import 'package:nushi/transcript_vim_table.dart';
+import 'package:nushi/vim_bindings.dart';
 
 /// Below this width the transcript shows the mode's pill without Visual's
 /// Reply and Side chat hints (a side chat's pane).

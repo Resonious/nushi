@@ -48,10 +48,11 @@ import 'package:sumi/sumi.dart' show KeptFold;
 /// repository's merge method, each chat's pinned artifacts, and the Mac's
 /// notifications and Dock badge, the appearance and the color theme,
 /// whether the composer checks spelling, whether Enter starts a line in
-/// the boxes that send, whether the transcript takes Vim keys, whether
-/// the plan pinned over it shows collapsed, whether a chat's links open in a
-/// browser tab and which sites there may reach the local network, whether a
-/// preview's source wraps its lines and shows its whitespace,
+/// the boxes that send, whether the transcript takes Vim keys and which,
+/// whether the plan pinned over it shows collapsed, whether a chat's
+/// links open in a browser tab and which sites there may reach the local
+/// network, whether a preview's source wraps its lines and shows its
+/// whitespace,
 /// what reply cards ask the agent, the pull request each chat's tab shows,
 /// the failed checks each chat's user acted on, the comments seen of
 /// each chat's pull requests, where each open file stands,
@@ -543,6 +544,22 @@ final Pref<bool> vimKeys = _plain('vimKeys', false);
 /// Whether the Vim keys are on here: the setting, on the desktop only.
 bool get vimKeysOn => !kIsWeb && vimKeys.value;
 
+/// The Vim keys' bindings chosen in Settings › Keyboard shortcuts (ADR
+/// 0157), by a `VimAction`'s or `VimChatKey`'s name: one or two keys each
+/// as a press names them (`n`, `G`, `Ctrl+J`, `Esc`), none for no key. A
+/// binding on its default has no entry. A value that isn't a list of
+/// strings is ignored, and `vim_bindings.dart` ignores a name or a key it
+/// can't read. Changed only by a fresh map.
+final Pref<Map<String, List<String>>> vimBindings = Pref(
+  'vimBindings',
+  (v) => _entries(
+    v,
+    (l) => l is List && l.every((k) => k is String)
+        ? List<String>.unmodifiable(l)
+        : null,
+  ),
+);
+
 /// Whether the plan pinned over the composer shows collapsed, its summary
 /// line alone (ADR 0135); every chat's, the Mac's only (the phone's opens
 /// collapsed).
@@ -815,6 +832,7 @@ List<Pref<Object?>> get allPrefs => [
   checkSpelling,
   enterStartsLine,
   vimKeys,
+  vimBindings,
   planCollapsed,
   linksInBrowserTab,
   localNetworkSites,

@@ -24,10 +24,6 @@ const Map<String, VimAction> vimFixed = {
   'PageUp': VimAction.pageUp,
 };
 
-/// The transcript's Vim keys' bindings now, as a press reads them: the
-/// defaults.
-VimKeyTable get vimKeyTable => VimKeyTable.defaults;
-
 /// The keys of one mode: those that act alone (`one`), the first keys of
 /// two-key bindings with what each second key does (`two`), and each
 /// placed action's keys as written together (`named`).

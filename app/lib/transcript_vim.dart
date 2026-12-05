@@ -12,7 +12,7 @@ import 'package:nushi/bottom_follower.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show ItemKind;
 import 'package:nushi/menu.dart' show openMenus;
-import 'package:nushi/settings.dart' show vimKeys, vimKeysOn;
+import 'package:nushi/settings.dart' show vimBindings, vimKeys, vimKeysOn;
 import 'package:nushi/toast.dart';
 import 'package:nushi/transcript_cursor.dart';
 import 'package:nushi/transcript_flat.dart';
@@ -27,11 +27,13 @@ import 'package:nushi/transcript_vim_edges.dart';
 import 'package:nushi/transcript_vim_keys.dart';
 import 'package:nushi/transcript_vim_places.dart';
 import 'package:nushi/transcript_vim_table.dart';
+import 'package:nushi/vim_bindings.dart';
 
 part 'transcript_vim_acts.dart';
 part 'transcript_vim_check.dart';
 part 'transcript_vim_hints.dart';
 part 'transcript_vim_moves.dart';
+part 'transcript_vim_prefs.dart';
 part 'transcript_vim_run.dart';
 part 'transcript_vim_screen.dart';
 part 'transcript_vim_search.dart';
@@ -179,7 +181,7 @@ class TranscriptVim extends ChangeNotifier {
     _on.value = true;
     _log.info('transcript Vim keys on');
     FocusManager.instance.addListener(_focusMoved);
-    vimKeys.addListener(_settingChanged);
+    _follow(on: true);
     _focus?.requestFocus();
     notifyListeners();
     return true;
@@ -201,7 +203,7 @@ class TranscriptVim extends ChangeNotifier {
     _on.value = false;
     _log.info('transcript Vim keys off', {'resent': '$_resent'});
     FocusManager.instance.removeListener(_focusMoved);
-    vimKeys.removeListener(_settingChanged);
+    _follow(on: false);
     if (toBox) chat.draft.focusBox?.call();
     notifyListeners();
   }
@@ -387,7 +389,7 @@ class TranscriptVim extends ChangeNotifier {
     _gone = true;
     if (_mode != VimMode.off) _kept[chat] = _cursor;
     FocusManager.instance.removeListener(_focusMoved);
-    vimKeys.removeListener(_settingChanged);
+    _follow(on: false);
     _hintTimer?.cancel();
     if (identical(_shown[chat], this)) _shown[chat] = null;
     _on.dispose();
