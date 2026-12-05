@@ -9,10 +9,7 @@ extension DaemonSides on Daemon {
     chat.forking.value = true;
     try {
       final resp = await client.forkChat(ForkChatRequest(chatId: chat.id));
-      final side = ChatState(resp.chatId, chat.folder)..agent = chat.agent;
-      unawaited(_load(side));
-      chat.sideHidden.value = false;
-      chat.side.value = side;
+      _showSide(chat, resp.chatId);
     } finally {
       chat.forking.value = false;
     }
@@ -51,12 +48,18 @@ extension DaemonSides on Daemon {
     final r = await client.restoreSideChat(
       RestoreSideChatRequest(chatId: archived),
     );
-    final side = ChatState(r.chatId, chat.folder)..agent = chat.agent;
+    _showSide(chat, r.chatId, was: was);
+    _changed();
+  }
+
+  /// Shows the side chat [id] beside [chat], loading it, with what was
+  /// written in [was]'s box in its own.
+  void _showSide(ChatState chat, String id, {ChatState? was}) {
+    final side = ChatState(id, chat.folder)..agent = chat.agent;
     if (was != null) side.draft.takeFrom(was.draft);
     unawaited(_load(side));
     chat.sideHidden.value = false;
     chat.side.value = side;
-    _changed();
   }
 
   /// Applies [e] to [side]; a turn that ends while it's hidden is unseen
