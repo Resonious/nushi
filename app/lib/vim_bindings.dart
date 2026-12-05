@@ -95,9 +95,6 @@ void chooseVimKeys(String id, List<String> keys) => _change((m) {
   }
 });
 
-/// Binding [id] back on its default.
-void resetVimKeys(String id) => _change((m) => m.remove(id));
-
 /// Every binding this app knows back on its default; a name it doesn't
 /// know (a newer app's) is kept.
 void resetAllVimKeys() =>
@@ -111,7 +108,7 @@ bool vimEscFits(List<String> keys, List<String> own) =>
 
 /// Whether [k] is a key a binding can be held with: `Esc`, Control with a
 /// letter (`Ctrl+D`), or one character as typed.
-bool vimKeyReadable(String k) =>
+bool _keyReadable(String k) =>
     k == vimEsc ||
     _controlLetter.hasMatch(k) ||
     k.runes.length == 1 && k.codeUnitAt(0) >= 0x20 && k.codeUnitAt(0) != 0x7F;
@@ -144,7 +141,7 @@ final Set<String> _known = {...vimBindingIds};
 /// Control with a letter for the enter key, Control with a letter for
 /// the stop key.
 List<String>? _readable(String id, List<String>? saved) {
-  if (saved == null || !saved.every(vimKeyReadable)) return null;
+  if (saved == null || !saved.every(_keyReadable)) return null;
   return switch (_chatKeys[id]) {
     VimChatKey.enter when saved.length == 1 && vimChord(saved.single) != null =>
       saved,

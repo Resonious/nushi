@@ -12,14 +12,14 @@ import 'package:nushi/transcript_text_objects.dart';
 // entry the match or the cursor is in alone.
 
 /// The key of the entry a find's match [key] (`<entry> <n>`) is in.
-String hitEntry(String key) => key.substring(0, key.lastIndexOf(' '));
+String _hitEntry(String key) => key.substring(0, key.lastIndexOf(' '));
 
 /// The first character of [mark], a find's match, in [w]: the character
 /// it begins with; folded away (a closed row's), or begun in a widget
 /// span's own paragraph (a file chip's), the character nearest its box's
 /// top left. Null when its entry isn't laid out in [w].
 Spot? hitSpot(TranscriptWalk w, TextMark mark) {
-  final e = w.indexOf(hitEntry(mark.key));
+  final e = w.indexOf(_hitEntry(mark.key));
   if (e < 0) return null;
   final text = w.text(e);
   if (mark.start case (final paragraph, final offset)) {
@@ -71,7 +71,7 @@ int? hitNear(
       ? marks.indexed
       : [for (var i = marks.length - 1; i >= 0; i--) (i, marks[i])];
   for (final (i, m) in order) {
-    final e = index[hitEntry(m.key)];
+    final e = index[_hitEntry(m.key)];
     if (e == null || (e - s.entry) * by < 0) continue;
     if (e != s.entry) return i;
     final at = hitSpot(w, m);

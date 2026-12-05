@@ -108,8 +108,8 @@ void main() {
   });
 
   group('the changes', () {
-    test('a default chosen takes the entry away; Reset and Reset all; a '
-        'name this app does not know is kept', () {
+    test("a default chosen (a row's Reset) takes the entry away; Reset "
+        'all; a name this app does not know is kept', () {
       vimBindings.value = {
         'later': ['x'],
       };
@@ -126,7 +126,7 @@ void main() {
       expect(anyVimKeysChosen, isTrue);
       chooseVimKeys('down', ['j']);
       expect(vimBindings.value.containsKey('down'), isFalse);
-      resetVimKeys('first');
+      chooseVimKeys('first', ['g', 'g']);
       expect(vimKeysOf('first'), ['g', 'g']);
       resetAllVimKeys();
       expect(vimBindings.value, {
