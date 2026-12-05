@@ -35,7 +35,7 @@ extension _Acts on TranscriptVim {
   /// start.
   void _yank() {
     final text = _selection?.text ?? '';
-    if (text.isEmpty) return _flash(VimHint.edge);
+    if (text.isEmpty) return _flash(VimHint.nothing);
     _copy(text);
     final w = _walk();
     final a = w == null ? null : _anchor?.spotIn(w);
@@ -60,7 +60,7 @@ extension _Acts on TranscriptVim {
     selectSpots(root, w, anchor: from, cursor: to, anchorFirst: true);
     final text = _selection?.text ?? '';
     clearSpots(root);
-    if (text.isEmpty) return _flash(VimHint.edge);
+    if (text.isEmpty) return _flash(VimHint.nothing);
     _copy(text);
     _changed();
   }

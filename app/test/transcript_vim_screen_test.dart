@@ -135,7 +135,7 @@ void main() {
     expect(vim.pending, '');
 
     await vimType(tester, 'ggzb');
-    expect(vim.hint, VimHint.edge, reason: 'the first line can’t go down');
+    expect(vim.hint, VimHint.nothing, reason: 'the first line can’t go down');
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -195,7 +195,7 @@ void main() {
     await tester.pump();
     expect(vim.cursor, was);
     expect(_offset(vim), top);
-    expect(vim.hint, VimHint.write, reason: 'a key the mode has no use for');
+    expect(vim.hint, VimHint.nothing, reason: 'a key the mode has no use for');
     expect(at, isNotNull);
 
     await press(tester, LogicalKeyboardKey.keyF, ctrl: true, settle: false);

@@ -33,7 +33,7 @@ extension _Screen on TranscriptVim {
 
   /// `zz`, `zt` and `zb`: the view scrolled until the cursor's line is at
   /// its middle, top or bottom ([at]), or as far as it goes, and held
-  /// there; the cursor stays. A view that can't move flashes the hints.
+  /// there; the cursor stays. A view that can't move flashes the pill.
   void _scrollTo(ViewLine at) {
     final w = _walk();
     final l = layout();
@@ -51,7 +51,7 @@ extension _Screen on TranscriptVim {
     final p = follower.scroll.position;
     final to = (p.pixels + by).clamp(p.minScrollExtent, p.maxScrollExtent);
     _cursor = TranscriptCursor.at(w, s);
-    if ((to - p.pixels).abs() < .5) return _flash(VimHint.edge);
+    if ((to - p.pixels).abs() < .5) return _flash(VimHint.nothing);
     follower.hold(to);
     _changed();
   }

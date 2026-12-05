@@ -2,19 +2,18 @@ part of 'transcript_vim.dart';
 
 /// What the mode's pill flashes for a press that did nothing.
 enum VimHint {
-  /// A key with no meaning, or Esc in Normal.
-  write('i to write'),
-
   /// A count started while a question card waits for its answer: its
   /// keys are not the transcript's.
   question('Click the question to answer'),
 
-  /// A motion that couldn't move: the pill's key hints flash.
-  edge(null);
+  /// Anything else: a key with no meaning, Esc in Normal, a motion that
+  /// couldn't move. The pill turns amber without words, as Vim's bell:
+  /// people who turn the setting on know its keys.
+  nothing(null);
 
   new(this.text);
 
-  /// The words shown, or null to flash the key hints.
+  /// The words shown beside the mode's name, if any.
   final String? text;
 }
 

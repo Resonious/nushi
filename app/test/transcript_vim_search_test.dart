@@ -211,7 +211,7 @@ void main() {
     await vimType(tester, r'$');
     expect(_at(tester, vim), '?');
     await vimType(tester, '*');
-    expect(vim.hint, VimHint.edge, reason: 'no word on the line from here');
+    expect(vim.hint, VimHint.nothing, reason: 'no word on the line from here');
     expect(vim.cursor!.entry, 'u');
     await closeView(tester, d);
   }, variant: onMac);
@@ -233,13 +233,13 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('n and N with no find open flash the hints and move nothing', (
+  testWidgets('n and N with no find open flash the pill and move nothing', (
     tester,
   ) async {
     final (d, vim) = await _normal(tester);
     final was = vim.cursor;
     await vimType(tester, 'n');
-    expect(vim.hint, VimHint.edge);
+    expect(vim.hint, VimHint.nothing);
     await vimType(tester, 'N');
     expect(vim.cursor, was);
     await closeView(tester, d);

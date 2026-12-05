@@ -182,13 +182,13 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('r and s in Normal mode flash the hint and do nothing; y '
+  testWidgets('r and s in Normal mode flash the pill and do nothing; y '
       'waits for yy, and Esc lets it go', (tester) async {
     final copies = clipboardCopies(tester);
     final (d, fake, vim) = await _typed(tester, '', fork: true);
     for (final k in ['r', 's']) {
       await vimType(tester, k);
-      expect(vim.hint, VimHint.write);
+      expect(vim.hint, VimHint.nothing);
     }
     await tester.pump(const Duration(seconds: 2));
     await vimType(tester, 'y');

@@ -3,9 +3,11 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/jump_chip.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_vim.dart';
+import 'package:nushi/transcript_vim_actions.dart';
+import 'package:nushi/transcript_vim_table.dart';
 
-/// Below this width the transcript shows the mode's pill alone, without
-/// its key hints (a side chat's pane).
+/// Below this width the transcript shows the mode's pill without Visual's
+/// Reply and Side chat hints (a side chat's pane).
 const vimHintsFrom = 400.0;
 
 /// What the pill leaves clear left of the transcript's middle, where the
@@ -66,14 +68,15 @@ class VimCursorPainter extends CustomPainter {
 /// The transcript's Vim keys' mode as the transcript shows it, over its
 /// pane: a 2-point focus ring inside the pane's edge, and at its bottom
 /// left a pill naming the mode, then what is pending (a count, a first
-/// key, `f` waiting for its character), else the keys that matter. The
-/// hints are labels, not buttons (a press would take the focus and the
+/// key, `f` waiting for its character). Vim's own keys go unsaid, since
+/// people who turn the setting on know them; in Visual the two that are
+/// Nushi's, Reply and Side chat, show beside the name with their keys.
+/// They are labels, not buttons (a press would take the focus and the
 /// selection); in a pane narrower than [vimHintsFrom] the pill shows
 /// alone, and in a wider one it keeps left of the Jump chip, in the
 /// middle, as wide as the chip is drawn ([needs]), showing the hints that
-/// fit there, the way out of the mode first. A hint flashing turns the
-/// pill amber, with its words, if any, in place of the key hints. Lying
-/// over the pane, neither moves anything.
+/// fit there. A hint flashing turns the pill amber, with its words, if
+/// any. Lying over the pane, neither moves anything.
 class VimCue extends StatelessWidget {
   const new(this.vim, {required this.width, required this.needs, super.key});
 
@@ -92,6 +95,7 @@ class VimCue extends StatelessWidget {
       final mode = vim.mode;
       if (mode == VimMode.off) return const SizedBox.shrink();
       final t = NushiTheme.of(context).t;
+      final narrow = width < vimHintsFrom;
       return IgnorePointer(
         child: Stack(
           children: [
@@ -105,24 +109,19 @@ class VimCue extends StatelessWidget {
             Positioned(
               left: _inset,
               bottom: _inset,
-              child: width < vimHintsFrom
-                  ? _Pill(
-                      mode,
-                      hint: vim.hint,
-                      pending: vim.pending,
-                      hints: const [],
-                    )
-                  : ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: width / 2 - _chipRoom(needs: needs) - _inset,
-                      ),
-                      child: _Pill(
-                        mode,
-                        hint: vim.hint,
-                        pending: vim.pending,
-                        hints: _hints(mode),
-                      ),
-                    ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: narrow
+                      ? width - 2 * _inset
+                      : width / 2 - _chipRoom(needs: needs) - _inset,
+                ),
+                child: _Pill(
+                  mode,
+                  hint: vim.hint,
+                  pending: vim.pending,
+                  hints: narrow ? const [] : _hints(mode),
+                ),
+              ),
             ),
           ],
         ),
@@ -130,17 +129,20 @@ class VimCue extends StatelessWidget {
     },
   );
 
-  /// The keys that matter in [mode], with their words, those a narrow
-  /// pane drops last first: Normal's way back to the box, Visual's copy
-  /// and way back to Normal.
-  List<(String, String)> _hints(VimMode mode) => mode == VimMode.normal
-      ? const [('i', 'Write'), ('v', 'Select'), ('V', 'Lines')]
-      : [
-          ('y', 'Copy'),
-          ('Esc', 'Normal'),
-          if (vim.canReply) ('r', 'Reply'),
-          if (vim.canSide) ('s', 'Side chat'),
-        ];
+  /// Visual's keys that are Nushi's and not Vim's, as bound now, with
+  /// their words, the one a narrow pane drops last first; none in Normal.
+  List<(String, String)> _hints(VimMode mode) {
+    if (mode == VimMode.normal) return const [];
+    final keys = vimKeyTable;
+    return [
+      if (keys.keysOf(VimAction.reply, visual: true) case final k?
+          when vim.canReply)
+        (k, 'Reply'),
+      if (keys.keysOf(VimAction.side, visual: true) case final k?
+          when vim.canSide)
+        (k, 'Side chat'),
+    ];
+  }
 }
 
 /// The mode's name in a pill as wide as the widest name, then the keys
@@ -148,7 +150,8 @@ class VimCue extends StatelessWidget {
 /// [hints] (a key and its words each) that fit in the width it is given,
 /// whole and in order, on a chip lifted off the text as the Jump chip
 /// is: its fill and a soft shadow, no outline (ADR 0111). Pending keys
-/// take the hints' place, so nothing slides along as they come and go.
+/// take the hints' place, so nothing slides along as they come and go;
+/// words too long for the width wrap, the pill growing upwards.
 class _Pill extends StatelessWidget {
   const new(
     this.mode, {
@@ -214,11 +217,13 @@ class _Pill extends StatelessWidget {
                 ),
               ),
             if (said != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 10),
-                child: Text(
-                  said,
-                  style: theme.ui(t.needs, size: 12, weight: FontWeight.w600),
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: Text(
+                    said,
+                    style: theme.ui(t.needs, size: 12, weight: FontWeight.w600),
+                  ),
                 ),
               )
             else if (hints.isNotEmpty && pending.isEmpty)

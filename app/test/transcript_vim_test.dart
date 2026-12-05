@@ -139,14 +139,14 @@ void main() {
     final (d, fake, vim) = await _normal(tester, busy: true);
     final was = vim.cursor;
     await vimType(tester, 'x');
-    expect(vim.hint, VimHint.write);
+    expect(vim.hint, VimHint.nothing);
     await tester.pump(const Duration(seconds: 2));
     await vimType(tester, '3');
     expect((vim.hint, vim.pending), (null, '3'));
     await vimEsc(tester);
     expect((vim.hint, vim.pending), (null, ''));
     await vimEsc(tester);
-    expect(vim.hint, VimHint.write);
+    expect(vim.hint, VimHint.nothing);
     expect(vim.mode, VimMode.normal);
     expect(vim.cursor, was);
     expect(vimStops(fake), 0);

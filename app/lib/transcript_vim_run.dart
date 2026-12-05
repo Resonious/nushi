@@ -15,7 +15,7 @@ extension _Run on TranscriptVim {
         }
         _changed();
       case VimUnknown():
-        _flash(VimHint.write);
+        _flash(VimHint.nothing);
       case VimDropped():
         _changed();
       case final VimRun r:
@@ -107,7 +107,7 @@ extension _Run on TranscriptVim {
         ), count: n);
       case VimAction.findAgain || VimAction.findAgainBack:
         final last = _lastFind;
-        if (last == null) return _flash(VimHint.edge);
+        if (last == null) return _flash(VimHint.nothing);
         _find(
           r.action == VimAction.findAgain ? last : reversed(last),
           count: n,
@@ -127,7 +127,7 @@ extension _Run on TranscriptVim {
           VimAction.insertAtStart:
         leave(toBox: true);
       case VimAction.escape:
-        _visual ? _toNormal() : _flash(VimHint.write);
+        _visual ? _toNormal() : _flash(VimHint.nothing);
       case VimAction.yank:
         _yank();
       case VimAction.yankLine || VimAction.yankLineShort:

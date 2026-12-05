@@ -92,10 +92,10 @@ extension _Searching on TranscriptVim {
 
   /// `n` ([by] 1, down the text) and `N` (-1), [count] times: the find's
   /// next match, round past either end as the bar's arrows go, and the
-  /// cursor on it. With no match to go to the hints flash.
+  /// cursor on it. With no match to go to the pill flashes.
   void _searchStep(int by, {int count = 1}) {
     final find = chat.find;
-    if (find.query == null || !find.canStep) return _flash(VimHint.edge);
+    if (find.query == null || !find.canStep) return _flash(VimHint.nothing);
     _seek.landing = true;
     find.step(by * count);
   }
@@ -108,7 +108,7 @@ extension _Searching on TranscriptVim {
     final at = w == null ? null : _spot(w);
     if (w == null || at == null) return;
     final word = searchWord(w, at);
-    if (word == null) return _flash(VimHint.edge);
+    if (word == null) return _flash(VimHint.nothing);
     _seek
       ..landing = true
       ..after = TranscriptCursor.at(w, word.from);

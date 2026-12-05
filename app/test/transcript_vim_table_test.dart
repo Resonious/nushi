@@ -244,5 +244,19 @@ void main() {
       });
       expect(_read(['g', 'e'], table: t), ['left', 'wordEnd']);
     });
+
+    test('keysOf writes an action’s keys as placed, by mode; none for one '
+        'left out or not of that mode', () {
+      final t = VimKeyTable.of({
+        VimAction.reply: ['x', 'r'],
+        VimAction.side: ['y'],
+      });
+      expect(t.keysOf(VimAction.reply, visual: true), 'xr');
+      expect(t.keysOf(VimAction.reply, visual: false), isNull);
+      expect(t.keysOf(VimAction.side, visual: true), isNull, reason: 'yank');
+      expect(t.keysOf(VimAction.first, visual: false), 'gg');
+      expect(t.keysOf(VimAction.halfDown, visual: true), 'Ctrl+D');
+      expect(VimKeyTable.defaults.keysOf(VimAction.side, visual: true), 's');
+    });
   });
 }

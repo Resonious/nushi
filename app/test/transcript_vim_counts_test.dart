@@ -118,7 +118,7 @@ void main() {
     expect(_at(tester, vim), startsWith('.bar'));
     await vimType(tester, 'T(');
     expect(_at(tester, vim), startsWith('.bar'), reason: 'none before');
-    expect(vim.hint, VimHint.edge);
+    expect(vim.hint, VimHint.nothing);
     await vimType(tester, r'$F(');
     expect(_at(tester, vim), startsWith('(x,'), reason: 'back along the line');
     await closeView(tester, d);
@@ -161,7 +161,7 @@ void main() {
     await vimType(tester, 'Fevi(');
     expect(vimSelected(tester), 'one (two) three');
     await vimType(tester, 'iq');
-    expect(vim.hint, VimHint.edge);
+    expect(vim.hint, VimHint.nothing);
     expect(vimSelected(tester), 'one (two) three');
     await closeView(tester, d);
   }, variant: onMac);
@@ -170,7 +170,7 @@ void main() {
       'mode', (tester) async {
     final (d, vim) = await _normal(tester);
     await vimType(tester, 'vi[');
-    expect(vim.hint, VimHint.edge);
+    expect(vim.hint, VimHint.nothing);
     expect(vim.mode, VimMode.visual);
     await closeView(tester, d);
   }, variant: onMac);
@@ -207,16 +207,16 @@ void main() {
       _ => null,
     };
     final (d, vim) = await _normal(tester);
-    expect((pending(), find.text('Select').evaluate().length), (null, 1));
+    expect(pending(), isNull);
     final shown = <String?>[];
     for (final k in ['1', '2', 'g', 'g', '3', 'f', 'x', 'v', 'i']) {
       await vimType(tester, k);
       shown.add(pending());
     }
     expect(shown, ['1', '12', '12g', null, '3', '3f', null, null, 'i']);
-    expect(find.text('Copy'), findsNothing);
+    expect(find.text('Reply'), findsNothing);
     await vimEsc(tester);
-    expect((pending(), find.text('Copy').evaluate().length), (null, 1));
+    expect((pending(), find.text('Reply').evaluate().length), (null, 1));
     await closeView(tester, d);
 
     final (narrow, _) = await vimApp(

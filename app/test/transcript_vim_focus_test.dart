@@ -56,7 +56,7 @@ void main() {
     await _ctrlBracket(tester);
     await tester.pump();
     expect(vim.mode, VimMode.normal);
-    expect(vim.hint, VimHint.write);
+    expect(vim.hint, VimHint.nothing);
     expect(vimStops(fake), 0);
     await closeView(tester, d);
   }, variant: macAndLinux);

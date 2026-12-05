@@ -76,14 +76,14 @@ extension _Moves on TranscriptVim {
 
   /// The cursor put at [to]: shown, the follower held so the view stays,
   /// the selection sent in Visual. A motion that didn't move from [from]
-  /// flashes the hints.
+  /// flashes the pill.
   void _place(TranscriptWalk w, Spot to, {Spot? from}) {
     follower.hold();
     _cursor = TranscriptCursor.at(w, to);
     reveal(w, to);
     follower.hold();
     if (_visual) _select(w);
-    if (to == from) _flash(VimHint.edge);
+    if (to == from) _flash(VimHint.nothing);
     _changed();
   }
 
@@ -121,13 +121,13 @@ extension _Moves on TranscriptVim {
   }
 
   /// `i` and `a` ([inner]) then [key] (`iw`, `a(`): Visual on the text
-  /// object at the cursor; none there flashes the hints.
+  /// object at the cursor; none there flashes the pill.
   void _object(String key, {required bool inner}) {
     final w = _walk();
     final at = w == null ? null : _spot(w);
     if (w == null || at == null) return;
     final span = textObject(w, at, key, inner: inner);
-    if (span == null) return _flash(VimHint.edge);
+    if (span == null) return _flash(VimHint.nothing);
     _anchor = TranscriptCursor.at(w, span.from);
     _mode = VimMode.visual;
     _place(w, span.to);

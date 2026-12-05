@@ -28,11 +28,13 @@ const Map<String, VimAction> vimFixed = {
 /// defaults.
 VimKeyTable get vimKeyTable => VimKeyTable.defaults;
 
-/// The keys of one mode: those that act alone (`one`) and the first keys
-/// of two-key bindings with what each second key does (`two`).
+/// The keys of one mode: those that act alone (`one`), the first keys of
+/// two-key bindings with what each second key does (`two`), and each
+/// placed action's keys as written together (`named`).
 typedef _ModeKeys = ({
   Map<String, VimAction> one,
   Map<String, Map<String, VimAction>> two,
+  Map<VimAction, String> named,
 });
 
 /// The Vim keys' bindings for a press to look up, built once from the
@@ -53,6 +55,7 @@ class VimKeyTable {
     _ModeKeys build({required bool visual}) {
       final one = <String, VimAction>{};
       final two = <String, Map<String, VimAction>>{};
+      final named = <VimAction, String>{};
       for (final a in VimAction.values) {
         if (!a.worksIn(visual: visual)) continue;
         final keys = chosen[a] ?? a.defaultsWith(where);
@@ -64,9 +67,12 @@ class VimKeyTable {
         if (keys.length == 1) {
           if (!one.containsKey(first) && !two.containsKey(first)) {
             one[first] = a;
+            named[a] = first;
           }
-        } else if (!one.containsKey(first)) {
-          (two[first] ??= {}).putIfAbsent(keys[1], () => a);
+        } else if (!one.containsKey(first) &&
+            !(two[first]?.containsKey(keys[1]) ?? false)) {
+          (two[first] ??= {})[keys[1]] = a;
+          named[a] = keys.join();
         }
       }
       for (final MapEntry(:key, :value) in vimFixed.entries) {
@@ -75,7 +81,7 @@ class VimKeyTable {
       if (visual && !two.containsKey(vimCopy)) {
         one.putIfAbsent(vimCopy, () => VimAction.yank);
       }
-      return (one: one, two: two);
+      return (one: one, two: two, named: named);
     }
 
     return VimKeyTable._(build(visual: false), build(visual: true));
@@ -107,6 +113,11 @@ class VimKeyTable {
   /// What [key] does after [first] there.
   VimAction? after(String first, String key, {required bool visual}) =>
       _in(visual: visual).two[first]?[key];
+
+  /// [a]'s keys there as written together (`r`, `gg`, `Ctrl+D`), for a
+  /// hint to show; null where it has none.
+  String? keysOf(VimAction a, {required bool visual}) =>
+      _in(visual: visual).named[a];
 
   /// Whether any binding of either mode begins with [key]: the mode takes
   /// such a Control key before the app's shortcut with it.
