@@ -216,6 +216,14 @@ void main() {
       expect(t.binds('Ctrl+G'), isTrue);
     });
 
+    test('Control and a letter as a second key is bound too', () {
+      final t = VimKeyTable.of({
+        VimAction.first: ['g', 'Ctrl+E'],
+      });
+      expect(t.binds('Ctrl+E'), isTrue);
+      expect(_read(['g', 'Ctrl+E'], table: t), ['wait', 'first']);
+    });
+
     test('a clash keeps the earlier action’s keys; a digit, more than two '
         'keys and an empty key are left out, never a crash', () {
       final t = VimKeyTable.of({

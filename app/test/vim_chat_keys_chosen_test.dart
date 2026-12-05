@@ -21,7 +21,8 @@ import 'transcript_vim_app.dart';
 // mode from the box and the transcript, and Esc then does nothing there,
 // never a stop or Rewind; the chosen stop key stops the turn from the box
 // and through the mode, which Control and C no longer does, and Stop's
-// words name it.
+// words name it. And an action's chosen two keys with Control and a
+// letter second, which the mode reads as its second key.
 
 /// [vimApp] with the message box focused, as after a click on it.
 Future<(Daemon, FakeDaemon)> _inBox(
@@ -110,6 +111,26 @@ void main() {
     expect(vimStops(fake), 2);
     expect(vim.mode, VimMode.normal);
     expect(vim.hint, isNull, reason: 'passed on, not swallowed');
+    await closeView(tester, d);
+  }, variant: macAndLinux);
+
+  testWidgets('an action given g then Control and a letter runs from those '
+      'two keys', (tester) async {
+    vimBindings.value = {
+      'first': ['g', 'Ctrl+E'],
+    };
+    final (d, _) = await vimApp(tester);
+    await tester.tap(
+      find.textContaining('A second paragraph'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await vimEsc(tester);
+    final vim = vimOf(d);
+    await vimType(tester, 'g');
+    await _ctrl(tester, LogicalKeyboardKey.keyE);
+    expect(vim.cursor!.entry, 'u', reason: 'the first character');
+    expect((vim.cursor!.offset, vim.hint, vim.pending), (0, null, ''));
     await closeView(tester, d);
   }, variant: macAndLinux);
 

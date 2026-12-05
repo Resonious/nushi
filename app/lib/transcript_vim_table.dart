@@ -25,12 +25,14 @@ const Map<String, VimAction> vimFixed = {
 };
 
 /// The keys of one mode: those that act alone (`one`), the first keys of
-/// two-key bindings with what each second key does (`two`), and each
-/// placed action's keys as written together (`named`).
+/// two-key bindings with what each second key does (`two`), each placed
+/// action's keys as written together (`named`), and every key a placed
+/// binding has, first or second (`used`).
 typedef _ModeKeys = ({
   Map<String, VimAction> one,
   Map<String, Map<String, VimAction>> two,
   Map<VimAction, String> named,
+  Set<String> used,
 });
 
 /// The Vim keys' bindings for a press to look up, built once from the
@@ -89,7 +91,12 @@ class VimKeyTable {
       if (visual && !two.containsKey(vimCopy)) {
         one.putIfAbsent(vimCopy, () => VimAction.yank);
       }
-      return (one: one, two: two, named: named);
+      final used = {
+        ...one.keys,
+        ...two.keys,
+        for (final t in two.values) ...t.keys,
+      };
+      return (one: one, two: two, named: named, used: used);
     }
 
     return VimKeyTable._(
@@ -138,13 +145,10 @@ class VimKeyTable {
   String? keysOf(VimAction a, {required bool visual}) =>
       _in(visual: visual).named[a];
 
-  /// Whether any binding of either mode begins with [key]: the mode takes
-  /// such a Control key before the app's shortcut with it.
+  /// Whether any binding of either mode has [key], first or second: the
+  /// mode takes such a Control key before the app's shortcut with it.
   bool binds(String key) =>
-      _normal.one.containsKey(key) ||
-      _normal.two.containsKey(key) ||
-      _visual.one.containsKey(key) ||
-      _visual.two.containsKey(key);
+      _normal.used.contains(key) || _visual.used.contains(key);
 }
 
 /// Whether [key] is a digit that starts a count.
