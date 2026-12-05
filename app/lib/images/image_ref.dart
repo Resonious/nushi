@@ -257,10 +257,7 @@ class _ImageRefState extends State<ImageRef> {
             );
     }
     final box = DecoratedBox(
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(NushiTheme.control),
-      ),
+      decoration: cardBox(t, radius: NushiTheme.control),
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Center(child: inside),

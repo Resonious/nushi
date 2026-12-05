@@ -75,10 +75,7 @@ class _HistoryMarkState extends State<HistoryMark> with OpenFold<HistoryMark> {
             part: FoldPart.body,
             child: Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: t.raised,
-                borderRadius: BorderRadius.circular(NushiTheme.card),
-              ),
+              decoration: cardBox(t),
               child: AgentMarkdown(item.text),
             ),
           ),

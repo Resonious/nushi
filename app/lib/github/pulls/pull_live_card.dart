@@ -187,10 +187,7 @@ class _LivePullCardState extends State<LivePullCard> {
         ].join(', ');
         final card = Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          decoration: BoxDecoration(
-            color: t.raised,
-            borderRadius: BorderRadius.circular(NushiTheme.card),
-          ),
+          decoration: cardBox(t),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,

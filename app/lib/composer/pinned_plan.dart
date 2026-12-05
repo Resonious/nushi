@@ -181,10 +181,7 @@ class _Card extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Container(
         padding: const EdgeInsets.all(_pad),
-        decoration: BoxDecoration(
-          color: t.raised,
-          borderRadius: BorderRadius.circular(NushiTheme.card),
-        ),
+        decoration: cardBox(t),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

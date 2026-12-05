@@ -416,10 +416,7 @@ class _RemoteImageState extends State<_RemoteImage> {
       widget.uri.toString(),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: t.raised,
-          borderRadius: BorderRadius.circular(NushiTheme.control),
-        ),
+        decoration: cardBox(t, radius: NushiTheme.control),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -101,10 +101,7 @@ class _PlanViewState extends State<PlanView> {
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(NushiTheme.card),
-      ),
+      decoration: cardBox(t),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 7,

@@ -110,10 +110,7 @@ class _StatusBarState extends State<StatusBar> {
     return Container(
       height: StatusBar.cardHeight,
       padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(NushiTheme.control),
-      ),
+      decoration: cardBox(t, radius: NushiTheme.control),
       // Two quiet figures, each with what says what it is: today's spend
       // at the start, the memory at the end, the remote's mark before it.
       // Without a spend the start is empty: the memory and the mark stay

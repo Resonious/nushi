@@ -96,10 +96,7 @@ class _QueuePillsState extends State<QueuePills> {
       constraints: const BoxConstraints(maxWidth: 300),
       // Clipped to its round ends, as an icon button's tint at one isn't.
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(NushiTheme.pill),
-      ),
+      decoration: cardBox(t, radius: NushiTheme.pill),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
