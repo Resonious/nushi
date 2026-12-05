@@ -37,22 +37,6 @@ void main() {
     await closeView(tester, d);
   });
 
-  testWidgets('without a shape (an older daemon) mcpUserOnly says it: '
-      'yours only, else Claude’s', (tester) async {
-    final (_, d) = await pigDaemon(tester);
-    final list = McpServers.of(d, '/old-daemon', agent: 'pig');
-    await tester.pumpAndSettle();
-    expect(list.shape.scopes, ['user', 'project']);
-    agentList.value = {'pig': Agent(name: 'pig', mcp: true)};
-    expect(list.shape.scopes, ['user', 'project', 'local']);
-    expect((list.shape.approval, list.shape.sse), (true, true));
-    agentList.value = {'pig': Agent(name: 'pig', mcp: true, mcpUserOnly: true)};
-    expect(list.shape.scopes, ['user']);
-    expect((list.shape.offSwitch, list.userOnly), (false, true));
-    await tester.pumpAndSettle();
-    await closeView(tester, d);
-  });
-
   testWidgets('the groups only the check fills come from the shape’s '
       'checked scopes, not from approval', (tester) async {
     final (_, d) = await pigDaemon(tester);

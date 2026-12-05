@@ -57,9 +57,7 @@ Future<(FakeDaemon, Daemon)> _daemon(
       _ => null,
     };
   for (final a in fake.agents) {
-    a
-      ..mcp = a.name == 'claude' || a.name == 'ante'
-      ..mcpUserOnly = a.name == 'ante';
+    a.mcp = a.name == 'claude' || a.name == 'ante';
   }
   return (fake, await fake.connect(tester));
 }
@@ -88,9 +86,7 @@ Future<(FakeDaemon, Daemon)> _signIn(WidgetTester tester) async {
       _ => null,
     };
   for (final a in fake.agents) {
-    a
-      ..mcp = a.name == 'claude' || a.name == 'ante'
-      ..mcpUserOnly = a.name == 'ante';
+    a.mcp = a.name == 'claude' || a.name == 'ante';
   }
   return (fake, await fake.connect(tester));
 }
@@ -280,7 +276,12 @@ void main() {
     list.addListener(() => told++);
     forgetRunState();
     told = 0; // agentList put back may have told it as it went
-    agentList.value = {'ante': Agent(name: 'ante', mcpUserOnly: true)};
+    agentList.value = {
+      'ante': Agent(
+        name: 'ante',
+        mcpShape: McpShape(scopes: ['user']),
+      ),
+    };
     expect(told, 0);
     expect(McpServers.of(d, '/forgotten', agent: 'ante'), isNot(same(list)));
     await tester.pumpAndSettle();

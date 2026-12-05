@@ -93,6 +93,14 @@ void main() {
   testWidgets('a server only the agent turns off names that agent, and its '
       'command only where Nushi knows it', (tester) async {
     final (_, d) = await _daemon(tester);
+    // Codex stands for an agent whose command Nushi doesn't know, with
+    // Claude's MCP shape.
+    final agents = agentList.value;
+    agentList.value = {
+      ...agents,
+      'codex': agents['codex']!.deepCopy()
+        ..mcpShape = agents['claude']!.mcpShape,
+    };
     final plugin = McpServer(name: 'p', scope: 'plugin', state: 'connected');
     for (final (agent, note, tip) in [
       (

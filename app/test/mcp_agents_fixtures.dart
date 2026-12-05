@@ -150,9 +150,7 @@ Future<(FakeDaemon, Daemon)> threeAgents(
       _ => null,
     };
   for (final a in fake.agents) {
-    a
-      ..mcp = only.contains(a.name)
-      ..mcpUserOnly = a.name == 'ante';
+    a.mcp = only.contains(a.name);
   }
   return (fake, await fake.connect(tester));
 }

@@ -62,28 +62,17 @@ class McpServers extends ChangeNotifier {
 
   /// What the agent's MCP config has (its scopes, an off switch and where
   /// it reaches, approval, SSE, the scopes only the check fills), as the
-  /// daemon says of it (API 157); from an older daemon, mcpUserOnly says
-  /// it: Ante's yours only, else Claude's. An agent gone from the list
-  /// (removed in Settings › Agents while its form is open) keeps the last
-  /// shape seen, and one never seen has the narrowest: never Claude's
-  /// whole model, which would offer what it hasn't.
+  /// daemon says of it (API 157). An agent gone from the list (removed in
+  /// Settings › Agents while its form is open) keeps the last shape seen,
+  /// and one never seen has the narrowest: never Claude's whole model,
+  /// which would offer what it hasn't.
   McpShape get shape => _seen = switch (knownAgents[agent]) {
-    final a? when a.hasMcpShape() => a.mcpShape,
-    final a? when a.mcpUserOnly => _yoursOnly,
-    _? => _claudes,
+    final a? => a.mcpShape,
     null => _seen ?? _yoursOnly,
   };
   McpShape? _seen; // the shape last given, for an agent gone from the list
 
   static final _yoursOnly = McpShape(scopes: ['user']);
-  static final _claudes = McpShape(
-    scopes: ['user', 'project', 'local'],
-    offSwitch: true,
-    approval: true,
-    sse: true,
-    userSwitch: McpUserSwitch.MCP_USER_SWITCH_PROJECT,
-    checkedScopes: ['plugin', 'claudeai'],
-  );
 
   /// Its servers are only yours: one scope, the user's.
   bool get userOnly =>

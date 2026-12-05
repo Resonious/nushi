@@ -30,7 +30,6 @@ List<Agent> readyAgents() => [
       title: a['title']! as String,
       path: '/bin/${a['name']}',
       ready: true,
-      mcpUserOnly: a['mcpUserOnly']! as bool,
       mcpShape: switch (a['mcpShape']) {
         final Map<String, Object?> s => McpShape(
           scopes: [for (final scope in s['scopes']! as List) scope as String],
