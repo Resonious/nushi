@@ -11,9 +11,6 @@ final TargetPlatformVariant _mac = TargetPlatformVariant.only(
   TargetPlatform.macOS,
 );
 
-/// The caret's line.
-int _line(CodeTextController c) => c.document.lineAt(c.selection.primary.head);
-
 /// The rows of B.9.3's macOS table that read-only mode keeps, by key and
 /// named by selector (B-TABLE-1's read-only half).
 final _rows = <KeyRow>[
@@ -43,12 +40,12 @@ final _rows = <KeyRow>[
     'moveUp:',
     LogicalKeyboardKey.arrowUp,
     start: 40,
-    check: (t, c, _) => expect(_line(c), 0),
+    check: (t, c, _) => expect(caretLine(c), 0),
   ),
   row(
     'moveDown:',
     LogicalKeyboardKey.arrowDown,
-    check: (t, c, _) => expect(_line(c), 1),
+    check: (t, c, _) => expect(caretLine(c), 1),
   ),
   row(
     'moveUpAndModifySelection:',
@@ -57,7 +54,7 @@ final _rows = <KeyRow>[
     start: 40,
     check: (t, c, _) {
       expect(c.selection.primary.anchor, 40);
-      expect(_line(c), 0);
+      expect(caretLine(c), 0);
     },
   ),
   row(
@@ -66,7 +63,7 @@ final _rows = <KeyRow>[
     shift: true,
     check: (t, c, _) {
       expect(c.selection.primary.anchor, 5);
-      expect(_line(c), 1);
+      expect(caretLine(c), 1);
     },
   ),
   row(
@@ -148,7 +145,7 @@ final _rows = <KeyRow>[
     shift: true,
     check: (t, c, _) {
       expect(c.selection.primary.anchor, 5);
-      expect(_line(c), 1);
+      expect(caretLine(c), 1);
     },
   ),
   row(
@@ -159,7 +156,7 @@ final _rows = <KeyRow>[
     start: 40,
     check: (t, c, _) {
       expect(c.selection.primary.anchor, 40);
-      expect(_line(c), 0);
+      expect(caretLine(c), 0);
     },
   ),
   row(
@@ -273,14 +270,14 @@ final _rows = <KeyRow>[
     'moveDown: (⌃N)',
     LogicalKeyboardKey.keyN,
     control: true,
-    check: (t, c, _) => expect(_line(c), 1),
+    check: (t, c, _) => expect(caretLine(c), 1),
   ),
   row(
     'moveUp: (⌃P)',
     LogicalKeyboardKey.keyP,
     control: true,
     start: 40,
-    check: (t, c, _) => expect(_line(c), 0),
+    check: (t, c, _) => expect(caretLine(c), 0),
   ),
   row(
     'moveWordForward:',
@@ -338,7 +335,7 @@ final _rows = <KeyRow>[
     shift: true,
     check: (t, c, _) {
       expect(c.selection.primary.anchor, 5);
-      expect(_line(c), greaterThanOrEqualTo(surfaceRows - 1));
+      expect(caretLine(c), greaterThanOrEqualTo(surfaceRows - 1));
     },
   ),
   row(
@@ -347,7 +344,7 @@ final _rows = <KeyRow>[
     shift: true,
     check: (t, c, _) {
       expect(c.selection.primary.anchor, 5);
-      expect(_line(c), greaterThanOrEqualTo(surfaceRows - 1));
+      expect(caretLine(c), greaterThanOrEqualTo(surfaceRows - 1));
     },
   ),
   row(
@@ -356,14 +353,15 @@ final _rows = <KeyRow>[
     alt: true,
     check: (t, c, _) {
       expect(c.selection.primary.isEmpty, isTrue);
-      expect(_line(c), greaterThanOrEqualTo(surfaceRows - 1));
+      expect(caretLine(c), greaterThanOrEqualTo(surfaceRows - 1));
     },
   ),
   row(
     'pageDown: (⌃V)',
     LogicalKeyboardKey.keyV,
     control: true,
-    check: (t, c, _) => expect(_line(c), greaterThanOrEqualTo(surfaceRows - 1)),
+    check: (t, c, _) =>
+        expect(caretLine(c), greaterThanOrEqualTo(surfaceRows - 1)),
   ),
   row(
     'scrollToEndOfDocument:',
@@ -402,7 +400,7 @@ final _rows = <KeyRow>[
     start: 2500,
     check: (t, c, _) {
       // The caret's row at the middle of the viewport.
-      final line = _line(c);
+      final line = caretLine(c);
       final top = codeBox(t).rowsInView.pieces
           .firstWhere((p) => p.line == line)
           .top;
@@ -523,7 +521,7 @@ void main() {
       final c = await _nested(t);
       await press(t, LogicalKeyboardKey.bracketLeft, meta: true, alt: true);
       expect(c.folds.at(1), isNotNull);
-      expect(c.document.lineAt(c.selection.primary.head), 1);
+      expect(caretLine(c), 1);
       await press(t, LogicalKeyboardKey.bracketLeft, meta: true, alt: true);
       expect(c.folds.at(0), isNotNull);
       await press(t, LogicalKeyboardKey.bracketRight, meta: true, alt: true);

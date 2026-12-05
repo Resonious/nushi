@@ -167,9 +167,113 @@ Future<void> runRow(WidgetTester t, KeyRow row, {bool wrap = false}) async {
 int caretLine(CodeTextController c) =>
     c.document.lineAt(c.selection.primary.head);
 
-/// Rows of the Linux and Windows table (B.9.3) both platforms keep and
-/// their own lists leave out: the Shift forms and Page Up.
-List<KeyRow> pcMoreMoves() => [
+/// The move rows of B.9.3's Linux and Windows table (read-only, S2), which
+/// both platforms share.
+List<KeyRow> pcMoves() => [
+  row(
+    '←',
+    LogicalKeyboardKey.arrowLeft,
+    expect: move(Unit.grapheme, forward: false),
+  ),
+  row(
+    '→',
+    LogicalKeyboardKey.arrowRight,
+    expect: move(Unit.grapheme, forward: true),
+  ),
+  row(
+    'Shift+←',
+    LogicalKeyboardKey.arrowLeft,
+    shift: true,
+    expect: move(Unit.grapheme, forward: false, extend: true),
+  ),
+  row(
+    'Shift+→',
+    LogicalKeyboardKey.arrowRight,
+    shift: true,
+    expect: move(Unit.grapheme, forward: true, extend: true),
+  ),
+  row(
+    '↑',
+    LogicalKeyboardKey.arrowUp,
+    start: 40,
+    check: (t, c, _) => expect(caretLine(c), 0),
+  ),
+  row(
+    '↓',
+    LogicalKeyboardKey.arrowDown,
+    check: (t, c, _) => expect(caretLine(c), 1),
+  ),
+  row(
+    'Ctrl+←',
+    LogicalKeyboardKey.arrowLeft,
+    control: true,
+    start: 9,
+    expect: move(Unit.word, forward: false),
+  ),
+  row(
+    'Ctrl+→',
+    LogicalKeyboardKey.arrowRight,
+    control: true,
+    expect: move(Unit.word, forward: true),
+  ),
+  row(
+    'Ctrl+Shift+→',
+    LogicalKeyboardKey.arrowRight,
+    control: true,
+    shift: true,
+    expect: move(Unit.word, forward: true, extend: true),
+  ),
+  row('Home', LogicalKeyboardKey.home, expect: toOffset((d) => 0)),
+  row('End', LogicalKeyboardKey.end, expect: toOffset((d) => d.lineEnd(0))),
+  row(
+    'Shift+End',
+    LogicalKeyboardKey.end,
+    shift: true,
+    expect: toOffset((d) => d.lineEnd(0), extend: true),
+  ),
+  row(
+    'Ctrl+Home',
+    LogicalKeyboardKey.home,
+    control: true,
+    start: 60,
+    expect: toOffset((d) => 0),
+  ),
+  row(
+    'Ctrl+End',
+    LogicalKeyboardKey.end,
+    control: true,
+    expect: toOffset((d) => d.length),
+  ),
+  row(
+    'Ctrl+Shift+End',
+    LogicalKeyboardKey.end,
+    control: true,
+    shift: true,
+    expect: toOffset((d) => d.length, extend: true),
+  ),
+  row(
+    'Page Down',
+    LogicalKeyboardKey.pageDown,
+    check: (t, c, _) {
+      expect(c.selection.primary.isEmpty, isTrue);
+      expect(caretLine(c), greaterThanOrEqualTo(surfaceRows - 1));
+    },
+  ),
+  row(
+    'Shift+Page Down',
+    LogicalKeyboardKey.pageDown,
+    shift: true,
+    check: (t, c, _) {
+      expect(c.selection.primary.anchor, 5);
+      expect(caretLine(c), greaterThanOrEqualTo(surfaceRows - 1));
+    },
+  ),
+  row(
+    'Ctrl+A',
+    LogicalKeyboardKey.keyA,
+    control: true,
+    expect: (s) => SelectionRange(0, s.doc.length),
+  ),
   row(
     'Shift+↑',
     LogicalKeyboardKey.arrowUp,
