@@ -8,6 +8,7 @@ import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/github/pulls/pull_link.dart';
 import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/chat_column.dart';
 
@@ -226,10 +227,7 @@ class ChecksFailedBar extends StatelessWidget {
         ? ''
         : ', and $stopped on ${numbers(cancelled)}';
     final (head, rest) = failed.isEmpty
-        ? (
-            '${stopped[0].toUpperCase()}${stopped.substring(1)}',
-            ' on ${numbers(cancelled)}',
-          )
+        ? (capital(stopped), ' on ${numbers(cancelled)}')
         : ('Checks failed', ' on ${numbers(failed)}$also');
     // The "needs you" amber's soft fill, a notice's (no line, no stripe):
     // it waits on you as a question does.

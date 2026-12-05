@@ -14,6 +14,7 @@ import 'package:nushi/native/conventions.dart';
 import 'package:nushi/settings/account_rows.dart';
 import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// Where GitHub makes tokens.
@@ -257,7 +258,7 @@ AccountRow _hostRow(
   final kind = tokenKind(h.kind);
   final budget = budgetLine(h, now);
   final token = [
-    if (kind.isNotEmpty) kind[0].toUpperCase() + kind.substring(1),
+    if (kind.isNotEmpty) capital(kind),
     if (h.scopes.isNotEmpty) 'scopes ${h.scopes.join(', ')}',
   ].join(' with ');
   return AccountRow(

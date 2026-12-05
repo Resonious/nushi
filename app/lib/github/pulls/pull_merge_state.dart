@@ -102,7 +102,7 @@ String blockWords(
 /// Phrases as one sentence: the first capitalised, a full stop at the end.
 String blockSentence(List<String> parts) {
   final s = parts.join(', ');
-  return s.isEmpty ? '' : '${s[0].toUpperCase()}${s.substring(1)}.';
+  return s.isEmpty ? '' : '${capital(s)}.';
 }
 
 /// A place in the queue's state, in words.

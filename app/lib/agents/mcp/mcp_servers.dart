@@ -9,6 +9,7 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/run_state.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The MCP servers an agent's config gives a folder, from the daemon (API
@@ -218,7 +219,7 @@ const scopes = {
     switch ((scope, agentWords(agent).mcpProjectFile)) {
       ('project', final file?) => (
         'Project',
-        '${file[0].toUpperCase()}${file.substring(1)}, shared with everyone '
+        '${capital(file)}, shared with everyone '
             'on it.',
       ),
       _ => scopes[scope] ?? (scope, ''),

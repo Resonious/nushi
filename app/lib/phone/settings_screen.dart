@@ -8,6 +8,7 @@ import 'package:nushi/phone/subscription.dart';
 import 'package:nushi/phone/ui.dart';
 import 'package:nushi/settings/remote.dart' show keyFingerprint;
 import 'package:nushi/settings/theme_preview.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The phone's settings: the relay, this device's name, notifications, the
@@ -37,7 +38,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final machine = phoneHost.machine;
-    final heading = machine[0].toUpperCase() + machine.substring(1);
+    final heading = capital(machine);
     return ListenableBuilder(
       listenable: Listenable.merge([phone, ?phone.daemon]),
       builder: (context, _) {
