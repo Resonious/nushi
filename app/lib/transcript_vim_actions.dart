@@ -101,6 +101,15 @@ enum VimAction {
   /// The cursor's line scrolled to the view's bottom.
   scrollBottom(['z', 'b']),
 
+  /// The find bar, to look for text.
+  search(['/']),
+
+  /// The find's next match down.
+  searchNext(['n'], repeats: true),
+
+  /// The find's match before, up.
+  searchBack(['N'], repeats: true),
+
   /// To a character on the line.
   findForward(['f'], takes: true),
 

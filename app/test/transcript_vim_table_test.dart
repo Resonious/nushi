@@ -73,6 +73,11 @@ void main() {
       expect(_read(['2', 'H'], visual: true), ['wait', 'viewTop 2']);
     });
 
+    test('the search keys: / n N, counted', () {
+      expect(_read(['/', 'n', 'N']), ['search', 'searchNext', 'searchBack']);
+      expect(_read(['3', 'n'], visual: true), ['wait', 'searchNext 3']);
+    });
+
     test('Ctrl+F and Ctrl+B page on the Mac alone, where Control is not '
         'the command key; PageDown and PageUp page everywhere', () {
       final mac = VimKeyTable.of(const {}, command: CommandKey.meta);

@@ -711,7 +711,7 @@ class _TranscriptState extends State<Transcript> {
       : FindBar.height;
 
   /// Draws the find's current match as such and, if it was asked for,
-  /// brings it into view.
+  /// brings it into view, where the Vim keys' cursor may go to it.
   void _showCurrent() {
     final find = widget.chat.find;
     final key = find.current;
@@ -724,6 +724,7 @@ class _TranscriptState extends State<Transcript> {
       // of what's loaded isn't the user scrolling there for more.
       _typedTo = !find.stepped;
       _reveal(mark);
+      _vim?.hitShown(mark);
     } else if (ChatFind.farItem(key) case final id? when find.stepped) {
       // A match above what's loaded: its part comes, and the find lands
       // on it once it's laid out (ChatFind).

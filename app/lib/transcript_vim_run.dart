@@ -27,9 +27,11 @@ extension _Run on TranscriptVim {
 
   /// [r]'s action, [VimRun.count] times where Vim counts it: motions but
   /// `0`, `^`, `gg`, `G`, `M`, the half views and the scrolls; `$` and
-  /// `yy` as lines, `H` and `L` as lines in, and the views as many.
+  /// `yy` as lines, `H` and `L` as lines in, and the views and `n` `N` as
+  /// many. A landing on a find's match still due is let go.
   void _run(VimRun r) {
     final n = r.count ?? 1;
+    _seek.landing = false;
     switch (r.action) {
       case VimAction.left:
         _go(left, count: n);
@@ -85,6 +87,10 @@ extension _Run on TranscriptVim {
         _scrollTo(ViewLine.top);
       case VimAction.scrollBottom:
         _scrollTo(ViewLine.bottom);
+      case VimAction.search:
+        _openSearch();
+      case VimAction.searchNext || VimAction.searchBack:
+        _searchStep(r.action == VimAction.searchNext ? 1 : -1, count: n);
       case VimAction.findForward ||
           VimAction.findBack ||
           VimAction.tillForward ||

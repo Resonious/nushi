@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:markdown_view/markdown_view.dart' show TextMark;
 import 'package:nushi/app_log.dart';
 import 'package:nushi/bottom_follower.dart';
 import 'package:nushi/chat.dart';
@@ -18,6 +19,7 @@ import 'package:nushi/transcript_flat.dart';
 import 'package:nushi/transcript_line_finds.dart';
 import 'package:nushi/transcript_motions.dart';
 import 'package:nushi/transcript_screen_motions.dart';
+import 'package:nushi/transcript_search_spots.dart';
 import 'package:nushi/transcript_text.dart';
 import 'package:nushi/transcript_text_objects.dart';
 import 'package:nushi/transcript_vim_actions.dart';
@@ -32,6 +34,7 @@ part 'transcript_vim_hints.dart';
 part 'transcript_vim_moves.dart';
 part 'transcript_vim_run.dart';
 part 'transcript_vim_screen.dart';
+part 'transcript_vim_search.dart';
 
 /// The transcript's Vim keys' modes: [off] (the setting off, or on and
 /// not entered), [normal] (a cursor, nothing selected), [visual] (the
@@ -127,6 +130,7 @@ class TranscriptVim extends ChangeNotifier {
 
   final _reader = VimReader(); // a count, a first key, `f`'s character
   LineFind? _lastFind; // what `;` and `,` repeat
+  final _seek = _Search(); // `/`, `n` and `N`
   double? _x; // the column `j`, `k`, ⌃D and ⌃U keep
   SentSelection? _sent; // what was last sent to the selection
   bool _watching = false; // a frame check is due
@@ -193,6 +197,7 @@ class TranscriptVim extends ChangeNotifier {
     _mode = VimMode.off;
     _cursor = _anchor = null;
     _reader.clear();
+    _stopSearch();
     _on.value = false;
     _log.info('transcript Vim keys off', {'resent': '$_resent'});
     FocusManager.instance.removeListener(_focusMoved);
@@ -233,9 +238,16 @@ class TranscriptVim extends ChangeNotifier {
     return KeyEventResult.handled;
   }
 
-  /// What is pending towards an action, as typed (`3g`, `f`): the pill
-  /// shows it.
-  String get pending => _reader.shown;
+  /// What is pending towards an action, as typed (`3g`, `f`), or `/`
+  /// while its find bar has the focus: the pill shows it.
+  String get pending => _seek.open ? '/' : _reader.shown;
+
+  /// The transcript brought the chat's find's current match, [mark], into
+  /// view. After ⏎ in `/`'s bar, `n` or `N` the cursor goes to the
+  /// match's first character. Nothing otherwise, or while off.
+  void hitShown(TextMark mark) {
+    if (_mode != VimMode.off && _seek.landing) _landOn(mark);
+  }
 
   /// A pointer went up on the transcript at [global]. A selection made
   /// by it (a drag, a double-click, a Shift+click) ends the mode, the
@@ -347,13 +359,14 @@ class TranscriptVim extends ChangeNotifier {
   }
 
   /// Focus left the transcript for anything but the Reply box `r`
-  /// opened: the mode ends. Not while the app isn't in front, which
+  /// opened or the find bar `/` opened: the mode ends. Not while the app isn't in front, which
   /// takes the focus away and gives it back.
   void _focusMoved() {
     final state = WidgetsBinding.instance.lifecycleState;
     if (state != null && state != AppLifecycleState.resumed) return;
     final now = FocusManager.instance.primaryFocus;
     final mine = _focus;
+    if (now != null && _searchHolds(now)) return;
     if (mine != null &&
         now != null &&
         (now == mine ||
