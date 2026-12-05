@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/conventions.dart';
 import 'package:nushi/transcript_vim_actions.dart';
 import 'package:nushi/transcript_vim_table.dart';
 
@@ -55,6 +56,33 @@ void main() {
         'in Visual only', () {
       expect(_read(['Left', 'Down', 'Copy']), ['left', 'down', 'unknown']);
       expect(_read(['Up', 'Copy'], visual: true), ['up', 'yank']);
+    });
+
+    test('Ctrl+F and Ctrl+B page on the Mac alone, where Control is not '
+        'the command key; PageDown and PageUp page everywhere', () {
+      final mac = VimKeyTable.of(const {}, command: CommandKey.meta);
+      final control = VimKeyTable.of(const {}, command: CommandKey.control);
+      for (final visual in [false, true]) {
+        expect(_read(['Ctrl+F', 'Ctrl+B'], visual: visual, table: mac), [
+          'pageDown',
+          'pageUp',
+        ]);
+        expect(_read(['Ctrl+F', 'Ctrl+B'], visual: visual, table: control), [
+          'unknown',
+          'unknown',
+        ]);
+        for (final t in [mac, control]) {
+          expect(_read(['PageDown', 'PageUp'], visual: visual, table: t), [
+            'pageDown',
+            'pageUp',
+          ]);
+        }
+      }
+      expect(mac.binds('Ctrl+F'), isTrue);
+      expect(control.binds('Ctrl+F'), isFalse);
+      expect(control.binds('Ctrl+B'), isFalse);
+      expect(VimAction.pageDown.defaultsWith(CommandKey.control), isEmpty);
+      expect(VimAction.pageDown.defaultsWith(CommandKey.meta), ['Ctrl+F']);
     });
 
     test('Control with a letter is bound by name; binds says which keys '
@@ -145,7 +173,7 @@ void main() {
       final t = VimKeyTable.of({
         VimAction.down: ['n'],
         VimAction.first: ['x', 'x'],
-        VimAction.findForward: ['Ctrl+F'],
+        VimAction.findForward: ['Ctrl+G'],
       });
       expect(_read(['n', 'j', 'x', 'x', 'g', 'g'], table: t), [
         'down',
@@ -155,12 +183,12 @@ void main() {
         'wait',
         'unknown',
       ]);
-      expect(_read(['2', 'Ctrl+F', 'q'], table: t), [
+      expect(_read(['2', 'Ctrl+G', 'q'], table: t), [
         'wait',
         'wait',
         'findForward 2 q',
       ]);
-      expect(t.binds('Ctrl+F'), isTrue);
+      expect(t.binds('Ctrl+G'), isTrue);
     });
 
     test('a clash keeps the earlier action’s keys; a digit, more than two '

@@ -1,14 +1,18 @@
+import 'package:nushi/conventions.dart' show CommandKey;
+import 'package:nushi/keys.dart' show commandKey;
+
 /// The modes a Vim keys action works in: [normal], [visual] (Visual and
 /// Visual line) or [both].
 enum VimIn { normal, visual, both }
 
 /// What the transcript's Vim keys do, each by name, with the keys that do
-/// it by default (`keys`): one or two, each a character as typed (`j`,
-/// `G`, `$`), Control with a letter (`Ctrl+D`) or `Esc`. A key table
-/// (`VimKeyTable`) maps keys to these, so a key can be another than its
-/// default. Arrows and ⌘C (Ctrl+C where Control is the command key) are
-/// fixed beside them. An action that `takes` a character reads the key
-/// after its own as one: the character `f` finds, the object `i` selects.
+/// it by default (`defaults`): one or two, each a character as typed
+/// (`j`, `G`, `$`), Control with a letter (`Ctrl+D`) or `Esc`. A key
+/// table (`VimKeyTable`) maps keys to these, so a key can be another than
+/// its default. Arrows, PageDown, PageUp and ⌘C (Ctrl+C where Control is
+/// the command key) are fixed beside them. An action that `takes` a
+/// character reads the key after its own as one: the character `f`
+/// finds, the object `i` selects.
 enum VimAction {
   /// A grapheme left.
   left(['h'], repeats: true),
@@ -72,6 +76,12 @@ enum VimAction {
 
   /// Half a view up.
   halfUp(['Ctrl+U'], repeats: true),
+
+  /// A view down, the Mac's key ([macOnly]); PageDown too, fixed.
+  pageDown(['Ctrl+F'], repeats: true, macOnly: true),
+
+  /// A view up, the Mac's key ([macOnly]); PageUp too, fixed.
+  pageUp(['Ctrl+B'], repeats: true, macOnly: true),
 
   /// To a character on the line.
   findForward(['f'], takes: true),
@@ -141,10 +151,25 @@ enum VimAction {
     this.mode = VimIn.both,
     this.repeats = false,
     this.takes = false,
+    this.macOnly = false,
   });
 
-  /// The keys that do it by default, pressed in turn.
+  /// The keys that do it by default on the Mac, pressed in turn.
   final List<String> keys;
+
+  /// Whether its keys are the Mac's alone: Control with a letter that is
+  /// an app shortcut where Control is the command key (Ctrl+F finds,
+  /// Ctrl+B its own), where it has no default key.
+  final bool macOnly;
+
+  /// The keys that do it by default here ([defaultsWith] the command key
+  /// now).
+  List<String> get defaults => defaultsWith(commandKey);
+
+  /// The keys that do it by default where [command] is the command key:
+  /// [keys], or none for a [macOnly] action where it is Control.
+  List<String> defaultsWith(CommandKey command) =>
+      macOnly && command == CommandKey.control ? const [] : keys;
 
   /// The modes it works in.
   final VimIn mode;

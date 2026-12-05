@@ -51,15 +51,21 @@ extension _Moves on TranscriptVim {
     _go((t, s) => findOnLine(t, s, find, count: count, again: again) ?? s);
   }
 
-  /// ⌃D and ⌃U: half a view, the view moving with the cursor.
-  void _page({required bool down}) {
+  /// ⌃D and ⌃U: half a view, the view moving with the cursor; with
+  /// [whole] (⌃F ⌃B, PageDown PageUp), [count] views less two lines, as
+  /// Vim keeps two lines of the last in sight.
+  void _page({required bool down, bool whole = false, int count = 1}) {
     final w = _walk();
     final from = w == null ? null : _spot(w);
     final l = layout();
     if (w == null || from == null || l == null) return;
     final glyph = glyphAt(w, from);
     final x = _x ??= glyph.left + 2;
-    final by = viewOf(l.column).height / 2 * (down ? 1 : -1);
+    final height = viewOf(l.column).height;
+    final step = whole
+        ? max(glyph.height, height - 2 * glyph.height) * count
+        : height / 2;
+    final by = step * (down ? 1 : -1);
     final to = pageBy(w, from, glyph: glyph, x: x, by: by);
     if (follower.scroll.hasClients) {
       final p = follower.scroll.position;

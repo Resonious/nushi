@@ -1,7 +1,9 @@
+import 'package:nushi/conventions.dart' show CommandKey;
+import 'package:nushi/keys.dart' show commandKey;
 import 'package:nushi/transcript_vim_actions.dart';
 
 /// A key as the transcript's Vim keys read it: its name in a binding
-/// (`key`: a character as typed, `Ctrl+D`, `Esc`, an arrow's [vimArrows]
+/// (`key`: a character as typed, `Ctrl+D`, `Esc`, a [vimFixed] key's
 /// name, [vimCopy], or empty for one no binding can name) and the
 /// character it typed, if any (`char`), which `f` and `i` read.
 typedef VimToken = ({String key, String? char});
@@ -12,12 +14,14 @@ const vimEsc = 'Esc';
 /// The command key with C's name: fixed, it copies a Visual selection.
 const vimCopy = 'Copy';
 
-/// The arrows' names and the moves they are fixed to.
-const Map<String, VimAction> vimArrows = {
+/// The arrows' and the page keys' names and the moves they are fixed to.
+const Map<String, VimAction> vimFixed = {
   'Left': VimAction.left,
   'Right': VimAction.right,
   'Down': VimAction.down,
   'Up': VimAction.up,
+  'PageDown': VimAction.pageDown,
+  'PageUp': VimAction.pageUp,
 };
 
 /// The transcript's Vim keys' bindings now, as a press reads them: the
@@ -38,18 +42,20 @@ typedef _ModeKeys = ({
 /// binding of more than two keys, or one that clashes with one already
 /// placed (the same keys, or one that is the other's first), is left
 /// out, the earlier action in [VimAction]'s order keeping its keys. The
-/// arrows and [vimCopy] are fixed where nothing else took them.
+/// [vimFixed] keys and [vimCopy] are fixed where nothing else took them.
 class VimKeyTable {
   new _(this._normal, this._visual);
 
-  /// The bindings with [chosen] in place of their actions' defaults.
-  factory of(Map<VimAction, List<String>> chosen) {
+  /// The bindings with [chosen] in place of their actions' defaults where
+  /// [command] is the command key (the one now, if not given).
+  factory of(Map<VimAction, List<String>> chosen, {CommandKey? command}) {
+    final where = command ?? commandKey;
     _ModeKeys build({required bool visual}) {
       final one = <String, VimAction>{};
       final two = <String, Map<String, VimAction>>{};
       for (final a in VimAction.values) {
         if (!a.worksIn(visual: visual)) continue;
-        final keys = chosen[a] ?? a.keys;
+        final keys = chosen[a] ?? a.defaultsWith(where);
         if (keys.isEmpty || keys.length > 2 || keys.any((k) => k.isEmpty)) {
           continue;
         }
@@ -63,7 +69,7 @@ class VimKeyTable {
           (two[first] ??= {}).putIfAbsent(keys[1], () => a);
         }
       }
-      for (final MapEntry(:key, :value) in vimArrows.entries) {
+      for (final MapEntry(:key, :value) in vimFixed.entries) {
         if (!two.containsKey(key)) one.putIfAbsent(key, () => value);
       }
       if (visual && !two.containsKey(vimCopy)) {
@@ -75,8 +81,15 @@ class VimKeyTable {
     return VimKeyTable._(build(visual: false), build(visual: true));
   }
 
-  /// The actions' own keys.
-  static final defaults = VimKeyTable.of(const {});
+  /// The actions' own keys here ([VimAction.defaults]): the Mac's, or
+  /// those where Control is the command key.
+  static VimKeyTable get defaults => switch (commandKey) {
+    CommandKey.meta => _mac,
+    CommandKey.control => _control,
+  };
+
+  static final _mac = VimKeyTable.of(const {}, command: CommandKey.meta);
+  static final _control = VimKeyTable.of(const {}, command: CommandKey.control);
 
   final _ModeKeys _normal;
   final _ModeKeys _visual;

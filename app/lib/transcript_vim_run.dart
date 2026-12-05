@@ -26,7 +26,8 @@ extension _Run on TranscriptVim {
   }
 
   /// [r]'s action, [VimRun.count] times where Vim counts it: motions but
-  /// `0`, `^`, `gg`, `G` and the half views; `$` and `yy` as lines.
+  /// `0`, `^`, `gg`, `G` and the half views; `$` and `yy` as lines, and
+  /// the views as many.
   void _run(VimRun r) {
     final n = r.count ?? 1;
     switch (r.action) {
@@ -70,6 +71,8 @@ extension _Run on TranscriptVim {
         _go(last, bottom: true);
       case VimAction.halfDown || VimAction.halfUp:
         _page(down: r.action == VimAction.halfDown);
+      case VimAction.pageDown || VimAction.pageUp:
+        _page(down: r.action == VimAction.pageDown, whole: true, count: n);
       case VimAction.findForward ||
           VimAction.findBack ||
           VimAction.tillForward ||

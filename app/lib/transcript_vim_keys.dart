@@ -8,12 +8,12 @@ import 'package:nushi/transcript_vim_table.dart';
 /// key that passes on: a modifier pressed alone (Shift before a capital);
 /// an app key with ⌘, Control or Alt (`appOwns`), but Control with a
 /// letter that [table] binds (⌃D, ⌃U) and ⌃[ (Esc), which the mode
-/// takes; Control+C on the Mac (stop); Tab; PageUp and PageDown. The
-/// command key with C is [vimCopy]. Letters are named by their logical
-/// key (any layout); other keys by the character typed, ⌥ allowed on the
-/// Mac and AltGr on Windows, which type symbols on other layouts (`{` is
-/// ⌥8 on a German Mac). Control is physical Control on every platform
-/// but in ⌘C's place. A key no binding can name (Shift with an arrow,
+/// takes; Control+C on the Mac (stop); Tab. The command key with C is
+/// [vimCopy]. Letters are named by their logical key (any layout); other
+/// keys by the character typed, ⌥ allowed on the Mac and AltGr on
+/// Windows, which type symbols on other layouts (`{` is ⌥8 on a German
+/// Mac). Control is physical Control on every platform but in ⌘C's
+/// place. A key no binding can name (Shift with an arrow or a page key,
 /// Home, ⌘ with a letter) has an empty name: it means nothing, and is
 /// swallowed.
 VimToken? vimTokenOf(KeyEvent e, VimKeyTable table) {
@@ -23,12 +23,7 @@ VimToken? vimTokenOf(KeyEvent e, VimKeyTable table) {
   final ctrl = keys.isControlPressed;
   final alt = keys.isAltPressed;
   final shift = keys.isShiftPressed;
-  if (_modifiers.contains(k) ||
-      k == LogicalKeyboardKey.pageUp ||
-      k == LogicalKeyboardKey.pageDown ||
-      k == LogicalKeyboardKey.tab) {
-    return null;
-  }
+  if (_modifiers.contains(k) || k == LogicalKeyboardKey.tab) return null;
   if ((ctrl || meta) && k == LogicalKeyboardKey.keyC) {
     return cmdPressed() && !alt && !shift ? (key: vimCopy, char: null) : null;
   }
@@ -41,8 +36,8 @@ VimToken? vimTokenOf(KeyEvent e, VimKeyTable table) {
   }
   if (appOwns(e)) return null;
   if (k == LogicalKeyboardKey.escape) return (key: vimEsc, char: null);
-  if (_arrows[k] case final arrow?) {
-    return (key: meta || ctrl || alt || shift ? '' : arrow, char: null);
+  if (_fixed[k] case final name?) {
+    return (key: meta || ctrl || alt || shift ? '' : name, char: null);
   }
   final c = e.character;
   final typed = c != null && _printable(c) ? c : null;
@@ -73,12 +68,14 @@ final Set<LogicalKeyboardKey> _modifiers = {
   LogicalKeyboardKey.fn,
 };
 
-/// The arrows by their names in a binding ([vimArrows]).
-final Map<LogicalKeyboardKey, String> _arrows = {
+/// The arrows and the page keys by their names in a binding ([vimFixed]).
+final Map<LogicalKeyboardKey, String> _fixed = {
   LogicalKeyboardKey.arrowLeft: 'Left',
   LogicalKeyboardKey.arrowRight: 'Right',
   LogicalKeyboardKey.arrowDown: 'Down',
   LogicalKeyboardKey.arrowUp: 'Up',
+  LogicalKeyboardKey.pageDown: 'PageDown',
+  LogicalKeyboardKey.pageUp: 'PageUp',
 };
 
 /// [k]'s letter, lowercase, if it is one of A to Z.
