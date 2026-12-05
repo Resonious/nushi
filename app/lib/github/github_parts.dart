@@ -147,15 +147,11 @@ class StartWork extends StatelessWidget {
   final GitHubItem item;
 
   @override
-  Widget build(BuildContext context) => Menu(
+  Widget build(BuildContext context) => MenuButton(
+    label: 'Start work',
+    icon: Icons.play_arrow,
     digits: true,
     entries: startEntries(context, daemon, item),
-    builder: (context, open) => Button(
-      label: 'Start work',
-      icon: Icons.play_arrow,
-      menu: true,
-      onPressed: open,
-    ),
   );
 }
 

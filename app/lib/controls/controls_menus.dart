@@ -130,6 +130,7 @@ class MenuButton extends StatelessWidget {
   const new({
     required this.label,
     required this.entries,
+    this.digits = false,
     super.key,
     this.kind = ButtonKind.secondary,
     this.icon,
@@ -137,6 +138,9 @@ class MenuButton extends StatelessWidget {
   });
 
   final String label;
+
+  /// [Menu.digits].
+  final bool digits;
   final List<MenuEntry> entries;
   final ButtonKind kind;
   final IconData? icon;
@@ -145,6 +149,7 @@ class MenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Menu(
     entries: entries,
+    digits: digits,
     builder: (context, open) => Button(
       label: label,
       kind: kind,
