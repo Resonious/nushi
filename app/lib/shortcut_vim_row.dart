@@ -177,7 +177,7 @@ class _VimKeyRowState extends State<VimKeyRow> {
   /// with now are never refused.
   void _propose(List<String> keys) {
     widget.onWorked();
-    final why = listEquals(keys, vimShownKeys(_id))
+    final why = listEquals(keys, vimWorkingKeys(_id))
         ? null
         : vimRefusal(_id, keys);
     setState(() => _refused = why);
@@ -192,7 +192,7 @@ class _VimKeyRowState extends State<VimKeyRow> {
   @override
   Widget build(BuildContext context) {
     final t = NushiTheme.of(context).t;
-    final keys = vimShownKeys(_id);
+    final keys = vimWorkingKeys(_id);
     final chosen = vimKeysChosen(_id);
     final defaults = vimDefaultKeys(_id);
     final first = _first;

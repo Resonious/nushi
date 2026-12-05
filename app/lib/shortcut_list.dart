@@ -15,6 +15,7 @@ import 'package:nushi/shortcut_vim_row.dart' show vimKeysGroup;
 import 'package:nushi/sumi_keys.dart' show commentKey, goToLineKey;
 import 'package:nushi/vim_bindings.dart';
 import 'package:nushi/vim_key_names.dart';
+import 'package:nushi/vim_key_rules.dart' show vimWorkingKeys;
 
 // Settings › Keyboard shortcuts' list (ADR 0146): its groups and rows in
 // the page's order, the keys a search finds each by, and the fixed keys'
@@ -107,7 +108,7 @@ List<ShortcutEntry> _vimRows() {
       [for (final a in keys) keyLabel(a)].join(' ');
   return [
     for (final id in vimBindingIds)
-      if (vimShownKeys(id) case final keys)
+      if (vimWorkingKeys(id) case final keys)
         (
           label: vimBindingName(id),
           binding: null,

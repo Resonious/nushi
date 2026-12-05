@@ -58,9 +58,9 @@ List<String> vimDefaultKeys(String id) {
 List<String> vimKeysOf(String id) =>
     _readable(id, vimBindings.value[id]) ?? vimDefaultKeys(id);
 
-/// The keys binding [id] works with now: an action's [vimKeysOf] where
-/// the table could place them (none where not), a chat key's in the
-/// table.
+/// The keys binding [id] is placed with in the table now: an action's
+/// [vimKeysOf], or its default where those weren't used, or none; a chat
+/// key's in the table.
 List<String> vimShownKeys(String id) {
   final table = vimKeyTable;
   if (_chatKeys[id] case final c?) {
@@ -70,7 +70,10 @@ List<String> vimShownKeys(String id) {
   final keys = vimKeysOf(id);
   if (a == null || keys.isEmpty) return keys;
   final placed = table.keysOf(a, visual: a.mode == VimIn.visual);
-  return placed == keys.join() ? keys : const [];
+  for (final k in [keys, vimDefaultKeys(id)]) {
+    if (k.isNotEmpty && placed == k.join()) return k;
+  }
+  return const [];
 }
 
 /// Whether keys are chosen for binding [id] that can be read: its row
@@ -96,6 +99,12 @@ void resetVimKeys(String id) => _change((m) => m.remove(id));
 /// know (a newer app's) is kept.
 void resetAllVimKeys() =>
     _change((m) => m.removeWhere((id, _) => _known.contains(id)));
+
+/// Whether an action whose default keys are [own] can have [keys] as
+/// far as Esc goes: Esc only alone, and only on the binding whose default
+/// it is (Back to Normal), as it lets go of a key pressed before.
+bool vimEscFits(List<String> keys, List<String> own) =>
+    !keys.contains(vimEsc) || keys.length == 1 && own.contains(vimEsc);
 
 /// Whether [k] is a key a binding can be held with: `Esc`, Control with a
 /// letter (`Ctrl+D`), or one character as typed.
@@ -169,12 +178,14 @@ _Built get _now {
   return _built = _build(saved);
 }
 
-/// [saved] read into a table: the chosen keys that can be read, and the
-/// enter key back on Esc where it is the stop key chosen.
+/// [saved] read into a table: the chosen keys that can be read and that
+/// Esc fits ([vimEscFits]; else the default stays), and the enter key
+/// back on Esc where it is the stop key chosen.
 _Built _build(Map<String, List<String>> saved) {
   final chosen = <VimAction, List<String>>{
     for (final MapEntry(:key, :value) in saved.entries)
-      if ((_actions[key], _readable(key, value)) case (final a?, final k?))
+      if ((_actions[key], _readable(key, value)) case (final a?, final k?)
+          when vimEscFits(k, a.keys))
         a: k,
   };
   String chat(VimChatKey c) =>

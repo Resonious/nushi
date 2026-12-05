@@ -62,16 +62,14 @@ String? _stop(String k, {required String own}) {
   return null;
 }
 
-/// Why an action can't have [keys] whatever the others have: Esc but on
-/// a binding it is the default of, a digit that starts a count first, the
-/// stop key, and Control with a letter the app keeps where Control is the
-/// command key (but [own]'s).
+/// Why an action can't have [keys] whatever the others have: Esc but
+/// alone on a binding it is the default of ([vimEscFits]), a digit that
+/// starts a count first, the stop key, and Control with a letter the app
+/// keeps where Control is the command key (but [own]'s).
 String? _kind(List<String> keys, List<String> own) {
+  if (!vimEscFits(keys, own)) return 'Esc lets go of a key pressed before';
   for (final (i, k) in keys.indexed) {
     final text = vimKeyText(k);
-    if (k == vimEsc && !own.contains(vimEsc)) {
-      return 'Esc lets go of a key pressed before';
-    }
     if (i == 0 && RegExp('^[1-9]').hasMatch(k)) {
       return '$text: 1 to 9 start a count';
     }
@@ -125,13 +123,27 @@ String? _appKeeps(String k) {
   };
 }
 
+/// The keys binding [id] works with now, as its row and the pill show
+/// them: those the table placed ([vimShownKeys]), but none for an
+/// action's chosen keys of a kind it can't have that the table can't
+/// tell (a hand edit: where Control is the command key, Control with a
+/// letter the app keeps, which the mode passes on to the app).
+List<String> vimWorkingKeys(String id) {
+  final keys = vimShownKeys(id);
+  final a = VimAction.values.asNameMap()[id];
+  if (a == null || !vimKeysChosen(id)) return keys;
+  if (!listEquals(keys, vimKeysOf(id))) return keys;
+  return _kind(keys, vimDefaultKeys(id)) == null ? keys : const [];
+}
+
 /// Why the keys chosen for binding [id] aren't used (a hand-edited choice
-/// that clashes, or a default another binding took since): its row says
-/// so; null when they are, or none are chosen.
+/// that clashes or is of a kind it can't have, or a default another
+/// binding took since): its row says so; null when they are, or none are
+/// chosen.
 String? vimUnusedChoice(String id) {
   final keys = vimKeysOf(id);
   if (!vimKeysChosen(id) || keys.isEmpty) return null;
-  if (listEquals(vimShownKeys(id), keys)) return null;
+  if (listEquals(vimWorkingKeys(id), keys)) return null;
   final text = vimKeysText(keys);
   return switch (vimRefusal(id, keys)) {
     final why? => "Your $text isn't used: $why",

@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:nushi/conventions.dart';
-import 'package:nushi/keys.dart' show cmdPressed;
+import 'package:nushi/keys.dart' show cmdPressed, commandKey;
 import 'package:nushi/sumi_keys.dart' show appOwns;
 import 'package:nushi/transcript_vim_table.dart';
 
@@ -8,15 +8,15 @@ import 'package:nushi/transcript_vim_table.dart';
 /// key that passes on: a modifier pressed alone (Shift before a capital);
 /// [table]'s stop key (Control and C by default, but where Control is the
 /// command key: there it is [vimCopy]); an app key with ⌘, Control or Alt
-/// (`appOwns`), but Control with a letter that [table] binds (⌃D, ⌃U) and
-/// ⌃[ (Esc), which the mode takes; Control or ⌘ and C otherwise; Tab. The
-/// command key with C is [vimCopy]. Letters are named by their logical
-/// key (any layout); other keys by the character typed, ⌥ allowed on the
-/// Mac and AltGr on Windows, which type symbols on other layouts (`{` is
-/// ⌥8 on a German Mac). Control is physical Control on every platform but
-/// in ⌘C's place. A key no binding can name (Shift with an arrow or a
-/// page key, Home, ⌘ with a letter) has an empty name: it means nothing,
-/// and is swallowed.
+/// (`appOwns`), but Control with a letter that [table] binds (⌃D, ⌃U)
+/// and the app doesn't keep, and ⌃[ (Esc), which the mode takes; Control
+/// or ⌘ and C otherwise; Tab. The command key with C is [vimCopy].
+/// Letters are named by their logical key (any layout); other keys by the
+/// character typed, ⌥ allowed on the Mac and AltGr on Windows, which type
+/// symbols on other layouts (`{` is ⌥8 on a German Mac). Control is
+/// physical Control on every platform but in ⌘C's place. A key no binding
+/// can name (Shift with an arrow or a page key, Home, ⌘ with a letter)
+/// has an empty name: it means nothing, and is swallowed.
 VimToken? vimTokenOf(KeyEvent e, VimKeyTable table) {
   final keys = HardwareKeyboard.instance;
   final k = e.logicalKey;
@@ -33,7 +33,9 @@ VimToken? vimTokenOf(KeyEvent e, VimKeyTable table) {
     if (_letter(k) case final l?) {
       final name = _control(l);
       if (name == table.stop) return null;
-      if (table.binds(name)) return (key: name, char: null);
+      if (table.binds(name) && !_appKeeps(e, name)) {
+        return (key: name, char: null);
+      }
     }
   }
   if ((ctrl || meta) && k == LogicalKeyboardKey.keyC) return null;
@@ -88,6 +90,15 @@ VimToken? _typed(KeyEvent e) {
   }
   return null;
 }
+
+/// Whether the app keeps [e], Control with a letter named [name] that a
+/// binding has: where Control is the command key, a key the app owns
+/// that no default binding has (one saved by hand, which the page
+/// refuses), so the app's shortcut keeps working.
+bool _appKeeps(KeyEvent e, String name) =>
+    commandKey == CommandKey.control &&
+    !VimKeyTable.defaults.binds(name) &&
+    appOwns(e);
 
 /// Control with letter [l]'s name in a binding (`Ctrl+D`).
 String _control(String l) => 'Ctrl+${l.toUpperCase()}';

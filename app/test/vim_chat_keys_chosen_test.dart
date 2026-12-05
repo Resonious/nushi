@@ -22,7 +22,8 @@ import 'transcript_vim_app.dart';
 // never a stop or Rewind; the chosen stop key stops the turn from the box
 // and through the mode, which Control and C no longer does, and Stop's
 // words name it. And an action's chosen two keys with Control and a
-// letter second, which the mode reads as its second key.
+// letter second, which the mode reads as its second key; and one saved
+// by hand that the app keeps, which the mode passes on.
 
 /// [vimApp] with the message box focused, as after a click on it.
 Future<(Daemon, FakeDaemon)> _inBox(
@@ -133,6 +134,25 @@ void main() {
     expect((vim.cursor!.offset, vim.hint, vim.pending), (0, null, ''));
     await closeView(tester, d);
   }, variant: macAndLinux);
+
+  testWidgets('where Control is the command key, a Control key the app '
+      'keeps, saved by hand for an action, goes to the app', (tester) async {
+    vimBindings.value = {
+      'down': ['Ctrl+F'],
+    };
+    final (d, _) = await vimApp(tester);
+    await tester.tap(
+      find.textContaining('A second paragraph'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await vimEsc(tester);
+    expect(vimOf(d).mode, VimMode.normal);
+    await _ctrl(tester, LogicalKeyboardKey.keyF);
+    expect(d.chats['c']!.find.query, isNotNull, reason: 'Find');
+    expect(vimOf(d).mode, VimMode.off);
+    await closeView(tester, d);
+  }, variant: onLinux);
 
   testWidgets("a stop key changed while the chat shows: Stop's tooltip "
       'follows at once', (tester) async {

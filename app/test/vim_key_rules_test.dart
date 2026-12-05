@@ -7,6 +7,7 @@ import 'package:nushi/key_choice.dart';
 import 'package:nushi/key_rules.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/transcript_vim_actions.dart';
 import 'package:nushi/vim_bindings.dart';
 import 'package:nushi/vim_key_rules.dart';
 
@@ -107,6 +108,36 @@ void main() {
       expect(vimRefusal('halfDown', ['Ctrl+D']), isNull, reason: 'its own');
       expect(vimRefusal('down', ['Ctrl+J']), "Ctrl+J is Jira's");
       expect(vimRefusal('down', ['Ctrl+E']), isNull);
+    });
+  });
+
+  group('choices saved by hand', () {
+    test('Esc on an action whose default it is not, or as a second key, '
+        'is not used: the default stays, and the row says why', () {
+      vimBindings.value = {
+        'left': ['Esc'],
+        'first': ['g', 'Esc'],
+      };
+      expect(vimKeyTable.single('Esc', visual: true), VimAction.escape);
+      expect(vimKeyTable.single('h', visual: false), VimAction.left);
+      expect(vimWorkingKeys('left'), ['h']);
+      expect(vimWorkingKeys('first'), ['g', 'g']);
+      const why = 'Esc lets go of a key pressed before';
+      expect(vimUnusedChoice('left'), "Your Esc isn't used: $why");
+      expect(vimUnusedChoice('first'), "Your g Esc isn't used: $why");
+      expect(vimUnusedChoice('escape'), isNull);
+      expect(vimRefusal('escape', ['g', 'Esc']), why);
+    });
+
+    test('where Control is the command key, a Control key the app keeps is '
+        'not used: the row shows no key and says why', () {
+      native.conventions = linuxConventions;
+      vimBindings.value = {
+        'down': ['Ctrl+F'],
+      };
+      expect(vimWorkingKeys('down'), isEmpty);
+      expect(vimUnusedChoice('down'), startsWith("Your Ctrl+F isn't used: "));
+      expect(vimWorkingKeys('halfDown'), ['Ctrl+D'], reason: 'its own');
     });
   });
 

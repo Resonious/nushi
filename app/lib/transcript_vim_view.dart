@@ -4,8 +4,8 @@ import 'package:nushi/jump_chip.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/transcript_vim_actions.dart';
-import 'package:nushi/vim_bindings.dart';
 import 'package:nushi/vim_key_names.dart';
+import 'package:nushi/vim_key_rules.dart' show vimWorkingKeys;
 
 /// Below this width the transcript shows the mode's pill without Visual's
 /// Reply and Side chat hints (a side chat's pane).
@@ -137,10 +137,10 @@ class VimCue extends StatelessWidget {
   List<(String, String)> _hints(VimMode mode) {
     if (mode == VimMode.normal) return const [];
     return [
-      if (vimShownKeys(VimAction.reply.name) case final k
+      if (vimWorkingKeys(VimAction.reply.name) case final k
           when k.isNotEmpty && vim.canReply)
         (vimKeysText(k), 'Reply'),
-      if (vimShownKeys(VimAction.side.name) case final k
+      if (vimWorkingKeys(VimAction.side.name) case final k
           when k.isNotEmpty && vim.canSide)
         (vimKeysText(k), 'Side chat'),
     ];
