@@ -199,7 +199,7 @@ class _VimKeyRowState extends State<VimKeyRow> {
     final (String? line, Color color) = switch ((_refused, first)) {
       (final why?, _) => (why, t.crashed),
       (_, final f?) => (
-        'A second key, or ⏎ for ${vimKeyText(f)} alone',
+        'A second key, or a pause for ${vimKeyText(f)} alone',
         t.textMuted,
       ),
       _ => (vimUnusedChoice(_id), t.needs),

@@ -55,7 +55,7 @@ void main() {
       expect(_shows(tester, 'first'), 'Press keys…');
       await vimType(tester, 'z');
       expect(_shows(tester, 'first'), 'z…');
-      expect(_onRow('first', 'A second key, or ⏎ for z alone'), findsOne);
+      expect(_onRow('first', 'A second key, or a pause for z alone'), findsOne);
       await vimType(tester, 'g');
       await tester.pumpAndSettle();
       expect(vimBindings.value, {
@@ -262,7 +262,7 @@ void main() {
       await tapIt(tester, _cap('insertAtStart'));
       await vimType(tester, 'g');
       expect(
-        _onRow('insertAtStart', 'A second key, or ⏎ for g alone'),
+        _onRow('insertAtStart', 'A second key, or a pause for g alone'),
         findsOne,
       );
       expect(expectCapsAtEdge(tester), greaterThan(60));
