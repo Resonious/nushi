@@ -71,14 +71,7 @@ class LogsSection extends StatelessWidget {
                   if (daemon.replaced) 'a newer one is installed',
                 ].join(', '),
                 control: native.install.restartsDaemon
-                    ? Button(
-                        label: daemon.restarting ? 'Restarting…' : 'Restart',
-                        // Its width while it runs, so it doesn't grow.
-                        roomFor: const ['Restarting…'],
-                        onPressed: daemon.restarting
-                            ? null
-                            : () => restartDaemonAsking(context, daemon),
-                      )
+                    ? RestartDaemonButton(daemon)
                     : null,
               ),
               if (native.install.version case final v when v.isNotEmpty)

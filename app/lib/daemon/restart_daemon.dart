@@ -4,6 +4,32 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/text/plain_text.dart';
 
+/// The daemon's Restart ([label]), which reads Restarting… while it
+/// restarts, at the width of the wider of the two; what a restart stops
+/// is asked first ([restartDaemonAsking]).
+class RestartDaemonButton extends StatelessWidget {
+  const new(
+    this.daemon, {
+    super.key,
+    this.label = 'Restart',
+    this.kind = ButtonKind.secondary,
+  });
+
+  final Daemon daemon;
+  final String label;
+  final ButtonKind kind;
+
+  @override
+  Widget build(BuildContext context) => Button(
+    label: daemon.restarting ? 'Restarting…' : label,
+    roomFor: ['Restarting…', label],
+    kind: kind,
+    onPressed: daemon.restarting
+        ? null
+        : () => restartDaemonAsking(context, daemon),
+  );
+}
+
 /// Restarts the daemon (the bundled one), first asking when that stops
 /// something: a turn running, a chat with an agent, or a terminal running
 /// a command (in any chat, an asleep one's too: its terminals end with the

@@ -28,14 +28,8 @@ class DaemonUpdateBar extends StatelessWidget {
           ),
           ListenableBuilder(
             listenable: daemon,
-            builder: (context, _) => Button(
-              label: daemon.restarting ? 'Restarting…' : 'Restart now',
-              roomFor: const ['Restarting…', 'Restart now'],
-              // What it stops is asked first.
-              onPressed: daemon.restarting
-                  ? null
-                  : () => restartDaemonAsking(context, daemon),
-            ),
+            builder: (context, _) =>
+                RestartDaemonButton(daemon, label: 'Restart now'),
           ),
         ],
       ),
@@ -150,14 +144,10 @@ class OutdatedScreen extends StatelessWidget {
             ],
             const SizedBox(height: 14),
             if (daemon.bundled != null)
-              Button(
-                label: daemon.restarting ? 'Restarting…' : 'Restart daemon',
-                roomFor: const ['Restarting…', 'Restart daemon'],
+              RestartDaemonButton(
+                daemon,
+                label: 'Restart daemon',
                 kind: ButtonKind.primary,
-                // What it stops is asked first.
-                onPressed: daemon.restarting
-                    ? null
-                    : () => restartDaemonAsking(context, daemon),
               )
             else
               Text('make stop daemon', style: theme.code(t.textMuted)),
