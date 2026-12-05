@@ -39,12 +39,10 @@ class MenuEntry {
     this.tooltip = '',
     this.icon,
     this.line,
-    this.mark,
     this.danger = false,
     this.shortcut = '',
     this.controls,
     this.lit = false,
-    this.autofocus = false,
     this.inTap = false,
     this.muted = false,
     this.guard,
@@ -64,12 +62,10 @@ class MenuEntry {
       tooltip = '',
       icon = null,
       line = null,
-      mark = null,
       danger = false,
       shortcut = '',
       controls = null,
       lit = false,
-      autofocus = false,
       inTap = false,
       muted = false,
       guard = null,
@@ -85,12 +81,10 @@ class MenuEntry {
       tooltip = '',
       icon = null,
       line = null,
-      mark = null,
       danger = false,
       shortcut = '',
       controls = null,
       lit = false,
-      autofocus = false,
       inTap = false,
       muted = false,
       guard = null,
@@ -121,9 +115,6 @@ class MenuEntry {
 
   /// A drawn icon, in [icon]'s place.
   final LineIcon? line;
-
-  /// A widget in [icon]'s place, 16 square (an agent's mark).
-  final Widget? mark;
   final bool danger;
   final String shortcut;
   final Widget Function(VoidCallback close)? controls;
@@ -133,10 +124,6 @@ class MenuEntry {
 
   /// Marked as the row Enter picks, when the keys are handled elsewhere.
   final bool lit;
-
-  /// Takes the focus as the menu opens, so Esc, the arrows and Enter work
-  /// the menu at once, wherever the focus was (a chip over the transcript).
-  final bool autofocus;
 
   /// Runs [onPick] in the tap itself, not a frame later as Flutter's menus
   /// do: Safari opens a file picker only from inside the tap.
@@ -150,7 +137,7 @@ class MenuEntry {
 
   bool get _pickable => onPick != null && submenu == null;
 
-  bool get _hasIcon => icon != null || line != null || mark != null;
+  bool get _hasIcon => icon != null || line != null;
 }
 
 /// Picks a row: runs its [MenuEntry.onPick] as [PressPlace.run] does.
@@ -574,7 +561,6 @@ Widget _row(
       ? SizedBox(
           width: iconSize,
           child:
-              e.mark ??
               e.line?.view(size: iconSize, color: iconColor) ??
               (e.icon == null
                   ? null
@@ -679,7 +665,6 @@ Widget _button(
   return MenuItemButton(
     key: key,
     onPressed: onPressed ?? (e.onPick == null ? null : () => pick(e)),
-    autofocus: e.autofocus,
     requestFocusOnHover: !keepFocus,
     leadingIcon: icon,
     style: lit ? MenuItemButton.styleFrom(backgroundColor: t.hover) : null,
