@@ -166,7 +166,7 @@ void main() {
       var inks = 0;
       var peak = 0;
       void check(String when) {
-        final cache = box.debugMeasurer!.debugCache!;
+        final cache = box.debugMeasurer!.debugCache;
         final ink = cache.debugEntries.where(
           (e) => e.ink.values.nonNulls.isNotEmpty,
         );

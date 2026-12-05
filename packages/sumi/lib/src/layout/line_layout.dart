@@ -12,26 +12,20 @@ import 'package:sumi/src/layout/code_metrics.dart';
 import 'package:sumi/src/layout/code_paragraph.dart';
 import 'package:sumi/src/layout/laid_line.dart';
 import 'package:sumi/src/layout/layout_cache.dart';
-import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/widget/stats.dart';
 import 'package:sumi/src/widget/theme.dart';
 
-/// The measurer a render box lays out [model]'s lines with, drawing
-/// [spans]: `LineLayout` over the box's own `LayoutCache` (B.3.1), so the
-/// box never names an implementation. Each call makes a new measurer and
-/// cache, owned and disposed by its box.
-LineMeasurer newLineMeasurer(CodeModel model, SpanLookup spans) =>
-    LineLayout(model, spans);
-
-/// The real [LineMeasurer] (B.2): each line, or each chunk of a long line,
-/// is one paragraph of its display text (tabs expanded, specials shown as
+/// The render box's one way to lay out text (B.2, B.3.1): `performLayout`
+/// asks it for each line, or long-line chunk, in view and never builds a
+/// paragraph itself. Each line, or each chunk of a long line, is one
+/// paragraph of its display text (tabs expanded, specials shown as
 /// U+00A0, A.6) with spans sliced to it, the forced strut and the theme's
 /// locale, kept in a [LayoutCache] by (line, chunk) and checked against
 /// its text's identity, span version, tab size, width, theme, font size,
-/// start cells and, for a wrapped long line's chunk, its lead.
-/// Internal.
-final class LineLayout implements LineMeasurer {
+/// start cells and, for a wrapped long line's chunk, its lead. Each box
+/// owns one, with its own cache, and disposes it. Internal.
+final class LineLayout {
   /// A measurer of `model`'s current document, drawing `spans`.
   new(this._model, this._spans);
 
@@ -41,7 +35,8 @@ final class LineLayout implements LineMeasurer {
   CodeStyles? _styles;
   int _tabSize = 4;
 
-  @override
+  /// What later layouts draw with; a change of any part makes lookups at
+  /// the old values rebuild (B.2.7's key).
   void configure({
     required CodeTextTheme theme,
     required CodeMetrics metrics,
@@ -55,8 +50,10 @@ final class LineLayout implements LineMeasurer {
     _cache.nextFrame();
   }
 
-  @override
-  MeasuredLine layout(int line, {int chunk = 0, double? width}) {
+  /// [line]'s piece [chunk] (0 for a line that is not long) laid out at
+  /// [width], or unwrapped when [width] is null, from the model's current
+  /// document. A hit in the cache builds nothing.
+  LaidLine layout(int line, {int chunk = 0, double? width}) {
     final styles = _styles;
     if (styles == null) throw StateError('layout before configure');
     final doc = _model.doc;
@@ -169,16 +166,18 @@ final class LineLayout implements LineMeasurer {
     return ink;
   }
 
-  @override
+  /// A transaction landed: the cache is re-keyed in one pass (changed
+  /// lines dropped, lines below shifted), counted in
+  /// `CodeTextStats.cacheRekeys`.
   void update(CodeUpdate update) => _cache.rekey(update.splices);
 
-  @override
+  /// The spans of [lines] changed: their entries rebuild on next lookup.
   void spansChanged(List<int> lines) => lines.forEach(_cache.drop);
 
-  @override
+  /// Drops every entry, disposing every paragraph (on detach).
   void dispose() => _cache.dispose();
 
-  @override
+  /// Tests: the paragraph cache behind it.
   @visibleForTesting
-  LayoutCache? get debugCache => _cache;
+  LayoutCache get debugCache => _cache;
 }

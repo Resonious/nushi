@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:sumi/src/layout/line_measurer.dart';
+import 'package:sumi/src/layout/laid_line.dart';
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/unicode/clusters.dart';
@@ -81,7 +81,7 @@ List<Rect> selectionRects(
 }
 
 /// [column] moved back to the start of the cluster holding it.
-int _widenBack(MeasuredLine layout, int column) {
+int _widenBack(LaidLine layout, int column) {
   final shown = layout.display.text;
   final d = layout.display.toDisplay(column - layout.start);
   if (d <= 0 || d >= shown.length || isClusterBoundary(shown, d)) {
@@ -92,7 +92,7 @@ int _widenBack(MeasuredLine layout, int column) {
 }
 
 /// [column] moved forward to the end of the cluster holding it.
-int _widenForward(MeasuredLine layout, int column) {
+int _widenForward(LaidLine layout, int column) {
   final shown = layout.display.text;
   final d = layout.display.toDisplay(column - layout.start);
   if (d <= 0 || d >= shown.length || isClusterBoundary(shown, d)) {

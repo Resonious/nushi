@@ -59,7 +59,7 @@ void main() {
       final calls = recordPaint(t);
       expect(CodeTextStats.inkParagraphsBuilt, greaterThan(0));
       // The hit's ink paragraph, as the cache holds it for line 1.
-      final cache = codeBox(t).debugMeasurer!.debugCache!;
+      final cache = codeBox(t).debugMeasurer!.debugCache;
       final ink = cache.debugEntries
           .firstWhere((e) => identical(e.key.text, c.document.lineText(1)))
           .ink[theme.hit.toARGB32()];

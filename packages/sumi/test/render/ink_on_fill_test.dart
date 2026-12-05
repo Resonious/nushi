@@ -86,7 +86,7 @@ void main() {
       });
       await pumpCode(t, c, theme: theme, marks: [marks]);
       await settleWork(t);
-      final cache = codeBox(t).debugMeasurer!.debugCache!;
+      final cache = codeBox(t).debugMeasurer!.debugCache;
       final entry = cache.debugEntries.firstWhere(
         (e) => identical(e.key.text, c.document.lineText(0)),
       );

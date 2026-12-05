@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:sumi/src/layout/laid_line.dart';
 import 'package:sumi/src/layout/line_layout.dart';
-import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/render/render_code_text.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/state/selection.dart';
@@ -10,7 +10,7 @@ import 'package:sumi/src/widget/controller.dart';
 
 /// One piece of a line as laid out: its layout, its first row within the
 /// line and its x from the text's column 0.
-typedef LinePiece = ({MeasuredLine layout, int row, double left});
+typedef LinePiece = ({LaidLine layout, int row, double left});
 
 /// A caret position and the side of a wrap edge it draws on.
 typedef CaretAt = ({int offset, CaretBias bias});
@@ -29,7 +29,7 @@ final class TextRows {
   /// The render box.
   final RenderCodeText box;
 
-  LineMeasurer? _spare;
+  LineLayout? _spare;
 
   CodeModel get _model => modelOf(box.controller);
 
@@ -46,12 +46,12 @@ final class TextRows {
       }
     }
     final left = long != null && !box.wrap ? long.chunkLeft(chunk) : 0.0;
-    final spare = _spare ??=
-        newLineMeasurer(_model, highlightsOf(box.controller))..configure(
-          theme: box.theme,
-          metrics: box.metrics!,
-          tabSize: _model.tabSize,
-        );
+    final spare = _spare ??= LineLayout(_model, highlightsOf(box.controller))
+      ..configure(
+        theme: box.theme,
+        metrics: box.metrics!,
+        tabSize: _model.tabSize,
+      );
     final width = box.wrap ? box.geometry!.wrapWidth : null;
     final layout = spare.layout(line, chunk: chunk, width: width);
     return (layout: layout, row: row, left: left);

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:sumi/src/display/long_line_rows.dart';
 import 'package:sumi/src/display/row_index.dart';
-import 'package:sumi/src/layout/line_measurer.dart';
+import 'package:sumi/src/layout/laid_line.dart';
 import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/state/selection.dart';
@@ -333,7 +333,7 @@ final class RowWalk {
   /// (B.8.2), from its last piece [layout] when that is the line's [last]
   /// one: only a folded header's, and only while wrapping. Asks the folds
   /// once (O(log F)) and writes only a change.
-  void _chipRow(RowCursor cursor, MeasuredLine layout, {required bool last}) {
+  void _chipRow(RowCursor cursor, LaidLine layout, {required bool last}) {
     if (!last) return;
     final folded = inputs.model.folds.at(cursor.line) != null;
     cursor.setChipRow(
@@ -379,7 +379,7 @@ final class RowWalk {
   /// Lays out [chunk] of long [line] at its lead, recording its rows and
   /// where its last row ends (wrapped) or its width (unwrapped) when they
   /// are not what the index holds.
-  MeasuredLine measureChunk(LongLineRows long, int line, int chunk) {
+  LaidLine measureChunk(LongLineRows long, int line, int chunk) {
     final layout = inputs.measurer.layout(
       line,
       chunk: chunk,
@@ -396,7 +396,7 @@ final class RowWalk {
   }
 
   /// The row of [layout] holding the caret at [column] (0 unwrapped).
-  int _rowOf(MeasuredLine layout, int column) {
+  int _rowOf(LaidLine layout, int column) {
     if (!_wrap) return 0;
     final rect = layout.caretRect(
       column.clamp(layout.start, layout.start + layout.length),
@@ -411,7 +411,7 @@ final class RowWalk {
 final class _Piece {
   new(this.layout, [this.left = 0]);
 
-  final MeasuredLine layout;
+  final LaidLine layout;
   final double left;
 }
 

@@ -78,7 +78,7 @@ void main() {
     addTearDown(layout.dispose);
     final canvas = Canvas(ui.PictureRecorder());
     final line = layout.layout(0);
-    final cache = layout.debugCache!;
+    final cache = layout.debugCache;
 
     line
       ..paintInk(canvas, Offset.zero, const Color(0xFFFFE58F))

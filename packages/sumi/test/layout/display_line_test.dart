@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sumi/src/layout/line_measurer.dart';
+import 'package:sumi/src/layout/laid_line.dart';
 import 'package:sumi/sumi.dart';
 
 import '../support/widget/surface.dart';
 
 /// [line]'s laid-out piece in view.
-MeasuredLine _line(WidgetTester t, int line) =>
+LaidLine _line(WidgetTester t, int line) =>
     codeBox(t).rowsInView.pieces.firstWhere((p) => p.line == line).layout;
 
 void main() {

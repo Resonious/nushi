@@ -10,7 +10,6 @@ import 'package:flutter/rendering.dart';
 import 'package:sumi/src/display/wrap_metrics.dart';
 import 'package:sumi/src/layout/code_metrics.dart';
 import 'package:sumi/src/layout/line_layout.dart';
-import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/log/code_log.dart';
 import 'package:sumi/src/render/content_picture.dart';
 import 'package:sumi/src/render/fold_geometry.dart';
@@ -31,7 +30,7 @@ import 'package:sumi/src/widget/theme.dart';
 /// The one render box of `CodeText` (B.3, decision 1): it lays out and
 /// paints text and gutters for the rows in view only, scrolled by two
 /// `ViewportOffset`s. A fixed pipeline written once at S2 (B-D22):
-/// layout goes through `layOutGutter`, a `LineMeasurer` and the row walk
+/// layout goes through `layOutGutter`, a `LineLayout` and the row walk
 /// of `rows_layout.dart`; paint through one `RowPainter` per layer;
 /// hits through `hit.dart` and semantics through `semantics.dart`. Lanes
 /// fill those seams and never edit this file.
@@ -63,7 +62,7 @@ class RenderCodeText extends RenderBox with OverlayChildren {
 
   final ContentPicture _content = ContentPicture();
   final PaintResources _resources = PaintResources();
-  LineMeasurer? _measurer;
+  LineLayout? _measurer;
   CodeMetrics? _metrics;
   WrapMetrics? _wrapMetrics;
   FrameGeometry? _geometry;
@@ -73,8 +72,8 @@ class RenderCodeText extends RenderBox with OverlayChildren {
 
   CodeModel get _model => modelOf(_controller);
 
-  LineMeasurer get _lines =>
-      _measurer ??= newLineMeasurer(_model, highlightsOf(_controller));
+  LineLayout get _lines =>
+      _measurer ??= LineLayout(_model, highlightsOf(_controller));
 
   /// The rows the last layout laid out.
   RowsInView get rowsInView => _rows;
@@ -90,7 +89,7 @@ class RenderCodeText extends RenderBox with OverlayChildren {
 
   /// Tests: the measurer, once a layout made it.
   @visibleForTesting
-  LineMeasurer? get debugMeasurer => _measurer;
+  LineLayout? get debugMeasurer => _measurer;
 
   /// The last layout's geometry; null before the first.
   FrameGeometry? get geometry => _geometry;

@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:meta/meta.dart';
 import 'package:sumi/src/fold/fold_state.dart';
 import 'package:sumi/src/layout/code_metrics.dart';
-import 'package:sumi/src/layout/line_measurer.dart';
+import 'package:sumi/src/layout/laid_line.dart';
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/widget/host.dart';
@@ -126,7 +126,7 @@ double chipWidth(CodeMetrics metrics) =>
 
 /// Where [layout]'s last row ends: its width for a one-row piece that
 /// starts at its left edge, else the x its last row's text ends at.
-double lastRowEnd(MeasuredLine layout) =>
+double lastRowEnd(LaidLine layout) =>
     layout.rows == 1 && layout.lead == 0 ? layout.widthPx : layout.endX;
 
 /// The chip of [piece] (B.8.2) in box coordinates, or null unless [piece]

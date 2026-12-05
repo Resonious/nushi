@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:sumi/src/display/line_display.dart';
 import 'package:sumi/src/layout/code_paragraph.dart';
 import 'package:sumi/src/layout/layout_cache.dart';
-import 'package:sumi/src/layout/line_measurer.dart';
 import 'package:sumi/src/state/selection.dart';
 import 'package:sumi/src/unicode/clusters.dart';
 
@@ -17,12 +16,16 @@ typedef InkLookup = ui.Paragraph? Function(
 );
 
 /// A line, or a long line's chunk, as its cache entry holds it laid out
-/// (B.2.5): geometry from the plain paragraph, columns through the
-/// entry's display map. Rows are whole multiples of `lh` (forced strut,
-/// B.2.3), so a box's row is its middle's `y ~/ lh`. A chunk with a lead
-/// has a placeholder before its text in the paragraph; display offsets
-/// are shifted past it on the way in and back on the way out. Internal.
-final class LaidLine implements MeasuredLine {
+/// (B.2.5): its display, rows and width, and its geometry in model
+/// columns. Columns are UTF-16 offsets in the whole line's model text;
+/// coordinates are in the piece's own box, x from its left edge and y
+/// from its first row's top. Geometry comes from the plain paragraph,
+/// columns through the entry's display map. Rows are whole multiples of
+/// `lh` (forced strut, B.2.3), so a box's row is its middle's `y ~/ lh`.
+/// A chunk with a lead has a placeholder before its text in the
+/// paragraph; display offsets are shifted past it on the way in and back
+/// on the way out. Internal.
+final class LaidLine {
   /// An entry as piece [chunk] of [line], starting at the line's column
   /// [start].
   new(
@@ -41,29 +44,33 @@ final class LaidLine implements MeasuredLine {
   final double _caret;
   final InkLookup _ink;
 
-  @override
+  /// The line.
   final int line;
-  @override
+
+  /// The chunk; 0 for a line that is not long.
   final int chunk;
-  @override
+
+  /// The line's column where this piece starts.
   final int start;
 
-  @override
+  /// The piece's length in model units.
   int get length => _entry.key.text.length;
 
-  @override
+  /// The piece's display text and column map.
   LineDisplay get display => _entry.display;
 
-  @override
+  /// Rows it takes (1 when unwrapped).
   int get rows => _entry.rows;
 
-  @override
+  /// Its widest row in pixels.
   double get widthPx => _entry.widthPx;
 
-  @override
+  /// The x its first row starts at: a wrapped long line's chunk goes on
+  /// along the row its previous chunk ends on (B.2.4); 0 otherwise.
   double get lead => _entry.key.lead;
 
-  @override
+  /// The x its last row's text ends at, trailing spaces included: where
+  /// the next chunk of a wrapped long line goes on.
   double get endX => _entry.endX ??= _end();
 
   double _end() {
@@ -115,7 +122,7 @@ final class LaidLine implements MeasuredLine {
     return pick ?? (x: lead, row: 0);
   }
 
-  @override
+  /// Boxes of columns [from] to [to], each one row high (B.6.1), in order.
   List<ui.Rect> boxesFor(int from, int to) {
     final a = _toDisplay(from);
     final b = _toDisplay(to);
@@ -147,7 +154,8 @@ final class LaidLine implements MeasuredLine {
     ];
   }
 
-  @override
+  /// The column nearest [local] (a full-width glyph's left half before
+  /// it, its right half after) and the caret bias for a row end.
   ({int column, CaretBias bias}) offsetAt(ui.Offset local) {
     final row = (local.dy / _lh).floor().clamp(0, rows - 1);
     final shown = _shown;
@@ -177,17 +185,20 @@ final class LaidLine implements MeasuredLine {
     );
   }
 
-  @override
+  /// The caret at [column], one row high; at a wrap edge [bias] picks the
+  /// row (B.6.2).
   ui.Rect caretRect(int column, CaretBias bias) {
     final at = _caretAt(_toDisplay(column), bias);
     return ui.Rect.fromLTWH(at.x, at.row * _lh, _caret, _lh);
   }
 
-  @override
+  /// Draws the plain paragraph with its top left at [origin].
   void paint(ui.Canvas canvas, ui.Offset origin) =>
       canvas.drawParagraph(_plain, origin);
 
-  @override
+  /// Draws the ink paragraph for [fill] (B.3.3): the plain paragraph's
+  /// runs with `inkOn` colours, or the plain one when no run's ink changes
+  /// on that fill.
   void paintInk(ui.Canvas canvas, ui.Offset origin, ui.Color fill) =>
       canvas.drawParagraph(_ink(this, _entry, fill) ?? _plain, origin);
 }

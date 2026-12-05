@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:meta/meta.dart';
 import 'package:sumi/src/layout/code_metrics.dart';
-import 'package:sumi/src/layout/line_measurer.dart';
+import 'package:sumi/src/layout/laid_line.dart';
+import 'package:sumi/src/layout/line_layout.dart';
 import 'package:sumi/src/render/fold_geometry.dart';
 import 'package:sumi/src/state/model.dart';
 import 'package:sumi/src/widget/host.dart';
@@ -115,7 +116,7 @@ final class RowInView {
   });
 
   /// Its paragraphs and geometry.
-  final MeasuredLine layout;
+  final LaidLine layout;
 
   /// Its first row in the row index's numbering.
   final int row;
@@ -213,7 +214,7 @@ final class LayoutInputs {
   final CodeModel model;
 
   /// The measurer.
-  final LineMeasurer measurer;
+  final LineLayout measurer;
 
   /// The metrics.
   final CodeMetrics metrics;
