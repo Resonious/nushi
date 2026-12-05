@@ -1,0 +1,198 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/daemon.dart';
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/transcript_vim.dart';
+
+import 'fake_daemon.dart';
+import 'harness.dart';
+import 'transcript_vim_app.dart';
+
+// Round 2 of the transcript's Vim keys through real key events: counts,
+// W B E ^ ge gE, f t F T with ; and ,, the text objects and yy.
+
+/// An answer with punctuation, quotes, nested brackets and an indented
+/// code line.
+final List<Item> _items = [
+  userSays('u', 'What runs first?'),
+  agentSays(
+    'a',
+    'Run foo.bar(x, "a b") now, then stop.\n\n'
+        'Next (one (two) three) end.\n\n'
+        '```\n'
+        '    indented = [1, 2]\n'
+        '```',
+  ),
+];
+
+/// The app on [items] with the mode entered: a click in the transcript,
+/// then Esc. The cursor starts on the answer's first character.
+Future<(Daemon, TranscriptVim)> _normal(
+  WidgetTester tester, {
+  List<Item>? items,
+}) async {
+  final (d, _) = await vimApp(tester, items: items ?? _items);
+  final at = items == null ? 'What runs' : 'A second paragraph';
+  await tester.tap(find.textContaining(at), kind: PointerDeviceKind.mouse);
+  await tester.pump();
+  await vimEsc(tester);
+  final vim = vimOf(d);
+  expect(vim.mode, VimMode.normal);
+  return (d, vim);
+}
+
+/// The text under the cursor, on to its entry's end.
+String _at(WidgetTester tester, TranscriptVim vim) =>
+    vimFrom(tester, vim.cursor!);
+
+void main() {
+  setUpAll(loadFonts);
+
+  testWidgets('a count repeats a motion, stopping where the motion stops; '
+      r'G and gg ignore it; 2$ ends the next line', (tester) async {
+    final (d, vim) = await _normal(tester, items: vimItems);
+    expect(_at(tester, vim), startsWith('The cache'));
+    await vimType(tester, '3w');
+    expect(_at(tester, vim), startsWith('warm.'));
+    await vimType(tester, '2b');
+    expect(_at(tester, vim), startsWith('cache'));
+    await vimType(tester, '0');
+    expect(_at(tester, vim), startsWith('The cache'));
+    await vimType(tester, '10l');
+    expect(_at(tester, vim), startsWith('is warm'));
+    await vimType(tester, '99l');
+    expect(_at(tester, vim), startsWith('.\nA second'));
+    expect(vim.hint, isNull, reason: 'it moved, if not all the way');
+    await vimType(tester, '02j');
+    expect(_at(tester, vim), startsWith('•\nfirst item'));
+    await vimType(tester, '2k');
+    expect(_at(tester, vim), startsWith('The cache'));
+    await vimType(tester, r'2$');
+    expect(_at(tester, vim), startsWith('.\n•\nfirst'));
+    await vimType(tester, '5G');
+    expect(_at(tester, vim), '9');
+    await vimType(tester, '3gg');
+    expect(_at(tester, vim), 'How warm is the cache?');
+    expect(vim.pending, '');
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('W B E take punctuation into words; ge and gE end the word '
+      'before; ^ skips a code line’s indent', (tester) async {
+    final (d, vim) = await _normal(tester);
+    expect(_at(tester, vim), startsWith('Run foo'));
+    await vimType(tester, 'WW');
+    expect(_at(tester, vim), startsWith('"a b")'));
+    await vimType(tester, 'B');
+    expect(_at(tester, vim), startsWith('foo.bar'));
+    await vimType(tester, 'E');
+    expect(_at(tester, vim), startsWith(', "a'));
+    await vimType(tester, 'gE');
+    expect(_at(tester, vim), startsWith('n foo'));
+    await vimType(tester, 'wge');
+    expect(_at(tester, vim), startsWith('n foo'));
+    await vimType(tester, 'G^');
+    expect(_at(tester, vim), startsWith('indented'));
+    await vimType(tester, '0');
+    expect(_at(tester, vim), startsWith('    indented'));
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('f t F T find on the line, a count the count-th; ; and , '
+      'repeat it; a find with none there stays and flashes', (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, 'f(');
+    expect(_at(tester, vim), startsWith('(x,'));
+    await vimType(tester, 't,');
+    expect(_at(tester, vim), startsWith('x,'));
+    await vimType(tester, '0');
+    await vimType(tester, '4f ');
+    expect(_at(tester, vim), startsWith(' now,'));
+    await vimType(tester, ';');
+    expect(_at(tester, vim), startsWith(' then'));
+    await vimType(tester, ',');
+    expect(_at(tester, vim), startsWith(' now,'));
+    await vimType(tester, 'F.');
+    expect(_at(tester, vim), startsWith('.bar'));
+    await vimType(tester, 'T(');
+    expect(_at(tester, vim), startsWith('.bar'), reason: 'none before');
+    expect(vim.hint, VimHint.edge);
+    await vimType(tester, r'$F(');
+    expect(_at(tester, vim), startsWith('(x,'), reason: 'back along the line');
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('in Visual, f extends the selection and a count extends it '
+      'further', (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, 'vf(');
+    expect(vimSelected(tester), 'Run foo.bar(');
+    await vimType(tester, '2e');
+    expect(vimSelected(tester), 'Run foo.bar(x,');
+    expect(vim.mode, VimMode.visual);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('text objects: quotes, brackets nested and around, iW and aW', (
+    tester,
+  ) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, 'f"vi"');
+    expect(vimSelected(tester), 'a b');
+    await vimType(tester, 'a"');
+    expect(vimSelected(tester), ' "a b"', reason: 'no blank after it');
+    await vimType(tester, 'i(');
+    expect(vimSelected(tester), 'x, "a b"');
+    await vimType(tester, 'a)');
+    expect(vimSelected(tester), '(x, "a b")');
+    await vimEsc(tester);
+    await vimType(tester, '0WviW');
+    expect(vimSelected(tester), 'foo.bar(x,');
+    await vimType(tester, 'aW');
+    expect(vimSelected(tester), 'foo.bar(x, ');
+    await vimEsc(tester);
+    await vimType(tester, 'j0fwvi(');
+    expect(vimSelected(tester), 'two');
+    await vimType(tester, 'ob');
+    expect(vimSelected(tester), '(two');
+    await vimEsc(tester);
+    await vimType(tester, 'Fevi(');
+    expect(vimSelected(tester), 'one (two) three');
+    await vimType(tester, 'iq');
+    expect(vim.hint, VimHint.edge);
+    expect(vimSelected(tester), 'one (two) three');
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('a text object with none at the cursor flashes and keeps the '
+      'mode', (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, 'vi[');
+    expect(vim.hint, VimHint.edge);
+    expect(vim.mode, VimMode.visual);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('yy and Y copy the cursor’s logical line with Copied, a count '
+      'the lines after it too; the mode and cursor stay', (tester) async {
+    final copies = clipboardCopies(tester);
+    final (d, vim) = await _normal(tester);
+    final was = vim.cursor;
+    await vimType(tester, 'wyy');
+    expect(copies, ['Run foo.bar(x, "a b") now, then stop.']);
+    expect(find.text('Copied'), findsOne);
+    expect((vim.mode, vimSelected(tester)), (VimMode.normal, ''));
+    await vimType(tester, '0');
+    expect(vim.cursor, was);
+    await vimType(tester, 'jY');
+    expect(copies.last, 'Next (one (two) three) end.');
+    await vimType(tester, 'k2yy');
+    expect(
+      copies.last,
+      'Run foo.bar(x, "a b") now, then stop.\n\n'
+      'Next (one (two) three) end.',
+    );
+    expect(vimSelected(tester), '');
+    await closeView(tester, d);
+  }, variant: onMac);
+}

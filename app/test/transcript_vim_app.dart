@@ -108,14 +108,27 @@ FocusNode vimBox(WidgetTester tester) => tester
 int vimStops(FakeDaemon fake) =>
     fake.calls.whereType<CancelTurnRequest>().length;
 
-/// [keys] typed one at a time, as a keyboard sends them: each with its
-/// character, Shift held for a capital, `$`, `{` and `}`.
+/// [keys] typed one at a time, as a US keyboard sends them: each with
+/// its character, Shift held for a capital and a shifted symbol.
 Future<void> vimType(WidgetTester tester, String keys) async {
   for (final c in keys.split('')) {
     final (key, shift) = switch (c) {
       r'$' => (LogicalKeyboardKey.digit4, true),
+      '^' => (LogicalKeyboardKey.digit6, true),
+      '(' => (LogicalKeyboardKey.digit9, true),
+      ')' => (LogicalKeyboardKey.digit0, true),
       '{' => (LogicalKeyboardKey.bracketLeft, true),
       '}' => (LogicalKeyboardKey.bracketRight, true),
+      '"' => (LogicalKeyboardKey.quote, true),
+      '<' => (LogicalKeyboardKey.comma, true),
+      '>' => (LogicalKeyboardKey.period, true),
+      '[' => (LogicalKeyboardKey.bracketLeft, false),
+      ']' => (LogicalKeyboardKey.bracketRight, false),
+      "'" => (LogicalKeyboardKey.quote, false),
+      ',' => (LogicalKeyboardKey.comma, false),
+      '.' => (LogicalKeyboardKey.period, false),
+      ';' => (LogicalKeyboardKey.semicolon, false),
+      ' ' => (LogicalKeyboardKey.space, false),
       _ when RegExp('[0-9]').hasMatch(c) => (
         LogicalKeyboardKey(LogicalKeyboardKey.digit0.keyId + int.parse(c)),
         false,
