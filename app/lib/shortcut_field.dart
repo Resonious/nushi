@@ -41,22 +41,32 @@ final _modifiers = <LogicalKeyboardKey>{
 /// key the user chose, on the accent's soft fill. [hint]: whether it has
 /// its tooltip; a row asking or refusing under it has none, since the
 /// pointer still rests on the cap and the tooltip would cover the answer.
+/// A row that reads keys its own way (the Vim keys') gives [onPress] in
+/// place of [onKey]: each key pressed while it listens, which says
+/// whether it listens on for another, with what was [typed] so far shown
+/// on the cap; [onEnd] says it stopped.
 class ShortcutField extends StatefulWidget {
   const new({
     required this.label,
     required this.focusNode,
-    required this.onKey,
     super.key,
+    this.onKey,
+    this.onPress,
+    this.typed = '',
     this.onStart,
+    this.onEnd,
     this.chosen = false,
     this.hint = true,
     this.keyboard,
-  });
+  }) : assert((onKey == null) != (onPress == null), 'onKey or onPress');
 
   final String label;
   final FocusNode focusNode;
-  final ValueChanged<SingleActivator> onKey;
+  final ValueChanged<SingleActivator>? onKey;
+  final bool Function(KeyEvent e)? onPress;
+  final String typed;
   final VoidCallback? onStart;
+  final VoidCallback? onEnd;
   final bool chosen;
   final bool hint;
 
@@ -135,6 +145,9 @@ class ShortcutFieldState extends State<ShortcutField> {
     shortcutRecording.value = true;
   }
 
+  /// Stops listening, as Esc does.
+  void stop() => _stop();
+
   void _stop() {
     if (!_recording) return;
     setState(() {
@@ -142,6 +155,7 @@ class ShortcutFieldState extends State<ShortcutField> {
       _focused = widget.focusNode.hasFocus;
     });
     shortcutRecording.value = false;
+    widget.onEnd?.call();
   }
 
   /// Takes the repeats and the lifting of the key just taken, wherever
@@ -181,8 +195,12 @@ class ShortcutFieldState extends State<ShortcutField> {
     _release();
     _taken = e.physicalKey;
     FocusManager.instance.addEarlyKeyEventHandler(_holdBack);
+    if (widget.onPress case final press?) {
+      if (!press(e)) _stop();
+      return KeyEventResult.handled;
+    }
     _stop();
-    widget.onKey(
+    widget.onKey!(
       SingleActivator(
         recordedKey(key, e.physicalKey, shift: shift),
         control: held.isControlPressed,
@@ -204,7 +222,8 @@ class ShortcutFieldState extends State<ShortcutField> {
       child: TapRegion(
         onTapOutside: (_) => _stop(),
         child: KeyCapButton(
-          widget.label,
+          _recording && widget.typed.isNotEmpty ? widget.typed : widget.label,
+          typed: _recording && widget.typed.isNotEmpty,
           focusNode: widget.focusNode,
           onTap: listen,
           tooltip: _recording || !widget.hint

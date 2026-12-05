@@ -87,7 +87,8 @@ enum KeyCapLook {
   /// No key: "None" in `textMuted` on a `fieldBorder` outline, no fill.
   none,
 
-  /// Listening for keys: "Press keys…" on the accent's soft fill.
+  /// Listening for keys: "Press keys…" on the accent's soft fill, or the
+  /// keys pressed so far and an ellipsis ([KeyCapButton.typed]).
   listening,
 }
 
@@ -98,7 +99,8 @@ enum KeyCapLook {
 /// focus ring (the keyboard's focus, or listening); [lit], the row it
 /// sits on is under the pointer, puts the row's tint on it too, so the
 /// cap keeps its edge there. Without [onTap] it's a key that can't change
-/// (a fixed one): `textSecondary`, no hover, hand or focus.
+/// (a fixed one): `textSecondary`, no hover, hand or focus. [typed]:
+/// listening, [keys] are those pressed so far, waiting for more.
 class KeyCapButton extends StatelessWidget {
   const new(
     this.keys, {
@@ -109,9 +111,11 @@ class KeyCapButton extends StatelessWidget {
     this.ring = false,
     this.lit = false,
     this.tooltip = '',
+    this.typed = false,
   });
 
   final String keys;
+  final bool typed;
   final VoidCallback? onTap;
   final FocusNode? focusNode;
   final KeyCapLook look;
@@ -150,6 +154,10 @@ class KeyCapButton extends StatelessWidget {
     final t = theme.t;
     final on = onTap != null;
     final words = switch (look) {
+      KeyCapLook.listening when typed => keyText(
+        '$keys…',
+        theme.code(t.accentInk, size: 12),
+      ),
       KeyCapLook.listening => Text(
         'Press keys…',
         maxLines: 1,
