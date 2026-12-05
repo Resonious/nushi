@@ -1,8 +1,8 @@
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/daemon/restart_daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion/slides.dart';
-import 'package:nushi/sidebar/status_bar.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// Over the app while the daemon is older than the bundled one and

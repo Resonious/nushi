@@ -46,7 +46,7 @@ Read this to find your way in the code, and before you add a package or a file, 
 | `keys` | `keys`, `key_choice`, `key_rules`, `chat_keys`, `composing`, the `vim_*` bindings |
 | `actions` | `acts`, `app_actions`, `palette` (⌘K), `run_action` |
 | `native` | `Native` and its sets, `conventions`, desktop, window drag, back swipe, file mode |
-| `daemon` | `Daemon` and its parts, `errors`, the banner and update bar, `app_install*`, `login_item*` |
+| `daemon` | `Daemon` and its parts, `errors`, the banner and update bar, `restart_daemon` (Restart and its ask), `app_install*`, `login_item*` |
 | `window` | panes, beside, top notices, `place`, `visits`, `where_you_were`, `nothing_open`, `logo` |
 | `chats` | `ChatState`, the chat view, area, header, details panel, new chat, fork, rewind, side chat, sign-in, open session, status |
 | `transcript` | items, tool calls, cards, findings, plan, folds, anchors, selection, the rail, the jump chip |
