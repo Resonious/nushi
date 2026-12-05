@@ -235,6 +235,25 @@ void main() {
     await closeView(tester, narrow);
   }, variant: onMac);
 
+  testWidgets('a click that moves the cursor lets go of a pending count '
+      'and first key, as a click in Vim does', (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, '3g');
+    expect(vim.pending, '3g');
+    // Not a second click of the one that started the mode.
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tap(
+      find.textContaining('Next (one'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    expect((vim.mode, vim.pending), (VimMode.normal, ''));
+    final was = vim.cursor;
+    await vimType(tester, 'g');
+    expect((vim.cursor, vim.pending), (was, 'g'), reason: 'no gg');
+    await closeView(tester, d);
+  }, variant: onMac);
+
   for (final size in const [Size(1700, 1000), Size(720, 900)]) {
     renderTest('render: a pending count and f in the pill at '
         '${size.width.round()}', (tester) async {

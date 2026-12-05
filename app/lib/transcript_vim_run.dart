@@ -31,9 +31,7 @@ extension _Run on TranscriptVim {
   /// many. A landing on a find's match still due is let go.
   void _run(VimRun r) {
     final n = r.count ?? 1;
-    _seek
-      ..landing = false
-      ..after = null;
+    _seek.drop();
     switch (r.action) {
       case VimAction.left:
         _go(left, count: n);

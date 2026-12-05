@@ -254,7 +254,8 @@ class TranscriptVim extends ChangeNotifier {
   /// A pointer went up on the transcript at [global]. A selection made
   /// by it (a drag, a double-click, a Shift+click) ends the mode, the
   /// selection kept as the mouse made it; a click without one puts the
-  /// cursor on the character there, in Normal.
+  /// cursor on the character there, in Normal, letting go of what was
+  /// pending (a count, a first key, a search's landing), as Vim's click.
   void pointerUp(Offset global) {
     pressing = false;
     if (_mode == VimMode.off) return;
@@ -271,6 +272,8 @@ class TranscriptVim extends ChangeNotifier {
     _sent = null;
     _x = null;
     _mode = VimMode.normal;
+    _reader.clear();
+    _seek.drop();
     notifyListeners();
   }
 

@@ -16,6 +16,12 @@ class _Search {
 
   /// Whether `/`'s bar has the focus.
   bool get open => watch != null;
+
+  /// Lets go of a landing still due: another key, or a click.
+  void drop() {
+    landing = false;
+    after = null;
+  }
 }
 
 /// `/`, `n`, `N` and `*` through the chat's find bar and its matcher
@@ -73,9 +79,7 @@ extension _Searching on TranscriptVim {
   /// Lets go of all the search holds: as the mode ends.
   void _stopSearch() {
     _endSearch();
-    _seek
-      ..landing = false
-      ..after = null;
+    _seek.drop();
   }
 
   /// Whether [now], the focus, keeps the mode on while `/`'s bar is
