@@ -1,3 +1,5 @@
+import 'dart:async';
+
 /// A background worker: its own state, fed by messages; work in bounded
 /// steps (A.11.1).
 abstract interface class Worker {
@@ -34,4 +36,18 @@ abstract interface class WorkerHandle {
   /// No onResult or onError call happens after stop returns; the isolate
   /// side discards messages for a stopped worker.
   void stop();
+}
+
+/// Reports a worker's [error] through [onError], or to the zone when there
+/// is none, so an error is never lost. Not exported: the executors' own.
+void reportWorkerError(
+  void Function(Object error, StackTrace stack)? onError,
+  Object error,
+  StackTrace stack,
+) {
+  if (onError != null) {
+    onError(error, stack);
+  } else {
+    Zone.current.handleUncaughtError(error, stack);
+  }
 }

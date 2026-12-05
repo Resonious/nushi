@@ -2,7 +2,6 @@
 // that hosts never read it (A.14).
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 
-import 'dart:async';
 import 'dart:collection';
 
 import 'package:sumi/src/stats.dart';
@@ -163,14 +162,6 @@ final class PoolHandle implements WorkerHandle {
   @override
   void stop() => _pool._remove(this);
 
-  /// Reports through onError, or to the zone when there is none, so an
-  /// error is never lost.
-  void _report(Object error, StackTrace stack) {
-    final onError = _onError;
-    if (onError != null) {
-      onError(error, stack);
-    } else {
-      Zone.current.handleUncaughtError(error, stack);
-    }
-  }
+  void _report(Object error, StackTrace stack) =>
+      reportWorkerError(_onError, error, stack);
 }

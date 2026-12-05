@@ -164,14 +164,8 @@ final class _Handle implements WorkerHandle {
   @override
   void stop() => _executor._stop(this);
 
-  void _report(Object error, StackTrace stack) {
-    final onError = _onError;
-    if (onError != null) {
-      onError(error, stack);
-    } else {
-      Zone.current.handleUncaughtError(error, stack);
-    }
-  }
+  void _report(Object error, StackTrace stack) =>
+      reportWorkerError(_onError, error, stack);
 }
 
 final class _Start {
