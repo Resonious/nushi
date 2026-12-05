@@ -2,8 +2,8 @@ import 'package:sumi/src/work/executor.dart';
 import 'package:sumi/src/work/worker_pool.dart';
 
 /// Tests: queues sends and runs nothing until asked, so a test can hold a
-/// result in flight while edits land (A-D23). Counts steps. Results are
-/// delivered by [runOne] and [flush], never inside `send`.
+/// result in flight while edits land (A-D23). Results are delivered by
+/// [runOne] and [flush], never inside `send`.
 final class SyncExecutor implements Executor {
   /// An idle executor.
   new();
