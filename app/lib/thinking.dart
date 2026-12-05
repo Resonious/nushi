@@ -1,6 +1,7 @@
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/disclosure.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/fold_marks.dart';
 import 'package:nushi/folds.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';
@@ -110,7 +111,7 @@ class Folded extends StatefulWidget {
   State<Folded> createState() => _FoldedState();
 }
 
-class _FoldedState extends State<Folded> {
+class _FoldedState extends State<Folded> implements FoldControl {
   /// The chat whose transcript it's in: opened by hand there, it's kept
   /// open across launches (`folds.dart`).
   late final String? _chat = FoldScope.of(context);
@@ -119,6 +120,14 @@ class _FoldedState extends State<Folded> {
   void _toggle() {
     setState(() => _open = !_open);
     if (widget.id case final id?) keepFold(_chat, id, open: _open);
+  }
+
+  @override
+  bool get open => _open;
+
+  @override
+  set open(bool value) {
+    if (value != _open) _toggle();
   }
 
   /// Where the label's words start: past the chevron and its gap.
@@ -130,53 +139,68 @@ class _FoldedState extends State<Folded> {
     final style = theme
         .ui(theme.t.textMuted)
         .copyWith(fontStyle: FontStyle.italic);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FoldedMarks(
-          text: _open ? '' : widget.text,
-          builder: (context, found) => Tap(
-            onTap: _toggle,
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                TurnChevron(open: _open),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Shine(
-                      on: widget.live,
-                      child: Text(widget.label, style: style),
-                    ),
-                    FoundCount(found),
-                  ],
+    return FoldMark(
+      this,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FoldedMarks(
+            text: _open ? '' : widget.text,
+            builder: (context, found) => Tap(
+              onTap: _toggle,
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  TurnChevron(open: _open),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Shine(
+                        on: widget.live,
+                        child: Text(widget.label, style: style),
+                      ),
+                      FoundCount(found),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // The newest sentence folds away as the thoughts open in its place.
+          if (widget.line case final line?)
+            FoldMark(
+              this,
+              part: FoldPart.shut,
+              child: Disclosure(
+                open: !_open,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: _indent),
+                  child: line(style),
                 ),
-              ],
+              ),
+            ),
+          FoldMark(
+            this,
+            part: FoldPart.body,
+            child: Disclosure(
+              open: _open,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: _indent,
+                  top: 2,
+                  bottom: 2,
+                ),
+                child: switch (widget.shown) {
+                  final shown? => Text.rich(pacedSpan(shown, style)),
+                  null => Text(widget.text, style: style),
+                },
+              ),
             ),
           ),
-        ),
-        // The newest sentence folds away as the thoughts open in its place.
-        if (widget.line case final line?)
-          Disclosure(
-            open: !_open,
-            child: Padding(
-              padding: const EdgeInsets.only(left: _indent),
-              child: line(style),
-            ),
-          ),
-        Disclosure(
-          open: _open,
-          child: Padding(
-            padding: const EdgeInsets.only(left: _indent, top: 2, bottom: 2),
-            child: switch (widget.shown) {
-              final shown? => Text.rich(pacedSpan(shown, style)),
-              null => Text(widget.text, style: style),
-            },
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

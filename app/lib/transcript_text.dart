@@ -3,6 +3,7 @@ import 'dart:ui' show BoxHeightStyle;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:nushi/fold_marks.dart';
 import 'package:nushi/transcript_flat.dart';
 
 /// One selectable paragraph of an entry and where its text starts in the
@@ -13,19 +14,31 @@ typedef TextPart = ({RenderParagraph paragraph, int start, int length});
 /// transcript's selection: what the mouse can select, the cursor can
 /// reach) and their text flattened.
 class EntryText {
-  new _(this.parts, this.flat);
+  new _(this.parts, this.flat, this.folds);
 
   /// Walks [entry]'s render tree in reading order, calling [visit] for
   /// each render object it looks at. Text under
   /// `SelectionContainer.disabled` has no registrar and drops out; a
   /// paragraph's own children (a widget span's chip) are not walked, the
-  /// chip being one character of it.
+  /// chip being one character of it. What a fold shows only open or
+  /// only closed drops out while it doesn't ([RenderFoldMark.shows]),
+  /// though it stays laid out as it folds away.
   factory read(RenderObject entry, void Function() visit) {
     final parts = <TextPart>[];
     final texts = <String>[];
+    final folds = <List<RenderFoldMark>>[];
+    var marks = const <RenderFoldMark>[];
     var at = 0;
     void walk(RenderObject o) {
       visit();
+      if (o is RenderFoldMark && o.active) {
+        if (!o.shows) return;
+        final around = marks;
+        marks = [...around, o];
+        o.visitChildren(walk);
+        marks = around;
+        return;
+      }
       if (o is RenderParagraph) {
         if (o.registrar == null || !o.attached || !o.hasSize) return;
         final all = o.text.toPlainText(includeSemanticsLabels: false);
@@ -33,6 +46,7 @@ class EntryText {
         if (text.isEmpty) return;
         parts.add((paragraph: o, start: at, length: text.length));
         texts.add(text);
+        folds.add(marks);
         at += text.length + 1;
         return;
       }
@@ -41,11 +55,14 @@ class EntryText {
     }
 
     walk(entry);
-    return EntryText._(parts, FlatText(texts));
+    return EntryText._(parts, FlatText(texts), folds);
   }
 
   final List<TextPart> parts;
   final FlatText flat;
+
+  /// The fold marks around each part, outermost first (`fold_marks.dart`).
+  final List<List<RenderFoldMark>> folds;
 
   /// The paragraph [offset] is in and the offset in its own text.
   (RenderParagraph, int) local(int offset) {

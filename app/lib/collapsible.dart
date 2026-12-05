@@ -1,6 +1,7 @@
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/disclosure.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/fold_marks.dart';
 import 'package:nushi/folds.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/theme/theme.dart';
@@ -52,7 +53,7 @@ class Collapsible extends StatefulWidget {
   State<Collapsible> createState() => _CollapsibleState();
 }
 
-class _CollapsibleState extends State<Collapsible> {
+class _CollapsibleState extends State<Collapsible> implements FoldControl {
   /// The chat whose transcript it's in: what's opened by hand there is
   /// kept across launches too (`folds.dart`).
   late final String? _chat = FoldScope.of(context);
@@ -68,6 +69,14 @@ class _CollapsibleState extends State<Collapsible> {
         : Collapsible.opened.removeAll(widget.ids);
     keepFold(_chat, widget.ids.first, open: _open, ids: widget.ids);
   });
+
+  @override
+  bool get open => _open;
+
+  @override
+  set open(bool value) {
+    if (value != _open) _toggle();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +118,7 @@ class _CollapsibleState extends State<Collapsible> {
     // Nested, the sunk block itself while open; else a card: a control's
     // corners while it's one row (a card's would round 36 points into a
     // lozenge, ADR 0110), a card's once it holds more.
-    return Container(
+    final card = Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: nested ? (open ? t.codeBlock : null) : t.raised,
@@ -125,31 +134,37 @@ class _CollapsibleState extends State<Collapsible> {
         children: [
           header,
           if (body != null)
-            Disclosure(
-              open: _open,
-              child: Padding(
-                padding: nested
-                    ? EdgeInsets.fromLTRB(side, 0, side, 10)
-                    : const EdgeInsets.fromLTRB(
-                        Collapsible.inset,
-                        0,
-                        Collapsible.inset,
-                        Collapsible.inset,
-                      ),
-                child: widget.sunk && !nested
-                    ? Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: t.codeBlock,
-                          borderRadius: block,
+            FoldMark(
+              this,
+              part: FoldPart.body,
+              child: Disclosure(
+                open: _open,
+                child: Padding(
+                  padding: nested
+                      ? EdgeInsets.fromLTRB(side, 0, side, 10)
+                      : const EdgeInsets.fromLTRB(
+                          Collapsible.inset,
+                          0,
+                          Collapsible.inset,
+                          Collapsible.inset,
                         ),
-                        child: body,
-                      )
-                    : body,
+                  child: widget.sunk && !nested
+                      ? Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: t.codeBlock,
+                            borderRadius: block,
+                          ),
+                          child: body,
+                        )
+                      : body,
+                ),
               ),
             ),
         ],
       ),
     );
+    // A row with nothing to open (yet) isn't a fold.
+    return FoldMark(this, active: body != null, child: card);
   }
 }
