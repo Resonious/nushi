@@ -1,8 +1,11 @@
 // The Vim keys drawn at full size in the app (ADR 0157), wide and narrow,
-// dark and light: the chat with the setting off, then on in Normal,
-// Visual over several lines, Visual line and the Reply box `r` opens;
+// dark and light: the chat with the setting off, then on in Normal, with
+// a count pending, Visual over several lines with its Reply and Side chat
+// hints, Visual line, the Reply box `r` opens and the find bar `/` opens;
 // and the setting's row in Settings › General with the group of its keys
-// in Keyboard shortcuts. Renders to look at (`make renders`).
+// in Keyboard shortcuts, at rest, a row taking a second key and a row
+// refusing a key. Renders to look at (`make renders`).
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -11,6 +14,7 @@ import 'package:nushi/place.dart';
 import 'package:nushi/replies.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/settings_rows.dart';
+import 'package:nushi/shortcut_vim_row.dart' show vimSecondKeyWithin;
 import 'package:nushi/transcript_vim.dart';
 
 import 'fake_daemon.dart';
@@ -46,7 +50,12 @@ void main() {
         await shot('off');
         await closeView(tester, d);
 
-        (d, _) = await vimApp(tester, size: size, brightness: brightness);
+        (d, _) = await vimApp(
+          tester,
+          size: size,
+          brightness: brightness,
+          fork: true,
+        );
         await tester.tap(
           find.descendant(
             of: find.byType(Composer),
@@ -57,6 +66,10 @@ void main() {
         await vimEsc(tester);
         expect(vimOf(d).mode, VimMode.normal);
         await shot('normal');
+        await vimType(tester, '12');
+        expect(vimOf(d).pending, '12');
+        await shot('count');
+        await vimEsc(tester);
         await vimType(tester, 'wvjj');
         expect(vimOf(d).mode, VimMode.visual);
         await shot('visual');
@@ -68,6 +81,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(ReplyBox), findsOne);
         await shot('reply');
+        await vimEsc(tester);
+        await tester.pumpAndSettle();
+        expect(vimOf(d).mode, VimMode.normal);
+        await vimType(tester, '/');
+        await tester.pumpAndSettle();
+        expect(vimOf(d).pending, '/');
+        await shot('find');
         await closeView(tester, d);
       }
     }, variant: onMac);
@@ -110,16 +130,44 @@ void main() {
             )
             .first;
         await tester.scrollUntilVisible(
-          find.text('Back to the message box'),
+          find.text('Vim keys'),
+          300,
+          scrollable: page,
+        );
+        // The group's title at the top of the view.
+        await tester.ensureVisible(find.text('Vim keys'));
+        await tester.pumpAndSettle();
+        Future<void> shot(String name) => render(
+          tester,
+          find.byType(NushiApp),
+          'vim_shortcuts_${name}_${at}_$theme',
+        );
+        await shot('rest');
+        // A row taking two keys in turn, waiting for the second.
+        await tester.tap(find.byKey(const ValueKey('vim-key-down')));
+        await tester.pumpAndSettle();
+        await vimType(tester, 'g');
+        await shot('second');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        // A row refusing a key another binding has.
+        await tester.tap(find.byKey(const ValueKey('vim-key-down')));
+        await tester.pumpAndSettle();
+        await vimType(tester, 'n');
+        await tester.pump(vimSecondKeyWithin);
+        await tester.pumpAndSettle();
+        expect(find.text("n is Find next's"), findsOne);
+        await shot('clash');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        // The group's end: the stop key and the keys that stay.
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('shortcut-fixed-Let go of a pending key')),
           300,
           scrollable: page,
         );
         await tester.pumpAndSettle();
-        await render(
-          tester,
-          find.byType(NushiApp),
-          'vim_shortcuts_${at}_$theme',
-        );
+        await shot('end');
         vimKeys.value = false;
         await closeView(tester, d);
       }
