@@ -105,11 +105,7 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
   /// Drops a clash or a refusal; [key]'s field gets the focus back, so a
   /// keyboard user keeps their row when the button they pressed goes.
   void _done(Cmd key) {
-    setState(() {
-      _pending = null;
-      _refused = null;
-      _kept = key.id;
-    });
+    _workedOn(key.id);
     _field(key).requestFocus();
   }
 
@@ -149,11 +145,7 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
   /// What [k], recorded on [key]'s row (or its default, by Reset), does:
   /// nothing is changed behind the user's back.
   void _propose(Cmd key, SingleActivator k) {
-    setState(() {
-      _pending = null;
-      _refused = null;
-      _kept = key.id;
-    });
+    _workedOn(key.id);
     // Its own default: back to it, unless another binding has it now.
     if (sameKey(k, key.standard)) {
       if (_holder(key, k) case final h?) return _pend(key, k, h, alias: false);
@@ -218,9 +210,9 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
     _searchFocus.requestFocus();
   }
 
-  /// [id]'s cap began listening: a clash or a refusal goes, and the row
-  /// is the one worked on.
-  void _listening(String id) => setState(() {
+  /// [id]'s row is worked on (its cap began listening, a key was proposed
+  /// or done with): a clash or a refusal goes, and the row is [_kept].
+  void _workedOn(String? id) => setState(() {
     _pending = null;
     _refused = null;
     _kept = id;

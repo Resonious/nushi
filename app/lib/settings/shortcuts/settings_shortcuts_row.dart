@@ -87,7 +87,7 @@ extension _Row on _ShortcutsSectionState {
           keyboard: _keyboard,
           focusNode: _field(key),
           onKey: (k) => _propose(key, k),
-          onStart: () => _listening(id),
+          onStart: () => _workedOn(id),
         ),
       ),
     );
