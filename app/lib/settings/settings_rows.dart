@@ -55,10 +55,6 @@ class SettingsPage extends StatelessWidget {
   /// [width].
   static double right(double width) => max(gutter, width - gutter - maxWidth);
 
-  /// Holds the page around [context] where it stands before something on
-  /// it folds under the pointer ([SettingsScroll.hold]).
-  static void holdPlace(BuildContext context) => SettingsScroll.hold(context);
-
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);

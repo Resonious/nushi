@@ -6,7 +6,7 @@ import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion/disclosure.dart';
 import 'package:nushi/settings/settings.dart';
-import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/settings/settings_scroll.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// One agent's part of Settings › MCP servers: a header a level above its
@@ -14,7 +14,7 @@ import 'package:nushi/theme/theme.dart';
 /// its servers at the row's end), then [body], its groups. With [foldable]
 /// a click on the header folds or unfolds the body ([Disclosure]), the
 /// header staying where it is, at the page's end too
-/// ([SettingsPage.holdPlace]); which agents are folded is the app's
+/// ([SettingsScroll.hold]); which agents are folded is the app's
 /// [mcpFolded]. Not [first], a hairline above it divides it from the agent
 /// before. The summary is the same open or folded, so folding hides no
 /// failure.
@@ -71,7 +71,7 @@ class _McpAgentState extends State<McpAgent> {
               ? () {
                   // Scrolled to its end, the page would shorten and
                   // move this header from under the pointer.
-                  SettingsPage.holdPlace(context);
+                  SettingsScroll.hold(context);
                   mcpFolded.toggle(agent);
                 }
               : null,
