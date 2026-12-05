@@ -46,16 +46,16 @@ class _FileManager extends DBusObject {
 /// any uid (package:dbus finds none to send on the Mac), so it runs on any
 /// host (ADR 0104).
 Future<(DBusServer, DBusClient Function())> _bus() async {
-  final dir = Directory.systemTemp.createTempSync('nushi-bus-');
+  final dir = tempDir('nushi-bus-');
   final server = DBusServer();
   final address = await server.listenAddress(DBusAddress.unix(dir: dir));
   final clients = <DBusClient>[];
+  // Teardowns run last first: the server closes before its folder goes.
   addTearDown(() async {
     for (final c in clients) {
       await c.close();
     }
     await server.close();
-    dir.deleteSync(recursive: true);
   });
   return (
     server,

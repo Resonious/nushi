@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/alerts/alerts.dart';
@@ -100,12 +98,10 @@ class _Activating extends DBusServer {
 
 /// A bus of the test's own: [server] on a socket in a temp folder.
 Future<DBusAddress> _bus(DBusServer server) async {
-  final dir = Directory.systemTemp.createTempSync('nushi-bus-');
+  final dir = tempDir('nushi-bus-');
   final address = await server.listenAddress(DBusAddress.unix(dir: dir));
-  addTearDown(() async {
-    await server.close();
-    dir.deleteSync(recursive: true);
-  });
+  // Teardowns run last first: the server closes before its folder goes.
+  addTearDown(server.close);
   return address;
 }
 
