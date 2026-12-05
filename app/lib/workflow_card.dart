@@ -7,6 +7,7 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/disclosure.dart';
 import 'package:nushi/drawn.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/fold_marks.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion.dart';
 import 'package:nushi/plain_text.dart';
@@ -52,7 +53,7 @@ class WorkflowCard extends StatefulWidget {
   State<WorkflowCard> createState() => _WorkflowCardState();
 }
 
-class _WorkflowCardState extends State<WorkflowCard> {
+class _WorkflowCardState extends State<WorkflowCard> implements FoldControl {
   late bool _open = Collapsible.opened.contains(widget.call.id);
 
   void _toggle() => setState(() {
@@ -61,6 +62,14 @@ class _WorkflowCardState extends State<WorkflowCard> {
         ? Collapsible.opened.add(widget.call.id)
         : Collapsible.opened.remove(widget.call.id);
   });
+
+  @override
+  bool get open => _open;
+
+  @override
+  set open(bool value) {
+    if (value != _open) _toggle();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -240,22 +249,29 @@ class _WorkflowCardState extends State<WorkflowCard> {
                   ],
                 ),
               );
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  head,
-                  Disclosure(
-                    open: _open,
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: WorkflowCard.indent,
-                        bottom: 10,
+              return FoldMark(
+                this,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    head,
+                    FoldMark(
+                      this,
+                      part: FoldPart.body,
+                      child: Disclosure(
+                        open: _open,
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            left: WorkflowCard.indent,
+                            bottom: 10,
+                          ),
+                          child: WorkflowPhases(w, still: still),
+                        ),
                       ),
-                      child: WorkflowPhases(w, still: still),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               );
             },
           ),

@@ -1,4 +1,5 @@
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/fold_marks.dart';
 import 'package:nushi/run_text.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/widgets.dart';
@@ -17,8 +18,15 @@ class SentCommandCard extends StatefulWidget {
   State<SentCommandCard> createState() => _SentCommandCardState();
 }
 
-class _SentCommandCardState extends State<SentCommandCard> {
+class _SentCommandCardState extends State<SentCommandCard>
+    implements FoldControl {
   bool _open = false;
+
+  @override
+  bool get open => _open;
+
+  @override
+  set open(bool value) => setState(() => _open = value);
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +75,7 @@ class _SentCommandCardState extends State<SentCommandCard> {
           NotePill('exit $exit', tone: NoteTone.crashed),
       ],
     );
-    return DecoratedBox(
+    final card = DecoratedBox(
       key: const ValueKey('sent-command'),
       decoration: BoxDecoration(
         color: t.userBandCodeBlock,
@@ -90,15 +98,22 @@ class _SentCommandCardState extends State<SentCommandCard> {
               child: head,
             ),
           if (_open && output != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(27, 0, 10, 8),
-              child: Text(
-                output.isEmpty ? 'No output' : output,
-                style: output.isEmpty ? muted : code,
+            FoldMark(
+              this,
+              part: FoldPart.body,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(27, 0, 10, 8),
+                child: Text(
+                  output.isEmpty ? 'No output' : output,
+                  style: output.isEmpty ? muted : code,
+                ),
               ),
             ),
         ],
       ),
     );
+    // Without output there is nothing to open. Its command's first line
+    // alone shows while closed.
+    return FoldMark(this, cuts: true, active: output != null, child: card);
   }
 }

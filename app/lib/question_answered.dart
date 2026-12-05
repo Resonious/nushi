@@ -1,6 +1,7 @@
 import 'package:nushi/cards.dart';
 import 'package:nushi/disclosure.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/fold_marks.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/question_parts.dart';
 import 'package:nushi/theme/theme.dart';
@@ -34,8 +35,15 @@ class AnsweredQuestion extends StatefulWidget {
   State<AnsweredQuestion> createState() => _AnsweredQuestionState();
 }
 
-class _AnsweredQuestionState extends State<AnsweredQuestion> {
+class _AnsweredQuestionState extends State<AnsweredQuestion>
+    implements FoldControl {
   bool _open = false;
+
+  @override
+  bool get open => _open;
+
+  @override
+  set open(bool value) => setState(() => _open = value);
 
   @override
   Widget build(BuildContext context) {
@@ -51,53 +59,64 @@ class _AnsweredQuestionState extends State<AnsweredQuestion> {
                 title.height! -
             14) /
         2;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Tap(
-          onTap: () => setState(() => _open = !_open),
-          padding: _bleed,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: CardTitle(item.text, waiting: false)),
-              const SizedBox(width: 8),
-              Padding(
-                padding: EdgeInsets.only(top: top),
-                child: TurnChevron(open: _open, color: t.textSecondary),
-              ),
-            ],
+    return FoldMark(
+      this,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Tap(
+            onTap: () => setState(() => _open = !_open),
+            padding: _bleed,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: CardTitle(item.text, waiting: false)),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: EdgeInsets.only(top: top),
+                  child: TurnChevron(open: _open, color: t.textSecondary),
+                ),
+              ],
+            ),
           ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(_bleed.left, 4, _bleed.right, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // "Skipped" stays; the answers give way to the questions.
-              if (!answered)
-                ...summary
-              else
-                Disclosure(
-                  open: !_open,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 8,
-                    children: summary,
+          Padding(
+            padding: EdgeInsets.fromLTRB(_bleed.left, 4, _bleed.right, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // "Skipped" stays; the answers give way to the questions.
+                if (!answered)
+                  ...summary
+                else
+                  FoldMark(
+                    this,
+                    part: FoldPart.shut,
+                    child: Disclosure(
+                      open: !_open,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8,
+                        children: summary,
+                      ),
+                    ),
+                  ),
+                FoldMark(
+                  this,
+                  part: FoldPart.body,
+                  child: Disclosure(
+                    open: _open,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: answered ? 0 : 10),
+                      child: _questions(theme),
+                    ),
                   ),
                 ),
-              Disclosure(
-                open: _open,
-                child: Padding(
-                  padding: EdgeInsets.only(top: answered ? 0 : 10),
-                  child: _questions(theme),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

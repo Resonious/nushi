@@ -7,6 +7,7 @@ import 'package:nushi/chat.dart';
 import 'package:nushi/disclosure.dart';
 import 'package:nushi/findings.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/fold_marks.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/markdown.dart';
 import 'package:nushi/theme/theme.dart';
@@ -179,81 +180,91 @@ class _FindingsCardState extends State<FindingsCard> {
     );
     final body = theme.ui(t.agentText);
     final short = f.shortSummary.isNotEmpty ? f.shortSummary : f.summary;
-    return Tap(
-      onTap: () {
-        _at = i;
-        _toggle(id);
-        _focus.requestFocus();
-      },
-      selected: _focused && i == _at,
-      radius: 0,
-      padding: const EdgeInsets.fromLTRB(10, 7, 14, 7),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 8,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: TurnChevron(open: open),
-              ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 260),
+    final fold = _RowFold(this, id);
+    return FoldMark(
+      fold,
+      child: Tap(
+        onTap: () {
+          _at = i;
+          _toggle(id);
+          _focus.requestFocus();
+        },
+        selected: _focused && i == _at,
+        radius: 0,
+        padding: const EdgeInsets.fromLTRB(10, 7, 14, 7),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: TurnChevron(open: open),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 260),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: where,
+                  ),
+                ),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(children: _withCode(short, body)),
+                    maxLines: open ? null : 2,
+                    overflow: open ? null : TextOverflow.ellipsis,
+                  ),
+                ),
+                for (final c in [f.category, f.outcome.replaceAll('_', ' ')])
+                  if (c.isNotEmpty) _chip(c),
+              ],
+            ),
+            FoldMark(
+              fold,
+              part: FoldPart.body,
+              child: Disclosure(
+                open: open,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: where,
-                ),
-              ),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(children: _withCode(short, body)),
-                  maxLines: open ? null : 2,
-                  overflow: open ? null : TextOverflow.ellipsis,
-                ),
-              ),
-              for (final c in [f.category, f.outcome.replaceAll('_', ' ')])
-                if (c.isNotEmpty) _chip(c),
-            ],
-          ),
-          Disclosure(
-            open: open,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 22, top: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  if (f.shortSummary.isNotEmpty)
-                    Text.rich(TextSpan(children: _withCode(f.summary, body))),
-                  if (f.failureScenario.isNotEmpty)
-                    Text.rich(
-                      TextSpan(
-                        children: [
+                  padding: const EdgeInsets.only(left: 22, top: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      if (f.shortSummary.isNotEmpty)
+                        Text.rich(
+                          TextSpan(children: _withCode(f.summary, body)),
+                        ),
+                      if (f.failureScenario.isNotEmpty)
+                        Text.rich(
                           TextSpan(
-                            text: 'How it fails: ',
-                            style: theme.ui(
-                              t.textSecondary,
-                              weight: FontWeight.w600,
-                            ),
+                            children: [
+                              TextSpan(
+                                text: 'How it fails: ',
+                                style: theme.ui(
+                                  t.textSecondary,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
+                              ..._withCode(f.failureScenario, body),
+                            ],
                           ),
-                          ..._withCode(f.failureScenario, body),
-                        ],
-                      ),
-                    ),
-                  if (f.verdict.isNotEmpty)
-                    Text(
-                      f.verdict == 'CONFIRMED'
-                          ? 'Confirmed by a check'
-                          : 'Plausible: a check couldn’t confirm it',
-                      style: theme.ui(t.textMuted, size: 12),
-                    ),
-                ],
+                        ),
+                      if (f.verdict.isNotEmpty)
+                        Text(
+                          f.verdict == 'CONFIRMED'
+                              ? 'Confirmed by a check'
+                              : 'Plausible: a check couldn’t confirm it',
+                          style: theme.ui(t.textMuted, size: 12),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -298,5 +309,22 @@ class _FindingsCardState extends State<FindingsCard> {
             style: i.isOdd && i < parts.length - 1 ? code : body,
           ),
     ];
+  }
+}
+
+/// A finding's row as a fold, for Vim mode's fold keys: its state is the
+/// card's, as a click on the row sets it.
+class _RowFold implements FoldControl {
+  new(this._card, this._id);
+
+  final _FindingsCardState _card;
+  final String _id;
+
+  @override
+  bool get open => _card._open.contains(_id);
+
+  @override
+  set open(bool value) {
+    if (value != open) _card._toggle(_id);
   }
 }

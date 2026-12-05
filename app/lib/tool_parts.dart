@@ -8,6 +8,7 @@ import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/browser_address.dart' show isWebPage;
 import 'package:nushi/controls.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/fold_marks.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/preview.dart';
 import 'package:nushi/preview_entry.dart';
@@ -291,8 +292,14 @@ class FoldedText extends StatefulWidget {
   State<FoldedText> createState() => _FoldedTextState();
 }
 
-class _FoldedTextState extends State<FoldedText> {
+class _FoldedTextState extends State<FoldedText> implements FoldControl {
   bool _open = false;
+
+  @override
+  bool get open => _open;
+
+  @override
+  set open(bool value) => setState(() => _open = value);
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -304,7 +311,7 @@ class _FoldedTextState extends State<FoldedText> {
       )..layout(maxWidth: box.maxWidth);
       final folds = painter.didExceedMaxLines;
       painter.dispose();
-      return Column(
+      final column = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -324,6 +331,8 @@ class _FoldedTextState extends State<FoldedText> {
             ),
         ],
       );
+      // Short enough to show whole, it isn't a fold.
+      return FoldMark(this, cuts: true, active: folds, child: column);
     },
   );
 }

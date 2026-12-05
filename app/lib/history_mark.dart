@@ -1,4 +1,5 @@
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/fold_marks.dart';
 
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/markdown.dart';
@@ -21,8 +22,14 @@ class HistoryMark extends StatefulWidget {
   State<HistoryMark> createState() => _HistoryMarkState();
 }
 
-class _HistoryMarkState extends State<HistoryMark> {
+class _HistoryMarkState extends State<HistoryMark> implements FoldControl {
   bool _open = false; // the summary shows
+
+  @override
+  bool get open => _open;
+
+  @override
+  set open(bool value) => setState(() => _open = value);
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +41,7 @@ class _HistoryMarkState extends State<HistoryMark> {
     final label = compacted ? item.title : item.text;
     final rule = Expanded(child: Container(height: 1, color: t.line));
     final style = theme.ui(t.textMuted, size: 12);
-    return Column(
+    final mark = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
@@ -72,15 +79,21 @@ class _HistoryMarkState extends State<HistoryMark> {
           ],
         ),
         if (_open)
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: t.raised,
-              borderRadius: BorderRadius.circular(NushiTheme.card),
+          FoldMark(
+            this,
+            part: FoldPart.body,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: t.raised,
+                borderRadius: BorderRadius.circular(NushiTheme.card),
+              ),
+              child: AgentMarkdown(item.text),
             ),
-            child: AgentMarkdown(item.text),
           ),
       ],
     );
+    // A divider with no summary to show isn't a fold.
+    return FoldMark(this, active: summary, child: mark);
   }
 }
