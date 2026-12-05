@@ -32,8 +32,10 @@ extension _Screen on TranscriptVim {
   }
 
   /// `zz`, `zt` and `zb`: the view scrolled until the cursor's line is at
-  /// its middle, top or bottom ([at]), or as far as it goes, and held
-  /// there; the cursor stays. A view that can't move flashes the pill.
+  /// its middle, top or bottom ([at]), [revealRoom] lines in from the
+  /// top or bottom as Vim's `scrolloff` keeps them (so the next `j` or
+  /// `k` doesn't scroll), or as far as it goes, and held there; the
+  /// cursor stays. A view that can't move flashes the pill.
   void _scrollTo(ViewLine at) {
     final w = _walk();
     final l = layout();
@@ -43,10 +45,11 @@ extension _Screen on TranscriptVim {
     }
     final view = viewOf(l.column);
     final g = glyphAt(w, s);
+    final room = revealRoom * g.height;
     final by = switch (at) {
-      ViewLine.top => g.top - view.top,
+      ViewLine.top => g.top - room - view.top,
       ViewLine.middle => g.center.dy - view.center.dy,
-      ViewLine.bottom => g.bottom - view.bottom,
+      ViewLine.bottom => g.bottom + room - view.bottom,
     };
     final p = follower.scroll.position;
     final to = (p.pixels + by).clamp(p.minScrollExtent, p.maxScrollExtent);

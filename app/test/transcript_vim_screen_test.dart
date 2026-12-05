@@ -113,18 +113,30 @@ void main() {
   }, variant: onMac);
 
   testWidgets('zt, zb and zz scroll the cursor’s line to the top, bottom '
-      'and middle of the view, the follower held, the cursor staying; one '
-      'that can’t scroll flashes', (tester) async {
+      'and middle of the view, zt and zb three lines in as Vim’s scrolloff, '
+      'so the next j or k doesn’t scroll; the follower held, the cursor '
+      'staying; one that can’t scroll flashes', (tester) async {
     final (d, vim) = await _normal(tester);
-    await vimType(tester, '30k');
+    // Off the view's top, where the motion left it.
+    await vimType(tester, '30k10j');
     final at = vim.cursor;
     final line = _line(tester, vim);
+    final room = revealRoom * _box(tester, line).height;
 
     await vimType(tester, 'zt');
-    expect((_box(tester, line).top - _view(vim).top).abs(), lessThan(1));
+    expect((_box(tester, line).top - _view(vim).top - room).abs(), lessThan(1));
     expect(vim.follower.following, isFalse);
+    final top = _offset(vim);
+    await vimType(tester, 'jk');
+    expect(_offset(vim), top, reason: 'room kept, no jerk');
     await vimType(tester, 'zb');
-    expect((_box(tester, line).bottom - _view(vim).bottom).abs(), lessThan(1));
+    expect(
+      (_view(vim).bottom - _box(tester, line).bottom - room).abs(),
+      lessThan(1),
+    );
+    final bottom = _offset(vim);
+    await vimType(tester, 'kj');
+    expect(_offset(vim), bottom, reason: 'room kept, no jerk');
     await vimType(tester, 'zz');
     expect(
       (_box(tester, line).center.dy - _view(vim).center.dy).abs(),
