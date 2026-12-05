@@ -2,6 +2,7 @@ import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys/vim_key_names.dart';
 import 'package:nushi/keys/vim_key_rules.dart' show vimWorkingKeys;
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/jump_chip.dart';
 import 'package:nushi/transcript/vim/transcript_vim.dart';
@@ -273,18 +274,15 @@ class _Pill extends StatelessWidget {
   List<(String, String)> _fitting(BuildContext context, double room) {
     final theme = NushiTheme.of(context);
     final keys = theme.code(theme.t.textMuted, size: 11);
-    final style = DefaultTextStyle.of(context).style.merge(_words(theme));
+    final style = _words(theme);
     var left = room;
     final fit = <(String, String)>[];
     for (final (key, words) in hints) {
-      final p = TextPainter(
-        text: TextSpan(text: words, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
-      final w = _gap + keyTextWidth(context, key, keys) + _keyGap + p.width;
-      p.dispose();
+      final w =
+          _gap +
+          keyTextWidth(context, key, keys) +
+          _keyGap +
+          textWidth(context, words, style);
       if (w.ceilToDouble() > left) break;
       left -= w.ceilToDouble();
       fit.add((key, words));

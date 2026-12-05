@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:nushi/agents/agent_words.dart';
 import 'package:nushi/agents/agents.dart';
 import 'package:nushi/agents/mcp/mcp_form.dart';
@@ -8,6 +10,7 @@ import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// What can be done to a server, on its row: its on/off switch for the
@@ -292,18 +295,8 @@ class McpSwitch extends StatelessWidget {
 
   /// The slot's width: the longest of [_words] in [style], as a Text
   /// draws it here (over the inherited style, as Text merges it).
-  static double _slot(BuildContext context, TextStyle style) {
-    final drawn = DefaultTextStyle.of(context).style.merge(style);
-    var width = 0.0;
-    for (final w in _words) {
-      final p = TextPainter(
-        text: TextSpan(text: w, style: drawn),
-        textDirection: TextDirection.ltr,
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-      width = width < p.width ? p.width : width;
-      p.dispose();
-    }
-    return width.ceilToDouble();
-  }
+  static double _slot(BuildContext context, TextStyle style) => _words
+      .map((w) => textWidth(context, w, style))
+      .fold(0.0, max)
+      .ceilToDouble();
 }

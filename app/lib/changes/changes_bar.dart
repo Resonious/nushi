@@ -13,6 +13,7 @@ import 'package:nushi/github/send_where.dart';
 import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/text/plain_text.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/worktrees/related_worktrees.dart';
 
@@ -294,16 +295,8 @@ class ChangesBar extends StatelessWidget {
             builder: (context, box) {
               final theme = NushiTheme.of(context);
               final muted = theme.ui(theme.t.textMuted, size: 12);
-              double widthOf(String s) {
-                final painter = TextPainter(
-                  text: TextSpan(text: s, style: muted),
-                  textDirection: TextDirection.ltr,
-                  textScaler: MediaQuery.textScalerOf(context),
-                )..layout();
-                final width = painter.width;
-                painter.dispose();
-                return width;
-              }
+              double widthOf(String s) =>
+                  textWidth(context, s, muted, merge: false);
 
               var end = worktreeEnd(w);
               if (box.maxWidth - widthOf(end) < _nameLeast) end = 'Removed';

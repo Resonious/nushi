@@ -8,6 +8,7 @@ import 'package:nushi/editor/later_find.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/preview/csv_cells.dart';
 import 'package:nushi/preview/preview_find.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A CSV file as a table: its first row the header, then up to
@@ -284,13 +285,7 @@ class _CsvTableState extends State<CsvTable> with FindInSlot<CsvTable> {
     final style = theme.code(t.text, size: 12);
     final head = style.copyWith(fontWeight: FontWeight.w600);
     final columns = rows.map((r) => r.length).reduce(max);
-    final zero = TextPainter(
-      text: TextSpan(text: '0', style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final char = zero.width;
-    zero.dispose();
+    final char = textWidth(context, '0', style, merge: false);
     final widths = [
       for (var c = 0; c < columns; c++)
         rows

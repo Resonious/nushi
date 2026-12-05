@@ -1,6 +1,7 @@
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion/disclosure.dart';
 import 'package:nushi/motion/motion.dart';
+import 'package:nushi/text/text_width.dart';
 
 /// The newest sentence of [text] (the last one, finished or not), plain:
 /// what a folded thought shows of itself while it streams. Its start's
@@ -73,12 +74,7 @@ class _ThoughtLineState extends State<ThoughtLine>
 
   Widget _line(String s) => LayoutBuilder(
     builder: (context, box) => Text(
-      _tail(
-        s,
-        DefaultTextStyle.of(context).style.merge(widget.style),
-        MediaQuery.textScalerOf(context),
-        box.maxWidth,
-      ),
+      _tail(context, s, widget.style, box.maxWidth),
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.clip,
@@ -133,19 +129,10 @@ class _ThoughtLineState extends State<ThoughtLine>
   }
 }
 
-/// [s] as it fits [width] in [style]: whole, or its end after "…".
-String _tail(String s, TextStyle style, TextScaler scaler, double width) {
-  bool fits(String t) {
-    final p = TextPainter(
-      text: TextSpan(text: t, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-      maxLines: 1,
-    )..layout();
-    final ok = p.width <= width;
-    p.dispose();
-    return ok;
-  }
+/// [s] as it fits [width] in [style] where [context] is: whole, or its
+/// end after "…".
+String _tail(BuildContext context, String s, TextStyle style, double width) {
+  bool fits(String t) => textWidth(context, t, style) <= width;
 
   if (!width.isFinite || fits(s)) return s;
   // The longest end that fits after the ellipsis.

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/usage/usage.dart';
 import 'package:nushi/usage/usage_range.dart';
@@ -78,7 +79,9 @@ class _UsageDayChartState extends State<UsageDayChart> {
     // The scale's labels' column: as wide as its widest.
     final axis =
         lines
-            .map((v) => _width(measure.write(v), small, context))
+            .map(
+              (v) => textWidth(context, measure.write(v), small, merge: false),
+            )
             .fold(0.0, max)
             .ceilToDouble() +
         12;
@@ -332,18 +335,6 @@ TextAlign _valueAlign(double at, double slot, double from, double to) =>
       final l when l + 100 > to => TextAlign.right,
       _ => TextAlign.center,
     };
-
-/// [text]'s width in [style].
-double _width(String text, TextStyle style, BuildContext context) {
-  final p = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: TextDirection.ltr,
-    textScaler: MediaQuery.textScalerOf(context),
-  )..layout();
-  final w = p.width;
-  p.dispose();
-  return w;
-}
 
 /// Round lines up the scale for [top]: 0, then steps of 1, 2, 2.5 or 5
 /// times a power of ten, about three of them, the last at or past [top]

@@ -11,6 +11,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/preview/preview.dart';
 import 'package:nushi/preview/preview_entry.dart';
 import 'package:nushi/text/path_name.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/tool_parts.dart' show plainPath;
 
@@ -204,14 +205,7 @@ class _PaneTabsState extends State<PaneTabs> {
   /// [chip]'s takes its icon and the gap after it too, its name at most
   /// [_chipNameMost]; a plain one (a file's) its kind's icon.
   double _fullWidth(String label, TextStyle face, {required bool chip}) {
-    final style = DefaultTextStyle.of(context).style.merge(face);
-    final text = TextPainter(
-      text: TextSpan(text: label, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = text.width.ceilToDouble();
-    text.dispose();
+    final width = textWidth(context, label, face).ceilToDouble();
     if (!chip) {
       return previewKindIcon +
           previewKindGap +

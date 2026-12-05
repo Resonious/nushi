@@ -18,6 +18,7 @@ import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/text/clock.dart';
 import 'package:nushi/text/plain_text.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/web/web_page.dart' show openLinkOrSay;
 
@@ -113,14 +114,12 @@ class ItemAge extends StatelessWidget {
     final theme = NushiTheme.of(context);
     final style = theme.ui(theme.t.textMuted, size: 11.5);
     final when = DateTime.fromMillisecondsSinceEpoch(ms);
-    final longest = TextPainter(
-      text: TextSpan(text: agoShortLongest, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final width = longest.width.ceilToDouble();
-    longest.dispose();
+    final width = textWidth(
+      context,
+      agoShortLongest,
+      style,
+      merge: false,
+    ).ceilToDouble();
     return tooltip(
       context,
       'Updated ${dateTime(when)}',

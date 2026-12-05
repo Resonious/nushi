@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A row of Settings › Keyboard shortcuts (ADR 0146), one line as the
@@ -219,16 +220,7 @@ class _ShortcutRowState extends State<ShortcutRow> {
   /// Whether the name's one line and the second key fit in [room].
   bool _fits(BuildContext context, double room) {
     final theme = NushiTheme.of(context);
-    final style = DefaultTextStyle.of(context).style
-        .merge(theme.ui(theme.t.text));
-    final p = TextPainter(
-      text: TextSpan(text: widget.label, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final name = p.width;
-    p.dispose();
+    final name = textWidth(context, widget.label, theme.ui(theme.t.text));
     final keys =
         keyTextWidth(context, _also, theme.ui(theme.t.textMuted, size: 11)) +
         keyTextWidth(
