@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:nushi/controls/menu.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/keys/keys.dart';
 import 'package:nushi/motion/motion.dart';
+import 'package:nushi/settings/daemon_choice.dart';
 import 'package:nushi/settings/daemon_settings.dart';
 import 'package:nushi/settings/history_parts.dart';
 import 'package:nushi/settings/history_table.dart';
@@ -389,24 +389,12 @@ class _HistorySectionState extends State<HistorySection> {
               SettingsRow(
                 'Delete copies older than',
                 description: 'By when a copy was last written; checked hourly.',
-                control: MenuField(
-                  entries: [
-                    for (final MapEntry(:key, :value) in {
-                      ..._keepFor,
-                      days: _keepFor[days] ?? '$days days',
-                    }.entries)
-                      MenuEntry(
-                        value,
-                        checked: key == days,
-                        onPick: () => tryOrShow(
-                          context,
-                          () => widget.settings.change(
-                            (s) => s.transcriptDays = key,
-                          ),
-                        ),
-                      ),
-                  ],
-                  label: Text(_keepFor[days] ?? '$days days'),
+                control: DaemonChoiceField(
+                  settings: widget.settings,
+                  choices: _keepFor,
+                  now: days,
+                  words: _keepFor[days] ?? '$days days',
+                  set: (s, days) => s.transcriptDays = days,
                 ),
               ),
           ],

@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:nushi/alerts/alerts_settings.dart';
-import 'package:nushi/controls/menu.dart';
-import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/daemon/login_item.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -13,6 +11,7 @@ import 'package:nushi/keys/keys.dart';
 import 'package:nushi/keys/vim_bindings.dart' show vimStopKey;
 import 'package:nushi/keys/vim_key_names.dart' show vimEnterText;
 import 'package:nushi/native/native.dart';
+import 'package:nushi/settings/daemon_choice.dart';
 import 'package:nushi/settings/daemon_settings.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/settings/settings_rows.dart';
@@ -105,22 +104,13 @@ class _ChatsGroup extends StatelessWidget {
         SettingsRow(
           'Sleep idle chats',
           description: 'The agent stops; your next message wakes it.',
-          control: MenuField(
-            entries: [
-              for (final MapEntry(:key, :value) in {
-                ..._sleepAfter,
-                sleep: _sleepLabel(sleep),
-              }.entries)
-                MenuEntry(
-                  value,
-                  checked: key == sleep,
-                  onPick: () => tryOrShow(
-                    context,
-                    () => settings.change((s) => s.sleepAfterMinutes = key),
-                  ),
-                ),
-            ],
-            label: Text(sleep == 0 ? 'Never' : 'After ${_sleepLabel(sleep)}'),
+          control: DaemonChoiceField(
+            settings: settings,
+            choices: _sleepAfter,
+            now: sleep,
+            words: _sleepLabel(sleep),
+            label: sleep == 0 ? 'Never' : 'After ${_sleepLabel(sleep)}',
+            set: (s, minutes) => s.sleepAfterMinutes = minutes,
           ),
         ),
       if (speller != null)
