@@ -152,14 +152,12 @@ class PlainTabs<T> extends StatelessWidget {
     required this.tabs,
     required this.onChanged,
     super.key,
-    this.tooltip,
     this.fill = false,
   });
 
   final T value;
   final List<(T, String)> tabs;
   final ValueChanged<T> onChanged;
-  final String Function(T)? tooltip; // a tab's, such as its key
 
   /// Takes the height of its row, so the line lies on the row's bottom
   /// border as the file tabs' does. Off the pill's height is kept.
@@ -184,7 +182,6 @@ class PlainTabs<T> extends StatelessWidget {
                 selected: v == value,
                 child: Pressable(
                   onTap: () => onChanged(v),
-                  tooltip: tooltip?.call(v) ?? '',
                   builder: (context, look) => Container(
                     foregroundDecoration: focusRing(t, look),
                     child: TabFace(

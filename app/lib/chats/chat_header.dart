@@ -301,7 +301,6 @@ class ChatHeader extends StatelessWidget {
                           SizedBox(width: gap),
                           PillLink(
                             chat.jiraKey,
-                            mono: true,
                             tooltip: 'Show ${chat.jiraKey} in Jira',
                             onTap: () =>
                                 showIssue(daemon, chat.jiraSite, chat.jiraKey),

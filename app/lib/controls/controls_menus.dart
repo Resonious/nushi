@@ -132,9 +132,7 @@ class MenuButton extends StatelessWidget {
     required this.entries,
     this.digits = false,
     super.key,
-    this.kind = ButtonKind.secondary,
     this.icon,
-    this.tooltip = '',
   });
 
   final String label;
@@ -142,9 +140,7 @@ class MenuButton extends StatelessWidget {
   /// [Menu.digits].
   final bool digits;
   final List<MenuEntry> entries;
-  final ButtonKind kind;
   final IconData? icon;
-  final String tooltip;
 
   @override
   Widget build(BuildContext context) => Menu(
@@ -152,9 +148,7 @@ class MenuButton extends StatelessWidget {
     digits: digits,
     builder: (context, open) => Button(
       label: label,
-      kind: kind,
       icon: icon,
-      tooltip: tooltip,
       menu: true,
       onPressed: entries.isEmpty ? null : open,
     ),

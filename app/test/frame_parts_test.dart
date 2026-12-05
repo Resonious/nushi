@@ -81,7 +81,7 @@ void main() {
                     onChanged: (_) {},
                     roomy: true,
                   ),
-                  PillLink('LUM-142', mono: true, onTap: () {}),
+                  PillLink('LUM-142', onTap: () {}),
                   IconTap.line(
                     LineIcon.details,
                     tooltip: '',

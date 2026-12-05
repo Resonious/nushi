@@ -307,7 +307,7 @@ Widget _small() => page('Icon buttons, links, rows', [
   ),
   stateRow(
     'PillLink',
-    ({required on}) => PillLink('NUS-142', mono: true, onTap: on ? _tap : null),
+    ({required on}) => PillLink('NUS-142', onTap: on ? _tap : null),
   ),
   heading('Tap (rows and tabs)'),
   stateRow('plain', _row),

@@ -4,9 +4,10 @@ import 'package:nushi/theme/theme.dart';
 /// A list's rows while the first answer is on its way: bars where a row's
 /// key, title and details will be, never a blank view.
 class RowsLoading extends StatelessWidget {
-  const new({super.key, this.rows = 6});
+  const new({super.key});
 
-  final int rows;
+  /// How many rows' bars it shows.
+  static const _rows = 6;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +17,7 @@ class RowsLoading extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         children: [
-          for (var i = 0; i < rows; i++)
+          for (var i = 0; i < _rows; i++)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Column(

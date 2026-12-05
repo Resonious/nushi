@@ -10,7 +10,6 @@ class LinkText extends StatelessWidget {
     required this.onTap,
     super.key,
     this.size = 13,
-    this.mono = false,
     this.tooltip = '',
     this.roomFor = const [],
   });
@@ -20,7 +19,6 @@ class LinkText extends StatelessWidget {
   /// What a press does; a Future it returns is waited on ([Pressable]).
   final FutureOr<void> Function()? onTap;
   final double size;
-  final bool mono;
   final String tooltip;
 
   /// Labels it keeps room for, the widest of them and [text] setting its
@@ -39,9 +37,7 @@ class LinkText extends StatelessWidget {
       ownBusy: true,
       builder: (context, look) {
         final color = look.enabled ? t.link : t.textMuted;
-        final style = mono
-            ? theme.code(color, size: size)
-            : theme.ui(color, size: size);
+        final style = theme.ui(color, size: size);
         final shown = Text(
           text,
           style: style.copyWith(
@@ -345,20 +341,13 @@ class _Dots extends CustomPainter {
 }
 
 /// A small pill that goes somewhere (a chat's Jira issue): the accent's
-/// ink on its soft fill, in code type when [mono], a tint under the
-/// pointer and the ring when focused.
+/// ink on its soft fill, in code type (a key), a tint under the pointer
+/// and the ring when focused.
 class PillLink extends StatelessWidget {
-  const new(
-    this.text, {
-    required this.onTap,
-    super.key,
-    this.mono = false,
-    this.tooltip = '',
-  });
+  const new(this.text, {required this.onTap, super.key, this.tooltip = ''});
 
   final String text;
   final VoidCallback? onTap;
-  final bool mono;
   final String tooltip;
 
   /// What it adds to its text's width: its padding.
@@ -387,12 +376,7 @@ class PillLink extends StatelessWidget {
             look,
             radius: BorderRadius.circular(NushiTheme.pill),
           ),
-          child: Text(
-            text,
-            style: mono
-                ? theme.code(t.accentInk, size: 11.5)
-                : theme.ui(t.accentInk, size: 12, weight: FontWeight.w500),
-          ),
+          child: Text(text, style: theme.code(t.accentInk, size: 11.5)),
         ),
       ),
     );
