@@ -25,6 +25,7 @@ import 'package:nushi/window/panes.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 import 'header_checks.dart';
+import 'window_fixture.dart';
 
 const _hide = 'Hide the sidebar\u2002⌘\\';
 const _show = 'Show the sidebar\u2002⌘\\';
@@ -35,21 +36,6 @@ List<Chat> _chats() => [
   chat('a', 'claude', _title)..color = 'amber',
   chat('b', 'codex', 'Bump the API version', age: 1),
 ];
-
-/// What the window asked of `nushi/window`.
-List<String> _windowCalls() {
-  final calls = <String>[];
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('nushi/window'), (c) async {
-        calls.add(c.method);
-        return null;
-      });
-  addTearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('nushi/window'), null),
-  );
-  return calls;
-}
 
 /// The window on [fake] (else two chats), the sidebar [hidden], chat a shown
 /// if [open].
@@ -209,7 +195,7 @@ void main() {
 
     testWidgets('it keeps its clicks, and the strip’s empty space moves and '
         'zooms the window', (tester) async {
-      final calls = _windowCalls();
+      final calls = windowCalls();
       final d = await _window(tester, hidden: false);
       final button = tester.getRect(find.byTooltip(_hide));
       const empty = Offset(210, 20);

@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls/transcript_find.dart' show FindBar;
 import 'package:nushi/daemon/daemon.dart';
-import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/settings/settings.dart' show wrapLines;
 
 import 'fake_desktop.dart';
@@ -20,31 +19,6 @@ import 'shown_source.dart';
 /// shown read-only.
 final List<int> _mixed = utf8.encode('package main\r\n\nfunc main() {\n}\n');
 
-/// The clipboard as the app sees it: what it was given, in order; a
-/// paste reads [pasted].
-List<String> _clipboard(WidgetTester tester, {String pasted = ''}) {
-  final copied = <String>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async => switch (call.method) {
-      'Clipboard.setData' => () {
-        copied.add((call.arguments as Map)['text'] as String);
-      }(),
-      'Clipboard.getData' => {'text': pasted},
-      _ => null,
-    },
-  );
-  return copied;
-}
-
-/// The menu's row [label].
-Finder _row(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(MenuItemButton));
-
-/// Whether row [label] can be picked.
-bool _on(WidgetTester tester, String label) =>
-    tester.widget<MenuItemButton>(_row(label)).onPressed != null;
-
 Future<void> _rightClick(WidgetTester tester, Offset at) async {
   await tester.tapAt(
     at,
@@ -55,7 +29,7 @@ Future<void> _rightClick(WidgetTester tester, Offset at) async {
 }
 
 Future<void> _pick(WidgetTester tester, String label) async {
-  await tester.tap(_row(label));
+  await tester.tap(menuItem(label));
   await tester.pumpAndSettle();
 }
 
@@ -86,17 +60,17 @@ const _selected = 'type point struct {\n\tx, y\tint    // across\n\tlabel';
 void main() {
   testWidgets('in the editor: Copy copies the selection, which stays, and '
       'Copy path gives its first line', (tester) async {
-    final copied = _clipboard(tester);
+    final copied = menuClipboard(tester);
     final d = await _editing(tester);
     final before = selectionOf(editOf(d));
     await _rightClick(tester, _inEditor(tester));
     expect(selectionOf(editOf(d)), before);
     for (final label in ['Cut', 'Copy', 'Paste', 'Copy path', 'Find…']) {
-      expect(_on(tester, label), isTrue, reason: label);
+      expect(menuItemOn(tester, label), isTrue, reason: label);
     }
     await _pick(tester, 'Copy');
     expect(copied, [_selected]);
-    expect(_row('Copy'), findsNothing);
+    expect(menuItem('Copy'), findsNothing);
     expect(selectionOf(editOf(d)), before);
 
     await _rightClick(tester, _inEditor(tester));
@@ -111,14 +85,14 @@ void main() {
 
   testWidgets('in the editor with nothing selected: Copy, Cut and Quote '
       'in reply are off; Copy path gives the line clicked', (tester) async {
-    final copied = _clipboard(tester);
+    final copied = menuClipboard(tester);
     final (d, _) = await openEditor(tester, {'main.go': utf8.encode(tabbed)});
     final editor = tester.getRect(editorText);
     // The first line, at the editor's top inset.
     await _rightClick(tester, _onLine(tester, 0));
-    expect(_on(tester, 'Copy'), isFalse);
-    expect(_on(tester, 'Cut'), isFalse);
-    expect(_on(tester, 'Quote in reply'), isFalse);
+    expect(menuItemOn(tester, 'Copy'), isFalse);
+    expect(menuItemOn(tester, 'Cut'), isFalse);
+    expect(menuItemOn(tester, 'Quote in reply'), isFalse);
     await _pick(tester, 'Copy path');
     expect(copied, ['main.go:1']);
     // Past the last line: the last.
@@ -159,7 +133,7 @@ void main() {
   testWidgets("Cut and Paste edit; Find opens the editor's find", (
     tester,
   ) async {
-    final copied = _clipboard(tester, pasted: 'X');
+    final copied = menuClipboard(tester, pasted: 'X');
     final d = await _editing(tester);
     final e = editOf(d);
     await _rightClick(tester, _inEditor(tester));
@@ -181,16 +155,16 @@ void main() {
 
   testWidgets('with the menu open the editor keeps the focus and ⌘C; Esc '
       'closes it', (tester) async {
-    final copied = _clipboard(tester);
+    final copied = menuClipboard(tester);
     final d = await _editing(tester);
     await _rightClick(tester, _inEditor(tester));
-    expect(_row('Copy'), findsOneWidget);
+    expect(menuItem('Copy'), findsOneWidget);
     expect(editorFocused, isTrue);
     await press(tester, LogicalKeyboardKey.keyC, cmd: true);
     expect(copied, [_selected]);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(_row('Copy'), findsNothing);
+    expect(menuItem('Copy'), findsNothing);
     expect(editorFocused, isTrue);
     await endEditor(tester, d);
   }, variant: onMacEngines);
@@ -199,11 +173,11 @@ void main() {
       "text's still", (tester) async {
     final d = await _editing(tester);
     await _rightClick(tester, _inEditor(tester));
-    expect(_row('Copy'), findsOneWidget);
+    expect(menuItem('Copy'), findsOneWidget);
     // Clear of the menu, which opened down and right of the press.
     await tester.tapAt(_onLine(tester, 1), kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
-    expect(_row('Copy'), findsNothing);
+    expect(menuItem('Copy'), findsNothing);
     final s = selectionOf(editOf(d));
     expect(s.anchor, s.head, reason: 'the click put the caret there');
     await endEditor(tester, d);
@@ -211,7 +185,7 @@ void main() {
 
   testWidgets('in a read-only source: the selection stays, Copy and Quote '
       'in reply take it; Find, but no Cut or Paste', (tester) async {
-    final copied = _clipboard(tester);
+    final copied = menuClipboard(tester);
     final (d, _) = await openEditor(
       tester,
       {'mixed.go': _mixed},
@@ -232,8 +206,8 @@ void main() {
     for (final label in ['Cut', 'Paste']) {
       expect(find.text(label), findsNothing, reason: label);
     }
-    expect(_on(tester, 'Copy'), isFalse);
-    expect(_on(tester, 'Quote in reply'), isFalse);
+    expect(menuItemOn(tester, 'Copy'), isFalse);
+    expect(menuItemOn(tester, 'Quote in reply'), isFalse);
     await _pick(tester, 'Copy path');
     expect(copied, ['mixed.go:3']);
 
@@ -263,7 +237,7 @@ void main() {
     await tester.pumpAndSettle();
     final menuAt = codeTextReadOnly ? at('main() {') : at('package main');
     await _rightClick(tester, menuAt);
-    expect(_on(tester, 'Copy'), isTrue);
+    expect(menuItemOn(tester, 'Copy'), isTrue);
     await _pick(tester, 'Copy');
     expect(
       copied.last,
@@ -284,7 +258,7 @@ void main() {
   testWidgets('lines unwrapped: Copy path gives the line clicked, or the '
       'first line of a selection', (tester) async {
     wrapLines.value = false;
-    final copied = _clipboard(tester);
+    final copied = menuClipboard(tester);
     final (d, _) = await openEditor(
       tester,
       {'mixed.go': _mixed},

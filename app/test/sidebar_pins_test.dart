@@ -15,22 +15,6 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'sidebar_fixture.dart';
 
-const _parcel = '/Users/me/parcel-poc';
-
-/// Four projects, the newest chat first: parcel-poc (three chats), cubby,
-/// garden, notes; [pins] pinned, by id, at their places.
-List<Chat> _chats({Map<String, int> pins = const {}}) => [
-  for (final c in [
-    chat('a', 'claude', 'Wire the parcel', folder: _parcel),
-    chat('c', 'codex', 'Fold the maps', folder: '/Users/me/cubby', age: 1),
-    chat('d', 'claude', 'Plant the beds', folder: '/Users/me/garden', age: 2),
-    chat('e', 'ante', 'Jot it down', folder: '/Users/me/notes', age: 3),
-    chat('b', 'pig', 'Seed data', folder: _parcel, age: 5),
-    chat('f', 'claude', 'Sweep the porch', folder: _parcel, age: 6),
-  ])
-    c..pin = pins[c.id] ?? 0,
-];
-
 /// The sidebar alone, 260 wide, on [chats].
 Future<Daemon> _sidebar(WidgetTester tester, List<Chat> chats) async {
   final (d, _) = await arrangedSidebar(
@@ -78,7 +62,7 @@ Future<void> _drag(
   await tester.pump();
 }
 
-/// The app on [_chats], [select] shown; archiving answered as the daemon
+/// The app on [fourProjects], [select] shown; archiving answered as the daemon
 /// does (it unpins).
 Future<(Daemon, FakeDaemon)> _app(
   WidgetTester tester, {
@@ -86,7 +70,7 @@ Future<(Daemon, FakeDaemon)> _app(
   Map<String, int> pins = const {},
 }) async {
   viewport(tester, const Size(1200, 700));
-  final chats = _chats(pins: pins);
+  final chats = fourProjects(pins: pins);
   late final FakeDaemon fake;
   fake = FakeDaemon(chats)
     ..answer = (input) {
@@ -118,7 +102,7 @@ void main() {
   testWidgets('a double click opens a chat; only its menu renames it', (
     tester,
   ) async {
-    final d = await _sidebar(tester, _chats());
+    final d = await _sidebar(tester, fourProjects());
     final row = _inSidebar('Fold the maps');
     await tester.tap(row);
     await tester.pump(const Duration(milliseconds: 100));
@@ -141,7 +125,7 @@ void main() {
       'rows moving apart where it goes; refused in another project; kept, a '
       'new chat first', (tester) async {
     const parcelRows = ['Wire the parcel', 'Seed data', 'Sweep the porch'];
-    var d = await _sidebar(tester, _chats());
+    var d = await _sidebar(tester, fourProjects());
     expect(_rows(tester, parcelRows), parcelRows); // the newest first
 
     // Up, into the top half of Wire the parcel's row, which moves down.
@@ -156,9 +140,13 @@ void main() {
     const moved = ['Sweep the porch', 'Wire the parcel', 'Seed data'];
     expect(_rows(tester, parcelRows), moved);
     expect(sidebarChats.value, {
-      _parcel: ['f', 'a', 'b'],
+      parcelFolder: ['f', 'a', 'b'],
     });
-    expect((readSaved()['sidebarChats']! as Map)[_parcel], ['f', 'a', 'b']);
+    expect((readSaved()['sidebarChats']! as Map)[parcelFolder], [
+      'f',
+      'a',
+      'b',
+    ]);
     expect(chatOrder(d).take(3).map((c) => c.id), ['f', 'a', 'b']);
 
     // Fold the maps (cubby) onto parcel-poc's rows: they stay, no move.
@@ -172,13 +160,13 @@ void main() {
     );
     expect(_rows(tester, parcelRows), moved);
     expect(_y(tester, 'Fold the maps'), greaterThan(_y(tester, 'Seed data')));
-    expect(sidebarChats.value.keys, [_parcel]);
+    expect(sidebarChats.value.keys, [parcelFolder]);
     d.dispose();
 
     // As after a restart, with a new chat in parcel-poc: it goes first.
     d = await _sidebar(tester, [
-      ..._chats(),
-      chat('n', 'claude', 'Swap the tab icons', folder: _parcel, age: -1),
+      ...fourProjects(),
+      chat('n', 'claude', 'Swap the tab icons', folder: parcelFolder, age: -1),
     ]);
     expect(_rows(tester, ['Swap the tab icons', ...parcelRows]), [
       'Swap the tab icons',
@@ -190,7 +178,7 @@ void main() {
   testWidgets('a pinned chat shows once, in Pinned at the top with its '
       'project; Pinned reorders by dragging, collapses, and ⌘1–9 start '
       'there', (tester) async {
-    final d = await _sidebar(tester, _chats(pins: {'e': 1, 'b': 2}));
+    final d = await _sidebar(tester, fourProjects(pins: {'e': 1, 'b': 2}));
     expect(find.text('Pinned'), findsOne);
     expect(find.text('Seed data'), findsOne);
     expect(find.text('Jot it down'), findsOne);
@@ -328,9 +316,9 @@ void main() {
     tester,
   ) async {
     sidebarChats.value = {
-      _parcel: ['f', 'a'],
+      parcelFolder: ['f', 'a'],
     };
-    final d = await _sidebar(tester, _chats(pins: {'e': 1, 'c': 2}));
+    final d = await _sidebar(tester, fourProjects(pins: {'e': 1, 'c': 2}));
     await expectLater(
       find.byKey(const Key('shot')),
       matchesGoldenFile('goldens/sidebar_pinned_dark.png'),

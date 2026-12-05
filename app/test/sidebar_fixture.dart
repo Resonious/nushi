@@ -186,3 +186,31 @@ const arrangeTitles = [
   'Jot it down',
   'Keep this',
 ];
+
+/// parcel-poc's folder in [fourProjects].
+const parcelFolder = '/Users/me/parcel-poc';
+
+/// Four projects, the newest chat first: parcel-poc (three chats), cubby,
+/// garden, notes; [pins] pinned, by id, at their places.
+List<Chat> fourProjects({Map<String, int> pins = const {}}) => [
+  for (final c in [
+    chat('a', 'claude', 'Wire the parcel', folder: parcelFolder),
+    chat('c', 'codex', 'Fold the maps', folder: '/Users/me/cubby', age: 1),
+    chat('d', 'claude', 'Plant the beds', folder: '/Users/me/garden', age: 2),
+    chat('e', 'ante', 'Jot it down', folder: '/Users/me/notes', age: 3),
+    chat('b', 'pig', 'Seed data', folder: parcelFolder, age: 5),
+    chat('f', 'claude', 'Sweep the porch', folder: parcelFolder, age: 6),
+  ])
+    c..pin = pins[c.id] ?? 0,
+];
+
+/// A row of the sidebar's menus labelled [label], its detail after it or
+/// not.
+Finder menuRow(String label) => find.byWidgetPredicate(
+  (w) =>
+      w is Text &&
+      switch (w.textSpan?.toPlainText() ?? w.data) {
+        final text? => text == label || text.startsWith('$label   '),
+        null => false,
+      },
+);

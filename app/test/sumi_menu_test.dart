@@ -8,7 +8,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:sumi/sumi.dart';
 
 import 'harness.dart';
-import 'shown_source.dart' show flushWork;
+import 'shown_source.dart' show flushWork, menuClipboard, menuItem, menuItemOn;
 
 // The code view's right-click menu (issue 75): sumi reports the press,
 // placed as a text field places it, and the read-only source's rows open
@@ -20,29 +20,6 @@ const _text =
     'func reader() int {\n'
     '\treturn 42\n'
     '}\n';
-
-/// The clipboard as the app sees it: what it was given; a paste reads
-/// [pasted].
-List<String> _clipboard(WidgetTester tester, {String pasted = ''}) {
-  final copied = <String>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async => switch (call.method) {
-      'Clipboard.setData' => () {
-        copied.add((call.arguments as Map)['text'] as String);
-      }(),
-      'Clipboard.getData' => {'text': pasted},
-      _ => null,
-    },
-  );
-  return copied;
-}
-
-Finder _row(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(MenuItemButton));
-
-bool _on(WidgetTester tester, String label) =>
-    tester.widget<MenuItemButton>(_row(label)).onPressed != null;
 
 final class _Menu {
   new(this.controller);
@@ -105,20 +82,20 @@ void main() {
   ) async {
     final c = CodeTextController(_text, readOnly: true);
     addTearDown(c.dispose);
-    final copied = _clipboard(tester);
+    final copied = menuClipboard(tester);
     final m = _Menu(c);
     await m.show(tester);
     await m.press(tester, 3);
     expect(find.text('Cut'), findsNothing);
     expect(find.text('Paste'), findsNothing);
-    expect(_on(tester, 'Copy'), isFalse);
-    expect(_on(tester, 'Quote in reply'), isFalse);
-    expect(_on(tester, 'Find…'), isTrue);
-    await tester.tap(_row('Copy path'));
+    expect(menuItemOn(tester, 'Copy'), isFalse);
+    expect(menuItemOn(tester, 'Quote in reply'), isFalse);
+    expect(menuItemOn(tester, 'Find…'), isTrue);
+    await tester.tap(menuItem('Copy path'));
     await tester.pumpAndSettle();
     expect(copied, ['cmd/reader.go:4']);
     await m.press(tester, 0);
-    await tester.tap(_row('Find…'));
+    await tester.tap(menuItem('Find…'));
     await tester.pumpAndSettle();
     expect(m.found, 1);
   });
@@ -129,7 +106,7 @@ void main() {
   ) async {
     final c = CodeTextController(_text, readOnly: true);
     addTearDown(c.dispose);
-    final copied = _clipboard(tester);
+    final copied = menuClipboard(tester);
     final m = _Menu(c);
     await m.show(tester);
     final start = c.document.lineStart(2);
@@ -137,21 +114,21 @@ void main() {
       SelectionRange(start, c.document.lineEnd(3)),
     );
     await m.press(tester, 4);
-    await tester.tap(_row('Copy'));
+    await tester.tap(menuItem('Copy'));
     await tester.pumpAndSettle();
     expect(copied, ['func reader() int {\n\treturn 42']);
     await m.press(tester, 4);
-    await tester.tap(_row('Copy path'));
+    await tester.tap(menuItem('Copy path'));
     await tester.pumpAndSettle();
     expect(copied.last, 'cmd/reader.go:3');
     await m.press(tester, 4);
-    await tester.tap(_row('Quote in reply'));
+    await tester.tap(menuItem('Quote in reply'));
     await tester.pumpAndSettle();
     expect(m.quoted.single.quote, contains('cmd/reader.go'));
     expect(m.quoted.single.quote, contains('\treturn 42'));
     c.selectAll();
     await m.press(tester, 4);
-    await tester.tap(_row('Copy path'));
+    await tester.tap(menuItem('Copy path'));
     await tester.pumpAndSettle();
     expect(copied.last, 'cmd/reader.go:1');
   });
@@ -163,25 +140,25 @@ void main() {
     final m = _Menu(c);
     await m.show(tester);
     await m.press(tester, 0);
-    expect(_on(tester, 'Cut'), isFalse);
-    expect(_on(tester, 'Paste'), isTrue);
+    expect(menuItemOn(tester, 'Cut'), isFalse);
+    expect(menuItemOn(tester, 'Paste'), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     c.selection = const CodeSelection.single(SelectionRange(0, 7));
     await m.press(tester, 0);
-    expect(_on(tester, 'Cut'), isTrue);
+    expect(menuItemOn(tester, 'Cut'), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     c.readOnly = true;
     await m.press(tester, 0);
     expect(find.text('Cut'), findsNothing);
     expect(find.text('Paste'), findsNothing);
-    expect(_on(tester, 'Copy'), isTrue);
+    expect(menuItemOn(tester, 'Copy'), isTrue);
   });
 
   testWidgets('the view keeps the focus with the menu open, so ⌘C copies; '
       'Esc closes it', (tester) async {
-    final copied = _clipboard(tester);
+    final copied = menuClipboard(tester);
     final c = CodeTextController(_text, readOnly: true);
     addTearDown(c.dispose);
     final m = _Menu(c);
@@ -216,15 +193,15 @@ void main() {
       await flushWork(tester);
       expect(c.foldRanges.length, greaterThan(0));
       await m.press(tester, 0);
-      expect(_on(tester, 'Fold all'), isTrue);
-      expect(_on(tester, 'Unfold all'), isFalse);
-      await tester.tap(_row('Fold all'));
+      expect(menuItemOn(tester, 'Fold all'), isTrue);
+      expect(menuItemOn(tester, 'Unfold all'), isFalse);
+      await tester.tap(menuItem('Fold all'));
       await tester.pumpAndSettle();
       expect(c.folds.at(2), isNotNull);
       await m.press(tester, 0);
-      expect(_on(tester, 'Fold all'), isFalse, reason: 'all folded');
-      expect(_on(tester, 'Unfold all'), isTrue);
-      await tester.tap(_row('Unfold all'));
+      expect(menuItemOn(tester, 'Fold all'), isFalse, reason: 'all folded');
+      expect(menuItemOn(tester, 'Unfold all'), isTrue);
+      await tester.tap(menuItem('Unfold all'));
       await tester.pumpAndSettle();
       expect(c.folds.isEmpty, isTrue);
     });
@@ -240,13 +217,13 @@ void main() {
       await m.show(tester);
       await flushWork(tester);
       await m.press(tester, 0);
-      expect(_on(tester, 'Unfold all'), isFalse);
+      expect(menuItemOn(tester, 'Unfold all'), isFalse);
       expect(c.fold(2), isTrue);
       await tester.pumpAndSettle();
-      expect(_on(tester, 'Unfold all'), isTrue);
+      expect(menuItemOn(tester, 'Unfold all'), isTrue);
       c.unfold(2);
       await tester.pumpAndSettle();
-      expect(_on(tester, 'Unfold all'), isFalse);
+      expect(menuItemOn(tester, 'Unfold all'), isFalse);
     });
 
     testWidgets('Fold all is off with nothing to fold', (tester) async {
@@ -256,8 +233,8 @@ void main() {
       await m.show(tester);
       await flushWork(tester);
       await m.press(tester, 0);
-      expect(_on(tester, 'Fold all'), isFalse);
-      expect(_on(tester, 'Unfold all'), isFalse);
+      expect(menuItemOn(tester, 'Fold all'), isFalse);
+      expect(menuItemOn(tester, 'Unfold all'), isFalse);
     });
   });
 }

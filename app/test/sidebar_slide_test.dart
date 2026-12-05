@@ -14,24 +14,8 @@ import 'sidebar_fixture.dart';
 // apart to open the gap where the dragged one would land, and settle on
 // the drop; a list that refuses the drag doesn't move.
 
-const _parcel = '/Users/me/parcel-poc';
-
-/// Four projects, the newest chat first: parcel-poc (three chats), cubby,
-/// garden, notes; [pins] pinned, by id, at their places.
-List<Chat> _chats({Map<String, int> pins = const {}}) => [
-  for (final c in [
-    chat('a', 'claude', 'Wire the parcel', folder: _parcel),
-    chat('c', 'codex', 'Fold the maps', folder: '/Users/me/cubby', age: 1),
-    chat('d', 'claude', 'Plant the beds', folder: '/Users/me/garden', age: 2),
-    chat('e', 'ante', 'Jot it down', folder: '/Users/me/notes', age: 3),
-    chat('b', 'pig', 'Seed data', folder: _parcel, age: 5),
-    chat('f', 'claude', 'Sweep the porch', folder: _parcel, age: 6),
-  ])
-    c..pin = pins[c.id] ?? 0,
-];
-
-/// The sidebar alone, 260 wide and [height] high, on [_chats] with [pins];
-/// with Reduce Motion when [still].
+/// The sidebar alone, 260 wide and [height] high, on [fourProjects] with
+/// [pins]; with Reduce Motion when [still].
 Future<(Daemon, FakeDaemon)> _sidebar(
   WidgetTester tester, {
   Map<String, int> pins = const {},
@@ -39,7 +23,7 @@ Future<(Daemon, FakeDaemon)> _sidebar(
   double height = 560,
 }) => arrangedSidebar(
   tester,
-  chats: _chats(pins: pins),
+  chats: fourProjects(pins: pins),
   size: Size(280, height),
   still: still,
   settle: false,
@@ -128,7 +112,7 @@ void main() {
     await tester.pump(_slide);
     expect(_opacity(tester, 'Sweep the porch'), 1); // settled
     expect(sidebarChats.value, {
-      _parcel: ['f', 'a', 'b'],
+      parcelFolder: ['f', 'a', 'b'],
     });
     expect(chatOrder(d).take(3).map((c) => c.id), ['f', 'a', 'b']);
     d.dispose();
@@ -226,7 +210,7 @@ void main() {
     });
     expect(sidebarOrder.value, [
       '/Users/me/notes',
-      _parcel,
+      parcelFolder,
       '/Users/me/cubby',
       '/Users/me/garden',
     ]);
@@ -285,7 +269,7 @@ void main() {
     await drag.up();
     await tester.pump();
     expect(_opacity(tester, 'Sweep the porch'), 1);
-    expect(sidebarChats.value[_parcel], ['f', 'a', 'b']);
+    expect(sidebarChats.value[parcelFolder], ['f', 'a', 'b']);
     d.dispose();
   });
 

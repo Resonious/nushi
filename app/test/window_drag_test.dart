@@ -17,51 +17,13 @@ import 'package:nushi/window/panes.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
+import 'window_fixture.dart';
 
 const _model = 'claude-opus-5-5';
-
-/// What the headers asked of `nushi/window`: a press on a drag area arms
-/// the window ('arm'), and the Mac moves it if the press moves.
-List<String> _windowCalls() {
-  final calls = <String>[];
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        ..setMockMethodCallHandler(const MethodChannel('nushi/window'), (
-          c,
-        ) async {
-          calls.add(c.method);
-          return null;
-        });
-  addTearDown(
-    () => messenger.setMockMethodCallHandler(
-      const MethodChannel('nushi/window'),
-      null,
-    ),
-  );
-  return calls;
-}
 
 /// What the headers asked besides arming.
 List<String> _besides(List<String> calls) =>
     calls.where((c) => c != 'arm').toList();
-
-/// Two clicks at [at], as close together as a double click.
-Future<void> _double(WidgetTester tester, Offset at) async {
-  await tester.tapAt(at);
-  await tester.pump(const Duration(milliseconds: 50));
-  await tester.tapAt(at);
-  await tester.pumpAndSettle();
-}
-
-/// A drag from [at], held long enough to be one.
-Future<void> _drag(WidgetTester tester, Offset at) async {
-  await tester.timedDragFrom(
-    at,
-    const Offset(60, 30),
-    const Duration(milliseconds: 200),
-  );
-  await tester.pumpAndSettle();
-}
 
 /// The chat header, 1400 wide, of a Claude chat naming its model; [onPanel]
 /// counts the details button's clicks.
@@ -105,21 +67,21 @@ void main() {
   group('the chat header', () {
     testWidgets('a double click in its empty space zooms the window, high '
         'or low in the bar', (tester) async {
-      final calls = _windowCalls();
+      final calls = windowCalls();
       final (d, _) = await _header(tester);
       final word = tester.getRect(find.byType(PhasePill));
       final tabs = tester.getRect(find.byType(Segmented<ChatTab>));
       final x = (word.right + tabs.left) / 2;
       expect(tabs.left - word.right, greaterThan(100));
 
-      await _double(tester, Offset(x, word.center.dy));
+      await doubleClickAt(tester, Offset(x, word.center.dy));
       expect(calls, ['arm', 'arm', 'zoom']);
       // A click on the status word between: the test's clicks come faster
       // than a double click's time, and a third would count as a second
       // here (macOS counts it a third, and the window does nothing).
       await tester.tapAt(word.center);
       await tester.pumpAndSettle();
-      await _double(tester, Offset(x, 3));
+      await doubleClickAt(tester, Offset(x, 3));
       expect(_besides(calls), ['zoom', 'zoom']);
       d.dispose();
     });
@@ -128,7 +90,7 @@ void main() {
     // a click on a trackpad often moves that much.
     testWidgets('a double click in its empty space zooms even when a press '
         'moves a point or two', (tester) async {
-      final calls = _windowCalls();
+      final calls = windowCalls();
       final (d, _) = await _header(tester);
       final word = tester.getRect(find.byType(PhasePill));
       final tabs = tester.getRect(find.byType(Segmented<ChatTab>));
@@ -157,7 +119,7 @@ void main() {
 
     testWidgets('a double click on what isn’t a control, or just beside it, '
         'zooms nothing; a drag from it moves the window', (tester) async {
-      final calls = _windowCalls();
+      final calls = windowCalls();
       final (d, _) = await _header(tester);
       final mark = tester.getRect(find.byType(AgentMark));
       final model = tester.getRect(find.text(_model));
@@ -171,12 +133,12 @@ void main() {
         'between the mark and the name': mark.centerRight + const Offset(4, 0),
       };
       for (final MapEntry(key: name, value: at) in spots.entries) {
-        await _double(tester, at);
+        await doubleClickAt(tester, at);
         expect(_besides(calls), isEmpty, reason: name);
       }
       for (final MapEntry(key: name, value: at) in spots.entries) {
         calls.clear();
-        await _drag(tester, at);
+        await dragFrom(tester, at);
         expect(calls, ['arm'], reason: name);
       }
       d.dispose();
@@ -231,28 +193,28 @@ void main() {
     });
 
     testWidgets('a button keeps its clicks: no zoom, no drag', (tester) async {
-      final calls = _windowCalls();
+      final calls = windowCalls();
       var clicks = 0;
       final (d, _) = await _header(tester, onPanel: () => clicks++);
       final details = tester.getCenter(find.byTooltip('Hide details'));
 
-      await _double(tester, details);
+      await doubleClickAt(tester, details);
       expect(clicks, 2);
-      await _drag(tester, details);
+      await dragFrom(tester, details);
       expect(calls, isEmpty);
       d.dispose();
     });
 
     testWidgets('a double click on the title renames the chat; a drag from it '
         'moves the window', (tester) async {
-      final calls = _windowCalls();
+      final calls = windowCalls();
       final (d, chat) = await _header(tester);
       final title = tester.getCenter(find.text('Fix the login'));
 
-      await _drag(tester, title);
+      await dragFrom(tester, title);
       expect(calls, ['arm']);
       expect(chat.renaming.value, isFalse);
-      await _double(tester, title);
+      await doubleClickAt(tester, title);
       expect(chat.renaming.value, isTrue);
       expect(find.byType(RenameField), findsOne);
       expect(calls, ['arm', 'arm', 'arm']);
@@ -263,7 +225,7 @@ void main() {
   testWidgets('a pane’s header: its title, its file’s icon, an icon with a '
       'tooltip and a disabled button zoom nothing and drag the window; its '
       'empty space zooms', (tester) async {
-    final calls = _windowCalls();
+    final calls = windowCalls();
     var closed = 0;
     await tester.pumpWidget(
       themed(
@@ -301,28 +263,28 @@ void main() {
       'the disabled button': tester.getCenter(find.byKey(const Key('refresh'))),
     };
     for (final MapEntry(key: name, value: at) in spots.entries) {
-      await _double(tester, at);
+      await doubleClickAt(tester, at);
       expect(_besides(calls), isEmpty, reason: name);
     }
     for (final MapEntry(key: name, value: at) in spots.entries) {
       calls.clear();
-      await _drag(tester, at);
+      await dragFrom(tester, at);
       expect(calls, ['arm'], reason: name);
     }
 
     calls.clear();
-    await _double(tester, tester.getCenter(find.byTooltip('Close')));
+    await doubleClickAt(tester, tester.getCenter(find.byTooltip('Close')));
     expect(closed, 2);
     expect(calls, isEmpty);
     final header = tester.getRect(find.byType(PaneHeader));
-    await _double(tester, header.center);
+    await doubleClickAt(tester, header.center);
     expect(calls, ['arm', 'arm', 'zoom']);
   });
 
   testWidgets('a name given the room up to the buttons (the Files pane’s '
       'folder) zooms nothing on its words, but the room past them zooms; a '
       'name cut short zooms nothing to its end', (tester) async {
-    final calls = _windowCalls();
+    final calls = windowCalls();
     Future<void> pane(String name) => tester.pumpWidget(
       themed(
         SizedBox(
@@ -352,20 +314,23 @@ void main() {
     await pane('repo');
     final box = tester.getRect(find.byKey(const Key('name')));
     expect(box.width, greaterThan(400)); // the Expanded's whole room
-    await _double(tester, box.centerLeft + const Offset(12, 0)); // its words
+    await doubleClickAt(
+      tester,
+      box.centerLeft + const Offset(12, 0),
+    ); // its words
     expect(_besides(calls), isEmpty);
-    await _double(tester, Offset(box.center.dx + 100, box.center.dy));
+    await doubleClickAt(tester, Offset(box.center.dx + 100, box.center.dy));
     expect(_besides(calls), ['zoom']);
 
     calls.clear();
     await pane('a-folder-name-far-too-long-for-the-room-it-is-given-' * 4);
-    await _double(tester, box.centerRight - const Offset(10, 0));
+    await doubleClickAt(tester, box.centerRight - const Offset(10, 0));
     expect(_besides(calls), isEmpty);
   });
 
   testWidgets('the preview pane’s tabs zoom nothing; the room past the last '
       'one zooms', (tester) async {
-    final calls = _windowCalls();
+    final calls = windowCalls();
     final chat = ChatState('c', '/Users/me/repo');
     await tester.pumpWidget(
       themed(
@@ -395,7 +360,7 @@ void main() {
     final close = tester.getRect(find.byTooltip('Close'));
     expect(close.left - last.right, greaterThan(200));
 
-    await _double(
+    await doubleClickAt(
       tester,
       Offset((last.right + close.left) / 2, last.center.dy),
     );

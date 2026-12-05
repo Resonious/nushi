@@ -17,16 +17,6 @@ import 'sidebar_fixture.dart';
 Finder _in(String text) =>
     find.descendant(of: find.byType(Sidebar), matching: find.text(text)).first;
 
-/// A menu row labelled [label], its detail after it or not.
-Finder _row(String label) => find.byWidgetPredicate(
-  (w) =>
-      w is Text &&
-      switch (w.textSpan?.toPlainText() ?? w.data) {
-        final text? => text == label || text.startsWith('$label   '),
-        null => false,
-      },
-);
-
 Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.tap(f);
   await tester.pumpAndSettle();
@@ -35,7 +25,7 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 /// Makes a section from the Arrange menu and names it [name].
 Future<void> _newSection(WidgetTester tester, String name) async {
   await _tap(tester, find.byTooltip(RegExp('^Arrange the sidebar')));
-  await _tap(tester, _row('New section').last);
+  await _tap(tester, menuRow('New section').last);
   // Its name is a field at once, all of it selected.
   await tester.enterText(find.byType(TextField), name);
   await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -55,7 +45,7 @@ Future<void> _rowMenu(
       tester,
       find
           .ancestor(
-            of: _row(label),
+            of: menuRow(label),
             matching: find.byWidgetPredicate(
               (w) => w is MenuItemButton || w is SubmenuButton,
             ),
@@ -170,7 +160,7 @@ void main() {
     // Deleted, its chats go back.
     await tester.tap(_in('Reviews'), buttons: kSecondaryMouseButton);
     await tester.pumpAndSettle();
-    await _tap(tester, _row('Delete section').last);
+    await _tap(tester, menuRow('Delete section').last);
     expect(sidebarSections.value, isEmpty);
     expect(_order(tester), containsAllInOrder(['garden', 'Plant the beds']));
     d.dispose();
@@ -219,7 +209,7 @@ void main() {
     // Renamed from its menu.
     await tester.tap(_in('Reviews'), buttons: kSecondaryMouseButton);
     await tester.pumpAndSettle();
-    await _tap(tester, _row('Rename').last);
+    await _tap(tester, menuRow('Rename').last);
     await tester.enterText(find.byType(TextField), 'To review');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
@@ -371,7 +361,7 @@ void main() {
         size: const Size(560, 620),
       );
       await _tap(tester, find.byTooltip(RegExp('^Arrange the sidebar')));
-      await _tap(tester, _row('Sort by').last);
+      await _tap(tester, menuRow('Sort by').last);
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/sidebar_arrange_menu_$name.png'),

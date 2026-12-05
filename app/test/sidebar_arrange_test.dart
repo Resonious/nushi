@@ -15,23 +15,13 @@ import 'sidebar_fixture.dart';
 
 final Finder _arrange = find.byTooltip(RegExp('^Arrange the sidebar'));
 
-/// A menu row labelled [label], its detail after it or not.
-Finder _row(String label) => find.byWidgetPredicate(
-  (w) =>
-      w is Text &&
-      switch (w.textSpan?.toPlainText() ?? w.data) {
-        final text? => text == label || text.startsWith('$label   '),
-        null => false,
-      },
-);
-
 /// Opens the Arrange menu, then each of [path] in turn (a submenu, then
 /// a row of it).
 Future<void> _pick(WidgetTester tester, List<String> path) async {
   await tester.tap(_arrange);
   await tester.pumpAndSettle();
   for (final label in path) {
-    await tester.tap(_row(label).last);
+    await tester.tap(menuRow(label).last);
     await tester.pumpAndSettle();
   }
 }
@@ -225,7 +215,7 @@ void main() {
       find.text('The sort sets the order; drag a chat into a section'),
       findsOne,
     );
-    await tester.tap(_row('Name').last);
+    await tester.tap(menuRow('Name').last);
     await tester.pumpAndSettle();
     expect(sidebarAscending.value, isTrue); // names from A
     final titles = shownInOrder(tester, arrangeTitles).sublist(1);
@@ -359,7 +349,7 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(_row('Group by'), findsOne);
+    expect(menuRow('Group by'), findsOne);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);

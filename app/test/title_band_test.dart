@@ -11,42 +11,7 @@ import 'package:nushi/settings/settings_view.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 import 'settings_harness.dart';
-
-/// What the window was asked of `nushi/window`.
-List<String> _windowCalls() {
-  final calls = <String>[];
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        ..setMockMethodCallHandler(const MethodChannel('nushi/window'), (
-          c,
-        ) async {
-          calls.add(c.method);
-          return null;
-        });
-  addTearDown(
-    () => messenger.setMockMethodCallHandler(
-      const MethodChannel('nushi/window'),
-      null,
-    ),
-  );
-  return calls;
-}
-
-Future<void> _drag(WidgetTester tester, Offset at) async {
-  await tester.timedDragFrom(
-    at,
-    const Offset(60, 30),
-    const Duration(milliseconds: 200),
-  );
-  await tester.pumpAndSettle();
-}
-
-Future<void> _double(WidgetTester tester, Offset at) async {
-  await tester.tapAt(at);
-  await tester.pump(const Duration(milliseconds: 50));
-  await tester.tapAt(at);
-  await tester.pumpAndSettle();
-}
+import 'window_fixture.dart';
 
 /// The app on a daemon whose Ping answers [ping] (null: none answers).
 Future<Daemon> _open(WidgetTester tester, PingResponse? Function() ping) async {
@@ -70,17 +35,17 @@ void main() {
   // so what covers the headers has a band of its own to move the window.
   testWidgets('with Settings open, the top of the dim moves the window, and '
       'a click there still shuts Settings', (tester) async {
-    final calls = _windowCalls();
+    final calls = windowCalls();
     final d = await pumpSettingsApp(
       tester,
       settingsFake(),
       SettingsSection.general,
     );
     const top = Offset(1500, 20);
-    await _drag(tester, top);
+    await dragFrom(tester, top);
     expect(calls, ['arm']);
     // Below the band, the dim's a drag of nothing.
-    await _drag(tester, const Offset(1500, 120));
+    await dragFrom(tester, const Offset(1500, 120));
     expect(calls, ['arm']);
     expect(d.settingsOpen, isNotNull);
     // What Flutter sees of a press that moved the window: its first move
@@ -103,17 +68,17 @@ void main() {
   testWidgets('with no daemon yet, the top of the window moves and zooms it', (
     tester,
   ) async {
-    final calls = _windowCalls();
+    final calls = windowCalls();
     final d = await _open(tester, () => null);
     expect(find.text('Daemon not running'), findsOne);
     const top = Offset(600, 20);
-    await _drag(tester, top);
+    await dragFrom(tester, top);
     expect(calls, ['arm']);
     await tester.pump(const Duration(seconds: 1));
-    await _double(tester, top);
+    await doubleClickAt(tester, top);
     expect(calls, ['arm', 'arm', 'arm', 'zoom']);
     // The middle of the window is no title bar.
-    await _drag(tester, const Offset(600, 300));
+    await dragFrom(tester, const Offset(600, 300));
     expect(calls, ['arm', 'arm', 'arm', 'zoom']);
     d.dispose();
   }, variant: onMac);
@@ -121,13 +86,13 @@ void main() {
   testWidgets("the outdated daemon's screen moves the window from its top", (
     tester,
   ) async {
-    final calls = _windowCalls();
+    final calls = windowCalls();
     final d = await _open(
       tester,
       () => PingResponse(apiVersion: 76, build: '7-1000'),
     );
     expect(find.byType(OutdatedScreen), findsOne);
-    await _drag(tester, const Offset(600, 20));
+    await dragFrom(tester, const Offset(600, 20));
     expect(calls, ['arm']);
     d.dispose();
   }, variant: onMac);

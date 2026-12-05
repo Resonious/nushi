@@ -57,16 +57,6 @@ Finder _sortOf(String name) => find.descendant(
   matching: find.byTooltip(RegExp('^Sort this project')),
 );
 
-/// A menu row labelled [label], its detail after it or not.
-Finder _row(String label) => find.byWidgetPredicate(
-  (w) =>
-      w is Text &&
-      switch (w.textSpan?.toPlainText() ?? w.data) {
-        final text? => text == label || text.startsWith('$label   '),
-        null => false,
-      },
-);
-
 void main() {
   setUpAll(loadFonts);
 
@@ -133,8 +123,8 @@ void main() {
     await tester.pump();
     await tester.tap(_sortOf('nushi'));
     await tester.pumpAndSettle();
-    expect(_row('Sidebar’s sort'), findsOneWidget);
-    await tester.tap(_row('Name').last);
+    expect(menuRow('Sidebar’s sort'), findsOneWidget);
+    await tester.tap(menuRow('Name').last);
     await tester.pumpAndSettle();
     expect(projectSorts.value, {
       _nushi: const ProjectSort(SortBy.name, ascending: true),
@@ -155,7 +145,7 @@ void main() {
     // Back to the sidebar's.
     await tester.tap(_sortOf('nushi'));
     await tester.pumpAndSettle();
-    await tester.tap(_row('Sidebar’s sort').last);
+    await tester.tap(menuRow('Sidebar’s sort').last);
     await tester.pumpAndSettle();
     expect(projectSorts.value, isEmpty);
     d.dispose();
