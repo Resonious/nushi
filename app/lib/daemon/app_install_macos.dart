@@ -48,13 +48,9 @@ class MacAppInstall implements AppInstall {
   }();
 
   @override
-  late final String? daemonBuild = () {
-    if (daemon case final helper?) {
-      final st = File('$helper/Contents/MacOS/nushid').statSync();
-      return '${st.size}-${st.modified.millisecondsSinceEpoch}';
-    }
-    return null;
-  }();
+  late final String? daemonBuild = buildOf(
+    daemon == null ? null : '$daemon/Contents/MacOS/nushid',
+  );
 
   @override
   late final String version = () {

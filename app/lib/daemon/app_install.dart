@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 /// The installed app as the daemon's launcher sees it (ADR 0036, 0104):
 /// where the data folder is, the daemon packaged with the app, the app's
 /// version, and starting and stopping that daemon. On the Mac, the
@@ -64,3 +67,24 @@ Map<String, String> withoutNushi(Map<String, String> env) => {
   for (final MapEntry(:key, :value) in env.entries)
     if (!key.startsWith('NUSHI_') && !key.startsWith('NUSHID_')) key: value,
 };
+
+/// The build of the daemon's program at [path], as the daemon tells its
+/// own (PingResponse.build: `<size>-<mtime in ms>`), null without one.
+String? buildOf(String? path) {
+  if (path == null) return null;
+  final st = File(path).statSync();
+  return '${st.size}-${st.modified.millisecondsSinceEpoch}';
+}
+
+/// The `version` and `build_number` Flutter writes into the
+/// `version.json` at [path] (Linux's and Windows's builds), as the Mac's
+/// Info.plist gives them; "" when it can't be read.
+String flutterVersion(String path) {
+  try {
+    final json =
+        jsonDecode(File(path).readAsStringSync()) as Map<String, Object?>;
+    return '${json['version'] ?? ''}+${json['build_number'] ?? ''}';
+  } on Object {
+    return '';
+  }
+}

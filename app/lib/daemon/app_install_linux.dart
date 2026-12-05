@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -60,27 +59,12 @@ class LinuxAppInstall implements AppInstall {
   }();
 
   @override
-  late final String? daemonBuild = () {
-    if (daemon case final path?) {
-      final st = File(path).statSync();
-      return '${st.size}-${st.modified.millisecondsSinceEpoch}';
-    }
-    return null;
-  }();
+  late final String? daemonBuild = buildOf(daemon);
 
-  /// The build's `version` and `build_number`, as the Mac's Info.plist
-  /// gives them.
   @override
-  late final String version = () {
-    try {
-      final json = jsonDecode(
-        File('$_bundle/data/flutter_assets/version.json').readAsStringSync(),
-      ) as Map<String, Object?>;
-      return '${json['version'] ?? ''}+${json['build_number'] ?? ''}';
-    } on Object {
-      return '';
-    }
-  }();
+  late final String version = flutterVersion(
+    '$_bundle/data/flutter_assets/version.json',
+  );
 
   @override
   String get stopByHand => 'end nushid in the system monitor';
