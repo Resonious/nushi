@@ -10,7 +10,8 @@ import (
 // CheckKind is what a check's state counts as: the one rule for a failed
 // or cancelled check, which the rows' counts (countCheck), the daemon's
 // merge blocks and the API's GitHubCheck.failed share. The app keeps the
-// same table (checkKind in app/lib/pull_lights.dart); change both together.
+// same table (checkKind in app/lib/github/pulls/pull_lights.dart); change
+// both together.
 type CheckKind string
 
 // The kinds of a check.

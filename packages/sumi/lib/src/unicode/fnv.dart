@@ -1,5 +1,5 @@
 /// FNV-1a, 32 bits, over the UTF-16 code units of [text]: the values of the
-/// app's `fnv1a` over a string's code units (`NU/app/lib/fnv.dart`).
+/// app's `fnv1a` over a string's code units (`NU/app/lib/text/fnv.dart`).
 ///
 /// The multiply by the FNV prime (0x01000193) is split into 16-bit halves,
 /// so every intermediate stays below 2^53 and dart2js gives the same values

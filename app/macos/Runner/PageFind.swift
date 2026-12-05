@@ -1,7 +1,7 @@
 import AppKit
 import WebKit
 
-/// A page's find (lib/web_find.dart, ADR 0143): a script run in a content world
+/// A page's find (lib/web/web_find.dart, ADR 0143): a script run in a content world
 /// of Nushi's own, so the page's scripts can't see its variables or change the
 /// functions it calls, marking the matches with the CSS Custom Highlight API,
 /// which leaves the page's DOM, text and selection as they were (WebKit's own

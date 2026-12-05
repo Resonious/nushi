@@ -16,7 +16,7 @@ class MainFlutterWindow: NSWindow {
     self.titleVisibility = .hidden
     self.styleMask.insert(.fullSizeContentView)
     // And AppKit's title bar keeps off the content under it: the headers
-    // are the title bar (lib/window_drag.dart).
+    // are the title bar (lib/native/window_drag.dart).
     TitleBarCover.cover(flutterViewController.view)
     // And its buttons sit level with the headers, not in the middle of a
     // title bar that isn't there (ADR 0111).
@@ -40,7 +40,7 @@ class MainFlutterWindow: NSWindow {
         }
       }
 
-    // What a title bar did (lib/window_drag.dart).
+    // What a title bar did (lib/native/window_drag.dart).
     FlutterMethodChannel(name: "nushi/window", binaryMessenger: flutterViewController.engine.binaryMessenger)
       .setMethodCallHandler { [weak self] call, result in
         switch call.method {
@@ -60,7 +60,7 @@ class MainFlutterWindow: NSWindow {
     // The web views' channel and the default browser's (Browser.swift).
     browser = Browser(flutterViewController)
 
-    // Mermaid diagrams (lib/mermaid.dart): the page's path for the preview
+    // Mermaid diagrams (lib/markdown/mermaid.dart): the page's path for the preview
     // pane's web view, and a block drawn as a PNG by one hidden web view.
     let diagrams = Diagrams()
     FlutterMethodChannel(name: "nushi/mermaid", binaryMessenger: flutterViewController.engine.binaryMessenger)
@@ -76,12 +76,12 @@ class MainFlutterWindow: NSWindow {
         }
       }
 
-    // Notifications and the Dock badge (lib/alerts.dart).
+    // Notifications and the Dock badge (lib/alerts/alerts.dart).
     let alerts = FlutterMethodChannel(name: "nushi/alerts", binaryMessenger: flutterViewController.engine.binaryMessenger)
     Alerts.shared.channel = alerts
     alerts.setMethodCallHandler { call, result in Alerts.shared.handle(call, result) }
 
-    // Spell check for the composer (lib/spell_check.dart, ADR 0083).
+    // Spell check for the composer (lib/spelling/spell_check.dart, ADR 0083).
     let spelling = Spelling()
     FlutterMethodChannel(name: "nushi/spelling", binaryMessenger: flutterViewController.engine.binaryMessenger)
       .setMethodCallHandler { call, result in spelling.handle(call, result) }
@@ -111,7 +111,7 @@ class MainFlutterWindow: NSWindow {
       }
 
     // A three-finger swipe right, when macOS's "Swipe between pages" is set
-    // to three fingers, goes back (lib/back_swipe.dart): it comes as an
+    // to three fingers, goes back (lib/native/back_swipe.dart): it comes as an
     // NSEvent swipe, which FlutterViewController drops, so it's taken here
     // first, with where it was in the view (Flutter's logical pixels).
     // AppKit's deltaX is positive for the swipe that goes back, as in
@@ -254,7 +254,7 @@ class MainFlutterWindow: NSWindow {
 
   private var swipeMonitor: Any?
   private var pressMonitor: Any?
-  /// The window's presses; a header's moves the window (lib/window_drag.dart).
+  /// The window's presses; a header's moves the window (lib/native/window_drag.dart).
   private var headerDrag = HeaderDrag()
 
   /// Moves the window with a header's press, from the monitor as it handles
@@ -304,7 +304,7 @@ class MainFlutterWindow: NSWindow {
   /// double click.
   private var lastUp: (count: Int, at: TimeInterval)?
 
-  /// A double click in a header's empty space (lib/window_drag.dart), as a
+  /// A double click in a header's empty space (lib/native/window_drag.dart), as a
   /// title bar's: what the system's setting says (Desktop & Dock's
   /// double-click a title bar), and only when macOS counted the release as
   /// the second click (its own interval and distance; a third is no

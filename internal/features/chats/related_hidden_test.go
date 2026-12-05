@@ -27,7 +27,7 @@ func stored(c *chat) []model.RelatedWorktree {
 
 // appKeys is each record's key as the app has it: its path for a path's
 // first record, then the path and its count among the path's records
-// (app/lib/related_worktrees.dart, relatedKeys), in the list's order.
+// (app/lib/worktrees/related_worktrees.dart, relatedKeys), in the list's order.
 func appKeys(list []model.RelatedWorktree) []string {
 	seen := map[string]int{}
 	var keys []string

@@ -1,4 +1,4 @@
-// A page's find (lib/web_find.dart, ADR 0143): the body of an async
+// A page's find (lib/web/web_find.dart, ADR 0143): the body of an async
 // function of `op` ("find", "show" or "clear"), `query`, `at`, `hit`, `now`,
 // `edge` and `cover` (the bar's height), which answers the matches' count
 // and the current one's number. Runner/PageFind.swift runs it in a content

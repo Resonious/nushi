@@ -54,8 +54,8 @@ func TestAllowedAsksWroteOnlyOutsideTheRoots(t *testing.T) {
 	}
 }
 
-// Go's table and the app's (artifactKinds in app/lib/preview.dart) are one
-// list: app/test/show_tool_test.dart reads the same file.
+// Go's table and the app's (artifactKinds in app/lib/preview/preview.dart)
+// are one list: app/test/show_tool_test.dart reads the same file.
 func TestArtifactsAreTheAppsList(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("testdata", "artifacts.json"))
 	testcheck.NoErr(t, err)

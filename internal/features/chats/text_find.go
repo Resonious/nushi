@@ -205,9 +205,10 @@ func findText(it model.Item) []string {
 	}
 }
 
-// The app's rules for what of a call's body shows (app/lib/tool_parts.dart's
-// isCommand, showsInput and showsRawOutput), copied so find counts what
-// shows: a change to one side goes to the other.
+// The app's rules for what of a call's body shows
+// (app/lib/transcript/tool_parts.dart's isCommand, showsInput and
+// showsRawOutput), copied so find counts what shows: a change to one side
+// goes to the other.
 
 // isCommand says a call is a command the app shows as one (its title the
 // command line): not Nushi's show or dev server tools, whose titles say

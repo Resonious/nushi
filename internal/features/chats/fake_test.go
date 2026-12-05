@@ -739,7 +739,7 @@ func (s *Service) Start(ctx context.Context, agent, folder string, worktree bool
 }
 
 // applyEvent is items with e applied as the app applies a chat's event:
-// app/lib/chat.dart's ChatState._apply and _applyItem (about lines
+// app/lib/chats/chat.dart's ChatState._apply and _applyItem (about lines
 // 851-879, and the item rule after them), for a client that has the whole
 // transcript (no older page). An item it has is replaced, or its text
 // continued on an append; a new item goes at its index when that's inside

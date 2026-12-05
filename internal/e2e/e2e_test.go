@@ -425,7 +425,7 @@ func turnEnded(id string) func(*nushiv1.EventsResponse) bool {
 
 // apply builds a transcript as the app does: a snapshot whose first older
 // items were left out (GetChatResponse.older), then the chat's later
-// events, each taken as app/lib/chat.dart's ChatState._apply and
+// events, each taken as app/lib/chats/chat.dart's ChatState._apply and
 // _applyItem take it. A new item goes at its index, less older, when
 // that's inside what shows and it isn't an append; else at the end, or
 // nowhere when it's before the recent part (the app keeps such an item

@@ -260,11 +260,11 @@ func cleaned(text string, unnoted func(string) string) []string {
 }
 
 // A `!` command's tags, which sessions.UserText leaves in on purpose: the
-// app shows them as a run (app/lib/run_text.dart), the command as typed
-// after a `!` and its output in the run's card, not as the user's words,
-// so search matches the command as `!X` and passes over the output. Each
-// runs to the nearest closing tag of its own name; one with none after it
-// is the user's text, as UserText has a marker.
+// app shows them as a run (app/lib/composer/run_text.dart), the command
+// as typed after a `!` and its output in the run's card, not as the
+// user's words, so search matches the command as `!X` and passes over the
+// output. Each runs to the nearest closing tag of its own name; one with
+// none after it is the user's text, as UserText has a marker.
 var (
 	bashInput  = regexp.MustCompile(`(?s)<bash-input>(.*?)</bash-input>`)
 	bashOutput = regexp.MustCompile(`(?s)<bash-stdout>.*?</bash-stdout>|<bash-stderr>.*?</bash-stderr>|<bash-exit-code>.*?</bash-exit-code>`)

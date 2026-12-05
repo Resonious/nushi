@@ -8,14 +8,14 @@
 // as the view lives. Their names and methods are the Mac's where the Mac has
 // the same call (macos/Runner).
 
-// nushi/clipboard (clipboard.cc), lib/clipboard_files_linux.dart.
+// nushi/clipboard (clipboard.cc), lib/composer/clipboard_files_linux.dart.
 void clipboard_register(FlView* view);
 
-// nushi/browser and nushi/desktop (gio.cc), lib/web_views_linux.dart and
-// lib/desktop_linux.dart.
+// nushi/browser and nushi/desktop (gio.cc), lib/web/web_views_linux.dart and
+// lib/native/desktop_linux.dart.
 void gio_register(FlView* view);
 
-// nushi/window (window.cc), lib/window_drag_linux.dart.
+// nushi/window (window.cc), lib/native/window_drag_linux.dart.
 void window_register(FlView* view);
 
 // Answers [name]'s calls on [view] with [handler] while the view lives;

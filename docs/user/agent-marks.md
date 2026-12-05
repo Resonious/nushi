@@ -4,7 +4,7 @@ Where each agent's mark comes from, and its terms.
 
 ## Agent marks (2026-10-25)
 
-One mark per agent wherever a chat's agent shows (`app/lib/agent_mark.dart`), drawn from paths bundled in the source; nothing is fetched. An agent without one gets its initial on a rounded square.
+One mark per agent wherever a chat's agent shows (`app/lib/agents/agent_mark.dart`), drawn from paths bundled in the source; nothing is fetched. An agent without one gets its initial on a rounded square.
 
 Each mark is in its agent's own color (2026-11-03), a token per theme in `app/lib/theme/tokens.dart`, at least 3:1 on the sidebar, a selected row and the header: Claude's in Anthropic's (`claude`), Ante's in its logo's gold, Pi's in the blue of its logo's middle piece, PiG's in its pig's pink, oh-my-pi's π in the text's color with its plug in the logo's orange; the dark theme's are the logos' own colors, the light theme's darker shades of them. Codex's Blossom stays in the text's color, as OpenAI draws it in black or white, and so does OpenCode's O, as OpenCode draws it in one dark or light ink, the block inside it the same color at 28%. An archived chat's mark is muted, all in one color.
 

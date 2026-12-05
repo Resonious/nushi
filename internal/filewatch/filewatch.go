@@ -77,9 +77,9 @@ func Allowed(roots []string, path string, wrote func(path string) bool) (root, r
 }
 
 // artifacts are the extensions of files made to be looked at: those the
-// app's isArtifact takes (app/lib/preview.dart), which offer Preview on a
-// tool row. Both sides' tests read testdata/artifacts.json, so a type
-// added to one and not the other fails.
+// app's isArtifact takes (app/lib/preview/preview.dart), which offer
+// Preview on a tool row. Both sides' tests read testdata/artifacts.json,
+// so a type added to one and not the other fails.
 var artifacts = map[string]bool{
 	"md": true, "markdown": true,
 	"png": true, "jpg": true, "jpeg": true, "gif": true, "webp": true,

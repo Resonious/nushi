@@ -7,7 +7,7 @@ import AppKit
 /// a double click there, and the window server drags the window from it.
 /// FlutterView says nothing, so a double click on any button or tab drawn
 /// in the strip zoomed the window (and a zoomed window shrank). The headers
-/// do the title bar's work themselves (lib/window_drag.dart), so the strip
+/// do the title bar's work themselves (lib/native/window_drag.dart), so the strip
 /// is all content.
 ///
 /// The cover tells AppKit so: a view over the content that answers the
@@ -40,7 +40,7 @@ final class TitleBarCover: NSView {
 /// the header's middle and a point inside the main pane's corner with the
 /// sidebar hidden. The same place whether the sidebar shows or not: the
 /// sidebar's top strip and a header with the sidebar hidden both leave
-/// them room (lib/sidebar.dart, lib/sidebar_button.dart).
+/// them room (lib/sidebar/sidebar.dart, lib/sidebar/sidebar_button.dart).
 ///
 /// AppKit has no setting for it, so the title bar's container is made tall
 /// enough that its middle is the header's, and the buttons are put in that
@@ -119,7 +119,7 @@ enum WindowButtons {
   }
 }
 
-/// A header's press (lib/window_drag.dart) as the window's press monitor
+/// A header's press (lib/native/window_drag.dart) as the window's press monitor
 /// sees it, from the press to its release: when it moves the window, and
 /// whether its release is a click (ADR 0080). Plain state with no AppKit
 /// calls, so `make test-window` runs it.

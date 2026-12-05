@@ -34,7 +34,52 @@ Read this to find your way in the code, and before you add a package or a file, 
 
 ## The app's files
 
-`app/lib/` has one file per view or part (`chat_view`, `transcript`, `composer`, `changes_view`, `jira_*`, `github_*`, `settings_*`, `history_*`…). The ones to know:
+`app/lib/` has one file per view or part, sorted into a folder per feature, with a few shared folders that are named for what they hold:
+
+| Folder | Holds |
+|---|---|
+| (root) | `main`, `phone_main` and `flutter_ui` (the tools look for them there), `run_state`, `app_log` |
+| `theme` | tokens and palettes only (`tools/design-check` exempts `theme/`) |
+| `controls` | `controls` and its parts, menus, tabs, toasts, `widgets.dart`, `folder_button`, the shared `Find` and `FindBar` (`transcript_find`), `card_list`, `kept_scrolls` |
+| `motion` | motion, the spinner, slides, `paced`, `drawn` |
+| `text` | `plain_text`, `clock`, `fnv`, `text_width`, `path_name`, `live_text` |
+| `keys` | `keys`, `key_choice`, `key_rules`, `chat_keys`, `composing`, the `vim_*` bindings |
+| `actions` | `acts`, `app_actions`, `palette` (⌘K), `run_action` |
+| `native` | `Native` and its sets, `conventions`, desktop, window drag, back swipe, file mode |
+| `daemon` | `Daemon` and its parts, `errors`, the banner and update bar, `app_install*`, `login_item*` |
+| `window` | panes, beside, top notices, `place`, `visits`, `where_you_were`, `nothing_open`, `logo` |
+| `chats` | `ChatState`, the chat view, area, header, details panel, new chat, fork, rewind, side chat, sign-in, open session, status |
+| `transcript` | items, tool calls, cards, findings, plan, folds, anchors, selection, the rail, the jump chip |
+| `transcript/vim` | Vim mode: cursor, motions, table, flat text |
+| `transcript/questions` | the question card |
+| `composer` | the box, drafts, queue, replies, attachments, clipboard files, `!` mode and ▷ runs, pickers |
+| `images` | `images`, `image_ref`, `chat_images`, `svg_image` |
+| `spelling` | spell check and the speller for each platform |
+| `tasks` | subagents, background tasks, workflows |
+| `changes` | the Changes view, diffs, review, the commit box, `commits` |
+| `worktrees` | the worktree widget, the branch menu and dialogs, clean-up |
+| `files` | the Files pane, its tree, tabs, kept places, edit bars, the line and mark bases |
+| `editor` | the source view, sumi and re_editor, syntax, blame, change marks, finds, `merge_lines` |
+| `preview` | the preview, its entry, sniff, text, find, marks, path, CSV |
+| `markdown` | `markdown`, `markdown_outline`, `mermaid*` |
+| `web` | `web_views*`, `web_page*`, `web_find*`, `outside_page`, `diagram_page*` |
+| `browser` | the browser pane and tabs, allowed sites, dev servers, server logs |
+| `terminals` | the terminal panel, screen, tabs, select, find |
+| `sidebar` | the sidebar, arrangement, pins, sort, the status bar, the sidebar button |
+| `projects` | project tiles, the rail, icons |
+| `github` | the view, inbox, issues, comments, settings, Send to agent, `comment_box` |
+| `github/pulls` | every `pull_*`, `github_pull`, `chat_pull`, `checks_watch`, `pulls_chip` |
+| `jira` | the Jira view, settings and issue chats |
+| `agents` | the agents list, mark, words, trust card |
+| `agents/mcp` | the MCP page |
+| `agents/skills` | the Skills page |
+| `settings` | `settings.dart` (`app.json`), the modal and nav, General, Appearance, Terminal, Updates, fonts, themes, history, logs, remote, kept-file notices |
+| `settings/shortcuts` | the Keyboard shortcuts page |
+| `alerts` | notifications for each platform and their settings |
+| `usage` | the usage page |
+| `phone` | the phone's web app |
+
+A new file goes in its feature's folder, the feature's state model too (`chat.dart` in `chats/`, `dev_servers.dart` in `browser/`). A native capability's interface and its `_macos`, `_linux` and `_windows` files sit beside the feature that uses it (ADR 0097); `native/` holds only `Native`, the sets, `conventions` and the capabilities with no single user. A file's prefix settles a tie: `pull_*` in `github/pulls`, `github_*` in `github`, `settings_*` in `settings`, `transcript_vim_*` in `transcript/vim`. A shared folder is named for what it holds; there are no `widgets`, `state` or `common` folders. A `part` sits beside its library, and no two files in `app/lib/` share a name. `app/test/` doesn't follow these folders. The ones to know:
 
 - **The daemon's state**: `daemon.dart` holds `Daemon`'s state, its `part`s (`daemon_link`, `_events`, `_open`, `_pages`, `_places`, `_start`, `_sides`) what it does, each an extension on it.
 - **Theme and controls**: `theme/tokens.dart` holds every color; `controls.dart` and its `part`s (`controls_press`, `_busy` (a press that waits on its call, ADR 0153), `_tap`, `_buttons`, `_split`, `_gives_way`, `_menus`, `_small`, `_segmented`, `_pills`, `_slider`) every button, menu field, link, pill, icon button, a card's pill and round buttons and grip, and `Tap` and `Segmented` (ADR 0049), `theme/sizes.dart` a control's size by its place (`ControlSize`, `ControlScale`; ADR 0122), `line_icons.dart` the header's drawn icons (ADR 0072), `plain_tabs.dart` tabs (ADR 0071), `widgets.dart` `RunButton`, `revealRow` (and `errors.dart`'s `errorText` and `toast.dart`'s `showToast`, the one toast, which it exports).

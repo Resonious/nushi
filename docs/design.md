@@ -1,6 +1,6 @@
 # Nushi's design guide
 
-The one page to read before any work on the app's UI: what to draw a view with, and the rules it keeps. It's distilled from the code (`app/lib/theme/`, `app/lib/controls*.dart`, `app/lib/widgets.dart`) and the ADRs, which say why; it adds no rule of its own. When a UI rule changes, change this page in the same commit.
+The one page to read before any work on the app's UI: what to draw a view with, and the rules it keeps. It's distilled from the code (`app/lib/theme/`, `app/lib/controls/controls*.dart`, `app/lib/controls/widgets.dart`) and the ADRs, which say why; it adds no rule of its own. When a UI rule changes, change this page in the same commit.
 
 Three things hold it:
 

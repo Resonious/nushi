@@ -22,7 +22,7 @@ final class IndentUnit {
   /// The file's unit: tabs when more lines start with a tab than with
   /// spaces; else spaces of the step lines most often indent by from one
   /// line to the next (2, 3, 4 or 8, VS Code's detectIndentation, as the
-  /// app's `indents()` does today, NU/app/lib/indent_guides.dart:28-37),
+  /// app's `indents()` does today, NU/app/lib/editor/indent_guides.dart:28-37),
   /// else spaces([tabSize]). A tie between tabs and spaces takes spaces.
   /// O(lines), once per base. This is the only detector: the app passes
   /// `IndentUnit.tabs()` only for its file-name rule (Makefile, *.mk, Go:

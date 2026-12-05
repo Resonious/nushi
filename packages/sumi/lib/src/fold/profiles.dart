@@ -19,8 +19,8 @@ final class LanguageProfile {
   });
 
   /// The profile of the app's language id [id] (highlight.js keys, after
-  /// the app's aliases, NU/app/lib/syntax_languages.dart:6-11): the table
-  /// of A.8.2; [generic] for anything not listed or null.
+  /// the app's aliases, NU/app/lib/editor/syntax_languages.dart:6-11):
+  /// the table of A.8.2; [generic] for anything not listed or null.
   static LanguageProfile forLanguage(String? id) => switch (id) {
     'go' => _go,
     'dart' => _dart,

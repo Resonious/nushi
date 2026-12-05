@@ -7,7 +7,7 @@ import (
 	"github.com/afrase/nushi/internal/model"
 )
 
-// applyEvent takes each event as app/lib/chat.dart does: an append to an
+// applyEvent takes each event as app/lib/chats/chat.dart does: an append to an
 // item it lacks goes at the end, not at its zero index; a new item at its
 // index when that's inside, else at the end; a cut it can't place and a
 // status leave the items; dropped takes one item out.

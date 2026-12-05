@@ -18,7 +18,7 @@
 <body>
 <div id="out"></div>
 <script>
-  // Nushi's page for a Mermaid diagram (lib/mermaid.dart): the Mac's and
+  // Nushi's page for a Mermaid diagram (lib/markdown/mermaid.dart): the Mac's and
   // Windows's preview pane and hidden renderer load it from the app's assets,
   // the phone writes it into its sandboxed frame. show() draws a diagram
   // and says how big it came out, or why it couldn't. Mermaid's strict
@@ -67,7 +67,7 @@
     return { width: Math.ceil(r.right + 12), height: Math.ceil(r.bottom + 12) };
   }
 
-  // Windows's hidden renderer (lib/mermaid_windows.dart), whose web view
+  // Windows's hidden renderer (lib/markdown/mermaid_windows.dart), whose web view
   // takes no snapshot of itself: the diagram drawn as show() draws it,
   // then, on the page's ground and at its padding, onto a canvas at
   // opts.scale, as base64 PNG with its size in CSS pixels. A diagram too

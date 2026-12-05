@@ -30,7 +30,7 @@ A file being edited has `app/test/file_edit_helpers.dart`'s driver of both editi
 
 **Any order**: a test passes in any order (CI shuffles each file's): what one leaves that the next could see (a top-level value, a file in the test's data folder) is put back for every test in `flutter_test_config.dart`'s `startAfresh` (which empties the data folder but `app.json`, so a file needs no line there), not by the test after it, and a tap that misses its widget fails the test.
 
-**The clock**: the app's `clock` (`app/lib/clock.dart`) stands at `fixtureNow` in every test: what shows an age or a time reads it, not `DateTime.now()`, and a test's data counts from `fixtureNow`.
+**The clock**: the app's `clock` (`app/lib/text/clock.dart`) stands at `fixtureNow` in every test: what shows an age or a time reads it, not `DateTime.now()`, and a test's data counts from `fixtureNow`.
 
 ## Go's test helpers
 

@@ -3,7 +3,7 @@ import FlutterMacOS
 import WebKit
 import webview_flutter_wkwebview
 
-/// The `nushi/browser` channel (lib/web_views_macos.dart and the browser's
+/// The `nushi/browser` channel (lib/web/web_views_macos.dart and the browser's
 /// pages): opens an address in the default browser (a preview's Open in
 /// browser and its links), the app that opens https, for a file too, so a
 /// file a page links is never run by the app its type has, and that app's
@@ -83,7 +83,7 @@ final class Browser {
         LocalNetwork.block(web, rules: rules, result)
       case "snapshot": BrowserData.snapshot(web, result)
       case "find":
-        // A page's find (lib/web_find_macos.dart): its script, whether its web
+        // A page's find (lib/web/web_find_macos.dart): its script, whether its web
         // view has the keys, and the keys given back to it.
         guard let script = PageFind.bundled else {
           return result(FlutterError(code: "failed", message: "No find script", details: nil))
@@ -104,7 +104,7 @@ final class Browser {
   }
 
   /// The web view's id in a call's arguments: the id itself, or a map's
-  /// "id" (`webViewIdentifier`, lib/web_page_macos.dart).
+  /// "id" (`webViewIdentifier`, lib/web/web_page_macos.dart).
   private static func id(_ arguments: Any?) -> Int64? {
     ((arguments as? [String: Any])?["id"] as? NSNumber ?? arguments as? NSNumber)?.int64Value
   }
@@ -180,7 +180,7 @@ enum PreviewCookies {
 }
 
 /// A browser tab's block on this Mac and the local network (docs/security.md):
-/// a content rule list, made by lib/browser_local.dart, that blocks every load
+/// a content rule list, made by lib/browser/browser_local.dart, that blocks every load
 /// of a local address unless the page on top is local, or a site let through.
 /// One list at a time per web view: a new one (the sites changed) takes the
 /// old one's place once it's compiled, so there's never a moment without.
@@ -211,7 +211,7 @@ enum LocalNetwork {
   }
 }
 
-/// What a browser tab's ⋯ menu asks of WebKit (lib/browser_menu.dart): the
+/// What a browser tab's ⋯ menu asks of WebKit (lib/browser/browser_menu.dart): the
 /// page in sight as a PNG, and every site's data gone from WebKit's default
 /// store, the one browser tabs and file previews share (docs/security.md).
 enum BrowserData {
@@ -238,7 +238,7 @@ enum BrowserData {
   }
 }
 
-/// A browser tab's loads as they commit (lib/browser_address.dart's
+/// A browser tab's loads as they commit (lib/browser/browser_address.dart's
 /// PageAddress): the plugin passes on WebKit's URL, which is a navigation's
 /// from its start, before anything of it loads, and no commit. This stands in
 /// front of the plugin's navigation delegate, passes it everything, and tells
@@ -246,7 +246,7 @@ enum BrowserData {
 /// what the plugin doesn't pass on of each main frame's navigation it
 /// decides, its kind and whether it's a redirect, for the app to ask
 /// ("navigation") as it decides: its block on the local network
-/// (lib/browser_navigation.dart's NavigationSource) needs both.
+/// (lib/browser/browser_navigation.dart's NavigationSource) needs both.
 final class CommitWatch: NSObject, WKNavigationDelegate {
   private static var key: UInt8 = 0
   // WebKit says a navigation is a server's redirect only privately (seen in a
