@@ -219,25 +219,22 @@ void main() {
         await tester.enterText(find.byType(TextField).at(0), 'wiki');
         await tester.enterText(find.byType(TextField).at(1), 'npx');
       }
-      // The last: the env's and headers' rows have an Add of their own.
-      Finder button(String label) =>
-          find.byWidgetPredicate((w) => w is Button && w.label == label).last;
-      final rest = tester.getRect(button(idle));
-      final cancel = tester.getRect(button('Cancel'));
+      final rest = tester.getRect(_button(idle));
+      final cancel = tester.getRect(_button('Cancel'));
       await render(
         tester,
         find.byType(Dialog),
         'busy_mcp_form_${idle.toLowerCase()}_idle',
       );
-      await tester.tap(button(idle));
+      await tester.tap(_button(idle));
       await tester.pump();
-      expect(tester.getRect(button('Saving…')), rest);
+      expect(tester.getRect(_button('Saving…')), rest);
       await render(
         tester,
         find.byType(Dialog),
         'busy_mcp_form_${idle.toLowerCase()}_busy',
       );
-      expect(tester.getRect(button('Cancel')), cancel);
+      expect(tester.getRect(_button('Cancel')), cancel);
       held.complete(editing ? EditMcpServerResponse() : AddMcpServerResponse());
       await tester.pumpAndSettle();
       d.dispose();
@@ -340,8 +337,7 @@ void main() {
 
 /// The dialog's own button labelled [label], after any of the form's (an
 /// env's or headers' Add).
-Finder _button(String label) =>
-    find.byWidgetPredicate((w) => w is Button && w.label == label).last;
+Finder _button(String label) => buttonLabeled(label).last;
 
 /// Opens the form on Claude's servers in [b]'s theme, adding a server or
 /// editing [server].

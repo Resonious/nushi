@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls/controls.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -292,8 +291,6 @@ void main() {
       editable(),
       more: (input) => input is EditGitHubPullRequest ? held.future : null,
     );
-    Finder button(String label) =>
-        find.byWidgetPredicate((w) => w is Button && w.label == label);
     for (final (key, field) in [
       ('edit title', title),
       ('edit description', description),
@@ -301,12 +298,12 @@ void main() {
       await tester.tap(find.byKey(ValueKey(key)));
       await tester.pumpAndSettle();
       await tester.enterText(field, 'Stop the login redirect loop');
-      final save = tester.getRect(button('Save'));
-      final cancel = tester.getRect(button('Cancel'));
-      await tester.tap(button('Save'));
+      final save = tester.getRect(buttonLabeled('Save'));
+      final cancel = tester.getRect(buttonLabeled('Cancel'));
+      await tester.tap(buttonLabeled('Save'));
       await tester.pump();
-      expect(tester.getRect(button('Saving…')), save, reason: key);
-      expect(tester.getRect(button('Cancel')), cancel, reason: key);
+      expect(tester.getRect(buttonLabeled('Saving…')), save, reason: key);
+      expect(tester.getRect(buttonLabeled('Cancel')), cancel, reason: key);
       held.complete(EditGitHubPullResponse());
       await tester.pumpAndSettle();
       held = Completer();

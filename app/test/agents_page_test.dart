@@ -181,18 +181,16 @@ void main() {
     final (fake, d) = await _settings(tester);
     final held = Completer<RemoveAgentResponse>();
     fake.on((input) => input is RemoveAgentRequest ? held.future : null);
-    Finder button(String label) =>
-        find.byWidgetPredicate((w) => w is Button && w.label == label);
-    final rest = tester.getRect(button('Remove'));
+    final rest = tester.getRect(buttonLabeled('Remove'));
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove').last);
     await tester.pump();
-    expect(tester.getRect(button('Removing…')), rest);
+    expect(tester.getRect(buttonLabeled('Removing…')), rest);
     held.complete(RemoveAgentResponse());
     await tester.pumpAndSettle();
     expect(fake.removed, ['codex']);
-    expect(tester.getRect(button('Remove')), rest);
+    expect(tester.getRect(buttonLabeled('Remove')), rest);
     d.dispose();
   });
 
@@ -211,24 +209,22 @@ void main() {
       await tester.tap(find.text(row));
       await tester.pumpAndSettle();
       // The sheet's: the last, after the row's own.
-      Finder button(String label) =>
-          find.byWidgetPredicate((w) => w is Button && w.label == label).last;
-      final rest = tester.getRect(button(idle));
-      final cancel = tester.getRect(button('Cancel'));
+      final rest = tester.getRect(buttonLabeled(idle).last);
+      final cancel = tester.getRect(buttonLabeled('Cancel').last);
       await render(
         tester,
         find.byType(Dialog),
         'busy_agent_sheet_${idle.split(' ').first.toLowerCase()}_idle',
       );
-      await tester.tap(button(idle));
+      await tester.tap(buttonLabeled(idle).last);
       await tester.pump();
-      expect(tester.getRect(button(busy)), rest);
+      expect(tester.getRect(buttonLabeled(busy).last), rest);
       await render(
         tester,
         find.byType(Dialog),
         'busy_agent_sheet_${idle.split(' ').first.toLowerCase()}_busy',
       );
-      expect(tester.getRect(button('Cancel')), cancel);
+      expect(tester.getRect(buttonLabeled('Cancel').last), cancel);
       held.complete(SetUpAgentResponse());
       await tester.pumpAndSettle();
       d.dispose();

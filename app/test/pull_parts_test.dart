@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls/controls.dart' show Button, NotePill;
+import 'package:nushi/controls/controls.dart' show NotePill;
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -161,13 +161,11 @@ void main() {
         ),
         tokens: b == Brightness.dark ? Tokens.dark : Tokens.light,
       );
-      Finder button(String label) =>
-          find.byWidgetPredicate((w) => w is Button && w.label == label);
       List<Rect> pills() => [
         for (final e in find.byType(NotePill).evaluate())
           tester.getRect(find.byWidget(e.widget)),
       ];
-      final at = tester.getRect(button('Show'));
+      final at = tester.getRect(buttonLabeled('Show'));
       final before = pills();
       expect(before, hasLength(2));
       await render(
@@ -175,18 +173,18 @@ void main() {
         find.byKey(const ValueKey('part')),
         'press_thread_show_${b.name}',
       );
-      await tester.tap(button('Show'));
+      await tester.tap(buttonLabeled('Show'));
       await tester.pumpAndSettle();
-      expect(tester.getRect(button('Hide')), at);
+      expect(tester.getRect(buttonLabeled('Hide')), at);
       expect(pills(), before);
       await render(
         tester,
         find.byKey(const ValueKey('part')),
         'press_thread_hide_${b.name}',
       );
-      await tester.tap(button('Hide'));
+      await tester.tap(buttonLabeled('Hide'));
       await tester.pumpAndSettle();
-      expect(tester.getRect(button('Show')), at);
+      expect(tester.getRect(buttonLabeled('Show')), at);
       expect(pills(), before);
     }
     d.dispose();

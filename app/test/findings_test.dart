@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat.dart';
-import 'package:nushi/controls/controls.dart' show Button;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/theme/theme.dart';
@@ -228,23 +227,21 @@ void main() {
         b == Brightness.dark ? Tokens.dark : Tokens.light,
       );
       await tester.pumpAndSettle();
-      Finder button(String label) =>
-          find.byWidgetPredicate((w) => w is Button && w.label == label);
-      final at = tester.getRect(button('Show JSON'));
+      final at = tester.getRect(buttonLabeled('Show JSON'));
       await render(
         tester,
         find.byType(FindingsCard),
         'press_show_json_${b.name}',
       );
-      await tester.tap(button('Show JSON'));
+      await tester.tap(buttonLabeled('Show JSON'));
       await tester.pump();
-      expect(tester.getRect(button('Hide JSON')), at);
+      expect(tester.getRect(buttonLabeled('Hide JSON')), at);
       await render(
         tester,
         find.byType(FindingsCard),
         'press_hide_json_${b.name}',
       );
-      await tester.tap(button('Hide JSON'));
+      await tester.tap(buttonLabeled('Hide JSON'));
       await tester.pump();
     }
   });

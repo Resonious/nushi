@@ -35,10 +35,7 @@ void main() {
     final beside = tester.getRect(next);
     await tester.tap(find.text('Reload'));
     await tester.pump();
-    expect(
-      find.byWidgetPredicate((w) => w is Button && w.label == 'Reloading…'),
-      findsOne,
-    );
+    expect(buttonLabeled('Reloading…'), findsOne);
     expect(tester.getRect(find.byType(RunButton)), idle);
     expect(tester.getRect(next), beside);
     held.complete();
@@ -70,10 +67,7 @@ void main() {
     final beside = tester.getRect(next);
     await tester.tap(find.text('Remove from queue'));
     await tester.pump();
-    expect(
-      find.byWidgetPredicate((w) => w is Button && w.label == 'Removing…'),
-      findsOne,
-    );
+    expect(buttonLabeled('Removing…'), findsOne);
     expect(tester.getRect(find.byType(RunButton)), idle);
     expect(tester.getRect(next), beside);
     held.complete();

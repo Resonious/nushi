@@ -4,7 +4,6 @@ import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/actions/app_actions.dart';
-import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/daemon/daemon_banner.dart';
 import 'package:nushi/daemon/daemon_update.dart';
@@ -144,9 +143,7 @@ void main() {
       final d = await _open(tester, fake);
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
-      Finder button(String label) =>
-          find.byWidgetPredicate((w) => w is Button && w.label == label);
-      final rest = tester.getRect(button(label));
+      final rest = tester.getRect(buttonLabeled(label));
       await render(
         tester,
         find.byType(NushiApp),
@@ -157,7 +154,7 @@ void main() {
         d.restartDaemon().then((_) {}, onError: (Object e) => failed = e),
       );
       await tester.pump();
-      expect(tester.getRect(button('Restarting…')), rest);
+      expect(tester.getRect(buttonLabeled('Restarting…')), rest);
       await render(
         tester,
         find.byType(NushiApp),
@@ -167,7 +164,7 @@ void main() {
       await tester.pump(const Duration(seconds: 11));
       await tester.pumpAndSettle();
       expect(failed, isA<StateError>());
-      expect(tester.getRect(button(label)), rest);
+      expect(tester.getRect(buttonLabeled(label)), rest);
       d.dispose();
     }, variant: onMac);
   }

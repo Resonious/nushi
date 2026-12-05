@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/composer/replies.dart';
-import 'package:nushi/controls/controls.dart' show Button, MenuIcon;
+import 'package:nushi/controls/controls.dart' show MenuIcon;
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -212,9 +212,7 @@ void main() {
         tokens: b == Brightness.dark ? Tokens.dark : Tokens.light,
       );
       // The newest, so the first Show, in the first card's head.
-      final show = find
-          .byWidgetPredicate((w) => w is Button && w.label == 'Show')
-          .first;
+      final show = buttonLabeled('Show').first;
       // The card's head: the Row with the author's line and the buttons.
       final row = find
           .ancestor(
@@ -235,9 +233,7 @@ void main() {
       await render(tester, card.first, 'press_bot_comment_show_${b.name}');
       await tester.tap(show);
       await tester.pumpAndSettle();
-      final hide = find.byWidgetPredicate(
-        (w) => w is Button && w.label == 'Hide',
-      );
+      final hide = buttonLabeled('Hide');
       expect(tester.getRect(hide), at);
       expect(tester.getRect(more), menu);
       expect(

@@ -77,9 +77,7 @@ void main() {
     final restart = buttons.last;
     final run = _restarting(tester, d);
     await tester.pump();
-    final restarting = find.byWidgetPredicate(
-      (w) => w is Button && w.label == 'Restarting…',
-    );
+    final restarting = buttonLabeled('Restarting…');
     expect(restarting, findsOne);
     expect(tester.getRect(restarting), restart);
     // The fake daemon never stops: the restart gives up.

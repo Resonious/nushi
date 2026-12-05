@@ -144,10 +144,8 @@ void main() {
     var found = newerUpdate('0.1.17', cask: 'nushi');
     final fake = updateDaemon(() => found);
     final d = await openWithUpdate(tester, fake);
-    Finder button(String label) => find.descendant(
-      of: updateToast,
-      matching: find.byWidgetPredicate((w) => w is Button && w.label == label),
-    );
+    Finder button(String label) =>
+        find.descendant(of: updateToast, matching: buttonLabeled(label));
     final rest = tester.getRect(button('Update'));
     final notes = tester.getRect(button('Release notes'));
     await render(tester, updateToast, 'busy_update_toast_idle');
@@ -175,12 +173,8 @@ void main() {
       var found = newerUpdate('0.1.17', cask: 'nushi', error: notYet);
       final fake = updateDaemon(() => found);
       final d = await openWithUpdate(tester, fake, brightness: b);
-      Finder button(String label) => find.descendant(
-        of: updateToast,
-        matching: find.byWidgetPredicate(
-          (w) => w is Button && w.label == label,
-        ),
-      );
+      Finder button(String label) =>
+          find.descendant(of: updateToast, matching: buttonLabeled(label));
       final copy = tester.getRect(button('Copy'));
       final retry = tester.getRect(button('Retry'));
       final notes = tester.getRect(button('Release notes'));

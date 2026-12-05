@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/actions/app_actions.dart';
-import 'package:nushi/controls/controls.dart' show Button, Toggle;
+import 'package:nushi/controls/controls.dart' show Toggle;
 import 'package:nushi/daemon/bundled_daemon.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -136,20 +136,18 @@ void main() {
       'Restarting…', (tester) async {
     fakeInstall.daemon = '/opt/nushi/lib/nushid';
     final d = await _section(tester, FakeDaemon([]));
-    Finder button(String label) =>
-        find.byWidgetPredicate((w) => w is Button && w.label == label);
-    final rest = tester.getRect(button('Restart'));
+    final rest = tester.getRect(buttonLabeled('Restart'));
     Object? failed;
     unawaited(
       d.restartDaemon().then((_) {}, onError: (Object e) => failed = e),
     );
     await tester.pump();
-    expect(tester.getRect(button('Restarting…')), rest);
+    expect(tester.getRect(buttonLabeled('Restarting…')), rest);
     // The fake daemon never stops: the restart gives up.
     await tester.pump(const Duration(seconds: 11));
     await tester.pumpAndSettle();
     expect(failed, isA<StateError>());
-    expect(tester.getRect(button('Restart')), rest);
+    expect(tester.getRect(buttonLabeled('Restart')), rest);
     d.dispose();
   });
 

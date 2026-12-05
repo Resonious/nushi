@@ -1,6 +1,6 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls/controls.dart' show Button, Toggle;
+import 'package:nushi/controls/controls.dart' show Toggle;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -160,17 +160,15 @@ void main() {
       );
       await tester.tap(find.text('Pair a phone'));
       await tester.pumpAndSettle();
-      Finder button(String label) =>
-          find.byWidgetPredicate((w) => w is Button && w.label == label);
-      final copy = tester.getRect(button('Copy link'));
-      final close = tester.getRect(button('Close'));
+      final copy = tester.getRect(buttonLabeled('Copy link'));
+      final close = tester.getRect(buttonLabeled('Close'));
       await render(tester, find.byType(Dialog), 'press_copy_link_${b.name}');
-      await tester.tap(button('Copy link'));
+      await tester.tap(buttonLabeled('Copy link'));
       await tester.pumpAndSettle();
-      expect(tester.getRect(button('Copied')), copy);
-      expect(tester.getRect(button('Close')), close);
+      expect(tester.getRect(buttonLabeled('Copied')), copy);
+      expect(tester.getRect(buttonLabeled('Close')), close);
       await render(tester, find.byType(Dialog), 'press_copied_link_${b.name}');
-      await tester.tap(button('Close'));
+      await tester.tap(buttonLabeled('Close'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 5));
     }

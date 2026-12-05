@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:connectrpc/connect.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -132,16 +131,14 @@ void main() {
     final held = Completer<GetGitHubPullResponse>();
     fake.on((input) => input is GetGitHubPullRequest ? held.future : null);
     await tester.enterText(find.byType(TextField), '12');
-    Finder button(String label) =>
-        find.byWidgetPredicate((w) => w is Button && w.label == label);
-    final rest = tester.getRect(button('Link'));
-    final cancel = tester.getRect(button('Cancel'));
+    final rest = tester.getRect(buttonLabeled('Link'));
+    final cancel = tester.getRect(buttonLabeled('Cancel'));
     await render(tester, find.byType(Dialog), 'busy_link_pull_idle');
-    await tester.tap(button('Link'));
+    await tester.tap(buttonLabeled('Link'));
     await tester.pump();
-    expect(tester.getRect(button('Linking…')), rest);
+    expect(tester.getRect(buttonLabeled('Linking…')), rest);
     await render(tester, find.byType(Dialog), 'busy_link_pull_busy');
-    expect(tester.getRect(button('Cancel')), cancel);
+    expect(tester.getRect(buttonLabeled('Cancel')), cancel);
     held.complete(
       GetGitHubPullResponse(pull: GitHubPull(item: item(12, 'Linked'))),
     );

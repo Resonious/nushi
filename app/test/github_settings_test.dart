@@ -290,19 +290,16 @@ void main() {
     return (fake, d);
   }
 
-  Finder button(String label) =>
-      find.byWidgetPredicate((w) => w is Button && w.label == label);
-
   testWidgets('Add keeps its width while it reads Checking…, so Cancel '
       'beside it stays put', (tester) async {
     final answer = Completer<AddGitHubTokenResponse>();
     final (_, d) = await tokenForm(tester, answer);
-    final cancel = tester.getRect(button('Cancel'));
-    final add = tester.getRect(button('Add'));
-    await tester.tap(button('Add'));
+    final cancel = tester.getRect(buttonLabeled('Cancel'));
+    final add = tester.getRect(buttonLabeled('Add'));
+    await tester.tap(buttonLabeled('Add'));
     await tester.pump();
-    expect(tester.getRect(button('Checking…')), add);
-    expect(tester.getRect(button('Cancel')), cancel);
+    expect(tester.getRect(buttonLabeled('Checking…')), add);
+    expect(tester.getRect(buttonLabeled('Cancel')), cancel);
     answer.complete(AddGitHubTokenResponse());
     await tester.pumpAndSettle();
     d.dispose();
@@ -324,7 +321,7 @@ void main() {
         );
         final name = 'settings_github_token_${size.width.round()}_$b';
         await render(tester, find.byType(MaterialApp), name);
-        await tester.tap(button('Add'));
+        await tester.tap(buttonLabeled('Add'));
         await tester.pump();
         await render(tester, find.byType(MaterialApp), '${name}_checking');
         answer.complete(AddGitHubTokenResponse());

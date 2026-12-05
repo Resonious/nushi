@@ -66,21 +66,19 @@ void main() {
         CommentBox(label: 'Reply', onCancel: () {}, onPost: (_) => hold.future),
       ),
     );
-    Finder button(String label) =>
-        find.byWidgetPredicate((w) => w is Button && w.label == label);
     await tester.enterText(find.byType(TextField), 'Done.');
     await tester.pump();
-    final rest = tester.getRect(button('Reply'));
-    final cancel = tester.getRect(button('Cancel'));
+    final rest = tester.getRect(buttonLabeled('Reply'));
+    final cancel = tester.getRect(buttonLabeled('Cancel'));
     await render(tester, find.byType(CommentBox), 'busy_comment_box_idle');
-    await tester.tap(button('Reply'));
+    await tester.tap(buttonLabeled('Reply'));
     await tester.pump();
-    expect(tester.getRect(button('Posting…')), rest);
+    expect(tester.getRect(buttonLabeled('Posting…')), rest);
     await render(tester, find.byType(CommentBox), 'busy_comment_box_busy');
-    expect(tester.getRect(button('Cancel')), cancel);
+    expect(tester.getRect(buttonLabeled('Cancel')), cancel);
     hold.complete();
     await tester.pumpAndSettle();
-    expect(tester.getRect(button('Reply')), rest);
+    expect(tester.getRect(buttonLabeled('Reply')), rest);
   });
 
   testWidgets('a box left and opened again while its comment posts starts '

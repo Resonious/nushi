@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_check_row.dart';
@@ -400,15 +399,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    Finder button(String label) =>
-        find.byWidgetPredicate((w) => w is Button && w.label == label);
-    final rest = tester.getRect(button('Re-run failed'));
-    await tester.tap(button('Re-run failed'));
+    final rest = tester.getRect(buttonLabeled('Re-run failed'));
+    await tester.tap(buttonLabeled('Re-run failed'));
     await tester.pump();
-    expect(tester.getRect(button('Re-running…')), rest);
+    expect(tester.getRect(buttonLabeled('Re-running…')), rest);
     held.complete(RerunGitHubChecksResponse(runs: 1));
     await tester.pumpAndSettle();
-    expect(tester.getRect(button('Re-run failed')), rest);
+    expect(tester.getRect(buttonLabeled('Re-run failed')), rest);
     d.dispose();
   });
 

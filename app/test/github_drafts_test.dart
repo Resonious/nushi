@@ -5,7 +5,6 @@ import 'package:diff_view/diff_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes/diff_box.dart';
-import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -266,7 +265,7 @@ void main() {
     await tester.pumpAndSettle();
     Finder button(String label) => find.descendant(
       of: find.byType(Dialog),
-      matching: find.byWidgetPredicate((w) => w is Button && w.label == label),
+      matching: buttonLabeled(label),
     );
     final rest = tester.getRect(button('Submit review'));
     final cancel = tester.getRect(button('Cancel'));

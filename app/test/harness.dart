@@ -506,6 +506,10 @@ extension TabNames on ChatState {
   ];
 }
 
+/// The [Button]s labelled [label], whatever their look.
+Finder buttonLabeled(String label) =>
+    find.byWidgetPredicate((w) => w is Button && w.label == label);
+
 /// The label of the [Button] that has the keyboard's focus.
 String? focusedButton(WidgetTester tester) {
   final focused = FocusManager.instance.primaryFocus?.context;
