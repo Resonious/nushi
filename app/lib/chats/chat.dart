@@ -938,9 +938,7 @@ class ChatState extends ChangeNotifier {
     pulls = c.pulls;
     title = c.title;
     archived = c.archived;
-    archivedAt = c.archivedUnixMs == 0
-        ? null
-        : DateTime.fromMillisecondsSinceEpoch(c.archivedUnixMs.toInt());
+    archivedAt = msTime(c.archivedUnixMs.toInt());
     _done = c.done;
     _pin = c.pin;
     _color = ChatColor.named(c.color);
@@ -967,15 +965,14 @@ class ChatState extends ChangeNotifier {
 
   void status(ChatStatus? s) {
     if (s == null) return;
+    final work = s.hasWorked()
+        // design: the daemon's figure, not a motion's length
+        ? Duration(milliseconds: s.worked.toInt())
+        : null;
     if (busy && !s.busy) {
       related.turnEnded();
       final from = started;
-      lastTurn = from == null
-          ? null
-          : s.hasWorked()
-          // design: the daemon's figure, not a motion's length
-          ? Duration(milliseconds: s.worked.toInt())
-          : clock().difference(from);
+      lastTurn = from == null ? null : work ?? clock().difference(from);
     }
     if (s.busy) {
       ended = TurnEnd.TURN_END_UNSPECIFIED;
@@ -998,17 +995,10 @@ class ChatState extends ChangeNotifier {
     background = s.background;
     workflows = s.workflows;
     ownTurn = s.ownTurn;
-    started = s.started == 0
-        ? null
-        : DateTime.fromMillisecondsSinceEpoch(s.started.toInt());
+    started = msTime(s.started.toInt());
     if (started == null) _stopping = false; // the turn it stopped ended
-    worked = s.hasWorked()
-        // design: the daemon's figure, not a motion's length
-        ? Duration(milliseconds: s.worked.toInt())
-        : null;
-    workingSince = s.workingSince == 0
-        ? null
-        : DateTime.fromMillisecondsSinceEpoch(s.workingSince.toInt());
+    worked = work;
+    workingSince = msTime(s.workingSince.toInt());
   }
 
   /// Applies [e]; whether all it did was stream text into an item

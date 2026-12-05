@@ -21,7 +21,11 @@ List<Item> backgroundCommandsOf(List<Item> items) => [
 String commandState(Item it) {
   final sh = it.backgroundCommand;
   final since = msTime(sh.started.toInt());
-  final end = commandRunning(it) ? clock() : msTime(sh.ended.toInt());
+  final ran = ranFor(
+    sh.started.toInt(),
+    sh.ended.toInt(),
+    runs: commandRunning(it),
+  );
   return switch (sh.state) {
     'started' => [
       'started',
@@ -30,7 +34,7 @@ String commandState(Item it) {
     _ => [
       sh.state,
       if (sh.end.isNotEmpty && sh.state != 'stopped') sh.end,
-      if (since != null && end != null) elapsed(end.difference(since)),
+      if (ran.isNotEmpty) ran,
     ].join(', '),
   };
 }
