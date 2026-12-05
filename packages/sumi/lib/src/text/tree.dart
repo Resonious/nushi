@@ -37,9 +37,6 @@ sealed class TreeNode {
   /// Lines under the node whose break is `\r\n`.
   int get crlfCount;
 
-  /// The longest line under the node.
-  int get maxLength;
-
   /// Leaves under the node.
   int get leafCount;
 
@@ -53,12 +50,9 @@ final class TreeLeaf extends TreeNode {
   /// owning [entries].
   factory(List<Object> entries, List<int> endings) {
     var length = entries.length;
-    var maxLength = 0;
     var crlf = 0;
     for (var i = 0; i < entries.length; i++) {
-      final n = entryLength(entries[i]);
-      length += n;
-      if (n > maxLength) maxLength = n;
+      length += entryLength(entries[i]);
       if (endings[i] == crlfCode) crlf++;
     }
     final uniform = endings.isEmpty ? lfCode : endings.first;
@@ -69,7 +63,6 @@ final class TreeLeaf extends TreeNode {
       mixed ? Uint8List.fromList(endings) : null,
       length,
       crlf,
-      maxLength,
     );
   }
 
@@ -79,7 +72,6 @@ final class TreeLeaf extends TreeNode {
     this._endings,
     this.length,
     this.crlfCount,
-    this.maxLength,
   );
 
   /// The line entries in order; never handed out of the package.
@@ -93,9 +85,6 @@ final class TreeLeaf extends TreeNode {
 
   @override
   final int crlfCount;
-
-  @override
-  final int maxLength;
 
   @override
   int get lineCount => entries.length;
@@ -124,24 +113,15 @@ final class TreeBranch extends TreeNode {
     var lines = 0;
     var length = 0;
     var crlf = 0;
-    var maxLength = 0;
     var leaves = 0;
     for (var i = 0; i < children.length; i++) {
       final c = children[i];
       lineEnds[i] = lines += c.lineCount;
       lengthEnds[i] = length += c.length;
       crlf += c.crlfCount;
-      maxLength = max(maxLength, c.maxLength);
       leaves += c.leafCount;
     }
-    return TreeBranch._(
-      children,
-      lineEnds,
-      lengthEnds,
-      crlf,
-      maxLength,
-      leaves,
-    );
+    return TreeBranch._(children, lineEnds, lengthEnds, crlf, leaves);
   }
 
   new _(
@@ -149,7 +129,6 @@ final class TreeBranch extends TreeNode {
     this.lineEnds,
     this.lengthEnds,
     this.crlfCount,
-    this.maxLength,
     this.leafCount,
   );
 
@@ -164,9 +143,6 @@ final class TreeBranch extends TreeNode {
 
   @override
   final int crlfCount;
-
-  @override
-  final int maxLength;
 
   @override
   final int leafCount;

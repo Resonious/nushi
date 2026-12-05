@@ -210,9 +210,6 @@ final class CodeDocument {
     return crlf > 0 && lineCount - 1 - crlf > 0;
   }
 
-  /// Longest line in UTF-16 units. O(1).
-  int get maxLineLength => _root.maxLength;
-
   /// The logical text, breaks as `\n`. O(n); counted
   /// (CoreStats.unitsJoined).
   String get text => _join(raw: false);
