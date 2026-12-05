@@ -568,16 +568,16 @@ class _NushiAppState extends State<NushiApp> {
     BuildContext nav() => _navigator.currentContext!;
     return Actions(
       actions: {
-        RunActIntent: _RunAct(
-          (act) => actsNow(nav(), act),
-          (act) => runAct(nav(), widget.daemon, act),
+        RunActIntent: _Gated<RunActIntent>(
+          (i) => !actKeyTaken(i.act) && actsNow(nav(), i.act),
+          (i) => runAct(nav(), widget.daemon, i.act),
         ),
         OpenChatIntent: _Gated<OpenChatIntent>(
-          () => actsNow(nav()),
+          (_) => actsNow(nav()),
           (i) => openNthChat(widget.daemon, i.n),
         ),
         StepChatIntent: _Gated<StepChatIntent>(
-          () => actsNow(nav()),
+          (_) => actsNow(nav()),
           (i) => stepChat(widget.daemon, i.step),
         ),
       },
@@ -779,36 +779,18 @@ class _Shell extends StatelessWidget {
   }
 }
 
-/// Runs an action from its key, unless the key is a text field's own
-/// there ([actKeyTaken]) or the action doesn't run now ([actsNow]: over a
-/// dialog): then it isn't handled, and goes on to the field or the dialog.
-class _RunAct extends Action<RunActIntent> {
-  new(this._runs, this._run);
-
-  final bool Function(Act act) _runs;
-  final void Function(Act act) _run;
-
-  @override
-  bool isEnabled(RunActIntent intent) =>
-      !actKeyTaken(intent.act) && _runs(intent.act);
-
-  @override
-  Object? invoke(RunActIntent intent) {
-    _run(intent.act);
-    return null;
-  }
-}
-
-/// A key's action that isn't an [Act] (a chat's number), enabled while
-/// actions run now ([actsNow]), so over a dialog its key goes on.
+/// A key's action, enabled only while its intent runs now: not over a
+/// dialog ([actsNow]), nor where a text field takes an [Act]'s key
+/// ([actKeyTaken]). Else it isn't handled, and the key goes on to the
+/// field or the dialog.
 class _Gated<T extends Intent> extends Action<T> {
   new(this._runs, this._run);
 
-  final bool Function() _runs;
+  final bool Function(T intent) _runs;
   final void Function(T intent) _run;
 
   @override
-  bool isEnabled(T intent) => _runs();
+  bool isEnabled(T intent) => _runs(intent);
 
   @override
   Object? invoke(T intent) {
