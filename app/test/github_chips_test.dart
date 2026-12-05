@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls/line_icons.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -203,11 +202,8 @@ void main() {
             'github_chips_${width.round()}_$name',
           );
           // The pointer on a chip: its card after 400 ms.
-          final gesture = await tester.createGesture(
-            kind: PointerDeviceKind.mouse,
-          );
-          addTearDown(gesture.removePointer);
-          await gesture.moveTo(
+          final gesture = await addMouse(
+            tester,
             tester.getCenter(find.text('Break cursor ties by post id')),
           );
           await tester.pump(const Duration(milliseconds: 300));

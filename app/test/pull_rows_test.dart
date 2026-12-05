@@ -1,5 +1,4 @@
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -212,11 +211,10 @@ void main() {
           find.byType(NushiApp),
           'pull_rows_three_${width.round()}_$name',
         );
-        final gesture = await tester.createGesture(
-          kind: PointerDeviceKind.mouse,
+        final gesture = await addMouse(
+          tester,
+          tester.getCenter(find.text('+2')),
         );
-        addTearDown(gesture.removePointer);
-        await gesture.moveTo(tester.getCenter(find.text('+2')));
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pumpAndSettle();
         expect(find.text('3 pull requests'), findsOneWidget);
@@ -276,9 +274,7 @@ void main() {
       // The ⋯ shows under the pointer, without moving anything.
       final row = find.byType(PullRow).at(1);
       final before = tester.getRect(find.text('4/10'));
-      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(gesture.removePointer);
-      await gesture.moveTo(tester.getCenter(row));
+      await addMouse(tester, tester.getCenter(row));
       await tester.pumpAndSettle();
       expect(tester.getRect(find.text('4/10')), before);
       await tester.tap(
