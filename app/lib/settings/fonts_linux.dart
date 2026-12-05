@@ -2,12 +2,6 @@ import 'dart:io';
 
 import 'package:nushi/settings/fonts.dart';
 
-/// Runs a program with arguments, as `Process.run` does.
-typedef RunProcess = Future<ProcessResult> Function(
-  String program,
-  List<String> arguments,
-);
-
 /// Linux's installed fonts, as fontconfig lists them (`fc-list`, ADR
 /// 0104): every family, or those whose glyphs are all one width.
 class LinuxFonts implements Fonts {

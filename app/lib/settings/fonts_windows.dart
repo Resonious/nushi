@@ -2,12 +2,6 @@ import 'dart:io';
 
 import 'package:nushi/settings/fonts.dart';
 
-/// Runs a program with arguments, as `Process.run` does.
-typedef RunProcess = Future<ProcessResult> Function(
-  String program,
-  List<String> arguments,
-);
-
 /// The monospaced families Windows ships or installs often, by the file
 /// each comes in.
 const _known = {

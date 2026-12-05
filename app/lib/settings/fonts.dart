@@ -1,3 +1,5 @@
+import 'dart:io' show ProcessResult;
+
 /// The fonts installed on the machine (ADR 0097): on the Mac, AppKit's
 /// (`fonts_macos.dart`); on Linux, fontconfig's (`fonts_linux.dart`); on
 /// Windows, the registry's font list (`fonts_windows.dart`).
@@ -13,6 +15,12 @@ abstract interface class Fonts {
   /// has one a name reaches (the Mac's); null elsewhere.
   String? get system;
 }
+
+/// Runs a program with arguments, as `Process.run` does.
+typedef RunProcess = Future<ProcessResult> Function(
+  String program,
+  List<String> arguments,
+);
 
 /// The longest a font family's name may be.
 const _longestFamily = 100;
