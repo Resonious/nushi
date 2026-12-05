@@ -13,8 +13,8 @@ import 'harness.dart';
 import 'transcript_vim_app.dart';
 
 // The transcript's Vim keys' search through real key events: `/` through
-// the chat's find bar, ⏎ and Esc in it, `n` `N`, Visual extending, and
-// the find bar as it was with the setting off.
+// the chat's find bar, ⏎ and Esc in it, `n` `N` and `*`, Visual
+// extending, and the find bar as it was with the setting off.
 
 /// A question and an answer with "kettle" four times: once in the
 /// question, then in brackets, before a full stop and on a line of its
@@ -181,6 +181,55 @@ void main() {
     await vimType(tester, 'n');
     await tester.pump();
     expect(vimSelected(tester), endsWith('when it b'));
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('* looks for the word at the cursor, past punctuation round '
+      'it, in the bar, the focus staying; the cursor goes to the match '
+      'after it, round to the first', (tester) async {
+    final (d, vim) = await _normal(tester);
+    final chatFind = d.chats['c']!.find;
+    await vimType(tester, 'f(');
+    expect(_at(tester, vim), startsWith('(kettle)'));
+    await vimType(tester, '*');
+    await tester.pump();
+    await tester.pump();
+    expect(chatFind.query, 'kettle');
+    expect(tester.widget<EditableText>(_field).controller.text, 'kettle');
+    expect(_focused, 'transcript');
+    expect(vim.mode, VimMode.normal);
+    expect(_at(tester, vim), startsWith('kettle.'));
+
+    await vimType(tester, '*');
+    await tester.pump();
+    expect(_at(tester, vim), startsWith('kettle whistles'));
+    await vimType(tester, '*');
+    await tester.pump();
+    expect(vim.cursor!.entry, 'u');
+    expect(_at(tester, vim), startsWith('kettle kept?'));
+
+    await vimType(tester, r'$');
+    expect(_at(tester, vim), '?');
+    await vimType(tester, '*');
+    expect(vim.hint, VimHint.edge, reason: 'no word on the line from here');
+    expect(vim.cursor!.entry, 'u');
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets("* takes the word into an open bar's field", (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, '/');
+    await _typeInBar(tester, 'boil');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await vimType(tester, 'gg');
+    expect(_at(tester, vim), startsWith('Where is'));
+    await vimType(tester, '*');
+    await tester.pump();
+    await tester.pump();
+    expect(d.chats['c']!.find.query, 'Where');
+    expect(tester.widget<EditableText>(_field).controller.text, 'Where');
+    expect(_focused, 'transcript');
     await closeView(tester, d);
   }, variant: onMac);
 

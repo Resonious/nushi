@@ -115,6 +115,7 @@ Future<void> vimType(WidgetTester tester, String keys) async {
     final (key, shift) = switch (c) {
       r'$' => (LogicalKeyboardKey.digit4, true),
       '^' => (LogicalKeyboardKey.digit6, true),
+      '*' => (LogicalKeyboardKey.digit8, true),
       '(' => (LogicalKeyboardKey.digit9, true),
       ')' => (LogicalKeyboardKey.digit0, true),
       '{' => (LogicalKeyboardKey.bracketLeft, true),

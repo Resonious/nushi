@@ -73,8 +73,13 @@ void main() {
       expect(_read(['2', 'H'], visual: true), ['wait', 'viewTop 2']);
     });
 
-    test('the search keys: / n N, counted', () {
-      expect(_read(['/', 'n', 'N']), ['search', 'searchNext', 'searchBack']);
+    test('the search keys: / n N *, counted', () {
+      expect(_read(['/', 'n', 'N', '*']), [
+        'search',
+        'searchNext',
+        'searchBack',
+        'searchWord',
+      ]);
       expect(_read(['3', 'n'], visual: true), ['wait', 'searchNext 3']);
     });
 

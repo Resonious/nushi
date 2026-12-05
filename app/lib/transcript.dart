@@ -724,7 +724,7 @@ class _TranscriptState extends State<Transcript> {
       // of what's loaded isn't the user scrolling there for more.
       _typedTo = !find.stepped;
       _reveal(mark);
-      _vim?.hitShown(mark);
+      _vim?.hitShown(mark, _marks.marks);
     } else if (ChatFind.farItem(key) case final id? when find.stepped) {
       // A match above what's loaded: its part comes, and the find lands
       // on it once it's laid out (ChatFind).

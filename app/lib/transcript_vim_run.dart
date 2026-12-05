@@ -31,7 +31,9 @@ extension _Run on TranscriptVim {
   /// many. A landing on a find's match still due is let go.
   void _run(VimRun r) {
     final n = r.count ?? 1;
-    _seek.landing = false;
+    _seek
+      ..landing = false
+      ..after = null;
     switch (r.action) {
       case VimAction.left:
         _go(left, count: n);
@@ -91,6 +93,8 @@ extension _Run on TranscriptVim {
         _openSearch();
       case VimAction.searchNext || VimAction.searchBack:
         _searchStep(r.action == VimAction.searchNext ? 1 : -1, count: n);
+      case VimAction.searchWord:
+        _searchWord();
       case VimAction.findForward ||
           VimAction.findBack ||
           VimAction.tillForward ||

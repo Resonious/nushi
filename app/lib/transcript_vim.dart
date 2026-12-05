@@ -130,7 +130,7 @@ class TranscriptVim extends ChangeNotifier {
 
   final _reader = VimReader(); // a count, a first key, `f`'s character
   LineFind? _lastFind; // what `;` and `,` repeat
-  final _seek = _Search(); // `/`, `n` and `N`
+  final _seek = _Search(); // `/`, `n`, `N` and `*`
   double? _x; // the column `j`, `k`, ⌃D and ⌃U keep
   SentSelection? _sent; // what was last sent to the selection
   bool _watching = false; // a frame check is due
@@ -243,10 +243,11 @@ class TranscriptVim extends ChangeNotifier {
   String get pending => _seek.open ? '/' : _reader.shown;
 
   /// The transcript brought the chat's find's current match, [mark], into
-  /// view. After ⏎ in `/`'s bar, `n` or `N` the cursor goes to the
-  /// match's first character. Nothing otherwise, or while off.
-  void hitShown(TextMark mark) {
-    if (_mode != VimMode.off && _seek.landing) _landOn(mark);
+  /// view; [marks] are all of the find's as laid out. After ⏎ in `/`'s
+  /// bar, `n`, `N` or `*` the cursor goes to the match's first character.
+  /// Nothing otherwise, or while off.
+  void hitShown(TextMark mark, List<TextMark> marks) {
+    if (_mode != VimMode.off && _seek.landing) _landOn(mark, marks);
   }
 
   /// A pointer went up on the transcript at [global]. A selection made

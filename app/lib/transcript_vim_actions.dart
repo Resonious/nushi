@@ -110,6 +110,9 @@ enum VimAction {
   /// The find's match before, up.
   searchBack(['N'], repeats: true),
 
+  /// The word at the cursor looked for, the next match after it.
+  searchWord(['*']),
+
   /// To a character on the line.
   findForward(['f'], takes: true),
 

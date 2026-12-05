@@ -7,14 +7,18 @@ class _Search {
   VoidCallback? watch;
 
   /// The cursor goes to the find's current match once the transcript
-  /// shows it: after ⏎ in `/`'s bar, `n` and `N`, until another key.
+  /// shows it: after ⏎ in `/`'s bar, `n`, `N` and `*`, until another key.
   bool landing = false;
+
+  /// `*`'s word's start: once its matches are found, the find goes on to
+  /// the first after it, and the cursor lands there.
+  TranscriptCursor? after;
 
   /// Whether `/`'s bar has the focus.
   bool get open => watch != null;
 }
 
-/// `/`, `n` and `N` through the chat's find bar and its matcher
+/// `/`, `n`, `N` and `*` through the chat's find bar and its matcher
 /// (ChatFind): the transcript brings the find's current match into view
 /// as it does for the bar, then tells the mode ([TranscriptVim.hitShown]),
 /// which puts the cursor on its first character. Visual extends to it.
@@ -69,7 +73,9 @@ extension _Searching on TranscriptVim {
   /// Lets go of all the search holds: as the mode ends.
   void _stopSearch() {
     _endSearch();
-    _seek.landing = false;
+    _seek
+      ..landing = false
+      ..after = null;
   }
 
   /// Whether [now], the focus, keeps the mode on while `/`'s bar is
@@ -94,11 +100,39 @@ extension _Searching on TranscriptVim {
     find.step(by * count);
   }
 
-  /// [mark], the find's current match, was brought into view: with a
-  /// landing due, the cursor goes to its first character.
-  void _landOn(TextMark mark) {
+  /// `*`: the word at the cursor, or the next on its line, looked for in
+  /// the find bar (opened, the focus staying here); the cursor goes to
+  /// the first match after the word, round to the first.
+  void _searchWord() {
+    final w = _walk();
+    final at = w == null ? null : _spot(w);
+    if (w == null || at == null) return;
+    final word = searchWord(w, at);
+    if (word == null) return _flash(VimHint.edge);
+    _seek
+      ..landing = true
+      ..after = TranscriptCursor.at(w, word.from);
+    chat.find
+      ..query = spanText(w, word)
+      ..step(0);
+  }
+
+  /// [mark], the find's current match, was brought into view; [marks]
+  /// are all of the find's as laid out. With a landing due, the cursor
+  /// goes to its first character; `*`'s first goes on to the match after
+  /// its word.
+  void _landOn(TextMark mark, List<TextMark> marks) {
     final w = _walk();
     if (w == null) return;
+    final find = chat.find;
+    if (_seek.after case final after?) {
+      _seek.after = null;
+      final from = after.spotIn(w);
+      final i = from == null ? null : hitAfter(w, from, marks);
+      final to = i == null ? -1 : find.hits.indexOf(marks[i].key);
+      // The step shows that match, which lands as this one would.
+      if (to >= 0 && to != find.at) return find.step(to - find.at);
+    }
     _seek.landing = false;
     final to = hitSpot(w, mark);
     if (to == null) return;
