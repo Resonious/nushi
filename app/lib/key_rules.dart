@@ -7,8 +7,10 @@ import 'package:nushi/conventions.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/settings.dart' show vimKeysOn;
-import 'package:nushi/vim_bindings.dart' show vimStopKey;
+import 'package:nushi/transcript_vim_actions.dart' show VimChatKey;
+import 'package:nushi/vim_bindings.dart' show vimHeldChords, vimStopKey;
 import 'package:nushi/vim_chat_keys.dart';
+import 'package:nushi/vim_key_names.dart' show vimBindingName;
 
 // Which keys the user may choose in Settings › Keyboard shortcuts, and why
 // not the rest (ADR 0146): the system's, an input method's, a text
@@ -169,7 +171,8 @@ bool _isLetter(LogicalKeyboardKey k) =>
 /// Why [k] can't be a binding's key, a fixed key's too ([fixedKeys]);
 /// null when it can. [own]'s default is always allowed back on its own
 /// row (⌥Z is Wrap lines', which only the preview binds, though ⌥Z types
-/// Ω elsewhere).
+/// Ω elsewhere). Given [own] (an app binding's row, or its saved choice
+/// settled), a key the Vim keys hold ([vimHeldChords]) is refused too.
 String? refusal(SingleActivator k, {Cmd? own}) {
   if (own != null && sameKey(k, own.standard)) return null;
   if (shortcutText(k) == null) return "This key can't be used";
@@ -182,6 +185,20 @@ String? refusal(SingleActivator k, {Cmd? own}) {
   if (k.trigger == LogicalKeyboardKey.enter) return 'The composer keeps it';
   for (final f in fixedKeys()) {
     if (f.why case final why? when _among(k, f.keys)) return why(keyLabel(k));
+  }
+  return own == null ? null : _vimHolds(k);
+}
+
+/// Why an app binding can't have [k] with the Vim keys on: the enter key
+/// chosen off Esc, or an action's Control key, has it ([vimHeldChords]).
+String? _vimHolds(SingleActivator k) {
+  if (!vimKeysOn) return null;
+  for (final (id, chord) in vimHeldChords) {
+    if (!sameKey(chord, k)) continue;
+    final key = keyLabel(k);
+    return id == VimChatKey.enter.name
+        ? '$key starts Normal mode'
+        : "$key is the Vim keys' ${vimBindingName(id)}";
   }
   return null;
 }

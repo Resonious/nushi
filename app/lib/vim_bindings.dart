@@ -24,6 +24,19 @@ SingleActivator get vimEnterKey => _now.enter;
 /// letter, C by default (Ctrl+C on Linux and Windows).
 SingleActivator get vimStopKey => _now.stop;
 
+/// The chords the Vim keys hold beside the app's shortcuts, each with its
+/// binding's name: the enter key when it isn't Esc (pressed in the
+/// message box, where the app's keys work too), and where Control is the
+/// command key each action's Control and a letter, which the mode takes
+/// before the app's. The app's rows refuse them while the setting is on.
+List<(String, SingleActivator)> get vimHeldChords => [
+  if (vimKeyTable.enter != vimEsc) (VimChatKey.enter.name, vimEnterKey),
+  if (commandKey == CommandKey.control)
+    for (final a in VimAction.values)
+      for (final k in vimShownKeys(a.name))
+        if (vimChord(k) case final c? when k != vimEsc) (a.name, c),
+];
+
 /// The bindings' names in the page's order: the enter key, the actions,
 /// the stop key.
 final List<String> vimBindingIds = [

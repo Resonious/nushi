@@ -1,5 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/acts.dart' show pinKey;
 import 'package:nushi/conventions.dart';
+import 'package:nushi/flutter_ui.dart' show SingleActivator;
+import 'package:nushi/key_choice.dart';
+import 'package:nushi/key_rules.dart';
 import 'package:nushi/native.dart';
 import 'package:nushi/settings.dart';
 import 'package:nushi/vim_bindings.dart';
@@ -7,7 +12,8 @@ import 'package:nushi/vim_key_rules.dart';
 
 // Which keys a Vim keys binding may have (vim_key_rules.dart, ADR 0157):
 // the clashes inside a mode refused with their reason, the kinds of key
-// each binding takes, and the keys the app keeps.
+// each binding takes, and the keys the app keeps; and the other way, the
+// keys the Vim keys hold that the app's own rows refuse (key_rules.dart).
 
 void main() {
   setUp(() => vimKeys.value = true);
@@ -101,6 +107,38 @@ void main() {
       expect(vimRefusal('halfDown', ['Ctrl+D']), isNull, reason: 'its own');
       expect(vimRefusal('down', ['Ctrl+J']), "Ctrl+J is Jira's");
       expect(vimRefusal('down', ['Ctrl+E']), isNull);
+    });
+  });
+
+  group("the app's rows", () {
+    const ctrlJ = SingleActivator(LogicalKeyboardKey.keyJ, control: true);
+    const ctrlE = SingleActivator(LogicalKeyboardKey.keyE, control: true);
+
+    test('refuse a chosen enter key, and a saved choice of it goes unused; '
+        'with the setting off, or the enter key on Esc, it is free', () {
+      expect(refusal(ctrlJ, own: pinKey), isNull);
+      chooseKey(pinKey, ctrlJ);
+      chooseVimKeys('enter', ['Ctrl+J']);
+      expect(refusal(ctrlJ, own: pinKey), '⌃J starts Normal mode');
+      expect(
+        resolved('pin').issue,
+        "Your ⌃J isn't used: ⌃J starts Normal mode",
+      );
+      vimKeys.value = false;
+      expect(refusal(ctrlJ, own: pinKey), isNull);
+      expect(sameKey(resolved('pin').key!, ctrlJ), isTrue);
+      vimKeys.value = true;
+      chooseVimKeys('enter', ['Esc']);
+      expect(refusal(ctrlJ, own: pinKey), isNull);
+    });
+
+    test("where Control is the command key, refuse an action's Control "
+        'and a letter; on the Mac those are the mode’s alone', () {
+      chooseVimKeys('wordEnd', ['Ctrl+J']);
+      expect(refusal(ctrlJ, own: pinKey), isNull);
+      native.conventions = linuxConventions;
+      chooseVimKeys('wordEnd', ['Ctrl+E']);
+      expect(refusal(ctrlE, own: pinKey), "Ctrl+E is the Vim keys' Word end");
     });
   });
 }

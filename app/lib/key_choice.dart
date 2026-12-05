@@ -7,7 +7,8 @@ import 'package:nushi/key_rules.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings.dart';
-import 'package:nushi/vim_bindings.dart' show vimStopKey;
+import 'package:nushi/transcript_vim_table.dart' show VimKeyTable;
+import 'package:nushi/vim_bindings.dart' show vimKeyTable;
 
 // The keys the user chooses in Settings › Keyboard shortcuts (ADR 0146):
 // how one is written in `app.json`, which binding holds which key now
@@ -307,24 +308,25 @@ typedef Resolved = ({
 Map<String, String>? _from;
 CommandKey? _fromKey;
 bool? _fromAltGr;
-SingleActivator? _fromStop;
+VimKeyTable? _fromVim;
 Map<String, Resolved> _settled = const {};
 
 /// Every binding settled, kept until the choices, the conventions (a
-/// test's) or the Vim keys' stop key (with the setting on, which fixes
-/// it, ADR 0157) change.
+/// test's) or, with the setting on, the Vim keys' bindings change: their
+/// stop key is fixed, and their enter key and Control keys are refused
+/// (ADR 0157). Their table is built again on each change of them.
 Map<String, Resolved> get _now {
   final saved = shortcutKeys.value;
-  final stop = vimKeysOn ? vimStopKey : null;
+  final vim = vimKeysOn ? vimKeyTable : null;
   if (!identical(saved, _from) ||
       commandKey != _fromKey ||
       conventions.altGr != _fromAltGr ||
-      stop != _fromStop) {
+      !identical(vim, _fromVim)) {
     _settled = _settle(saved);
     _from = saved;
     _fromKey = commandKey;
     _fromAltGr = conventions.altGr;
-    _fromStop = stop;
+    _fromVim = vim;
   }
   return _settled;
 }
