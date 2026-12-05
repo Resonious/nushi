@@ -60,89 +60,61 @@ extension DaemonStart on Daemon {
   /// of its own asks too, once the daemon has checked it out (ADR 0023).
   /// Gives the new chat's id, shown or not, or null when the trust card
   /// said no.
-  Future<String?> startChat(
-    String folder,
-    String agent, {
-    IssueChat? issue,
-  }) async {
-    starting = folder;
-    startingAgent = agent;
-    _changed();
-    try {
-      if (!await _mayRun(folder, TrustFor.start, agent)) return null;
-      final before = _place;
-      StartChatResponse resp;
-      try {
-        var shown = '';
-        while (true) {
-          resp = await client.startChat(
-            StartChatRequest(
-              agent: agent,
-              folder: folder,
-              worktree: issue?.worktree ?? false,
-              jiraSite: issue?.github == null ? issue?.site : null,
-              jiraKey: issue?.github == null ? issue?.key : null,
-              github: issue?.github,
-              branch:
-                  issue != null &&
-                      issue.worktree &&
-                      folder.isNotEmpty &&
-                      issue.github?.pull != true
-                  ? issue.branch
-                  : null,
-              headRunsKey: shown,
-            ),
-          );
-          if (resp.headRuns.isEmpty) break;
-          final pull = issue?.github;
-          final ask = TrustAsk(
-            resp.headFolder,
-            TrustFor.start,
-            resp.headRuns,
-            agent,
-            shownAs: pull == null ? null : 'Pull request #${pull.number}',
-          );
-          if (!await _ask(ask)) return null;
-          shown = resp.headRunsKey;
+  Future<String?> startChat(String folder, String agent, {IssueChat? issue}) =>
+      _starting(folder, agent, TrustFor.start, () async {
+        StartChatResponse resp;
+        try {
+          var shown = '';
+          while (true) {
+            resp = await client.startChat(
+              StartChatRequest(
+                agent: agent,
+                folder: folder,
+                worktree: issue?.worktree ?? false,
+                jiraSite: issue?.github == null ? issue?.site : null,
+                jiraKey: issue?.github == null ? issue?.key : null,
+                github: issue?.github,
+                branch:
+                    issue != null &&
+                        issue.worktree &&
+                        folder.isNotEmpty &&
+                        issue.github?.pull != true
+                    ? issue.branch
+                    : null,
+                headRunsKey: shown,
+              ),
+            );
+            if (resp.headRuns.isEmpty) break;
+            final pull = issue?.github;
+            final ask = TrustAsk(
+              resp.headFolder,
+              TrustFor.start,
+              resp.headRuns,
+              agent,
+              shownAs: pull == null ? null : 'Pull request #${pull.number}',
+            );
+            if (!await _ask(ask)) return null;
+            shown = resp.headRunsKey;
+          }
+        } on connect.ConnectException catch (e) {
+          if (refusedFor(e, 'agent_start')) {
+            cantStart[agent] = _startWhy(e) ?? e.message;
+          }
+          rethrow;
         }
-      } on connect.ConnectException catch (e) {
-        if (refusedFor(e, 'agent_start')) {
-          cantStart[agent] = _startWhy(e) ?? e.message;
-        }
-        rethrow;
-      }
-      cantStart.remove(agent);
-      final chat = chats[resp.chatId] ??= ChatState(resp.chatId, folder);
-      // Now, not at its event, which may come later: what's written in its
-      // box from here on is kept.
-      drafts?.attach(chat);
-      // Not if the user went elsewhere meanwhile: a trust card or another
-      // chat they're on stays.
-      if (_place == before && trustAsk == null) {
-        select(resp.chatId);
-      }
-      return resp.chatId;
-    } finally {
-      starting = null;
-      startingAgent = null;
-      _changed();
-    }
-  }
+        cantStart.remove(agent);
+        final chat = chats[resp.chatId] ??= ChatState(resp.chatId, folder);
+        // Now, not at its event, which may come later: what's written in its
+        // box from here on is kept.
+        drafts?.attach(chat);
+        return resp.chatId;
+      });
 
   /// Opens [session], one of [agent]'s sessions that isn't a chat, as a
   /// chat in [asked] (its own folder for ''), and shows it.
-  Future<void> openSession(
-    String asked,
-    String agent,
-    FoundSession session,
-  ) async {
+  Future<void> openSession(String asked, String agent, FoundSession session) {
     final folder = asked.isEmpty ? session.folder : asked;
-    starting = folder;
-    startingAgent = agent;
-    _changed();
-    try {
-      if (!await _mayRun(folder, TrustFor.open, agent)) return;
-      final before = _place;
+    return _starting(folder, agent, TrustFor.open, () async {
       final resp = await client.openAgentSession(
         OpenAgentSessionRequest(
           agent: agent,
@@ -152,9 +124,30 @@ extension DaemonStart on Daemon {
         ),
       );
       chats[resp.chatId] ??= ChatState(resp.chatId, folder);
-      if (_place == before && trustAsk == null) {
-        select(resp.chatId);
-      }
+      return resp.chatId;
+    });
+  }
+
+  /// Starts or opens a chat in [folder] with [agent] through [body], once
+  /// the trust card allows it for [why], showing it as starting meanwhile.
+  /// The chat [body] gives is picked, but not if the user went elsewhere
+  /// meanwhile: a trust card or another chat they're on stays. Gives its
+  /// id, or null when a trust card said no.
+  Future<String?> _starting(
+    String folder,
+    String agent,
+    TrustFor why,
+    Future<String?> Function() body,
+  ) async {
+    starting = folder;
+    startingAgent = agent;
+    _changed();
+    try {
+      if (!await _mayRun(folder, why, agent)) return null;
+      final before = _place;
+      final id = await body();
+      if (id != null && _place == before && trustAsk == null) select(id);
+      return id;
     } finally {
       starting = null;
       startingAgent = null;
