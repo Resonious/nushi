@@ -338,6 +338,25 @@ class SettingsRow extends StatelessWidget {
   }
 }
 
+/// A [SettingsRow] whose [SettingsSwitch] shows [pref] and sets it.
+class PrefSwitchRow extends StatelessWidget {
+  const new(this.label, this.pref, {super.key, this.description});
+
+  final String label;
+  final ValueNotifier<bool> pref;
+  final String? description;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: pref,
+    builder: (context, on, _) => SettingsRow(
+      label,
+      description: description,
+      control: SettingsSwitch(value: on, onChanged: (v) => pref.value = v),
+    ),
+  );
+}
+
 /// A switch ([Toggle]), Settings' everywhere. [onChanged] takes a change; or
 /// [run] makes it as a call, the switch off while it runs (a double click
 /// sends once) and its error shown, as a [RunButton]. Off with neither.

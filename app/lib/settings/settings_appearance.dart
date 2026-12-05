@@ -82,27 +82,15 @@ class _Layout extends StatelessWidget {
           ),
         ),
       ),
-      ValueListenableBuilder(
-        valueListenable: pinnedEveryProject,
-        builder: (context, every, _) => SettingsRow(
-          'Pinned from every project',
-          description: 'Pinned keeps the other projects’ chats too.',
-          control: SettingsSwitch(
-            value: every,
-            onChanged: (v) => pinnedEveryProject.value = v,
-          ),
-        ),
+      PrefSwitchRow(
+        'Pinned from every project',
+        pinnedEveryProject,
+        description: 'Pinned keeps the other projects’ chats too.',
       ),
-      ValueListenableBuilder(
-        valueListenable: whitespaceOption.pref,
-        builder: (context, on, _) => SettingsRow(
-          'Show whitespace in files',
-          description: 'Dots for spaces, arrows for tabs.',
-          control: SettingsSwitch(
-            value: on,
-            onChanged: (v) => whitespaceOption.pref.value = v,
-          ),
-        ),
+      PrefSwitchRow(
+        'Show whitespace in files',
+        whitespaceOption.pref,
+        description: 'Dots for spaces, arrows for tabs.',
       ),
     ],
   );

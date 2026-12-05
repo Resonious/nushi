@@ -124,27 +124,15 @@ class _ChatsGroup extends StatelessWidget {
           ),
         ),
       if (speller != null)
-        ValueListenableBuilder(
-          valueListenable: checkSpelling,
-          builder: (context, on, _) => SettingsRow(
-            'Check spelling while typing',
-            description: 'Typos get a dotted underline.',
-            control: SettingsSwitch(
-              value: on,
-              onChanged: (v) => checkSpelling.value = v,
-            ),
-          ),
+        PrefSwitchRow(
+          'Check spelling while typing',
+          checkSpelling,
+          description: 'Typos get a dotted underline.',
         ),
-      ValueListenableBuilder(
-        valueListenable: enterStartsLine,
-        builder: (context, on, _) => SettingsRow(
-          'Enter starts a new line',
-          description: 'Send with $cmdEnterLabel or the Send button.',
-          control: SettingsSwitch(
-            value: on,
-            onChanged: (v) => enterStartsLine.value = v,
-          ),
-        ),
+      PrefSwitchRow(
+        'Enter starts a new line',
+        enterStartsLine,
+        description: 'Send with $cmdEnterLabel or the Send button.',
       ),
       // The desktop's only (ADR 0157): the phone's transcript has no keys.
       // Its words name the enter and stop keys as bound.
@@ -167,16 +155,10 @@ class _ChatsGroup extends StatelessWidget {
           ),
         ),
       if (webEmbedded)
-        ValueListenableBuilder(
-          valueListenable: linksInBrowserTab,
-          builder: (context, on, _) => SettingsRow(
-            'Open local links in built-in browser',
-            description: 'Dev servers open in a tab beside the chat.',
-            control: SettingsSwitch(
-              value: on,
-              onChanged: (v) => linksInBrowserTab.value = v,
-            ),
-          ),
+        PrefSwitchRow(
+          'Open local links in built-in browser',
+          linksInBrowserTab,
+          description: 'Dev servers open in a tab beside the chat.',
         ),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
