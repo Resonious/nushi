@@ -84,15 +84,19 @@ void selectSpots(
 void clearSpots(SelectionContainerDelegate root) =>
     root.dispatchSelectionEvent(const ClearSelectionEvent());
 
-/// Scrolls [spot]'s character of [walk] into view with three lines'
-/// room round it: the transcript and a code block's sideways scroll in
-/// one call. A transcript following its bottom is held first by the
-/// caller, or the follower takes it back down.
+/// The lines of room [reveal] keeps round the cursor, as Vim's
+/// `scrolloff`.
+const revealRoom = 3;
+
+/// Scrolls [spot]'s character of [walk] into view with [revealRoom]
+/// lines' room round it: the transcript and a code block's sideways
+/// scroll in one call. A transcript following its bottom is held first by
+/// the caller, or the follower takes it back down.
 void reveal(TranscriptWalk walk, Spot spot) {
   final text = walk.text(spot.entry);
   final (paragraph, _) = text.local(spot.offset);
   final glyph = text.localGlyph(spot.offset);
-  paragraph.showOnScreen(rect: glyph.inflate(3 * glyph.height));
+  paragraph.showOnScreen(rect: glyph.inflate(revealRoom * glyph.height));
 }
 
 /// The box [column] (the transcript's) is seen through, in global

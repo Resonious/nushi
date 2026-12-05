@@ -10,8 +10,8 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'transcript_vim_app.dart';
 
-// The transcript's Vim keys by the view, through real key events: ⌃F ⌃B
-// on the Mac, and PageDown PageUp everywhere.
+// The transcript's Vim keys by the view, through real key events: H M L,
+// zz zt zb, ⌃F ⌃B on the Mac, and PageDown PageUp everywhere.
 
 /// A question and an answer of 80 one-line paragraphs, "Line 1 of the
 /// answer." on.
@@ -47,14 +47,97 @@ int _line(WidgetTester tester, TranscriptVim vim) {
   return int.parse(m![1]!);
 }
 
+/// Line [i]'s box on screen.
+Rect _box(WidgetTester tester, int i) =>
+    tester.getRect(find.textContaining('Line $i of', findRichText: true).last);
+
 /// What the transcript shows through.
 Rect _view(TranscriptVim vim) => viewOf(vim.layout()!.column);
+
+/// Whether line [i] is wholly in view.
+bool _whole(WidgetTester tester, TranscriptVim vim, int i) {
+  final view = _view(vim);
+  final box = _box(tester, i);
+  return box.top >= view.top - .5 && box.bottom <= view.bottom + .5;
+}
 
 /// Where the transcript is scrolled to.
 double _offset(TranscriptVim vim) => vim.follower.scroll.position.pixels;
 
 void main() {
   setUpAll(loadFonts);
+
+  testWidgets('H and L go to the top and bottom lines in view, three lines '
+      'in where the view goes on, a count more; M to the middle; the view '
+      'stays', (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, '30k');
+    final offset = _offset(vim);
+
+    await vimType(tester, 'H');
+    final top = _line(tester, vim);
+    expect(_offset(vim), offset);
+    expect(_whole(tester, vim, top - 3), isTrue);
+    expect(_whole(tester, vim, top - 4), isFalse);
+    await vimType(tester, '2H');
+    expect(_line(tester, vim), top + 1);
+
+    await vimType(tester, 'L');
+    final bottom = _line(tester, vim);
+    expect(_offset(vim), offset);
+    expect(_whole(tester, vim, bottom + 3), isTrue);
+    expect(_whole(tester, vim, bottom + 4), isFalse);
+    await vimType(tester, '3L');
+    expect(_line(tester, vim), bottom - 2);
+
+    await vimType(tester, 'M');
+    final middle = _line(tester, vim);
+    expect(_offset(vim), offset);
+    expect(
+      (_box(tester, middle).center.dy - _view(vim).center.dy).abs(),
+      lessThan(_box(tester, middle).height * 2),
+    );
+    expect(vim.hint, isNull);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets("H at the transcript's top and L at its bottom go to its first "
+      'and last lines', (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, 'gg');
+    await vimType(tester, 'jH');
+    expect(_line(tester, vim), 0);
+    await vimType(tester, 'GkL');
+    expect(_line(tester, vim), 80);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('zt, zb and zz scroll the cursor’s line to the top, bottom '
+      'and middle of the view, the follower held, the cursor staying; one '
+      'that can’t scroll flashes', (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, '30k');
+    final at = vim.cursor;
+    final line = _line(tester, vim);
+
+    await vimType(tester, 'zt');
+    expect((_box(tester, line).top - _view(vim).top).abs(), lessThan(1));
+    expect(vim.follower.following, isFalse);
+    await vimType(tester, 'zb');
+    expect((_box(tester, line).bottom - _view(vim).bottom).abs(), lessThan(1));
+    await vimType(tester, 'zz');
+    expect(
+      (_box(tester, line).center.dy - _view(vim).center.dy).abs(),
+      lessThan(1),
+    );
+    expect(vim.cursor, at);
+    expect(vim.hint, isNull);
+    expect(vim.pending, '');
+
+    await vimType(tester, 'ggzb');
+    expect(vim.hint, VimHint.edge, reason: 'the first line can’t go down');
+    await closeView(tester, d);
+  }, variant: onMac);
 
   testWidgets('⌃F and ⌃B on the Mac and PageDown and PageUp move a view '
       'less two lines, the cursor with it; a count goes as many', (

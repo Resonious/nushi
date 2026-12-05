@@ -83,6 +83,24 @@ enum VimAction {
   /// A view up, the Mac's key ([macOnly]); PageUp too, fixed.
   pageUp(['Ctrl+B'], repeats: true, macOnly: true),
 
+  /// The top line in view.
+  viewTop(['H']),
+
+  /// The middle line in view.
+  viewMiddle(['M']),
+
+  /// The bottom line in view.
+  viewBottom(['L']),
+
+  /// The cursor's line scrolled to the view's middle.
+  scrollMiddle(['z', 'z']),
+
+  /// The cursor's line scrolled to the view's top.
+  scrollTop(['z', 't']),
+
+  /// The cursor's line scrolled to the view's bottom.
+  scrollBottom(['z', 'b']),
+
   /// To a character on the line.
   findForward(['f'], takes: true),
 

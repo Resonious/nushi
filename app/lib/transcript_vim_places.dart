@@ -41,11 +41,44 @@ Spot intoView(TranscriptWalk w, Spot s, Rect view, {double? x}) {
   if (whollyIn(glyph, view)) return s;
   final at = (x ?? glyph.left + 2).clamp(view.left, view.right);
   final above = glyph.center.dy < view.center.dy;
-  final near = spotAt(w, Offset(at, above ? view.top + 1 : view.bottom - 1));
-  if (near == null) return s;
+  return edgeLine(w, view, top: above, x: at) ?? s;
+}
+
+/// The character at [x] on the top line wholly in [view] ([top]), or on
+/// the bottom one. Null with no text.
+Spot? edgeLine(TranscriptWalk w, Rect view, {required bool top, double? x}) {
+  final at = x ?? view.left;
+  final near = spotAt(w, Offset(at, top ? view.top + 1 : view.bottom - 1));
+  if (near == null) return null;
   final g = glyphAt(w, near);
   if (whollyIn(g, view)) return near;
-  return lineBy(w, near, glyph: g, x: at, down: above);
+  return lineBy(w, near, glyph: g, x: at, down: top);
+}
+
+/// The lines `H`, `M` and `L` go to in the view.
+enum ViewLine { top, middle, bottom }
+
+/// `H`, `M` and `L` ([at]) in [view]: the first character of the top
+/// line wholly in it, or of the line [count] - 1 lines below that while
+/// they are wholly in it; the same up from the bottom line; or the line
+/// midway between those two, [count] aside. Walks the entries in view
+/// alone. Null with no text.
+Spot? viewLine(TranscriptWalk w, Rect view, ViewLine at, {int count = 1}) {
+  final top = edgeLine(w, view, top: true);
+  final bottom = edgeLine(w, view, top: false);
+  if (top == null || bottom == null) return null;
+  if (at == ViewLine.middle) {
+    final y = (glyphAt(w, top).top + glyphAt(w, bottom).bottom) / 2;
+    return spotAt(w, Offset(view.left, y)) ?? top;
+  }
+  final down = at == ViewLine.top;
+  var s = down ? top : bottom;
+  for (var i = 1; i < count; i++) {
+    final next = lineBy(w, s, glyph: glyphAt(w, s), x: view.left, down: down);
+    if (next == s || !whollyIn(glyphAt(w, next), view)) break;
+    s = next;
+  }
+  return s;
 }
 
 /// Visual line's ends for [anchor] and [cursor], each kept on its side:

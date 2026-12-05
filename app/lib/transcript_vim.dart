@@ -31,6 +31,7 @@ part 'transcript_vim_check.dart';
 part 'transcript_vim_hints.dart';
 part 'transcript_vim_moves.dart';
 part 'transcript_vim_run.dart';
+part 'transcript_vim_screen.dart';
 
 /// The transcript's Vim keys' modes: [off] (the setting off, or on and
 /// not entered), [normal] (a cursor, nothing selected), [visual] (the

@@ -58,6 +58,21 @@ void main() {
       expect(_read(['Up', 'Copy'], visual: true), ['up', 'yank']);
     });
 
+    test('the view keys: H M L, then z with z, t or b; counted', () {
+      expect(_read(['H', 'M', 'L']), ['viewTop', 'viewMiddle', 'viewBottom']);
+      expect(_read(['z', 'z', 'z', 't', 'z', 'b', 'z', 'q']), [
+        'wait',
+        'scrollMiddle',
+        'wait',
+        'scrollTop',
+        'wait',
+        'scrollBottom',
+        'wait',
+        'unknown',
+      ]);
+      expect(_read(['2', 'H'], visual: true), ['wait', 'viewTop 2']);
+    });
+
     test('Ctrl+F and Ctrl+B page on the Mac alone, where Control is not '
         'the command key; PageDown and PageUp page everywhere', () {
       final mac = VimKeyTable.of(const {}, command: CommandKey.meta);
