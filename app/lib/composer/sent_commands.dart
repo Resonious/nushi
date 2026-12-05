@@ -19,15 +19,7 @@ class SentCommandCard extends StatefulWidget {
 }
 
 class _SentCommandCardState extends State<SentCommandCard>
-    implements FoldControl {
-  bool _open = false;
-
-  @override
-  bool get open => _open;
-
-  @override
-  set open(bool value) => setState(() => _open = value);
-
+    with OpenFold<SentCommandCard> {
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
@@ -45,7 +37,7 @@ class _SentCommandCardState extends State<SentCommandCard>
       children: [
         if (output != null)
           Icon(
-            _open ? Icons.expand_more : Icons.chevron_right,
+            open ? Icons.expand_more : Icons.chevron_right,
             size: 15,
             color: t.userBandMuted,
           ),
@@ -58,14 +50,14 @@ class _SentCommandCardState extends State<SentCommandCard>
               TextSpan(
                 children: [
                   TextSpan(text: '! ', style: muted),
-                  TextSpan(text: _open ? c.command : lines.first),
-                  if (!_open && lines.length > 1)
+                  TextSpan(text: open ? c.command : lines.first),
+                  if (!open && lines.length > 1)
                     TextSpan(text: ' …', style: muted),
                 ],
               ),
-              maxLines: _open ? null : 1,
-              softWrap: _open,
-              overflow: _open ? null : TextOverflow.ellipsis,
+              maxLines: open ? null : 1,
+              softWrap: open,
+              overflow: open ? null : TextOverflow.ellipsis,
               style: code,
             ),
           ),
@@ -92,12 +84,12 @@ class _SentCommandCardState extends State<SentCommandCard>
             )
           else
             Tap(
-              tooltip: _open ? 'Hide its output' : 'Show its output',
-              onTap: () => setState(() => _open = !_open),
+              tooltip: open ? 'Hide its output' : 'Show its output',
+              onTap: () => open = !open,
               padding: const EdgeInsets.fromLTRB(6, 5, 10, 5),
               child: head,
             ),
-          if (_open && output != null)
+          if (open && output != null)
             FoldMark(
               this,
               part: FoldPart.body,

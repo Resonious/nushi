@@ -19,6 +19,18 @@ abstract interface class FoldControl {
   set open(bool value);
 }
 
+/// A fold's state that starts closed and lives in its view: [open] reads
+/// it, and setting it rebuilds the view.
+mixin OpenFold<W extends StatefulWidget> on State<W> implements FoldControl {
+  bool _open = false;
+
+  @override
+  bool get open => _open;
+
+  @override
+  set open(bool value) => setState(() => _open = value);
+}
+
 /// What a [FoldMark] marks of its fold.
 enum FoldPart {
   /// The whole fold: its header, and what it shows open or closed.

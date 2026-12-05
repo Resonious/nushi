@@ -36,15 +36,7 @@ class AnsweredQuestion extends StatefulWidget {
 }
 
 class _AnsweredQuestionState extends State<AnsweredQuestion>
-    implements FoldControl {
-  bool _open = false;
-
-  @override
-  bool get open => _open;
-
-  @override
-  set open(bool value) => setState(() => _open = value);
-
+    with OpenFold<AnsweredQuestion> {
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
@@ -66,7 +58,7 @@ class _AnsweredQuestionState extends State<AnsweredQuestion>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Tap(
-            onTap: () => setState(() => _open = !_open),
+            onTap: () => open = !open,
             padding: _bleed,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,7 +67,7 @@ class _AnsweredQuestionState extends State<AnsweredQuestion>
                 const SizedBox(width: 8),
                 Padding(
                   padding: EdgeInsets.only(top: top),
-                  child: TurnChevron(open: _open, color: t.textSecondary),
+                  child: TurnChevron(open: open, color: t.textSecondary),
                 ),
               ],
             ),
@@ -93,7 +85,7 @@ class _AnsweredQuestionState extends State<AnsweredQuestion>
                     this,
                     part: FoldPart.shut,
                     child: Disclosure(
-                      open: !_open,
+                      open: !open,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 8,
@@ -105,7 +97,7 @@ class _AnsweredQuestionState extends State<AnsweredQuestion>
                   this,
                   part: FoldPart.body,
                   child: Disclosure(
-                    open: _open,
+                    open: open,
                     child: Padding(
                       padding: EdgeInsets.only(top: answered ? 0 : 10),
                       child: _questions(theme),

@@ -292,15 +292,7 @@ class FoldedText extends StatefulWidget {
   State<FoldedText> createState() => _FoldedTextState();
 }
 
-class _FoldedTextState extends State<FoldedText> implements FoldControl {
-  bool _open = false;
-
-  @override
-  bool get open => _open;
-
-  @override
-  set open(bool value) => setState(() => _open = value);
-
+class _FoldedTextState extends State<FoldedText> with OpenFold<FoldedText> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -317,16 +309,16 @@ class _FoldedTextState extends State<FoldedText> implements FoldControl {
           Text(
             widget.text,
             style: widget.style,
-            maxLines: _open || !folds ? null : widget.folded,
-            overflow: _open || !folds ? null : TextOverflow.fade,
+            maxLines: open || !folds ? null : widget.folded,
+            overflow: open || !folds ? null : TextOverflow.fade,
           ),
           if (folds)
             Padding(
               padding: widget.padding,
               child: LinkText(
-                _open ? 'Show less' : 'Show all',
+                open ? 'Show less' : 'Show all',
                 size: 12,
-                onTap: () => setState(() => _open = !_open),
+                onTap: () => open = !open,
               ),
             ),
         ],

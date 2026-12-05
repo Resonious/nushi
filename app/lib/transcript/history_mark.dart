@@ -21,15 +21,7 @@ class HistoryMark extends StatefulWidget {
   State<HistoryMark> createState() => _HistoryMarkState();
 }
 
-class _HistoryMarkState extends State<HistoryMark> implements FoldControl {
-  bool _open = false; // the summary shows
-
-  @override
-  bool get open => _open;
-
-  @override
-  set open(bool value) => setState(() => _open = value);
-
+class _HistoryMarkState extends State<HistoryMark> with OpenFold<HistoryMark> {
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
@@ -48,7 +40,7 @@ class _HistoryMarkState extends State<HistoryMark> implements FoldControl {
           children: [
             rule,
             Tap(
-              onTap: summary ? () => setState(() => _open = !_open) : null,
+              onTap: summary ? () => open = !open : null,
               tooltip: compacted
                   ? 'Above: Nushi’s copy. ${widget.agent} kept only a '
                         'summary of it.'
@@ -67,7 +59,7 @@ class _HistoryMarkState extends State<HistoryMark> implements FoldControl {
                   Text(label, style: style),
                   if (summary)
                     Icon(
-                      _open ? Icons.expand_less : Icons.expand_more,
+                      open ? Icons.expand_less : Icons.expand_more,
                       size: 14,
                       color: t.textMuted,
                     ),
@@ -77,7 +69,7 @@ class _HistoryMarkState extends State<HistoryMark> implements FoldControl {
             rule,
           ],
         ),
-        if (_open)
+        if (open)
           FoldMark(
             this,
             part: FoldPart.body,
