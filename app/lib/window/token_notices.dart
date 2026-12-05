@@ -1,8 +1,8 @@
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/app_install.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/native/conventions.dart';
 import 'package:nushi/native/native.dart';
+import 'package:nushi/settings/account_rows.dart' show needsOkStatus;
 
 /// The notice over Jira's or GitHub's list while the daemon can't read a
 /// site's or host's token from the keychain: it needs the user's OK (a
@@ -28,13 +28,7 @@ class TokenNotices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => needsOk
-      ? Notice(
-          'Nushi needs your OK to read the token from the '
-          '${conventions.keyring}: ${conventions.system} asks for your '
-          'password.',
-          action: 'Allow…',
-          onAction: onAllow,
-        )
+      ? Notice(needsOkStatus, action: 'Allow…', onAction: onAllow)
       : needsRestart
       ? Notice(
           '$problem. Restarting stops running turns and restarts terminals.',
