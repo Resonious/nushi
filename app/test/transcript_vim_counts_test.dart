@@ -142,6 +142,19 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets(r'0, ^, $ and a t right before its character stay without '
+      'a flash, as Vim; a find with none on the line flashes', (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, r'00^^$$');
+    expect(vim.hint, isNull);
+    await vimType(tester, '0t,t,');
+    expect(_at(tester, vim), startsWith('x,'));
+    expect(vim.hint, isNull);
+    await vimType(tester, 'tq');
+    expect(vim.hint, VimHint.nothing, reason: 'none on the line');
+    await closeView(tester, d);
+  }, variant: onMac);
+
   testWidgets('in Visual, f extends the selection and a count extends it '
       'further', (tester) async {
     final (d, vim) = await _normal(tester);

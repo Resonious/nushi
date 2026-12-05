@@ -58,19 +58,19 @@ extension _Run on TranscriptVim {
       case VimAction.bigWordEndBack:
         _go(bigWordEndBack, count: n);
       case VimAction.lineStart:
-        _go(lineStart);
+        _go(lineStart, bell: false);
       case VimAction.firstNonBlank:
-        _go(firstNonBlank);
+        _go(firstNonBlank, bell: false);
       case VimAction.lineEnd:
-        _go((t, s) => lineEnd(t, linesDown(t, s, n - 1)));
+        _go((t, s) => lineEnd(t, linesDown(t, s, n - 1)), bell: false);
       case VimAction.blockStart:
         _go(blockStart, count: n);
       case VimAction.blockEnd:
         _go(blockEnd, count: n);
       case VimAction.first:
-        _go(first);
+        _go(first, bell: false);
       case VimAction.last:
-        _go(last, bottom: true);
+        _go(last, bottom: true, bell: false);
       case VimAction.halfDown || VimAction.halfUp:
         _page(down: r.action == VimAction.halfDown);
       case VimAction.pageDown || VimAction.pageUp:

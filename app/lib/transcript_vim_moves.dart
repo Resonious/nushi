@@ -5,11 +5,14 @@ part of 'transcript_vim.dart';
 extension _Moves on TranscriptVim {
   /// Moves the cursor by [motion], [count] times or until it stops
   /// moving; with [bottom] (`G`) the view is held at the transcript's
-  /// bottom.
+  /// bottom. Without [bell] (a motion to a place, as `0`, `$` and `gg`,
+  /// which Vim doesn't beep for when already there) one that didn't move
+  /// doesn't flash the pill.
   void _go(
     Spot Function(Texts, Spot) motion, {
     int count = 1,
     bool bottom = false,
+    bool bell = true,
   }) {
     final w = _walk();
     final from = w == null ? null : _spot(w);
@@ -21,7 +24,7 @@ extension _Moves on TranscriptVim {
       if (next == to) break;
       to = next;
     }
-    _place(w, to, from: from);
+    _place(w, to, from: bell ? from : null);
     if (bottom && follower.scroll.hasClients) {
       follower.hold(follower.scroll.position.maxScrollExtent);
     }
@@ -44,11 +47,18 @@ extension _Moves on TranscriptVim {
   }
 
   /// `f`, `t`, `F` and `T` ([find], kept for `;` and `,`), and with
-  /// [again] their repeats: the [count]th character on the line, or no
-  /// move with fewer there.
+  /// [again] their repeats: the [count]th character on the line; with
+  /// fewer there no move, and the pill flashes. A `t` found right next to
+  /// the cursor stays, as Vim's, without the flash.
   void _find(LineFind find, {int count = 1, bool again = false}) {
     if (!again) _lastFind = find;
-    _go((t, s) => findOnLine(t, s, find, count: count, again: again) ?? s);
+    final w = _walk();
+    final from = w == null ? null : _spot(w);
+    if (w == null || from == null) return;
+    final to = findOnLine(w, from, find, count: count, again: again);
+    if (to == null) return _flash(VimHint.nothing);
+    _x = null;
+    _place(w, to);
   }
 
   /// ⌃D and ⌃U: half a view, the view moving with the cursor; with

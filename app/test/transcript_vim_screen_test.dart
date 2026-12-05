@@ -103,6 +103,7 @@ void main() {
       (_box(tester, middle).center.dy - _view(vim).center.dy).abs(),
       lessThan(_box(tester, middle).height * 2),
     );
+    expect(vim.hint, isNull, reason: 'no flash where it stayed, as Vim');
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -120,7 +121,7 @@ void main() {
   testWidgets('zt, zb and zz scroll the cursor’s line to the top, bottom '
       'and middle of the view, zt and zb three lines in as Vim’s scrolloff, '
       'so the next j or k doesn’t scroll; the follower held, the cursor '
-      'staying; one that can’t scroll flashes', (tester) async {
+      'staying; one that can’t scroll stays without a flash', (tester) async {
     final (d, vim) = await _normal(tester);
     // Off the view's top, where the motion left it.
     await vimType(tester, '30k10j');
@@ -151,8 +152,11 @@ void main() {
     expect(vim.hint, isNull);
     expect(vim.pending, '');
 
-    await vimType(tester, 'ggzb');
-    expect(vim.hint, VimHint.nothing, reason: 'the first line can’t go down');
+    await vimType(tester, 'gg');
+    final first = _offset(vim);
+    await vimType(tester, 'zb');
+    expect(_offset(vim), first, reason: 'the first line can’t go down');
+    expect(vim.hint, isNull, reason: 'no flash, as Vim');
     await closeView(tester, d);
   }, variant: onMac);
 

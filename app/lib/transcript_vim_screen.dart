@@ -12,8 +12,7 @@ extension _Screen on TranscriptVim {
   void _viewLine(ViewLine at, {int count = 1}) {
     final w = _walk();
     final l = layout();
-    final from = w == null ? null : _spot(w);
-    if (w == null || l == null || from == null) return;
+    if (w == null || l == null) return;
     final p = follower.scroll.hasClients ? follower.scroll.position : null;
     final more = switch (at) {
       _ when p == null => false,
@@ -29,14 +28,15 @@ extension _Screen on TranscriptVim {
     );
     if (to == null) return;
     _x = null;
-    _place(w, to, from: from);
+    // Vim doesn't beep for a line in view the cursor is on already.
+    _place(w, to);
   }
 
   /// `zz`, `zt` and `zb`: the view scrolled until the cursor's line is at
   /// its middle, top or bottom ([at]), [revealRoom] lines in from the
   /// top or bottom as Vim's `scrolloff` keeps them (so the next `j` or
   /// `k` doesn't scroll), or as far as it goes, and held there; the
-  /// cursor stays. A view that can't move flashes the pill.
+  /// cursor stays. A view that can't move stays, with no flash, as Vim's.
   void _scrollTo(ViewLine at) {
     final w = _walk();
     final l = layout();
@@ -55,8 +55,7 @@ extension _Screen on TranscriptVim {
     final p = follower.scroll.position;
     final to = (p.pixels + by).clamp(p.minScrollExtent, p.maxScrollExtent);
     _cursor = TranscriptCursor.at(w, s);
-    if ((to - p.pixels).abs() < .5) return _flash(VimHint.nothing);
-    follower.hold(to);
+    if ((to - p.pixels).abs() >= .5) follower.hold(to);
     _changed();
   }
 }
