@@ -218,7 +218,7 @@ void main() {
     );
   }, variant: onMac);
 
-  testWidgets("opening a command cut to its first line puts the cursor on "
+  testWidgets('opening a command cut to its first line puts the cursor on '
       "the header's start, not on the text that grows into its place", (
     tester,
   ) async {
