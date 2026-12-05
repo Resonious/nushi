@@ -8,6 +8,8 @@ import 'dart:typed_data';
 import 'package:daemon_transport/src/gzip.dart';
 import 'package:test/test.dart';
 
+import 'gzip_stored.dart';
+
 /// Text shaped like a transcript: words, numbers, code, repeated a lot.
 Uint8List _text(Random r, int n) {
   const words = ['read', 'edit', 'func', '{', '}', 'return', 'err', '\n', 'x'];
@@ -66,7 +68,7 @@ void main() {
     const g = Gzip();
     final data = _text(r, 5000);
     expect(g.name, 'gzip');
-    expect(g.decode(g.encode(data)), data);
+    expect(() => g.encode(data), throwsUnsupportedError);
     expect(g.decode(Uint8List.fromList(gzip.encode(data))), data);
   });
 }

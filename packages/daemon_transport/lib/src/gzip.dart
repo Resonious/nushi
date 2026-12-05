@@ -7,7 +7,7 @@ import 'package:connectrpc/connect.dart' show Compression;
 /// (dart:io's is native), so this inflates in Dart (RFC 1951 and 1952,
 /// after zlib's puff.c). It only ever reads what the daemon sent through
 /// the Noise channel; output past [max] bytes is refused all the same.
-/// Encoding stores without compressing: the phone's requests are small.
+/// It only decodes: the phone's requests are small and go uncompressed.
 final class Gzip extends Codec<Uint8List, Uint8List> implements Compression {
   /// Gzip, inflating to [max] bytes at most.
   const new({this.max = 64 << 20});
@@ -21,8 +21,11 @@ final class Gzip extends Codec<Uint8List, Uint8List> implements Compression {
   @override
   Converter<Uint8List, Uint8List> get decoder => _Gunzip(max);
 
+  /// None: the phone sends its requests uncompressed (no
+  /// `sendCompression`), so Connect never asks for it.
   @override
-  Converter<Uint8List, Uint8List> get encoder => const _Store();
+  Converter<Uint8List, Uint8List> get encoder =>
+      throw UnsupportedError('gzip: only responses are inflated');
 }
 
 final class _Gunzip extends Converter<Uint8List, Uint8List> {
@@ -30,39 +33,6 @@ final class _Gunzip extends Converter<Uint8List, Uint8List> {
   final int max;
   @override
   Uint8List convert(Uint8List input) => gunzip(input, max: max);
-}
-
-final class _Store extends Converter<Uint8List, Uint8List> {
-  const new();
-  @override
-  Uint8List convert(Uint8List input) => gzipStored(input);
-}
-
-/// [data] in a gzip member of stored (uncompressed) blocks.
-Uint8List gzipStored(Uint8List data) {
-  final out = BytesBuilder(copy: false)
-    ..add(const [0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 255]);
-  var at = 0;
-  do {
-    final n = data.length - at < 0xffff ? data.length - at : 0xffff;
-    final last = at + n == data.length;
-    out
-      ..addByte(last ? 1 : 0)
-      ..add([n & 0xff, n >> 8, ~n & 0xff, (~n >> 8) & 0xff])
-      ..add(Uint8List.sublistView(data, at, at + n));
-    at += n;
-  } while (at < data.length);
-  final crc = crc32(data);
-  final len = data.length;
-  out.add([
-    for (final v in [crc, len]) ...[
-      v & 0xff,
-      (v >> 8) & 0xff,
-      (v >> 16) & 0xff,
-      (v >> 24) & 0xff,
-    ],
-  ]);
-  return out.takeBytes();
 }
 
 final List<int> _crcTable = List.generate(256, (n) {

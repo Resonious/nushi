@@ -11,6 +11,8 @@ import 'package:daemon_transport/src/gzip.dart';
 import 'package:test/test.dart';
 import 'package:web/web.dart' as web;
 
+import 'gzip_stored.dart';
+
 Future<Uint8List> _browserGzip(Uint8List data) async {
   final cs = web.CompressionStream('gzip');
   final out = web.Response(
