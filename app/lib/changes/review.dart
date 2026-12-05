@@ -135,14 +135,14 @@ class ReviewComment {
   /// Keeps [side] (its hash) as the text the comment is on: true if it
   /// wasn't already.
   bool see(String side) {
-    final h = fnv1a(side.codeUnits);
+    final h = fnv1a32Units(side.codeUnits);
     if (seen == h) return false;
     seen = h;
     return true;
   }
 
   /// Whether [side] is the text it was on when last seen.
-  bool saw(String side) => seen == fnv1a(side.codeUnits);
+  bool saw(String side) => seen == fnv1a32Units(side.codeUnits);
 
   String get lines => linesWord(start, end);
 

@@ -115,7 +115,7 @@ List<String> findingIds(List<Finding> findings) {
   return [
     for (final f in findings)
       numbered(
-        fnv1a(utf8.encode('${f.file}\n${f.line}\n${f.summary}'))
+        fnv1a32Units(utf8.encode('${f.file}\n${f.line}\n${f.summary}'))
             .toRadixString(16)
             .padLeft(8, '0'),
       ),

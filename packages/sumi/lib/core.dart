@@ -48,7 +48,7 @@ export 'src/text/document.dart' show CodeDocument;
 export 'src/text/line_ending.dart' show LineEnding;
 export 'src/text/line_reader.dart' show LineReader;
 export 'src/text/pos.dart' show CodePos, CodeRange;
-export 'src/unicode/fnv.dart' show fnv1a32;
+export 'src/unicode/fnv.dart' show fnv1a32, fnv1a32Units;
 export 'src/unicode/width.dart' show cellsOf;
 export 'src/words/script_words.dart' show ScriptWords;
 export 'src/words/word_breaker.dart' show WordBreaker;

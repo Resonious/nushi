@@ -132,7 +132,7 @@ Map<String, int> tileColors(
       out[folder] = c % tileColorCount;
       continue;
     }
-    final own = fnv1a(folder.codeUnits) % tileColorCount;
+    final own = fnv1a32Units(folder.codeUnits) % tileColorCount;
     var color = own;
     for (var step = 1; step < tileColorCount; step++) {
       final next = (own + step) % tileColorCount;

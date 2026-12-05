@@ -28,7 +28,7 @@ String initials(String name) {
 /// A person's color, the same for an account id every time (FNV-1a of
 /// it, the name when there's no id): one of the theme's [Tokens.avatars].
 Color personColor(Tokens t, String id) {
-  return t.avatars[fnv1a(id.codeUnits) % t.avatars.length];
+  return t.avatars[fnv1a32Units(id.codeUnits) % t.avatars.length];
 }
 
 /// An issue's assignee as a small round avatar: initials on the person's
