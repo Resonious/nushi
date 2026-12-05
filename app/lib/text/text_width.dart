@@ -23,6 +23,25 @@ double textWidth(
   return width;
 }
 
+/// How wide [span] sets on one line where [context] is, as a [Text.rich]
+/// there sets it: under its default text style, at its text scale, in
+/// [textDirection].
+double spanWidth(
+  BuildContext context,
+  InlineSpan span, {
+  TextDirection textDirection = TextDirection.ltr,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(style: DefaultTextStyle.of(context).style, children: [span]),
+    textDirection: textDirection,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
 /// [path] (folders, ending in its slash) as it fits [width] on one line
 /// in [style] where [context] is: whole, or cut in its middle, its start
 /// and its end kept around "…" (a twin's folder before its name, issue

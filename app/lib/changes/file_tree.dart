@@ -8,6 +8,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/text/plain_text.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A row of the changed files: a folder (no [file]) or a file.
@@ -187,7 +188,6 @@ class _FileListState extends State<FileList> {
 
   /// The width of the widest row.
   double _widest(NushiTheme theme, bool flat) {
-    final scaler = MediaQuery.textScalerOf(context);
     var widest = 0.0;
     for (final r in _rows) {
       final comments = widget.marks[r.file?.path] ?? 0;
@@ -195,26 +195,18 @@ class _FileListState extends State<FileList> {
           '${r.depth} ${r.file != null} $flat $comments '
           '${r.added} ${r.removed} ${r.name}';
       final w = _widths[key] ??= () {
-        final p = TextPainter(
-          // As Text lays it out: over the default text style.
-          text: TextSpan(
-            style: DefaultTextStyle.of(context).style,
-            children: [
-              _label(
-                theme,
-                r,
-                flat: flat,
-                comments: comments,
-                open: r.file != null,
-              ),
-            ],
+        final label = spanWidth(
+          context,
+          _label(
+            theme,
+            r,
+            flat: flat,
+            comments: comments,
+            open: r.file != null,
           ),
-          textDirection: TextDirection.ltr,
-          textScaler: scaler,
-        )..layout();
+        );
         final check = widget.onStage == null ? 0.0 : StageCheck.size;
-        final w = _Row.indent(r) + check + _Row.lead + p.width + _Row.end;
-        p.dispose();
+        final w = _Row.indent(r) + check + _Row.lead + label + _Row.end;
         return w.ceilToDouble();
       }();
       widest = max(widest, w);

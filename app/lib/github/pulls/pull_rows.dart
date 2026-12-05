@@ -15,6 +15,7 @@ import 'package:nushi/github/pulls/pull_merge_state.dart';
 import 'package:nushi/github/send_where.dart';
 import 'package:nushi/markdown/markdown.dart' show openWeb;
 import 'package:nushi/text/plain_text.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/worktrees/cleanup_dialog.dart';
 import 'package:nushi/worktrees/cleanup_job.dart';
@@ -714,20 +715,8 @@ class PullSubLine extends StatelessWidget {
   );
 
   /// [span]'s width on one line, as a [Text] here lays it out.
-  static double _width(BuildContext context, InlineSpan span) {
-    final painter = TextPainter(
-      text: TextSpan(
-        style: DefaultTextStyle.of(context).style,
-        children: [span],
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
+  static double _width(BuildContext context, InlineSpan span) =>
+      spanWidth(context, span, textDirection: Directionality.of(context));
 }
 
 /// A chat's pull requests folded into one line, as the widget's summary
