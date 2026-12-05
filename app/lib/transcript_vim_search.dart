@@ -10,9 +10,10 @@ class _Search {
   /// shows it: after ⏎ in `/`'s bar, `n`, `N` and `*`, until another key.
   bool landing = false;
 
-  /// `*`'s word's start: once its matches are found, the find goes on to
-  /// the first after it, and the cursor lands there.
-  TranscriptCursor? after;
+  /// Where the landing looks from: once the find's matches are laid out,
+  /// it goes on to the `count`th match after (or before) that place,
+  /// and the cursor lands there.
+  Seek? from;
 
   /// Whether `/`'s bar has the focus.
   bool get open => watch != null;
@@ -20,9 +21,14 @@ class _Search {
   /// Lets go of a landing still due: another key, or a click.
   void drop() {
     landing = false;
-    after = null;
+    from = null;
   }
 }
+
+/// Where a search's landing looks from: the place (the cursor, or `*`'s
+/// word's start), which way (`by` 1 down the text, -1 up) and how many
+/// matches on.
+typedef Seek = ({TranscriptCursor at, int by, int count});
 
 /// `/`, `n`, `N` and `*` through the chat's find bar and its matcher
 /// (ChatFind): the transcript brings the find's current match into view
@@ -47,16 +53,15 @@ extension _Searching on TranscriptVim {
   }
 
   /// `/`'s bar gives the focus back to the transcript: with ⏎ ([found])
-  /// the cursor goes to the find's current match (the bar stays, for `n`
-  /// and `N`), or with nothing typed the bar closes; with Esc or × the
-  /// cursor is brought back into view where it was.
+  /// the cursor goes to the first match after it, round to the first (the
+  /// bar stays, for `n` and `N`), or with nothing typed the bar closes;
+  /// with Esc or × the cursor is brought back into view where it was.
   void _searchEnded({required bool found}) {
     _endSearch();
     _focus?.requestFocus();
     final find = chat.find;
     if (found && find.looking) {
-      _seek.landing = true;
-      find.step(0);
+      _land(1);
     } else if (found) {
       find.close();
     } else if (_walk() case final w?) {
@@ -94,14 +99,26 @@ extension _Searching on TranscriptVim {
     return true;
   }
 
-  /// `n` ([by] 1, down the text) and `N` (-1), [count] times: the find's
-  /// next match, round past either end as the bar's arrows go, and the
-  /// cursor on it. With no match to go to the pill flashes.
+  /// `n` ([by] 1, down the text) and `N` (-1): the [count]th match after
+  /// or before the cursor, round past either end, and the cursor on it.
+  /// With no match to go to the pill flashes.
   void _searchStep(int by, {int count = 1}) {
     final find = chat.find;
     if (find.query == null || !find.canStep) return _flash(VimHint.nothing);
-    _seek.landing = true;
-    find.step(by * count);
+    _land(by, count: count);
+  }
+
+  /// A landing on the [count]th match after the cursor ([by] 1) or before
+  /// it (-1), once the find's matches are laid out ([_landOn]).
+  void _land(int by, {int count = 1}) {
+    final w = _walk();
+    final at = w == null ? null : _spot(w);
+    _seek
+      ..landing = true
+      ..from = w == null || at == null
+          ? null
+          : (at: TranscriptCursor.at(w, at), by: by, count: count);
+    chat.find.step(0);
   }
 
   /// `*`: the word at the cursor, or the next on its line, looked for in
@@ -115,7 +132,7 @@ extension _Searching on TranscriptVim {
     if (word == null) return _flash(VimHint.nothing);
     _seek
       ..landing = true
-      ..after = TranscriptCursor.at(w, word.from);
+      ..from = (at: TranscriptCursor.at(w, word.from), by: 1, count: 1);
     chat.find
       ..query = spanText(w, word)
       ..step(0);
@@ -123,24 +140,35 @@ extension _Searching on TranscriptVim {
 
   /// [mark], the find's current match, was brought into view; [marks]
   /// are all of the find's as laid out. With a landing due, the cursor
-  /// goes to its first character; `*`'s first goes on to the match after
-  /// its word.
+  /// goes to its first character; one looking from a place ([Seek]) goes
+  /// on first to the match it counts to from there.
   void _landOn(TextMark mark, List<TextMark> marks) {
     final w = _walk();
     if (w == null) return;
     final find = chat.find;
-    if (_seek.after case final after?) {
-      _seek.after = null;
-      final from = after.spotIn(w);
-      final i = from == null ? null : hitAfter(w, from, marks);
-      final to = i == null ? -1 : find.hits.indexOf(marks[i].key);
+    if (_seek.from case final from?) {
+      _seek.from = null;
+      final to = _counted(w, from, marks);
       // The step shows that match, which lands as this one would.
-      if (to >= 0 && to != find.at) return find.step(to - find.at);
+      if (to != null && to != find.at) return find.step(to - find.at);
     }
     _seek.landing = false;
     final to = hitSpot(w, mark);
     if (to == null) return;
     _x = null;
     _place(w, to);
+  }
+
+  /// The index among the find's hits of the `count`th match from
+  /// [from]'s place its way, round past either end to the first (or the
+  /// last) hit, a match above what's loaded too; null with no hits.
+  int? _counted(TranscriptWalk w, Seek from, List<TextMark> marks) {
+    final hits = chat.find.hits;
+    final at = from.at.spotIn(w);
+    if (hits.isEmpty || at == null) return null;
+    final i = hitNear(w, at, marks, by: from.by);
+    final near = i == null ? -1 : hits.indexOf(marks[i].key);
+    final first = near >= 0 ? near : (from.by > 0 ? 0 : hits.length - 1);
+    return (first + from.by * (from.count - 1)) % hits.length;
   }
 }

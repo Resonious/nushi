@@ -8,8 +8,8 @@ import 'package:nushi/transcript_text_objects.dart';
 
 // Where the transcript's Vim keys' search puts the cursor: on a find's
 // match (its TextMark, as the find bar's matcher found it), and which
-// match after the cursor's word `*` goes to. Each reads the entry the
-// match or the cursor is in alone.
+// match after or before the cursor `n`, `N` and `*` go to. Each reads the
+// entry the match or the cursor is in alone.
 
 /// The key of the entry a find's match [key] (`<entry> <n>`) is in.
 String hitEntry(String key) => key.substring(0, key.lastIndexOf(' '));
@@ -55,22 +55,31 @@ String spanText(Texts t, Span span) {
   return f.text.substring(span.from.offset, f.after(span.to.offset));
 }
 
-/// Which of [marks] (a find's, in reading order) `*` goes to from [s] in
-/// [w]: of those in [s]'s entry, the first that begins after [s], else
-/// the one after that entry's last, round to the first. Null with none in
-/// [s]'s entry. Walks [s]'s entry alone.
-int? hitAfter(TranscriptWalk w, Spot s, List<TextMark> marks) {
-  final key = '${w.keys[s.entry]} ';
-  int? last;
-  for (final (i, m) in marks.indexed) {
-    if (!m.key.startsWith(key)) {
-      if (last != null) break;
-      continue;
+/// Which of [marks] (a find's, in reading order) is the first after [s]
+/// in [w] ([by] 1, down the text) or the last before it (-1), as Vim's
+/// `n` and `N` look from the cursor; null with none that way. A match in
+/// another entry is placed by its entry's index alone; only those in
+/// [s]'s entry are read, so it walks [s]'s entry alone.
+int? hitNear(
+  TranscriptWalk w,
+  Spot s,
+  List<TextMark> marks, {
+  required int by,
+}) {
+  final index = {for (final (i, k) in w.keys.indexed) k: i};
+  final order = by > 0
+      ? marks.indexed
+      : [for (var i = marks.length - 1; i >= 0; i--) (i, marks[i])];
+  for (final (i, m) in order) {
+    final e = index[hitEntry(m.key)];
+    if (e == null || (e - s.entry) * by < 0) continue;
+    if (e != s.entry) return i;
+    final at = hitSpot(w, m);
+    if (at != null && (by > 0 ? spotBefore(s, at) : spotBefore(at, s))) {
+      return i;
     }
-    last = i;
-    if (hitSpot(w, m) case final at? when spotBefore(s, at)) return i;
   }
-  return last == null ? null : (last + 1) % marks.length;
+  return null;
 }
 
 bool _wordy(WordClass c) => switch (c) {

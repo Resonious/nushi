@@ -70,8 +70,8 @@ void main() {
   setUpAll(loadFonts);
 
   testWidgets('/ opens the find bar with the focus; ⏎ puts the cursor on '
-      'its match and gives the focus back; n at the last match goes round '
-      'as the bar does, N back, counts too', (tester) async {
+      'the first match after it and gives the focus back; n and N go on '
+      'from the cursor, round past either end, counts too', (tester) async {
     final (d, vim) = await _normal(tester);
     final find0 = d.chats['c']!.find;
     await vimType(tester, '/');
@@ -88,20 +88,38 @@ void main() {
     expect(_focused, 'transcript');
     expect(vim.mode, VimMode.normal);
     expect(vim.pending, '');
-    expect(_at(tester, vim), startsWith('kettle whistles'));
+    expect(
+      _at(tester, vim),
+      startsWith('kettle), then'),
+      reason: 'not the newest',
+    );
     expect(_field, findsOneWidget, reason: 'the bar stays for n and N');
     expect(find0.submit, isNull);
 
     await vimType(tester, 'n');
+    expect(_at(tester, vim), startsWith('kettle.'));
+    await vimType(tester, 'n');
+    expect(_at(tester, vim), startsWith('kettle whistles'));
+    await vimType(tester, 'n');
     expect(vim.cursor!.entry, 'u', reason: 'round to the first');
     expect(_at(tester, vim), startsWith('kettle kept?'));
     await vimType(tester, 'N');
-    expect(_at(tester, vim), startsWith('kettle whistles'));
+    expect(_at(tester, vim), startsWith('kettle whistles'), reason: 'round');
     await vimType(tester, 'N');
     expect(_at(tester, vim), startsWith('kettle.'));
     await vimType(tester, '2n');
     expect(_at(tester, vim), startsWith('kettle kept?'));
     expect(vim.hint, isNull);
+    await vimType(tester, r'j$');
+    expect(_at(tester, vim), startsWith('.\nA kettle whistles'));
+    await vimType(tester, 'n');
+    expect(
+      _at(tester, vim),
+      startsWith('kettle whistles'),
+      reason: 'from the cursor, not from the last match',
+    );
+    await vimType(tester, 'ggN');
+    expect(_at(tester, vim), startsWith('kettle whistles'), reason: 'the last');
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -172,15 +190,15 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(vim.mode, VimMode.visual);
-    expect(_at(tester, vim), startsWith('boils.'));
+    expect(_at(tester, vim), startsWith('boil the'));
+    expect(vimSelected(tester), 'Fill the (kettle), then b');
+    await vimType(tester, 'n');
+    await tester.pump();
     expect(vimSelected(tester), startsWith('Fill the (kettle)'));
     expect(vimSelected(tester), endsWith('when it b'));
     await vimType(tester, 'N');
     await tester.pump();
     expect(vimSelected(tester), 'Fill the (kettle), then b');
-    await vimType(tester, 'n');
-    await tester.pump();
-    expect(vimSelected(tester), endsWith('when it b'));
     await closeView(tester, d);
   }, variant: onMac);
 

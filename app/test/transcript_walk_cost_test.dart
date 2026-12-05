@@ -168,8 +168,12 @@ void main() {
     expect(spot!.entry, 1000);
     expect(hit.flat(1000).text.substring(spot.offset), 'Entry 1000 ends here.');
     final after = tree.walk();
-    expect(hitAfter(after, (entry: 1000, offset: 0), marks.marks), 1);
+    expect(hitNear(after, (entry: 1000, offset: 0), marks.marks, by: 1), 1);
     expect(after.visited, lessThanOrEqualTo(entry));
+    final before = tree.walk();
+    expect(hitNear(before, (entry: 1001, offset: 0), marks.marks, by: -1), 1);
+    expect(hitNear(before, (entry: 999, offset: 0), marks.marks, by: -1), null);
+    expect(before.visited, 0, reason: 'no match in the entries looked from');
 
     final box = tree.walk().box(1000);
     tree.scroll.jumpTo(tree.scroll.offset + box.top);
