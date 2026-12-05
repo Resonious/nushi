@@ -141,6 +141,28 @@ void main() {
     });
   });
 
+  group('chosen and default keys settled', () {
+    test('a later default that is a key chosen for another: the choice '
+        "keeps it, and the default's row says it isn't used", () {
+      vimBindings.value = {
+        'reply': ['o'],
+      };
+      expect(vimKeyTable.single('o', visual: true), VimAction.reply);
+      expect(vimUnusedChoice('reply'), isNull);
+      expect(vimWorkingKeys('swap'), isEmpty);
+      expect(vimUnusedChoice('swap'), "Not used: o is Reply's");
+    });
+
+    test('a saved key that is its own default is no choice: no Reset', () {
+      vimBindings.value = {
+        'down': ['j'],
+      };
+      expect(vimKeysChosen('down'), isFalse);
+      expect(anyVimKeysChosen, isFalse);
+      expect(vimUnusedChoice('down'), isNull);
+    });
+  });
+
   group("the app's rows", () {
     const ctrlJ = SingleActivator(LogicalKeyboardKey.keyJ, control: true);
     const ctrlE = SingleActivator(LogicalKeyboardKey.keyE, control: true);

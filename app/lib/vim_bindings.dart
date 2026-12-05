@@ -76,9 +76,12 @@ List<String> vimShownKeys(String id) {
   return const [];
 }
 
-/// Whether keys are chosen for binding [id] that can be read: its row
-/// offers Reset.
-bool vimKeysChosen(String id) => _readable(id, vimBindings.value[id]) != null;
+/// Whether keys are chosen for binding [id] that can be read and aren't
+/// its default: its row offers Reset.
+bool vimKeysChosen(String id) => switch (_readable(id, vimBindings.value[id])) {
+  final k? => !listEquals(k, vimDefaultKeys(id)),
+  null => false,
+};
 
 /// Whether keys are chosen for any binding this app knows.
 bool get anyVimKeysChosen => vimBindingIds.any(vimKeysChosen);
@@ -178,14 +181,15 @@ _Built get _now {
   return _built = _build(saved);
 }
 
-/// [saved] read into a table: the chosen keys that can be read and that
-/// Esc fits ([vimEscFits]; else the default stays), and the enter key
-/// back on Esc where it is the stop key chosen.
+/// [saved] read into a table: the chosen keys that can be read, aren't
+/// the default (which is no choice) and that Esc fits ([vimEscFits]; else
+/// the default stays), and the enter key back on Esc where it is the
+/// stop key chosen.
 _Built _build(Map<String, List<String>> saved) {
   final chosen = <VimAction, List<String>>{
     for (final MapEntry(:key, :value) in saved.entries)
       if ((_actions[key], _readable(key, value)) case (final a?, final k?)
-          when vimEscFits(k, a.keys))
+          when vimEscFits(k, a.keys) && !listEquals(k, a.defaults))
         a: k,
   };
   String chat(VimChatKey c) =>

@@ -41,11 +41,12 @@ typedef _ModeKeys = ({
 /// bindings. Digits 1 to 9 start a count and can't begin a binding; a
 /// binding of more than two keys, one with the [stop] key in it, or one
 /// that clashes with one already placed (the same keys, or one that is
-/// the other's first), is left out, the earlier action in [VimAction]'s
-/// order keeping its keys. The [vimFixed] keys and [vimCopy] are fixed
-/// where nothing else took them. The chat's keys ([VimChatKey]) are
-/// kept beside: [enter], which starts the mode, and [stop], which the
-/// mode passes on.
+/// the other's first), is left out. As ADR 0146 settles the app's keys,
+/// the chosen keys are placed first, then the defaults where they fit,
+/// each in [VimAction]'s order, the earlier keeping its keys. The
+/// [vimFixed] keys and [vimCopy] are fixed where nothing else took them.
+/// The chat's keys ([VimChatKey]) are kept beside: [enter], which starts
+/// the mode, and [stop], which the mode passes on.
 class VimKeyTable {
   new _(this._normal, this._visual, {required this.enter, required this.stop});
 
@@ -64,7 +65,13 @@ class VimKeyTable {
       final one = <String, VimAction>{};
       final two = <String, Map<String, VimAction>>{};
       final named = <VimAction, String>{};
-      for (final a in VimAction.values) {
+      final order = [
+        for (final a in VimAction.values)
+          if (chosen.containsKey(a)) a,
+        for (final a in VimAction.values)
+          if (!chosen.containsKey(a)) a,
+      ];
+      for (final a in order) {
         if (!a.worksIn(visual: visual)) continue;
         final keys = chosen[a] ?? a.defaultsWith(where);
         if (keys.isEmpty ||

@@ -136,17 +136,15 @@ List<String> vimWorkingKeys(String id) {
   return _kind(keys, vimDefaultKeys(id)) == null ? keys : const [];
 }
 
-/// Why the keys chosen for binding [id] aren't used (a hand-edited choice
-/// that clashes or is of a kind it can't have, or a default another
-/// binding took since): its row says so; null when they are, or none are
-/// chosen.
+/// Why binding [id]'s keys aren't used, its row says: chosen ones that
+/// clash or are of a kind it can't have (a hand edit), or a default a key
+/// chosen for another binding took since (a later release's default);
+/// null when they are used, or it has none.
 String? vimUnusedChoice(String id) {
   final keys = vimKeysOf(id);
-  if (!vimKeysChosen(id) || keys.isEmpty) return null;
-  if (listEquals(vimWorkingKeys(id), keys)) return null;
+  if (keys.isEmpty || listEquals(vimWorkingKeys(id), keys)) return null;
+  final why = vimRefusal(id, keys);
+  if (!vimKeysChosen(id)) return why == null ? null : 'Not used: $why';
   final text = vimKeysText(keys);
-  return switch (vimRefusal(id, keys)) {
-    final why? => "Your $text isn't used: $why",
-    null => "Your $text isn't used",
-  };
+  return why == null ? "Your $text isn't used" : "Your $text isn't used: $why";
 }

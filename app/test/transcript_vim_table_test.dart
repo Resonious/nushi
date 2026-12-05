@@ -224,8 +224,9 @@ void main() {
       expect(_read(['g', 'Ctrl+E'], table: t), ['wait', 'first']);
     });
 
-    test('a clash keeps the earlier action’s keys; a digit, more than two '
-        'keys and an empty key are left out, never a crash', () {
+    test('a chosen key beats a default, as ADR 0146 settles the app’s '
+        'keys; of two chosen, the earlier action keeps its keys; a digit, '
+        'more than two keys and an empty key are left out, never a crash', () {
       final t = VimKeyTable.of({
         VimAction.up: ['j'],
         VimAction.left: ['5'],
@@ -234,15 +235,24 @@ void main() {
         VimAction.wordBack: [''],
       });
       expect(_read(['j', 'k', 'h', 'l', 'w', 'b'], table: t), [
-        'down',
+        'up',
         'unknown',
         'unknown',
         'unknown',
         'unknown',
         'unknown',
       ]);
-      expect(_read(['5', 'j'], table: t), ['wait', 'down 5']);
+      expect(_read(['5', 'j'], table: t), ['wait', 'up 5']);
       expect(_read(['Left', 'Right'], table: t), ['left', 'right']);
+      final both = VimKeyTable.of({
+        VimAction.up: ['x'],
+        VimAction.down: ['x'],
+      });
+      expect(_read(['x', 'k', 'j'], table: both), [
+        'down',
+        'unknown',
+        'unknown',
+      ]);
     });
 
     test('a one-key binding that is a two-key one’s first key takes it '
@@ -294,7 +304,8 @@ void main() {
       });
       expect(t.keysOf(VimAction.reply, visual: true), 'xr');
       expect(t.keysOf(VimAction.reply, visual: false), isNull);
-      expect(t.keysOf(VimAction.side, visual: true), isNull, reason: 'yank');
+      expect(t.keysOf(VimAction.side, visual: true), 'y', reason: 'chosen');
+      expect(t.keysOf(VimAction.yank, visual: true), isNull, reason: 'side');
       expect(t.keysOf(VimAction.first, visual: false), 'gg');
       expect(t.keysOf(VimAction.halfDown, visual: true), 'Ctrl+D');
       expect(VimKeyTable.defaults.keysOf(VimAction.side, visual: true), 's');
