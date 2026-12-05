@@ -5,6 +5,7 @@ import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/transcript_vim_actions.dart';
 import 'package:nushi/vim_bindings.dart';
+import 'package:nushi/vim_key_names.dart';
 
 /// Below this width the transcript shows the mode's pill without Visual's
 /// Reply and Side chat hints (a side chat's pane).
@@ -129,18 +130,19 @@ class VimCue extends StatelessWidget {
     },
   );
 
-  /// Visual's keys that are Nushi's and not Vim's, as bound now, with
-  /// their words, the one a narrow pane drops last first; none in Normal.
+  /// Visual's keys that are Nushi's and not Vim's, as bound now and
+  /// written as people read them (⌃R), with their words, the one a narrow
+  /// pane drops last first; none in Normal, and none for one without a
+  /// key.
   List<(String, String)> _hints(VimMode mode) {
     if (mode == VimMode.normal) return const [];
-    final keys = vimKeyTable;
     return [
-      if (keys.keysOf(VimAction.reply, visual: true) case final k?
-          when vim.canReply)
-        (k, 'Reply'),
-      if (keys.keysOf(VimAction.side, visual: true) case final k?
-          when vim.canSide)
-        (k, 'Side chat'),
+      if (vimShownKeys(VimAction.reply.name) case final k
+          when k.isNotEmpty && vim.canReply)
+        (vimKeysText(k), 'Reply'),
+      if (vimShownKeys(VimAction.side.name) case final k
+          when k.isNotEmpty && vim.canSide)
+        (vimKeysText(k), 'Side chat'),
     ];
   }
 }

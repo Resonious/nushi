@@ -2,10 +2,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/replies.dart' show ReplyBox;
 import 'package:nushi/settings.dart';
 import 'package:nushi/transcript_vim.dart';
 import 'package:nushi/transcript_vim_actions.dart';
 import 'package:nushi/transcript_vim_table.dart' show VimKeyTable;
+import 'package:nushi/transcript_vim_view.dart' show VimCue;
 import 'package:nushi/vim_bindings.dart';
 
 import 'harness.dart';
@@ -181,6 +183,31 @@ void main() {
       await tester.pump();
       await vimType(tester, 'j');
       expect(_at(tester, vim), startsWith('•\nsecond item'));
+      await closeView(tester, d);
+    }, variant: onMac);
+
+    testWidgets("Visual's Reply hint shows its key as bound, written as "
+        'people read it, and follows a change while it shows', (tester) async {
+      final (d, vim) = await _normal(tester);
+      bool says(String text) => find
+          .descendant(
+            of: find.byType(VimCue),
+            matching: find.text(text, findRichText: true),
+          )
+          .evaluate()
+          .isNotEmpty;
+      await vimType(tester, 'v');
+      expect(says('r'), isTrue);
+      vimBindings.value = {
+        'reply': ['Ctrl+R'],
+      };
+      await tester.pump();
+      expect(says('r'), isFalse);
+      expect(says('⌃R'), isTrue);
+      await press(tester, LogicalKeyboardKey.keyR, ctrl: true, settle: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReplyBox), findsOne);
+      expect(vim.mode, isNot(VimMode.off));
       await closeView(tester, d);
     }, variant: onMac);
   });
