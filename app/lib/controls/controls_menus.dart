@@ -165,19 +165,20 @@ class MenuButton extends StatelessWidget {
 /// while its menu is open, as a macOS toolbar's button and Claude desktop's
 /// browser ⋯ do. [color] and [padding] are its [IconTap]'s.
 class MenuIcon extends StatefulWidget {
+  /// [icon] at the defaults; the options are the [MenuIcon.line]'s.
   const new(
     IconData this.icon, {
     required this.tooltip,
     required this.entries,
     super.key,
-    this.size = 16,
-    this.onOpen,
-    this.onClose,
-    this.color,
-    this.padding = 5,
-    this.filter = true,
-    this.heldOpen = false,
-  }) : line = null;
+  }) : line = null,
+       size = 16,
+       onOpen = null,
+       onClose = null,
+       color = null,
+       padding = 5,
+       filter = true,
+       heldOpen = false;
 
   /// The same button with a drawn [LineIcon].
   const new line(
