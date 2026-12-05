@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:diff_view/diff_view.dart';
+import 'package:find/find.dart' show Query;
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show FileChange;
 
 /// A find's match in a diff: its side, its line (from 0), where in the line
 /// and how long, in UTF-16 units.
@@ -16,24 +18,20 @@ String hitKey(DiffHit h) => '${h.side.index}:${h.line}:${h.start}';
 
 /// The hits of [query] in the lines [lineAt] reads, plain (not as a
 /// find drew them: a large diff's earlier query would draw thousands);
-/// case aside. The sides are walked together: unchanged lines meet, so
-/// what's between them is in order.
+/// case aside, as every find matches ([Query]). The sides are walked
+/// together: unchanged lines meet, so what's between them is in order.
 DiffHits findInDiff(
   DiffLine? Function(PaneSide side, int line) lineAt,
   int oldLines,
   int newLines,
   String query,
 ) {
-  final q = query.toLowerCase();
+  final q = Query(query);
   final steps = <DiffHit>[];
   final also = <DiffHit>[];
   void add(List<DiffHit> to, PaneSide side, DiffLine l) {
-    final text = l.text.toLowerCase();
-    // A few characters change length when lowered: where they are, the
-    // offsets would be of another text.
-    if (text.length != l.text.length) return;
-    for (final m in q.allMatches(text)) {
-      to.add((side: side, line: l.line, start: m.start, length: q.length));
+    for (final (start, end) in q.hitsIn(l.text)) {
+      to.add((side: side, line: l.line, start: start, length: end - start));
     }
   }
 
@@ -56,6 +54,12 @@ DiffHits findInDiff(
   }
   return (steps: steps, also: also);
 }
+
+/// Whether a changed file has [q] in its path or its text, either side.
+bool fileHas(FileChange f, Query q) =>
+    q.hitsIn(f.path).isNotEmpty ||
+    q.hitsIn(f.newText).isNotEmpty ||
+    q.hitsIn(f.oldText).isNotEmpty;
 
 /// [line] with the [hits] on it drawn: tinted as a changed word is, and in
 /// the capture [mark] (the current one, [now], in [markNow]) in place of

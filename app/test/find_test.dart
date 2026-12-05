@@ -268,6 +268,31 @@ void main() {
     expect([for (final h in hits.also) (h.side, h.line)], [(PaneSide.old, 0)]);
   });
 
+  test('a diff is found as every find finds, case folded', () {
+    final diff = TextDiff.compute(
+      'Old İzmir office\nΛΟΓΟΣ\n',
+      'New İzmir office\nΛΟΓΟΣ\n',
+      path: 'f',
+    );
+    final doc = diff.document;
+    List<(PaneSide, int, int, int)> stepsOf(String query) => [
+      for (final h in findInDiff(
+        diff.lines.lineAt,
+        doc.oldLineCount,
+        doc.newLineCount,
+        query,
+      ).steps)
+        (h.side, h.line, h.start, h.length),
+    ];
+    expect(stepsOf('OFFICE'), [
+      (PaneSide.old, 0, 10, 6),
+      (PaneSide.neu, 0, 10, 6),
+    ], reason: 'a line with a dotted capital I is looked in');
+    expect(stepsOf('ς'), [
+      (PaneSide.neu, 1, 4, 1),
+    ], reason: "a final sigma is the capital's letter");
+  });
+
   test('a hit takes the place of the syntax under it', () {
     final line = DiffLine(
       line: 0,

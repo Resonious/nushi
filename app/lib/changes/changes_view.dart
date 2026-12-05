@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:find/find.dart' show Query;
 import 'package:nushi/changes/changes_bar.dart';
 import 'package:nushi/changes/changes_place.dart';
 import 'package:nushi/changes/changes_span.dart';
@@ -8,6 +9,7 @@ import 'package:nushi/changes/chat_changes.dart';
 import 'package:nushi/changes/commit_box.dart';
 import 'package:nushi/changes/commits.dart';
 import 'package:nushi/changes/diff_box.dart';
+import 'package:nushi/changes/diff_find.dart';
 import 'package:nushi/changes/diff_places.dart';
 import 'package:nushi/changes/file_tree.dart';
 import 'package:nushi/changes/review.dart';
@@ -765,9 +767,10 @@ class _ChangesViewState extends State<ChangesView> {
     if (query.isEmpty) return _files;
     final (q, of, shown) = _shown;
     if (q == query && identical(of, _files)) return shown;
+    final find = Query(query);
     final files = [
       for (final f in _files)
-        if (fileHas(f, query)) f,
+        if (fileHas(f, find)) f,
     ];
     _shown = (query, _files, files);
     return files;

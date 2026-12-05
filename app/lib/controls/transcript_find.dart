@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/keys/composing.dart';
 import 'package:nushi/keys/keys.dart';
 import 'package:nushi/theme/theme.dart';
@@ -439,13 +438,4 @@ class _FindBarState extends State<FindBar> {
       },
     );
   }
-}
-
-/// Whether a changed file has [query] in its path or its text, either
-/// side; case aside.
-bool fileHas(FileChange f, String query) {
-  final q = query.toLowerCase();
-  return f.path.toLowerCase().contains(q) ||
-      f.newText.toLowerCase().contains(q) ||
-      f.oldText.toLowerCase().contains(q);
 }
