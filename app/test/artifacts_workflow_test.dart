@@ -3,7 +3,6 @@
 // the run that changed one last named in its tooltip, with no mark on the
 // row.
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/actions/palette.dart';
@@ -224,9 +223,7 @@ void main() {
       userSays('u', 'Write it.'),
       _wrote('w1', long, _m),
     ]);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: tester.getCenter(_rows));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, tester.getCenter(_rows));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     final tip = find.text('$long, 5m ago', findRichText: true);
@@ -268,9 +265,7 @@ void main() {
     final before = _names();
     expect(before.take(2), ['finding-0.md', 'finding-1.md']);
     final at = tester.getCenter(_row('finding-1.md').first);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: at);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, at);
     await tester.pumpAndSettle();
     await wrote(2, 'audit/new.md');
     expect(_names(), before);
@@ -416,9 +411,10 @@ void main() {
     final word = tester.widget<Text>(inRow('gone.md', find.text('Gone')));
     expect(word.style!.color, t.textMuted);
     expect(inRow('report.md', find.text('Markdown')), findsOneWidget);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: tester.getCenter(_row('gone.md').first));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(
+      tester,
+      tester.getCenter(_row('gone.md').first),
+    );
     await tester.pumpAndSettle();
     expect(
       inRow('gone.md', find.byIcon(Icons.push_pin_outlined)),

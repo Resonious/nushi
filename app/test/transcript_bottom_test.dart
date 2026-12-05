@@ -172,9 +172,7 @@ void main() {
                 .first
                 .foregroundPainter!
             as ScrollbarPainter;
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: box.center);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, box.center);
     await mouse.moveTo(Offset(box.right - 4, box.top + 60));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

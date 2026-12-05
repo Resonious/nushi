@@ -1,5 +1,4 @@
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -130,9 +129,7 @@ void main() {
       find.ancestor(of: _sortOf('nushi'), matching: find.byType(Opacity)).first,
     );
     expect(button.opacity, 0, reason: 'not under the pointer');
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: tester.getCenter(find.text('nushi')));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, tester.getCenter(find.text('nushi')));
     await tester.pump();
     await tester.tap(_sortOf('nushi'));
     await tester.pumpAndSettle();

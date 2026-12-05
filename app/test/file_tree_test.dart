@@ -111,9 +111,7 @@ main.go +2''');
           .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
           .controller!;
       // Scrolled, and the pointer near the bottom: the sideways scrollbar.
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: const Offset(120, 100));
-      addTearDown(mouse.removePointer);
+      final mouse = await addMouse(tester, const Offset(120, 100));
       sideways.jumpTo(60);
       await tester.pump();
       await mouse.moveTo(const Offset(120, 195));

@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/actions/palette.dart';
 import 'package:nushi/browser/browser_pane.dart';
@@ -273,9 +272,7 @@ void main() {
         expect(rects(), before, reason: when);
       }
 
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: const Offset(600, 400));
-      addTearDown(mouse.removePointer);
+      final mouse = await addMouse(tester, const Offset(600, 400));
       await mouse.moveTo(
         tester.getCenter(find.byTooltip('Show the sidebar\u2002⌘\\')),
       );

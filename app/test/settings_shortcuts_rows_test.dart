@@ -3,7 +3,6 @@
 // the focus, Reset on a changed row, a click on the row that listens, Tab
 // through each, a line under the name for a clash, a refusal or a note,
 // narrow and on Linux; and goldens of a group in each state.
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls/controls.dart' show KeyCapButton, Tap;
@@ -220,9 +219,7 @@ void main() {
       final d = await shortcutsPage(tester);
       expect(clearShown(tester, 'pin'), isFalse);
       expect(resetOf('pin'), findsNothing);
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
+      final mouse = await addMouse(tester);
       await mouse.moveTo(tester.getCenter(inRow('pin', 'Pin chat')));
       await tester.pumpAndSettle();
       expect(clearShown(tester, 'pin'), isTrue);

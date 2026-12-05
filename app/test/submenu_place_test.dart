@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls/controls.dart';
@@ -183,9 +181,7 @@ void main() {
       'keys as before', (tester) async {
     String? picked;
     await _open(tester, Alignment.bottomLeft, 8, onPick: (p) => picked = p);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(tester.getCenter(find.text('More')));
     await tester.pumpAndSettle();
     expect(find.text('Sub 2'), findsOneWidget);

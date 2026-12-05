@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/artifacts_widget.dart';
 import 'package:nushi/chats/chat_files.dart';
@@ -260,9 +259,7 @@ void main() {
       'place on hover; kept in app.json', (tester) async {
     final (d, _) = await _app(tester, _turns);
     await _more(tester);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     // No pin shows until the pointer is over a row.
     expect(_inRows(find.byIcon(Icons.push_pin_outlined)), findsNothing);
     for (final name in ['home.html', 'brief.md']) {

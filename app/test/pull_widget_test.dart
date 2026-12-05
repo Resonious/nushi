@@ -1,6 +1,5 @@
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat_header.dart';
 import 'package:nushi/chats/panel_widgets.dart';
@@ -179,9 +178,7 @@ void main() {
     collapsedWidgets.value = {'Pull request'};
     await tester.pumpAndSettle();
     expect(_inPull(find.text('None')), findsOneWidget);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     await _later(tester, const Duration(seconds: 20));
     final title = _inPull(find.text('Pull request'));
     await mouse.moveTo(tester.getCenter(title));
@@ -516,9 +513,7 @@ void main() {
       'edge, and it stays open to be picked from', (tester) async {
     final (d, fake) = await _app(tester, whole: pull());
     final more = _rowMenu;
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: tester.getCenter(more));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, tester.getCenter(more));
     await tester.pumpAndSettle();
     await mouse.down(tester.getCenter(more));
     await mouse.up();

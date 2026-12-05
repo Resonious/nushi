@@ -25,7 +25,7 @@ void main() {
     expect(find.byType(DragGrip), findsNothing, reason: 'flat at rest');
     final summary = tester.getRect(find.text('57%'));
 
-    final mouse = await _pointer(tester);
+    final mouse = await addMouse(tester, const Offset(1, 1));
     await mouse.moveTo(tester.getCenter(find.text('Context')));
     await tester.pumpAndSettle();
     expect(_cursor(), SystemMouseCursors.grab);
@@ -104,7 +104,7 @@ void main() {
   testWidgets('dragged by its title: the closed hand, then its new place, '
       'remembered', (tester) async {
     await tester.pumpWidget(_widgets(Tokens.light));
-    final mouse = await _pointer(tester);
+    final mouse = await addMouse(tester, const Offset(1, 1));
     final from = tester.getCenter(find.text('Context'));
     await mouse.moveTo(from);
     await mouse.down(from);
@@ -184,7 +184,7 @@ void main() {
         ),
       ),
     );
-    final mouse = await _pointer(tester);
+    final mouse = await addMouse(tester, const Offset(1, 1));
     final more = tester.getCenter(find.byIcon(Icons.more_horiz));
     await mouse.moveTo(more);
     await tester.pumpAndSettle();
@@ -233,13 +233,6 @@ Widget _widgets(Tokens tokens) => themed(
   tokens: tokens,
 );
 
-Future<TestGesture> _pointer(WidgetTester tester) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: const Offset(1, 1));
-  addTearDown(mouse.removePointer);
-  return mouse;
-}
-
 MouseCursor? _cursor() =>
     RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
 
@@ -254,7 +247,7 @@ void _goldens() {
       viewport(tester, const Size(320, 190), ratio: 2);
       collapsedWidgets.value = {'Context'};
       await tester.pumpWidget(_widgets(tokens));
-      final mouse = await _pointer(tester);
+      final mouse = await addMouse(tester, const Offset(1, 1));
       await mouse.moveTo(tester.getCenter(find.text('Context')));
       await tester.pumpAndSettle();
       await expectLater(

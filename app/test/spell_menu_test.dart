@@ -448,9 +448,10 @@ void main() {
       tester,
     ) async {
       final chat = await opened(tester);
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: tester.getCenter(find.text('Cheka')));
-      addTearDown(mouse.removePointer);
+      final mouse = await addMouse(
+        tester,
+        tester.getCenter(find.text('Cheka')),
+      );
       await mouse.moveBy(const Offset(1, 0));
       await tester.pumpAndSettle();
       expect(chat.draft.text.spell!.focus.hasPrimaryFocus, isTrue);

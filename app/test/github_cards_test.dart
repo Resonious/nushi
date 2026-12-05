@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls/card_list.dart';
@@ -123,9 +122,7 @@ void main() {
         inbox: inboxForTests(),
       );
       // The first row is selected; the second is hovered; the third rests.
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(mouse.removePointer);
-      await mouse.addPointer(location: Offset.zero);
+      final mouse = await addMouse(tester);
       await mouse.moveTo(tester.getCenter(find.text('Retry flaky uploads')));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Start work\u2002⌘⏎'), findsOneWidget);

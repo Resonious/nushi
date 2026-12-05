@@ -1,5 +1,4 @@
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -59,9 +58,7 @@ Future<(Daemon, List<String>)> _hovered(
     ),
   );
   if (hover) {
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(tester.getCenter(find.byType(ItemView)));
     await tester.pumpAndSettle();
   }
@@ -193,9 +190,7 @@ void main() {
         .state<SelectableRegionState>(find.byType(SelectableRegion))
         .selectAll(SelectionChangedCause.keyboard);
     await tester.pump();
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(tester.getCenter(find.text('Run the suite')));
     await tester.pumpAndSettle();
     expect(find.text('1h ago'), findsOneWidget);

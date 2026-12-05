@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes/review.dart';
 import 'package:nushi/changes/review_cards.dart';
@@ -42,9 +41,7 @@ void main() {
       final was = (tester.getRect(card), tester.getRect(text));
       expect(find.byTooltip('Remove').hitTestable(), findsNothing);
 
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
+      final mouse = await addMouse(tester);
       await mouse.moveTo(tester.getCenter(card));
       await tester.pump();
       expect(find.byTooltip('Remove').hitTestable(), findsOneWidget);

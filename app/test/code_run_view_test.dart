@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/composer/code_runs.dart';
@@ -164,9 +163,7 @@ void main() {
         () => FocusManager.instance.highlightStrategy =
             FocusHighlightStrategy.automatic,
       );
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
+      final mouse = await addMouse(tester);
       await mouse.moveTo(tester.getCenter(find.byTooltip(_cancel)));
       await tester.pump();
       expect(find.byIcon(Icons.close), findsOne);
@@ -256,9 +253,7 @@ void main() {
       await _runIt(tester, shells, output: 'four\r\n', exit: 0);
       await tester.pumpAndSettle(); // the box's line grown in
       expect(card, findsOne);
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
+      final mouse = await addMouse(tester);
       await mouse.moveTo(tester.getCenter(card));
       await tester.pump();
       await tester.tap(find.byTooltip('Remove'));

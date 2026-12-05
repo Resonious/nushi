@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/rewind.dart';
 import 'package:nushi/composer/replies.dart';
@@ -88,9 +87,7 @@ void main() {
 
     // The first card removed from its hover's button: the others are 1
     // and 2, as the message will be written.
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(tester.getCenter(inBox(find.text(_cards[0].text))));
     await tester.pumpAndSettle();
     await tester.tap(inBox(find.byType(RemoveBadge)));

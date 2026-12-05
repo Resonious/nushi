@@ -149,9 +149,9 @@ void main() {
         for (var i = 0; i < 3; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         }
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(
-          location: tester.getCenter(
+        await addMouse(
+          tester,
+          tester.getCenter(
             find
                 .descendant(
                   of: find.byKey(const ValueKey('hover')),
@@ -160,7 +160,6 @@ void main() {
                 .first,
           ),
         );
-        addTearDown(mouse.removePointer);
         // A second mouse's button down on the fourth, held (a finger
         // would turn the hover and focus highlights off).
         final pressed = tester.getCenter(
@@ -331,9 +330,7 @@ void main() {
         ),
       ),
     );
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     final pressables = find.byType(Pressable);
     for (var i = 0; i < pressables.evaluate().length; i++) {
       await mouse.moveTo(tester.getCenter(pressables.at(i)));

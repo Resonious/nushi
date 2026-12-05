@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/editor/sumi_view.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -43,9 +42,7 @@ void main() {
             as ScrollbarPainter;
     final right = tester.getRect(bar).right;
     final top = tester.getRect(bar).top;
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset(right - 200, top + 300));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, Offset(right - 200, top + 300));
     await mouse.moveTo(Offset(right - 6, top + 12));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

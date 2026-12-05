@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -323,13 +322,6 @@ void main() {
     late String name;
     setUp(() => name = keepTileImage((bytes: animatedGif(), kind: 'gif')));
 
-    Future<TestGesture> mouse(WidgetTester tester) async {
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: const Offset(1, 1));
-      addTearDown(mouse.removePointer);
-      return mouse;
-    }
-
     testWidgets('shows its first frame at rest, with nothing running; '
         'plays while the pointer is on it; leaving, the first frame again', (
       tester,
@@ -352,7 +344,7 @@ void main() {
         findsOneWidget,
       );
 
-      final pointer = await mouse(tester);
+      final pointer = await addMouse(tester, const Offset(1, 1));
       await pointer.moveTo(tester.getCenter(find.byType(TilePictureView)));
       await tester.pump();
       await untilReal(tester, () => state.played >= 1);
@@ -393,7 +385,7 @@ void main() {
       final state = await _show(tester, TileLook(image: big));
       // A tile 38 square at two pixels a point.
       expect((_drawn(tester).width, _drawn(tester).height), (76, 76));
-      final pointer = await mouse(tester);
+      final pointer = await addMouse(tester, const Offset(1, 1));
       await pointer.moveTo(tester.getCenter(find.byType(TilePictureView)));
       await tester.pump();
       await untilReal(tester, () => state.played >= 1);
@@ -418,7 +410,7 @@ void main() {
       const crop = TileCrop(zoom: 2, x: 0.25, y: 0.25);
       final state = await _show(tester, TileLook(image: big, crop: crop));
       expect((_drawn(tester).width, _drawn(tester).height), (76, 76));
-      final pointer = await mouse(tester);
+      final pointer = await addMouse(tester, const Offset(1, 1));
       await pointer.moveTo(tester.getCenter(find.byType(TilePictureView)));
       await tester.pump();
       await untilReal(tester, () => state.played >= 1);
@@ -443,7 +435,7 @@ void main() {
       );
       expect(await _middle(tester), green);
       expect(state.animated, isTrue);
-      final pointer = await mouse(tester);
+      final pointer = await addMouse(tester, const Offset(1, 1));
       await pointer.moveTo(tester.getCenter(find.byType(TilePictureView)));
       await tester.pump();
       final seen = <int>[];
@@ -467,7 +459,7 @@ void main() {
       );
       final state = await _show(tester, TileLook(image: name));
       final first = _drawn(tester);
-      final pointer = await mouse(tester);
+      final pointer = await addMouse(tester, const Offset(1, 1));
       await pointer.moveTo(tester.getCenter(find.byType(TilePictureView)));
       await tester.pump();
       await tester.runAsync(
@@ -488,7 +480,7 @@ void main() {
       );
       final state = await _show(tester, TileLook(image: name));
       final first = _drawn(tester);
-      final pointer = await mouse(tester);
+      final pointer = await addMouse(tester, const Offset(1, 1));
       await pointer.moveTo(tester.getCenter(find.byType(TilePictureView)));
       await tester.pump();
       await untilReal(tester, () => state.played >= 1);

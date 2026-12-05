@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/actions/app_actions.dart';
@@ -200,9 +199,7 @@ void main() {
         // of the details button's beside the header's other end.
         final shot = 'header_sidebar_${state}_${brightness.name}';
         await render(tester, find.byType(NushiApp), shot);
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(location: Offset.zero);
-        addTearDown(mouse.removePointer);
+        final mouse = await addMouse(tester);
         await mouse.moveTo(tester.getCenter(find.byTooltip(own)));
         await tester.pump();
         await render(tester, find.byType(NushiApp), '${shot}_pointer');

@@ -1,5 +1,4 @@
 import 'package:diff_view/diff_view.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes/diff_box.dart';
 import 'package:nushi/changes/review.dart';
@@ -135,9 +134,7 @@ void main() {
         .map((s) => s.controller!)
         .toList();
     expect(panes, hasLength(2));
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: const Offset(300, 200));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, const Offset(300, 200));
     await mouse.moveTo(const Offset(594, 10));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

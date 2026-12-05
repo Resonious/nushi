@@ -1,10 +1,10 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/projects/project_rail.dart';
 import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
+import 'harness.dart';
 import 'project_tile_fixture.dart';
 import 'sidebar_fixture.dart';
 
@@ -37,9 +37,7 @@ void main() {
     tester,
   ) async {
     final (d, _) = await arrangedSidebar(tester);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     for (final tip in ['garden\n$garden', 'All projects', 'Add project…']) {
       final (tile, text) = await _hover(tester, mouse, tip);
       expect(text.left, greaterThan(tile.right), reason: tip);

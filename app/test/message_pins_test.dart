@@ -246,9 +246,7 @@ void main() {
 
   testWidgets('no Pin on the message still being written', (tester) async {
     final (d, _) = await _window(tester, busy: true);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     Future<void> over(String text) async {
       await mouse.moveTo(
         tester.getCenter(find.textContaining(text, findRichText: true).last),

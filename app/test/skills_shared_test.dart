@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/agents/skills/skills.dart';
 import 'package:nushi/agents/skills/skills_list.dart';
@@ -393,11 +392,7 @@ void main() {
         if (said) {
           expect(_entry(tester, 'Link for Claude…').onPressed, isNull);
           expect(find.byTooltip(linkWhy), findsNWidgets(2));
-          final mouse = await tester.createGesture(
-            kind: PointerDeviceKind.mouse,
-          );
-          await mouse.addPointer(location: Offset.zero);
-          addTearDown(mouse.removePointer);
+          final mouse = await addMouse(tester);
           await mouse.moveTo(tester.getCenter(find.text('Link for Claude…')));
           await tester.pump(const Duration(seconds: 2));
           await tester.pumpAndSettle();

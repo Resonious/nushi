@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:connectrpc/connect.dart' show Transport;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat.dart';
@@ -130,6 +131,18 @@ Future<void> press(
   } else {
     await tester.pump();
   }
+}
+
+/// A mouse pointer added at [at] (the window's top left unless given), for
+/// hovers and cursors; it goes when the test ends.
+Future<TestGesture> addMouse(
+  WidgetTester tester, [
+  Offset at = Offset.zero,
+]) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: at);
+  addTearDown(mouse.removePointer);
+  return mouse;
 }
 
 /// What the app puts on the clipboard, each text in the order copied; the

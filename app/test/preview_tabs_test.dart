@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/gestures.dart';
@@ -465,9 +464,7 @@ void main() {
         );
         final row = inPane(find.byType(PaneHeader));
         await render(tester, row, 'preview_name_focus_$name');
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(location: Offset.zero);
-        addTearDown(mouse.removePointer);
+        final mouse = await addMouse(tester);
         await mouse.moveTo(tester.getCenter(label));
         await tester.pump();
         expect((box().decoration! as BoxDecoration).color, t.hover);
@@ -609,9 +606,7 @@ void main() {
           .shown;
       expect(close('report.md'), isTrue);
       expect(close('plan.md'), isFalse);
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(mouse.removePointer);
-      await mouse.addPointer(location: Offset.zero);
+      final mouse = await addMouse(tester);
       await mouse.moveTo(tester.getCenter(_tab('plan.md')));
       await tester.pump();
       expect(close('plan.md'), isTrue);

@@ -42,12 +42,8 @@ Future<Daemon> _window(
   return d;
 }
 
-Future<TestGesture> _mouse(WidgetTester tester) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: const Offset(600, 400));
-  addTearDown(mouse.removePointer);
-  return mouse;
-}
+/// Where the mouse starts: over the chat, away from the sidebar.
+const _rest = Offset(600, 400);
 
 /// Where the button that shows the sidebar is.
 Offset _button(WidgetTester tester) => tester.getCenter(find.byTooltip(_show));
@@ -61,7 +57,7 @@ void main() {
     final header = tester.getRect(find.byType(ChatHeader));
     final button = tester.getRect(find.byTooltip(_show));
     expect(find.byType(Sidebar), findsNothing);
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester, _rest);
 
     await mouse.moveTo(button.center);
     await tester.pumpAndSettle();
@@ -107,7 +103,7 @@ void main() {
     tester,
   ) async {
     final d = await _window(tester);
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester, _rest);
     await mouse.moveTo(_button(tester));
     await tester.pumpAndSettle();
     final card = tester.getRect(find.byType(Sidebar));
@@ -144,7 +140,7 @@ void main() {
     // Dragged wider than its most, the pointer leaves the card: the peek
     // stays while the press is held, so the drag isn't cut off with it.
     final d = await _window(tester);
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester, _rest);
     await mouse.moveTo(_button(tester));
     await tester.pumpAndSettle();
     final edge = find.byWidgetPredicate(
@@ -171,7 +167,7 @@ void main() {
   testWidgets('the button pressed while it peeks shows it for good, at once '
       'where it was', (tester) async {
     final d = await _window(tester);
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester, _rest);
     await mouse.moveTo(_button(tester));
     await tester.pumpAndSettle();
     final floating = tester.getRect(find.text('New chat'));
@@ -193,7 +189,7 @@ void main() {
     final d = await FakeDaemon([chat('a', 'claude', 'One')]).connect(tester);
     await tester.pumpWidget(NushiApp(daemon: d));
     await tester.pumpAndSettle();
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester, _rest);
     final hide = tester.getCenter(find.byTooltip('Hide the sidebar\u2002⌘\\'));
     await mouse.moveTo(hide);
     await tester.pump();
@@ -212,7 +208,7 @@ void main() {
   testWidgets('the pointer resting on the window’s left edge peeks; one '
       'passing doesn’t', (tester) async {
     final d = await _window(tester);
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester, _rest);
     await mouse.moveTo(const Offset(3, 400));
     await tester.pump(SidebarBeside.dwell ~/ 2);
     await mouse.moveTo(const Offset(600, 400));
@@ -235,7 +231,7 @@ void main() {
         const FakeAccessibilityFeatures(reduceMotion: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final d = await _window(tester);
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester, _rest);
     await mouse.moveTo(_button(tester));
     await tester.pump();
     expect(tester.getRect(find.byType(Sidebar)).left, NushiTheme.windowPad);
@@ -247,7 +243,7 @@ void main() {
       ..window = const LinuxWindow()
       ..conventions = linuxConventions;
     final d = await _window(tester, width: 720);
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester, _rest);
     await mouse.moveTo(
       tester.getCenter(find.byTooltip('Show the sidebar\u2002Ctrl+\\')),
     );
@@ -263,7 +259,7 @@ void main() {
       for (final b in renderThemes) {
         testWidgets('peeking, $width wide, ${b.name}', (tester) async {
           final d = await _window(tester, width: width, brightness: b);
-          final mouse = await _mouse(tester);
+          final mouse = await addMouse(tester, _rest);
           await mouse.moveTo(_button(tester));
           await tester.pumpAndSettle();
           expectTextInside(tester, width);

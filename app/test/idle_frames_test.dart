@@ -1,5 +1,4 @@
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/status.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -184,9 +183,7 @@ void main() {
     // Under the pointer it plays, a frame of the window for each of its
     // own (a tenth of a second each): the engine decodes on the real
     // clock, so real time passes between the display's.
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: const Offset(900, 500));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, const Offset(900, 500));
     await mouse.moveTo(tester.getCenter(tile));
     await tester.pump();
     await untilReal(tester, () => state.played >= 1);

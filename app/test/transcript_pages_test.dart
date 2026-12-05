@@ -255,9 +255,7 @@ void main() {
     final (d, paged) = await _window(tester, pins: ['c-a2']);
     final c = _chat(d);
     expect(c.items.any((it) => it.id == 'c-a2'), isFalse);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: const Offset(900, 600));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, const Offset(900, 600));
     await tester.pump();
     await mouse.moveTo(
       tester.getCenter(
@@ -581,9 +579,7 @@ void main() {
               as ScrollbarPainter;
       final box = tester.getRect(bar);
       // Shown: the pointer near its bottom.
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: box.center);
-      addTearDown(mouse.removePointer);
+      final mouse = await addMouse(tester, box.center);
       await mouse.moveTo(box.bottomRight - const Offset(4, 8));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -618,9 +614,7 @@ void main() {
           size: Size(width, 1000),
           brightness: b,
         );
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(location: Offset(width / 2, 500));
-        addTearDown(mouse.removePointer);
+        final mouse = await addMouse(tester, Offset(width / 2, 500));
         // The bottom, the pointer near the scrollbar.
         await mouse.moveTo(Offset(width - 4, 900));
         await tester.pump();

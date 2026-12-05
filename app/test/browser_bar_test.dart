@@ -166,9 +166,7 @@ void main() {
               'browser_bar_${width.toInt()}_$name',
             );
             // With the pointer on Open in, its tooltip.
-            final mouse = await tester.createGesture(kind: .mouse);
-            addTearDown(mouse.removePointer);
-            await mouse.addPointer(location: tester.getCenter(outside()));
+            await addMouse(tester, tester.getCenter(outside()));
             await tester.pumpAndSettle(const Duration(seconds: 2));
             expectTextInside(tester, width);
             await render(

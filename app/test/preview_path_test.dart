@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls/controls.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -183,10 +182,9 @@ void main() {
           ),
         ),
       );
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(mouse.removePointer);
-      await mouse.addPointer(
-        location: tester.getCenter(find.text('docs / roadmap.md').first),
+      await addMouse(
+        tester,
+        tester.getCenter(find.text('docs / roadmap.md').first),
       );
       await tester.pumpAndSettle();
       await expectLater(

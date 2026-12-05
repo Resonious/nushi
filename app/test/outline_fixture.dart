@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -11,6 +10,7 @@ import 'package:nushi/markdown/markdown_outline.dart';
 import 'package:nushi/transcript/rail.dart';
 
 import 'fake_daemon.dart';
+import 'harness.dart';
 import 'preview_fixture.dart';
 
 export 'preview_fixture.dart' show inPane;
@@ -119,9 +119,7 @@ ScrollPosition outlineScroll(WidgetTester tester) => tester
 
 /// The pointer, a mouse's, over the rail.
 Future<TestGesture> hoverRail(WidgetTester tester) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  addTearDown(mouse.removePointer);
-  await mouse.addPointer(location: Offset.zero);
+  final mouse = await addMouse(tester);
   await mouse.moveTo(tester.getTopLeft(rail) + const Offset(20, 14));
   await tester.pumpAndSettle();
   return mouse;

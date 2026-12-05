@@ -126,13 +126,6 @@ Finder get _marks => codeTextReadOnly
       )
     : find.byType(ChangeMark);
 
-Future<TestGesture> _mouse(WidgetTester tester) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: Offset.zero);
-  addTearDown(mouse.removePointer);
-  return mouse;
-}
-
 void main() {
   setUpAll(loadFonts);
 
@@ -223,7 +216,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(_source());
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(tester.getCenter(_marks.first));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(ChangeCard), findsNothing);

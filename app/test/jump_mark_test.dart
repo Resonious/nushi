@@ -7,7 +7,6 @@
 
 import 'dart:typed_data';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/controls/controls.dart';
@@ -249,9 +248,7 @@ void main() {
       isSemantics(isButton: true, tooltip: 'Jump to latest'),
     );
 
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(face.center);
     await tester.pump();
     expect(_logo, findsNothing);
@@ -295,9 +292,7 @@ void main() {
     expect(JumpChip.innerTurn, lessThan(LogoPainter.driftInner));
 
     // Under the pointer the arrow, in the idle arrow's ink.
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: tester.getCenter(_face));
-    addTearDown(mouse.removePointer);
+    await addMouse(tester, tester.getCenter(_face));
     await tester.pump();
     expect(tester.widget<Icon>(_arrow).color, t.text);
   });

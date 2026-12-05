@@ -34,13 +34,6 @@ Widget _cards({bool open = true}) => themed(
   ),
 );
 
-Future<TestGesture> _pointer(WidgetTester tester) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: const Offset(1, 1));
-  addTearDown(mouse.removePointer);
-  return mouse;
-}
-
 MouseCursor? _cursor() =>
     RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
 
@@ -49,7 +42,7 @@ void main() {
       'shows the open hand, and the closed one while dragged', (tester) async {
     await tester.pumpWidget(_cards());
     expect(find.byType(DragGrip), findsNothing, reason: 'plain at rest');
-    final mouse = await _pointer(tester);
+    final mouse = await addMouse(tester, const Offset(1, 1));
 
     await mouse.moveTo(tester.getCenter(find.text('Review body')));
     await tester.pumpAndSettle();
@@ -80,7 +73,7 @@ void main() {
   testWidgets("folded, the grip takes its summary's place", (tester) async {
     await tester.pumpWidget(_cards(open: false));
     final summary = tester.getRect(find.text('3').first);
-    final mouse = await _pointer(tester);
+    final mouse = await addMouse(tester, const Offset(1, 1));
     await mouse.moveTo(tester.getCenter(find.text('Review')));
     await tester.pumpAndSettle();
     expect(find.text('3'), findsOneWidget, reason: "the other card's");

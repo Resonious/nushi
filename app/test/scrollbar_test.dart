@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
@@ -36,9 +35,7 @@ void main() {
       ),
     );
     await tester.pump(); // the scrollbar's painter has the list's size
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: const Offset(200, 300));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, const Offset(200, 300));
     return (c, mouse);
   }
 
@@ -209,9 +206,7 @@ Future<void> _looks(WidgetTester tester, Tokens tokens, String name) async {
   );
   await tester.pump();
   left.jumpTo(200);
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: const Offset(200, 100));
-  addTearDown(mouse.removePointer);
+  final mouse = await addMouse(tester, const Offset(200, 100));
   await tester.pump();
   await mouse.moveTo(const Offset(314, 30));
   await tester.pump();

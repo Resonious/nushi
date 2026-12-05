@@ -1,6 +1,5 @@
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -115,9 +114,7 @@ void main() {
       final card = find.byType(UsageDayCard);
       expect(card, findsNothing);
       final box = tester.getRect(chart);
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
+      final mouse = await addMouse(tester);
 
       // Tuesday's column, the fifth of seven, high in the plot: 24 from
       // the top (it was 40) so the card, taller by its Cached line, still
@@ -173,9 +170,7 @@ void main() {
   testWidgets('a day without a turn says nothing was used', (tester) async {
     final (_, d) = await _open(tester, quarterUsage());
     final box = tester.getRect(find.byType(UsageDayChart));
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     // The default span is a week: five days back had no turn.
     await mouse.moveTo(Offset(box.right - box.width / 7 * 5.5, box.center.dy));
     await tester.pump();

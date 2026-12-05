@@ -475,11 +475,7 @@ void main() {
           // Scrolled, the pointer at its bar, which is then at its widest:
           // beside the cards, in their margin.
           final panel = tester.getRect(railPanel);
-          final mouse = await tester.createGesture(
-            kind: PointerDeviceKind.mouse,
-          );
-          await mouse.addPointer(location: panel.center);
-          addTearDown(mouse.removePointer);
+          final mouse = await addMouse(tester, panel.center);
           await tester.sendEventToBinding(
             PointerScrollEvent(
               position: panel.center,

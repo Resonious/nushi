@@ -1,5 +1,4 @@
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -69,9 +68,7 @@ void main() {
       sent: Int64(fixtureNow.millisecondsSinceEpoch - 75 * 60 * 1000),
     );
     final tree = await vimTree(tester, await itemEntries(tester, [sent]));
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(tester.getCenter(find.text('Run the suite')));
     await tester.pumpAndSettle();
     expect(find.text('1h ago'), findsOneWidget);

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/actions/palette.dart';
@@ -370,9 +369,7 @@ void main() {
       expect(find.textContaining('Couldn’t save'), findsOneWidget);
       // Its tab's ✕ is a dot until hovered: ⌘W.
       expect(find.byTooltip('Unsaved'), findsOneWidget);
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(mouse.removePointer);
-      await mouse.addPointer(location: Offset.zero);
+      final mouse = await addMouse(tester);
       await mouse.moveTo(
         tester.getCenter(
           find.descendant(

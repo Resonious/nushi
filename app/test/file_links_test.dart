@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/chats/chat.dart';
@@ -106,9 +105,7 @@ void main() {
         expect(opened, ['docs/plan.md', 'lib/main.dart']);
 
         // Underlined, all of it, while the pointer is over a piece.
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        addTearDown(mouse.removePointer);
-        await mouse.addPointer(location: Offset.zero);
+        final mouse = await addMouse(tester);
         await mouse.moveTo(
           tester.getCenter(find.widgetWithText(FileLink, 'plan.md')),
         );

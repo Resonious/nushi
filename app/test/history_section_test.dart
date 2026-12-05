@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat.dart';
@@ -280,9 +279,7 @@ void main() {
     final d = await open(tester, fake);
     final top = _rows(tester).first.row;
     expect(find.widgetWithText(Button, 'Clear'), findsNothing);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(
       tester.getCenter(find.byKey(ValueKey('history-${top.id}'))),
     );
@@ -312,9 +309,7 @@ void main() {
     await tester.pumpAndSettle();
     final gone = _rows(tester).single.row;
     expect(gone.gone, isTrue);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(
       tester.getCenter(find.byKey(ValueKey('history-${gone.id}'))),
     );

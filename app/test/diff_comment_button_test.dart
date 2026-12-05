@@ -1,5 +1,4 @@
 import 'package:diff_view/diff_view.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes/diff_box.dart';
 import 'package:nushi/changes/review_cards.dart';
@@ -53,13 +52,6 @@ Offset _row(WidgetTester tester, int row, {PaneSide side = PaneSide.neu}) {
   return box.topLeft + Offset(unified ? box.width / 2 : x, y);
 }
 
-Future<TestGesture> _mouse(WidgetTester tester) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: Offset.zero);
-  addTearDown(mouse.removePointer);
-  return mouse;
-}
-
 void main() {
   setUpAll(loadFonts);
 
@@ -83,7 +75,7 @@ void main() {
       }
 
       final before = layout();
-      final mouse = await _mouse(tester);
+      final mouse = await addMouse(tester);
       await mouse.moveTo(_row(tester, 2));
       await tester.pump();
       expect(_button, findsOne);
@@ -116,7 +108,7 @@ void main() {
       viewport(tester, Size(unified ? 500 : 1000, 400));
       await tester.pumpWidget(_box());
       await tester.pump();
-      final mouse = await _mouse(tester);
+      final mouse = await addMouse(tester);
       await mouse.moveTo(_row(tester, 2));
       await tester.pump();
       final plus = tester.getCenter(_button);
@@ -142,7 +134,7 @@ void main() {
     viewport(tester, const Size(1000, 400));
     await tester.pumpWidget(_box());
     await tester.pump();
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(_row(tester, 4, side: PaneSide.old));
     await tester.pump();
     expect(tester.getRect(_button).right, lessThan(100));
@@ -159,7 +151,7 @@ void main() {
     viewport(tester, const Size(1000, 400));
     await tester.pumpWidget(_box());
     await tester.pump();
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(_row(tester, 1));
     await tester.pump();
     await mouse.down(tester.getCenter(_button));
@@ -177,7 +169,7 @@ void main() {
     viewport(tester, const Size(1000, 400));
     await tester.pumpWidget(_box(review: false));
     await tester.pump();
-    final mouse = await _mouse(tester);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(_row(tester, 2));
     await tester.pump();
     expect(_button, findsNothing);
@@ -193,7 +185,7 @@ void main() {
         viewport(tester, Size(unified ? 520 : 1000, 300));
         await tester.pumpWidget(_box(tokens: tokens));
         await tester.pump();
-        final mouse = await _mouse(tester);
+        final mouse = await addMouse(tester);
         await mouse.moveTo(_row(tester, 4));
         await tester.pump();
         expect(_button, findsOne);

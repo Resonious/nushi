@@ -6,7 +6,6 @@
 import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/actions/palette.dart';
@@ -194,11 +193,10 @@ void main() {
           'cursor',
         );
         await tester.pumpAndSettle();
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(
-          location: tester.getCenter(find.byTooltip('Chat menu').first),
+        await addMouse(
+          tester,
+          tester.getCenter(find.byTooltip('Chat menu').first),
         );
-        addTearDown(mouse.removePointer);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 700));
         await tester.pump(const Duration(milliseconds: 300));

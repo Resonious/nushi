@@ -167,9 +167,7 @@ void main() {
       ),
     );
     await tester.pump();
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: const Offset(300, 200));
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester, const Offset(300, 200));
     await mouse.moveTo(const Offset(594, 10));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

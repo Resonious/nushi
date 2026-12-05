@@ -228,9 +228,7 @@ void main() {
         )
         .opacity;
     expect(plus(), 0);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    await mouse.addPointer(location: tester.getCenter(find.text('cubby')));
+    final mouse = await addMouse(tester, tester.getCenter(find.text('cubby')));
     await tester.pump();
     expect(plus(), 1);
     await mouse.moveTo(tester.getCenter(find.text('Jot it down')));

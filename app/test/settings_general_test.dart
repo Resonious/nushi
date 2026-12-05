@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,9 +41,7 @@ void main() {
 
   testWidgets('the font, its size and the sleep time are menus that look '
       'it; Show logs is a button', (tester) async {
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+    final mouse = await addMouse(tester);
     Future<MouseCursor> over(String text) async {
       await mouse.moveTo(tester.getCenter(find.text(text)));
       await tester.pump();

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon/daemon.dart' show Daemon;
 import 'package:nushi/flutter_ui.dart';
@@ -156,9 +155,7 @@ _states = {
     // The pointer over the gutter, on a line with no range: the open
     // chevrons show.
     final row = c.globalRectOfLines(30, 30)!;
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    await mouse.addPointer(location: Offset.zero);
+    final mouse = await addMouse(tester);
     await mouse.moveTo(Offset(row.left - 30, row.center.dy));
     await tester.pumpAndSettle();
   },
@@ -230,9 +227,7 @@ void _find(WidgetTester tester, String query) =>
 /// A mouse resting at [at] past a tooltip's wait and fade, where the
 /// fold column and the chip show none.
 Future<void> _rest(WidgetTester tester, Offset at) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  addTearDown(mouse.removePointer);
-  await mouse.addPointer(location: Offset.zero);
+  final mouse = await addMouse(tester);
   await mouse.moveTo(at);
   await tester.pump();
   // A platform tooltip's wait, then its fade in.

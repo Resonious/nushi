@@ -1,5 +1,4 @@
 import 'package:diff_view/diff_view.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes/diff_box.dart';
 import 'package:nushi/changes/diff_comment_button.dart';
@@ -117,13 +116,6 @@ Future<void> _hover(
   await tester.pump();
 }
 
-Future<TestGesture> _mouse(WidgetTester tester) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: Offset.zero);
-  addTearDown(mouse.removePointer);
-  return mouse;
-}
-
 void main() {
   setUpAll(loadFonts);
 
@@ -137,7 +129,7 @@ void main() {
           final c = _diff(tester, count, line, Tokens.dark);
           await tester.pumpWidget(_view(c, unified: unified));
           await tester.pump();
-          final mouse = await _mouse(tester);
+          final mouse = await addMouse(tester);
           await _hover(tester, c, mouse, line, unified: unified, side: side);
           expect(_button, findsOne);
           final button = tester.getRect(_button);
@@ -190,7 +182,7 @@ void main() {
           : tester
                 .widget<SideBySideDiff>(find.byType(SideBySideDiff))
                 .controller;
-      final mouse = await _mouse(tester);
+      final mouse = await addMouse(tester);
       await _hover(tester, c, mouse, 1204, unified: unified);
       await mouse.down(tester.getCenter(_button));
       await tester.pump();
@@ -215,7 +207,7 @@ void main() {
           final c = _diff(tester, count, line, tokens);
           await tester.pumpWidget(_view(c, unified: unified, tokens: tokens));
           await tester.pump();
-          final mouse = await _mouse(tester);
+          final mouse = await addMouse(tester);
           await _hover(tester, c, mouse, line, unified: unified);
           expect(_button, findsOne);
           await render(

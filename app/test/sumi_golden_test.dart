@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/editor/blame_gutter.dart' show BlameShown;
 import 'package:nushi/editor/sumi_theme.dart' show codeTextTheme;
@@ -302,12 +301,10 @@ void main() {
           size: const Size(420, 150),
         );
         expect(shownController(tester).fold(2), isTrue);
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(
-          location:
-              tester.getTopLeft(find.byType(CodeText)) + const Offset(8, 8),
+        await addMouse(
+          tester,
+          tester.getTopLeft(find.byType(CodeText)) + const Offset(8, 8),
         );
-        addTearDown(mouse.removePointer);
         await tester.pump();
         await _matches(tester, 'fold_$name');
       }, variant: onMac);

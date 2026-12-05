@@ -1,5 +1,4 @@
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/details_panel.dart';
 import 'package:nushi/controls/widgets.dart' show IconTap;
@@ -132,9 +131,7 @@ Future<void> _pump(WidgetTester tester) async {
 
 /// A mouse over [finder]'s middle.
 Future<TestGesture> _hover(WidgetTester tester, Finder finder) async {
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: tester.getCenter(finder));
-  addTearDown(mouse.removePointer);
+  final mouse = await addMouse(tester, tester.getCenter(finder));
   await _pump(tester);
   return mouse;
 }
