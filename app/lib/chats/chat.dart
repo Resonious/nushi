@@ -283,11 +283,6 @@ class ChatState extends ChangeNotifier {
   /// one (an older daemon's) is listed by its message's first line.
   Map<String, String> get pinTitles => _pinTitles;
   Map<String, String> _pinTitles = const {};
-  set pinTitles(Map<String, String> v) {
-    if (mapEquals(v, _pinTitles)) return;
-    _pinTitles = Map.unmodifiable(v);
-    notifyListeners();
-  }
 
   DateTime created = DateTime.now();
 
