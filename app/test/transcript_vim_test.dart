@@ -196,6 +196,15 @@ void main() {
       expect(vim.mode, VimMode.normal);
       await vimType(tester, '2');
       expect((vim.hint, vim.pending), (hint, '2'), reason: status);
+      // Beside the pending count in the pill.
+      expect(
+        find.text('Click the question to answer').evaluate().length,
+        hint == null ? 0 : 1,
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('vim pending'))).data,
+        '2',
+      );
       await vimType(tester, 'j');
       expect((vim.pending, vim.mode), ('', VimMode.normal));
       await closeView(tester, d);

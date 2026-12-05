@@ -65,7 +65,8 @@ class VimCursorPainter extends CustomPainter {
 
 /// The transcript's Vim keys' mode as the transcript shows it, over its
 /// pane: a 2-point focus ring inside the pane's edge, and at its bottom
-/// left a pill naming the mode with the keys that matter in it. The
+/// left a pill naming the mode, then what is pending (a count, a first
+/// key, `f` waiting for its character), else the keys that matter. The
 /// hints are labels, not buttons (a press would take the focus and the
 /// selection); in a pane narrower than [vimHintsFrom] the pill shows
 /// alone, and in a wider one it keeps left of the Jump chip, in the
@@ -105,12 +106,22 @@ class VimCue extends StatelessWidget {
               left: _inset,
               bottom: _inset,
               child: width < vimHintsFrom
-                  ? _Pill(mode, hint: vim.hint, hints: const [])
+                  ? _Pill(
+                      mode,
+                      hint: vim.hint,
+                      pending: vim.pending,
+                      hints: const [],
+                    )
                   : ConstrainedBox(
                       constraints: BoxConstraints(
                         maxWidth: width / 2 - _chipRoom(needs: needs) - _inset,
                       ),
-                      child: _Pill(mode, hint: vim.hint, hints: _hints(mode)),
+                      child: _Pill(
+                        mode,
+                        hint: vim.hint,
+                        pending: vim.pending,
+                        hints: _hints(mode),
+                      ),
                     ),
             ),
           ],
@@ -132,16 +143,23 @@ class VimCue extends StatelessWidget {
         ];
 }
 
-/// The mode's name in a pill as wide as the widest name, then those of
+/// The mode's name in a pill as wide as the widest name, then the keys
+/// [pending] as typed, then a flashing [hint]'s words, or else those of
 /// [hints] (a key and its words each) that fit in the width it is given,
-/// whole and in order, or a flashing [hint]'s words, on a chip lifted
-/// off the text as the Jump chip is: its fill and a soft shadow, no
-/// outline (ADR 0111).
+/// whole and in order, on a chip lifted off the text as the Jump chip
+/// is: its fill and a soft shadow, no outline (ADR 0111). Pending keys
+/// take the hints' place, so nothing slides along as they come and go.
 class _Pill extends StatelessWidget {
-  const new(this.mode, {required this.hint, required this.hints});
+  const new(
+    this.mode, {
+    required this.hint,
+    required this.pending,
+    required this.hints,
+  });
 
   final VimMode mode;
   final VimHint? hint;
+  final String pending;
   final List<(String, String)> hints;
 
   static const _widest = 'Visual line';
@@ -152,6 +170,7 @@ class _Pill extends StatelessWidget {
     final t = theme.t;
     final tone = hint == null ? NoteTone.accent : NoteTone.needs;
     final said = hint?.text;
+    final ends = said != null || pending.isNotEmpty;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.lifted,
@@ -165,7 +184,7 @@ class _Pill extends StatelessWidget {
         ],
       ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(3, 3, said == null ? 3 : _end, 3),
+        padding: EdgeInsets.fromLTRB(3, 3, ends ? _end : 3, 3),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -185,6 +204,15 @@ class _Pill extends StatelessWidget {
                 ),
               ],
             ),
+            if (pending.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: _gap),
+                child: Text(
+                  pending,
+                  key: const ValueKey('vim pending'),
+                  style: theme.code(t.text, size: 12),
+                ),
+              ),
             if (said != null)
               Padding(
                 padding: const EdgeInsets.only(left: 10),
@@ -193,7 +221,7 @@ class _Pill extends StatelessWidget {
                   style: theme.ui(t.needs, size: 12, weight: FontWeight.w600),
                 ),
               )
-            else if (hints.isNotEmpty)
+            else if (hints.isNotEmpty && pending.isEmpty)
               Flexible(
                 child: LayoutBuilder(
                   builder: (context, box) {

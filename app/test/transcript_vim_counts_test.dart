@@ -1,7 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
+import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/main.dart' show NushiApp;
 import 'package:nushi/transcript_vim.dart';
 
 import 'fake_daemon.dart';
@@ -195,4 +197,65 @@ void main() {
     expect(vimSelected(tester), '');
     await closeView(tester, d);
   }, variant: onMac);
+
+  testWidgets('the pill shows what is pending in the hints’ place: a count, '
+      'a first key, f waiting, i in Visual; in a narrow pane too', (
+    tester,
+  ) async {
+    String? pending() => switch (find.byKey(const ValueKey('vim pending'))) {
+      final f when f.evaluate().isNotEmpty => tester.widget<Text>(f).data,
+      _ => null,
+    };
+    final (d, vim) = await _normal(tester);
+    expect((pending(), find.text('Select').evaluate().length), (null, 1));
+    final shown = <String?>[];
+    for (final k in ['1', '2', 'g', 'g', '3', 'f', 'x', 'v', 'i']) {
+      await vimType(tester, k);
+      shown.add(pending());
+    }
+    expect(shown, ['1', '12', '12g', null, '3', '3f', null, null, 'i']);
+    expect(find.text('Copy'), findsNothing);
+    await vimEsc(tester);
+    expect((pending(), find.text('Copy').evaluate().length), (null, 1));
+    await closeView(tester, d);
+
+    final (narrow, _) = await vimApp(
+      tester,
+      items: _items,
+      size: const Size(400, 800),
+    );
+    await tester.tap(
+      find.textContaining('What runs'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await vimEsc(tester);
+    await vimType(tester, '4');
+    expect(pending(), '4');
+    await closeView(tester, narrow);
+  }, variant: onMac);
+
+  for (final size in const [Size(1700, 1000), Size(720, 900)]) {
+    renderTest('render: a pending count and f in the pill at '
+        '${size.width.round()}', (tester) async {
+      for (final brightness in renderThemes) {
+        final (d, _) = await vimApp(
+          tester,
+          items: _items,
+          size: size,
+          brightness: brightness,
+        );
+        await tester.tap(
+          find.textContaining('What runs'),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await vimEsc(tester);
+        await vimType(tester, '12f');
+        final at = '${size.width.round()}_${brightness.name}';
+        await render(tester, find.byType(NushiApp), 'vim_pending_$at');
+        await closeView(tester, d);
+      }
+    }, variant: onMac);
+  }
 }

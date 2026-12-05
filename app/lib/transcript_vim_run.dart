@@ -20,6 +20,8 @@ extension _Run on TranscriptVim {
         _changed();
       case final VimRun r:
         _run(r);
+        // The pill lets go of what was pending, whatever the action did.
+        if (!started) _changed();
     }
   }
 
