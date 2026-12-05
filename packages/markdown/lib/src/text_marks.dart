@@ -69,6 +69,14 @@ class TextMark {
     return _rects = rects;
   }
 
+  /// Where it begins: the paragraph its first character is in and that
+  /// character's offset in the paragraph's plain text (a widget span one
+  /// character). Null when it's folded away.
+  (RenderParagraph, int)? get start => switch (_parts) {
+    [final p, ...] => (p.paragraph, p.start),
+    _ => null,
+  };
+
   /// The box it shows in and where in that box, to bring it into view.
   (RenderBox, Rect) get place {
     if (_parts.isEmpty) return (_by, Offset.zero & _by.size);

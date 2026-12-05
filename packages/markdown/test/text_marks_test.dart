@@ -58,6 +58,7 @@ void main() {
     await _look(tester, m, 'relay');
     expect(m.marks, hasLength(3));
     expect([for (final x in m.marks) x.key], ['e 0', 'e 1', 'e 2']);
+    expect([for (final x in m.marks) x.start?.$2], [4, 16, 0]);
   });
 
   testWidgets('a character that changes length when lowered keeps the offsets '
@@ -101,8 +102,12 @@ void main() {
     );
     await _look(tester, m, 'auth/session');
     expect(m.marks, hasLength(1));
+    final (inner, at) = m.marks.single.start!;
+    expect(inner.text.toPlainText(), 'auth/');
+    expect(at, 0);
     await _look(tester, m, 'see auth');
     expect(m.marks, hasLength(1));
+    expect(m.marks.single.start!.$1.text.toPlainText(), startsWith('See '));
     await _look(tester, m, 'nowhere');
     expect(m.marks, isEmpty);
   });
@@ -156,6 +161,7 @@ void main() {
     );
     await _look(tester, m, 'relay');
     expect(m.marks.map((x) => x.folded), [false, true, true]);
+    expect(m.marks.map((x) => x.start?.$2), [4, null, null]);
     expect(count, 2);
     set(() => folded = '');
     await tester.pump();
