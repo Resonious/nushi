@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/fold_marks.dart';
 import 'package:nushi/transcript_cursor.dart';
 import 'package:nushi/transcript_flat.dart';
+import 'package:nushi/transcript_folds.dart';
 import 'package:nushi/transcript_line_finds.dart';
 import 'package:nushi/transcript_motions.dart';
 import 'package:nushi/transcript_screen_motions.dart';
@@ -32,13 +34,42 @@ Widget _entry(int i) => Column(
   ],
 );
 
+/// A fold that is open, standing for a view's own state.
+class _Open implements FoldControl {
+  @override
+  bool open = true;
+}
+
+/// [_entry] as an open fold: its paragraph the header, its closing line
+/// what it holds.
+Widget _folded(int i, FoldControl fold) => FoldMark(
+  fold,
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SelectionContainer.disabled(child: Text('Header $i', style: _style)),
+      Text(
+        'Entry $i has a paragraph of words, long enough to say something.',
+        style: _style,
+      ),
+      FoldMark(
+        fold,
+        part: FoldPart.body,
+        child: Text('Entry $i ends here.', style: _style),
+      ),
+    ],
+  ),
+);
+
 void main() {
   setUpAll(loadFonts);
 
   testWidgets('a press walks the cursor’s entry and its neighbours, not a '
       '2,000-entry transcript', (tester) async {
+    final fold = _Open();
     final tree = await vimTree(tester, [
-      for (var i = 0; i < 2000; i++) ('e$i', _entry(i)),
+      for (var i = 0; i < 2000; i++)
+        ('e$i', i == 1000 ? _folded(i, fold) : _entry(i)),
     ]);
     // An entry's own cost.
     final one = tree.walk()..text(1000);
@@ -131,6 +162,19 @@ void main() {
       clearSpots(rootDelegate(tree.root)!);
       return s;
     });
+    // The fold keys, on the fold's header and inside what it holds.
+    for (final (name, key) in [
+      ('zo', FoldKey.open),
+      ('zc', FoldKey.close),
+      ('za', FoldKey.toggle),
+    ]) {
+      measure(name, (w, s) => foldTurn(w, s, key)!.to);
+      measure('$name inside', (w, s) {
+        final body = (entry: s.entry, offset: w.flat(s.entry).starts.last);
+        return foldTurn(w, body, key)!.to;
+      });
+    }
+    expect(cost.keys, containsAll(['zo', 'zc inside', 'za']));
     for (final MapEntry(:key, :value) in cost.entries) {
       expect(value, lessThanOrEqualTo(3 * entry), reason: key);
     }
