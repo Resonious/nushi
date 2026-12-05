@@ -124,3 +124,17 @@ String? _appKeeps(String k) {
     null => null,
   };
 }
+
+/// Why the keys chosen for binding [id] aren't used (a hand-edited choice
+/// that clashes, or a default another binding took since): its row says
+/// so; null when they are, or none are chosen.
+String? vimUnusedChoice(String id) {
+  final keys = vimKeysOf(id);
+  if (!vimKeysChosen(id) || keys.isEmpty) return null;
+  if (listEquals(vimShownKeys(id), keys)) return null;
+  final text = vimKeysText(keys);
+  return switch (vimRefusal(id, keys)) {
+    final why? => "Your $text isn't used: $why",
+    null => "Your $text isn't used",
+  };
+}

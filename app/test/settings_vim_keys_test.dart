@@ -82,29 +82,56 @@ void main() {
   });
 
   testWidgets('Keyboard shortcuts lists the Vim keys while the setting is '
-      'on, and Stop as ⌃C in Fixed then, Rewind gone', (tester) async {
-    final d = await shortcutsPage(tester);
+      'on, a row each to change, Stop among them and not in Fixed then, '
+      'Rewind gone', (tester) async {
+    final d = await shortcutsPage(tester, size: const Size(1000, 8000));
     expect(find.text('Vim keys'), findsNothing);
     expect(find.byKey(const ValueKey('shortcut-fixed-Rewind')), findsOne);
     vimKeys.value = true;
     await tester.pumpAndSettle();
     expect(find.text('Vim keys'), findsOne);
+    expect(
+      find.text('In the transcript, after Esc in the message box'),
+      findsOne,
+    );
+    for (final (id, keys) in [
+      ('enter', 'Esc'),
+      ('down', 'j'),
+      ('first', 'gg'),
+      ('last', 'G'),
+      ('wordEndBack', 'ge'),
+      ('lineEnd', r'$'),
+      ('halfDown', '⌃D'),
+      ('pageDown', '⌃F'),
+      ('viewTop', 'H'),
+      ('scrollMiddle', 'zz'),
+      ('search', '/'),
+      ('searchNext', 'n'),
+      ('searchWord', '*'),
+      ('visualLine', 'V'),
+      ('inner', 'i'),
+      ('insert', 'i'),
+      ('yankLine', 'yy'),
+      ('escape', 'Esc'),
+      ('stop', '⌃C'),
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('vim-key-$id')),
+          matching: find.text(keys, findRichText: true),
+        ),
+        findsOne,
+        reason: id,
+      );
+    }
     for (final (label, keys) in [
-      ('Left, down, up, right', 'H J K L'),
-      ('First character', 'GG'),
-      ('Last character', '⇧G'),
-      ('Half a view down, up', '⌃D ⌃U'),
-      ('A view down, up', '⌃F ⌃B ⇟ ⇞'),
-      ('Top, middle, bottom of the view', '⇧H ⇧M ⇧L'),
-      ('The line to the middle, top, bottom', 'ZZ ZT ZB'),
-      ('Find, next, back', '/ N ⇧N'),
-      ('Find the word', '*'),
-      ('Visual line', '⇧V'),
-      ('Select inside, around an object', 'I A'),
-      ('Object: word, big word, block', 'W ⇧W P'),
+      ('Left, down, up, right', '← ↓ ↑ →'),
+      ('A view down, up', '⇟ ⇞'),
+      ('Count a motion', '1–9'),
+      ('Copy the selection', '⌘C'),
+      ('Object: word, big word, block', 'w W p'),
       ('Object: quoted text', '" \' `'),
       ('Object: bracketed text', '( ) [ ] { } < >'),
-      ('Back to the message box', 'I A ⇧A ⇧I'),
     ]) {
       final row = find.byKey(ValueKey('shortcut-fixed-$label'));
       expect(row, findsOne, reason: label);
@@ -114,30 +141,41 @@ void main() {
         reason: label,
       );
     }
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('shortcut-fixed-Stop')),
-        matching: find.text('⌃C', findRichText: true),
-      ),
-      findsOne,
-    );
+    expect(find.byKey(const ValueKey('shortcut-fixed-Stop')), findsNothing);
     expect(find.byKey(const ValueKey('shortcut-fixed-Rewind')), findsNothing);
     vimKeys.value = false;
     await tester.pumpAndSettle();
     expect(find.text('Vim keys'), findsNothing);
+    expect(find.byKey(const ValueKey('shortcut-fixed-Stop')), findsOne);
     d.dispose();
   });
 
-  testWidgets('where Control is the command key, a view down and up is '
-      'Page Down and Page Up alone: Ctrl+F finds there', (tester) async {
+  testWidgets('where Control is the command key, a view down and up have '
+      'no key of their own but Page Down and Page Up: Ctrl+F finds there', (
+    tester,
+  ) async {
     native.conventions = linuxConventions;
-    final d = await shortcutsPage(tester);
+    final d = await shortcutsPage(tester, size: const Size(1000, 8000));
     vimKeys.value = true;
     await tester.pumpAndSettle();
     expect(
       find.descendant(
+        of: find.byKey(const ValueKey('vim-key-pageDown')),
+        matching: find.text('None'),
+      ),
+      findsOne,
+    );
+    expect(
+      find.descendant(
         of: find.byKey(const ValueKey('shortcut-fixed-A view down, up')),
         matching: find.text('Page Down Page Up', findRichText: true),
+      ),
+      findsOne,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('vim-key-stop')),
+        matching: find.text('Ctrl+C', findRichText: true),
       ),
       findsOne,
     );

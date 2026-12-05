@@ -45,6 +45,21 @@ List<String> vimDefaultKeys(String id) {
 List<String> vimKeysOf(String id) =>
     _readable(id, vimBindings.value[id]) ?? vimDefaultKeys(id);
 
+/// The keys binding [id] works with now: an action's [vimKeysOf] where
+/// the table could place them (none where not), a chat key's in the
+/// table.
+List<String> vimShownKeys(String id) {
+  final table = vimKeyTable;
+  if (_chatKeys[id] case final c?) {
+    return [if (c == VimChatKey.enter) table.enter else table.stop];
+  }
+  final a = _actions[id];
+  final keys = vimKeysOf(id);
+  if (a == null || keys.isEmpty) return keys;
+  final placed = table.keysOf(a, visual: a.mode == VimIn.visual);
+  return placed == keys.join() ? keys : const [];
+}
+
 /// Whether keys are chosen for binding [id] that can be read: its row
 /// offers Reset.
 bool vimKeysChosen(String id) => _readable(id, vimBindings.value[id]) != null;

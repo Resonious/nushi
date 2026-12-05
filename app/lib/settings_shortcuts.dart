@@ -12,7 +12,9 @@ import 'package:nushi/shortcut_field.dart';
 import 'package:nushi/shortcut_list.dart';
 import 'package:nushi/shortcut_row.dart';
 import 'package:nushi/shortcut_search.dart';
+import 'package:nushi/shortcut_vim_row.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/vim_bindings.dart' show anyVimKeysChosen, resetAllVimKeys;
 import 'package:nushi/widgets.dart';
 
 part 'settings_shortcuts_row.dart';
@@ -60,6 +62,11 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
   /// Whether the keyboard moved last, not the pointer.
   final _keyboard = KeyboardMovedLast();
 
+  late final _vim = VimKeyRows(
+    keyboard: _keyboard,
+    worked: (id) => setState(() => _kept = id),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -75,6 +82,7 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
   @override
   void dispose() {
     _keyboard.dispose();
+    _vim.dispose();
     _search.dispose();
     _searchFocus.dispose();
     for (final f in _fields.values) {
@@ -192,6 +200,7 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
     );
     if (!yes || !mounted) return;
     resetAllKeys();
+    if (vimKeysOn) resetAllVimKeys();
     // The button goes off, which would leave the keyboard nowhere: the
     // first row's field gets it (the first a search shows), or the search
     // when it shows none that can change (no row joins the list).
@@ -216,10 +225,11 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
     _kept = id;
   });
 
-  // The Vim keys' group comes and goes with its setting.
+  // The Vim keys' group comes and goes with its setting, and shows their
+  // keys as bound.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: vimKeys,
+    listenable: Listenable.merge([vimKeys, vimBindings]),
     builder: (context, _) =>
         ValueListenableBuilder(valueListenable: shortcutKeys, builder: _page),
   );
@@ -239,7 +249,9 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
         Button(
           key: const ValueKey('shortcuts-reset-all'),
           label: 'Reset all to defaults',
-          onPressed: rebindable.any((b) => saved.containsKey(b.id))
+          onPressed:
+              rebindable.any((b) => saved.containsKey(b.id)) ||
+                  vimKeysOn && anyVimKeysChosen
               ? _resetAll
               : null,
         ),
@@ -266,10 +278,15 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
             SettingsGroup(
               title: group.title,
               about: group.about,
+              actions: [
+                if (group.title == vimKeysGroup) _vim.resetAll(context),
+              ],
               children: [
                 for (final e in rows)
                   if (e.binding case final b?)
                     _row(context, b, lane)
+                  else if (e.vim case final id?)
+                    _vim.row(id, lane)
                   else
                     FixedShortcutRow(label: e.label, keys: e.keys, lane: lane),
               ],
@@ -282,7 +299,12 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
   /// row being worked on (in a clash, refused, or last listened on), which
   /// stays while the search leaves it out.
   bool _shows(ShortcutGroup g, ShortcutEntry e) {
-    final id = e.binding?.id;
+    final id =
+        e.binding?.id ??
+        switch (e.vim) {
+          final v? => 'vim $v',
+          null => null,
+        };
     if (id != null &&
         (id == _kept || id == _pending?.key.id || id == _refused?.key.id)) {
       return true;
@@ -292,6 +314,7 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
       name: e.label,
       group: g.title,
       keys: e.match,
+      written: e.vim == null ? null : e.keys,
     );
   }
 }

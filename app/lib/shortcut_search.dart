@@ -77,17 +77,22 @@ Set<String> _keyWords(SingleActivator k) => {
 /// or every word one of its keys' as shown or in words ("⌘K", "⌃⇥",
 /// "cmd k", "ctrl tab", "esc"; a word of two letters or more may be a key
 /// word's start, a single letter is the key itself). A key's words are
-/// whole: "ctrl s" doesn't find Ctrl+Shift+P.
+/// whole: "ctrl s" doesn't find Ctrl+Shift+P. A Vim key's keys
+/// [written] as one ("gg") match as typed too, case aside.
 bool shortcutMatches(
   String query, {
   required String name,
   required String group,
   required Iterable<SingleActivator> keys,
+  String? written,
 }) {
   final words = _words(query);
   if (words.isEmpty) return true;
   final names = '$group $name'.toLowerCase();
   if (words.every(names.contains)) return true;
+  if (written != null && query.trim().toLowerCase() == written.toLowerCase()) {
+    return true;
+  }
   for (final k in keys) {
     final known = _keyWords(k);
     bool has(String w) =>

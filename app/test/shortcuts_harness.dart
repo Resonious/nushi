@@ -197,12 +197,13 @@ bool clearShown(WidgetTester tester, String id) =>
     1;
 
 /// Every key's cap ends at its group's right edge, less the row's
-/// padding, a fixed key's too; returns how many were checked.
+/// padding, a fixed key's and a Vim key's too; returns how many were
+/// checked.
 int expectCapsAtEdge(WidgetTester tester) {
   final caps = find.byWidgetPredicate(
     (w) =>
         w.key is ValueKey<String> &&
-        RegExp('^shortcut-(key|fixed)-')
+        RegExp('^(shortcut-(key|fixed)|vim-key)-')
             .hasMatch((w.key! as ValueKey<String>).value),
   );
   var n = 0;
