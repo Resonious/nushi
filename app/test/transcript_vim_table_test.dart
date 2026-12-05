@@ -245,6 +245,39 @@ void main() {
       expect(_read(['g', 'e'], table: t), ['left', 'wordEnd']);
     });
 
+    test('the chat keys are Esc and Ctrl+C unless given; a binding with '
+        'the stop key in it is left out, so the mode passes it on', () {
+      expect(
+        (VimKeyTable.defaults.enter, VimKeyTable.defaults.stop),
+        ('Esc', 'Ctrl+C'),
+      );
+      final t = VimKeyTable.of(
+        {
+          VimAction.left: ['Ctrl+J'],
+          VimAction.right: ['g', 'Ctrl+J'],
+          VimAction.halfDown: ['Ctrl+C'],
+        },
+        stop: 'Ctrl+J',
+        enter: 'Ctrl+K',
+      );
+      expect((t.enter, t.stop), ('Ctrl+K', 'Ctrl+J'));
+      expect(t.binds('Ctrl+J'), isFalse);
+      expect(_read(['Ctrl+C', 'h', 'l'], table: t), [
+        'halfDown',
+        'unknown',
+        'unknown',
+      ]);
+      expect(_read(['g', 'g'], table: t), ['wait', 'first']);
+    });
+
+    test('meets: two actions share keys only where one works in a mode '
+        'the other does too', () {
+      expect(VimAction.insert.meets(VimAction.inner), isFalse);
+      expect(VimAction.yank.meets(VimAction.yankLine), isFalse);
+      expect(VimAction.down.meets(VimAction.inner), isTrue);
+      expect(VimAction.reply.meets(VimAction.swap), isTrue);
+    });
+
     test('keysOf writes an action’s keys as placed, by mode; none for one '
         'left out or not of that mode', () {
       final t = VimKeyTable.of({

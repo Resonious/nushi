@@ -41,17 +41,27 @@ typedef _ModeKeys = ({
 /// actions' default keys and those chosen in their place: for Normal and
 /// for Visual, the keys that act alone and the first keys of two-key
 /// bindings. Digits 1 to 9 start a count and can't begin a binding; a
-/// binding of more than two keys, or one that clashes with one already
-/// placed (the same keys, or one that is the other's first), is left
-/// out, the earlier action in [VimAction]'s order keeping its keys. The
-/// [vimFixed] keys and [vimCopy] are fixed where nothing else took them.
+/// binding of more than two keys, one with the [stop] key in it, or one
+/// that clashes with one already placed (the same keys, or one that is
+/// the other's first), is left out, the earlier action in [VimAction]'s
+/// order keeping its keys. The [vimFixed] keys and [vimCopy] are fixed
+/// where nothing else took them. The chat's keys ([VimChatKey]) are
+/// kept beside: [enter], which starts the mode, and [stop], which the
+/// mode passes on.
 class VimKeyTable {
-  new _(this._normal, this._visual);
+  new _(this._normal, this._visual, {required this.enter, required this.stop});
 
   /// The bindings with [chosen] in place of their actions' defaults where
-  /// [command] is the command key (the one now, if not given).
-  factory of(Map<VimAction, List<String>> chosen, {CommandKey? command}) {
+  /// [command] is the command key (the one now, if not given), and the
+  /// chat's [enter] and [stop] keys (their defaults, if not given).
+  factory of(
+    Map<VimAction, List<String>> chosen, {
+    CommandKey? command,
+    String? enter,
+    String? stop,
+  }) {
     final where = command ?? commandKey;
+    final stops = stop ?? VimChatKey.stop.key;
     _ModeKeys build({required bool visual}) {
       final one = <String, VimAction>{};
       final two = <String, Map<String, VimAction>>{};
@@ -59,7 +69,9 @@ class VimKeyTable {
       for (final a in VimAction.values) {
         if (!a.worksIn(visual: visual)) continue;
         final keys = chosen[a] ?? a.defaultsWith(where);
-        if (keys.isEmpty || keys.length > 2 || keys.any((k) => k.isEmpty)) {
+        if (keys.isEmpty ||
+            keys.length > 2 ||
+            keys.any((k) => k.isEmpty || k == stops)) {
           continue;
         }
         final first = keys.first;
@@ -84,7 +96,12 @@ class VimKeyTable {
       return (one: one, two: two, named: named);
     }
 
-    return VimKeyTable._(build(visual: false), build(visual: true));
+    return VimKeyTable._(
+      build(visual: false),
+      build(visual: true),
+      enter: enter ?? VimChatKey.enter.key,
+      stop: stops,
+    );
   }
 
   /// The actions' own keys here ([VimAction.defaults]): the Mac's, or
@@ -99,6 +116,12 @@ class VimKeyTable {
 
   final _ModeKeys _normal;
   final _ModeKeys _visual;
+
+  /// The key that starts Normal mode: `Esc` or Control with a letter.
+  final String enter;
+
+  /// The key that stops the chat's turn: Control with a letter.
+  final String stop;
 
   _ModeKeys _in({required bool visual}) => visual ? _visual : _normal;
 

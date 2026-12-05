@@ -213,4 +213,25 @@ enum VimAction {
   /// Whether it works in Visual ([visual]) or Normal.
   bool worksIn({required bool visual}) =>
       mode == VimIn.both || (mode == VimIn.visual) == visual;
+
+  /// Whether it works in a mode [other] works in too, so the two can't
+  /// share keys.
+  bool meets(VimAction other) =>
+      mode == VimIn.both || other.mode == VimIn.both || mode == other.mode;
+}
+
+/// The chat's keys that come with the Vim keys, outside the transcript's
+/// mode, each by name with the key that is it by default: one key each,
+/// and never a character, since both are pressed in the message box.
+enum VimChatKey {
+  /// Normal mode, from the message box or the transcript.
+  enter('Esc'),
+
+  /// The chat's turn stopped (in the mode too, which passes it on).
+  stop('Ctrl+C');
+
+  new(this.key);
+
+  /// Its key by default.
+  final String key;
 }
