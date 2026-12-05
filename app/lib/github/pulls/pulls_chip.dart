@@ -92,7 +92,7 @@ class PullsChip extends StatelessWidget {
                 Text('#${primary.number}', style: theme.code(t.link, size: 12)),
                 if (badges && it != null) ...[
                   const SizedBox(width: 6),
-                  ItemBadges(it, wide: false),
+                  ItemBadges(it),
                 ],
                 if (more > 0) ...[
                   const SizedBox(width: 5),

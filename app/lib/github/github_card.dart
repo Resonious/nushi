@@ -88,18 +88,20 @@ String filesWords(int n) => counted(n, 'file');
 /// nothing to show it says why: GitHub doesn't show it to the account,
 /// sign in, couldn't ask (with the last known and its age), or asking.
 class GitHubCard extends StatelessWidget {
-  const new(this.address, this.look, {super.key, this.width = 320});
+  const new(this.address, this.look, {super.key});
 
   final GitHubAddress address;
   final GitHubLook look;
-  final double width;
+
+  /// The card's width.
+  static const _width = 320.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     return Container(
-      width: width,
+      width: _width,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: floatBox(t, radius: NushiTheme.card),
       child: GitHubCardBody(address, look),

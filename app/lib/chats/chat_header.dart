@@ -604,7 +604,7 @@ const double githubChipRoom = 4 + 13 + 3 + 4.0;
 
 /// The most a pull request's chip's badges take once loaded: the gap to
 /// them, the checks' icon, the review's, and the unresolved threads' icon
-/// and a count of two figures (`ItemBadges`, not wide).
+/// and a count of two figures (`ItemBadges`).
 const double githubBadgesRoom = 6 + 14 + 8 + 13 + 8 + 13 + 3 + 14.0;
 
 /// What an issue's chip adds once loaded: only the gap to its (empty)

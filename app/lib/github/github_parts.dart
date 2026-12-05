@@ -44,15 +44,13 @@ List<ChatState> chatsOnItem(Daemon daemon, GitHubRef ref) {
     ..sort((a, b) => b.created.compareTo(a.created));
 }
 
-/// An item's small state line: its state, checks, review decision and
-/// review threads not resolved.
+/// An item's small state line: its state, checks, review decision (a
+/// mark in its color, its words on hover) and review threads not
+/// resolved.
 class ItemBadges extends StatelessWidget {
-  const new(this.item, {super.key, this.wide = true});
+  const new(this.item, {super.key});
 
   final GitHubItem item;
-
-  /// With the review decision's words (else only its color's dot).
-  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -72,14 +70,11 @@ class ItemBadges extends StatelessWidget {
           ),
         if (review != null) ...[
           const SizedBox(width: 8),
-          if (wide)
-            Text(review.$1, style: theme.ui(review.$2, size: 11.5))
-          else
-            tooltip(
-              context,
-              review.$1,
-              Icon(Icons.rate_review_outlined, size: 13, color: review.$2),
-            ),
+          tooltip(
+            context,
+            review.$1,
+            Icon(Icons.rate_review_outlined, size: 13, color: review.$2),
+          ),
         ],
         if (it.unresolved > 0) ...[
           const SizedBox(width: 8),
@@ -313,10 +308,7 @@ class GitHubChip extends StatelessWidget {
           ),
           const SizedBox(width: 3),
           Text('#${l.number}', style: theme.code(t.link, size: 12)),
-          if (it != null) ...[
-            const SizedBox(width: 6),
-            ItemBadges(it, wide: false),
-          ],
+          if (it != null) ...[const SizedBox(width: 6), ItemBadges(it)],
         ],
       ),
     );
