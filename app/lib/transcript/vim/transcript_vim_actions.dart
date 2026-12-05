@@ -15,180 +15,189 @@ enum VimIn { normal, visual, both }
 /// finds, the object `i` selects.
 enum VimAction {
   /// A grapheme left.
-  left(['h'], repeats: true),
+  left(['h'], 'Left', repeats: true),
 
   /// A grapheme right.
-  right(['l'], repeats: true),
+  right(['l'], 'Right', repeats: true),
 
   /// A screen line down.
-  down(['j'], repeats: true),
+  down(['j'], 'Down', repeats: true),
 
   /// A screen line up.
-  up(['k'], repeats: true),
+  up(['k'], 'Up', repeats: true),
 
   /// The next word's start.
-  word(['w'], repeats: true),
+  word(['w'], 'Word', repeats: true),
 
   /// The word's start, or the one before's.
-  wordBack(['b'], repeats: true),
+  wordBack(['b'], 'Word back', repeats: true),
 
   /// The word's end, or the next one's.
-  wordEnd(['e'], repeats: true),
+  wordEnd(['e'], 'Word end', repeats: true),
 
   /// The next big word's start (anything but blanks).
-  bigWord(['W'], repeats: true),
+  bigWord(['W'], 'Big word', repeats: true),
 
   /// The big word's start, or the one before's.
-  bigWordBack(['B'], repeats: true),
+  bigWordBack(['B'], 'Big word back', repeats: true),
 
   /// The big word's end, or the next one's.
-  bigWordEnd(['E'], repeats: true),
+  bigWordEnd(['E'], 'Big word end', repeats: true),
 
   /// The end of the word before.
-  wordEndBack(['g', 'e']),
+  wordEndBack(['g', 'e'], 'End of the word before'),
 
   /// The end of the big word before.
-  bigWordEndBack(['g', 'E']),
+  bigWordEndBack(['g', 'E'], 'End of the big word before'),
 
   /// The logical line's start.
-  lineStart(['0']),
+  lineStart(['0'], 'Line start'),
 
   /// The logical line's first character but blanks.
-  firstNonBlank(['^']),
+  firstNonBlank(['^'], 'First character on the line'),
 
   /// The logical line's last character.
-  lineEnd([r'$']),
+  lineEnd([r'$'], 'Line end'),
 
   /// The block's start, or the one before's.
-  blockStart(['{'], repeats: true),
+  blockStart(['{'], 'Block start', repeats: true),
 
   /// The block's end, or the next one's.
-  blockEnd(['}'], repeats: true),
+  blockEnd(['}'], 'Block end', repeats: true),
 
   /// The first character loaded.
-  first(['g', 'g']),
+  first(['g', 'g'], 'First character'),
 
   /// The last character.
-  last(['G']),
+  last(['G'], 'Last character'),
 
   /// Half a view down.
-  halfDown(['Ctrl+D'], repeats: true),
+  halfDown(['Ctrl+D'], 'Half a view down', repeats: true),
 
   /// Half a view up.
-  halfUp(['Ctrl+U'], repeats: true),
+  halfUp(['Ctrl+U'], 'Half a view up', repeats: true),
 
   /// A view down, the Mac's key ([macOnly]); PageDown too, fixed.
-  pageDown(['Ctrl+F'], repeats: true, macOnly: true),
+  pageDown(['Ctrl+F'], 'A view down', repeats: true, macOnly: true),
 
   /// A view up, the Mac's key ([macOnly]); PageUp too, fixed.
-  pageUp(['Ctrl+B'], repeats: true, macOnly: true),
+  pageUp(['Ctrl+B'], 'A view up', repeats: true, macOnly: true),
 
   /// The top line in view.
-  viewTop(['H']),
+  viewTop(['H'], 'Top of the view'),
 
   /// The middle line in view.
-  viewMiddle(['M']),
+  viewMiddle(['M'], 'Middle of the view'),
 
   /// The bottom line in view.
-  viewBottom(['L']),
+  viewBottom(['L'], 'Bottom of the view'),
 
   /// The cursor's line scrolled to the view's middle.
-  scrollMiddle(['z', 'z']),
+  scrollMiddle(['z', 'z'], 'The line to the middle'),
 
   /// The cursor's line scrolled to the view's top.
-  scrollTop(['z', 't']),
+  scrollTop(['z', 't'], 'The line to the top'),
 
   /// The cursor's line scrolled to the view's bottom.
-  scrollBottom(['z', 'b']),
+  scrollBottom(['z', 'b'], 'The line to the bottom'),
 
   /// The fold at the cursor opened.
-  foldOpen(['z', 'o'], mode: VimIn.normal),
+  foldOpen(['z', 'o'], 'Open fold', mode: VimIn.normal),
 
   /// The open fold at the cursor or around it closed, the cursor on its
   /// header.
-  foldClose(['z', 'c'], mode: VimIn.normal),
+  foldClose(['z', 'c'], 'Close fold', mode: VimIn.normal),
 
   /// The fold at the cursor opened, or closed while open; Enter too,
   /// fixed.
-  foldToggle(['z', 'a'], mode: VimIn.normal),
+  foldToggle(['z', 'a'], 'Toggle fold', mode: VimIn.normal),
 
   /// The find bar, to look for text.
-  search(['/']),
+  search(['/'], 'Find'),
 
   /// The find's next match down.
-  searchNext(['n'], repeats: true),
+  searchNext(['n'], 'Find next', repeats: true),
 
   /// The find's match before, up.
-  searchBack(['N'], repeats: true),
+  searchBack(['N'], 'Find back', repeats: true),
 
   /// The word at the cursor looked for, the next match after it.
-  searchWord(['*']),
+  searchWord(['*'], 'Find the word'),
 
   /// To a character on the line.
-  findForward(['f'], takes: true),
+  findForward(['f'], 'To a character', takes: true),
 
   /// Back to a character on the line.
-  findBack(['F'], takes: true),
+  findBack(['F'], 'Back to a character', takes: true),
 
   /// Till a character on the line.
-  tillForward(['t'], takes: true),
+  tillForward(['t'], 'Till a character', takes: true),
 
   /// Back till a character on the line.
-  tillBack(['T'], takes: true),
+  tillBack(['T'], 'Back till a character', takes: true),
 
   /// The last find again.
-  findAgain([';'], repeats: true),
+  findAgain([';'], 'That find again', repeats: true),
 
   /// The last find again, the other way.
-  findAgainBack([','], repeats: true),
+  findAgainBack([','], 'That find again, back', repeats: true),
 
   /// Into Visual, or out of it.
-  visual(['v']),
+  visual(['v'], 'Visual'),
 
   /// Into Visual line, or out of it.
-  visualLine(['V']),
+  visualLine(['V'], 'Visual line'),
 
   /// The selection's ends swapped.
-  swap(['o'], mode: VimIn.visual),
+  swap(['o'], 'Swap the ends', mode: VimIn.visual),
 
   /// A text object, inside (`iw`, `i(`).
-  inner(['i'], mode: VimIn.visual, takes: true),
+  inner(['i'], 'Select inside an object', mode: VimIn.visual, takes: true),
 
   /// A text object, around (`aw`, `a(`).
-  around(['a'], mode: VimIn.visual, takes: true),
+  around(['a'], 'Select around an object', mode: VimIn.visual, takes: true),
 
   /// Back to the message box.
-  insert(['i'], mode: VimIn.normal),
+  insert(['i'], 'To the message box', mode: VimIn.normal),
 
   /// Back to the message box, as Vim's append.
-  append(['a'], mode: VimIn.normal),
+  append(['a'], 'To the message box, as append', mode: VimIn.normal),
 
   /// Back to the message box, as Vim's append at the line's end.
-  appendAtEnd(['A'], mode: VimIn.normal),
+  appendAtEnd(
+    ['A'],
+    'To the message box, as append at the end',
+    mode: VimIn.normal,
+  ),
 
   /// Back to the message box, as Vim's insert at the line's start.
-  insertAtStart(['I'], mode: VimIn.normal),
+  insertAtStart(
+    ['I'],
+    'To the message box, as insert at the start',
+    mode: VimIn.normal,
+  ),
 
   /// The selection copied.
-  yank(['y'], mode: VimIn.visual),
+  yank(['y'], 'Copy', mode: VimIn.visual),
 
   /// The cursor's logical line copied.
-  yankLine(['y', 'y'], mode: VimIn.normal),
+  yankLine(['y', 'y'], 'Copy the line', mode: VimIn.normal),
 
   /// The cursor's logical line copied, in one key.
-  yankLineShort(['Y'], mode: VimIn.normal),
+  yankLineShort(['Y'], 'Copy the line, one key', mode: VimIn.normal),
 
   /// The Reply box on the selection.
-  reply(['r'], mode: VimIn.visual),
+  reply(['r'], 'Reply', mode: VimIn.visual),
 
   /// A side chat asked about the selection.
-  side(['s'], mode: VimIn.visual),
+  side(['s'], 'Side chat', mode: VimIn.visual),
 
   /// Back to Normal from Visual; a pending key let go.
-  escape(['Esc']);
+  escape(['Esc'], 'Back to Normal');
 
   new(
-    this.keys, {
+    this.keys,
+    this.label, {
     this.mode = VimIn.both,
     this.repeats = false,
     this.takes = false,
@@ -197,6 +206,9 @@ enum VimAction {
 
   /// The keys that do it by default on the Mac, pressed in turn.
   final List<String> keys;
+
+  /// What Settings › Keyboard shortcuts calls it.
+  final String label;
 
   /// Whether its keys are the Mac's alone: Control with a letter that is
   /// an app shortcut where Control is the command key (Ctrl+F finds,
@@ -236,13 +248,16 @@ enum VimAction {
 /// and never a character, since both are pressed in the message box.
 enum VimChatKey {
   /// Normal mode, from the message box or the transcript.
-  enter('Esc'),
+  enter('Esc', 'Start in Normal mode'),
 
   /// The chat's turn stopped (in the mode too, which passes it on).
-  stop('Ctrl+C');
+  stop('Ctrl+C', 'Stop the turn');
 
-  new(this.key);
+  new(this.key, this.label);
 
   /// Its key by default.
   final String key;
+
+  /// What Settings › Keyboard shortcuts calls it.
+  final String label;
 }
