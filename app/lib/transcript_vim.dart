@@ -387,6 +387,8 @@ class TranscriptVim extends ChangeNotifier {
   void dispose() {
     _gone = true;
     if (_mode != VimMode.off) _kept[chat] = _cursor;
+    // The chat's find outlives the transcript: `/`'s hold on it goes.
+    _stopSearch();
     FocusManager.instance.removeListener(_focusMoved);
     _follow(on: false);
     _hintTimer?.cancel();

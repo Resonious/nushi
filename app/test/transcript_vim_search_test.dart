@@ -275,6 +275,20 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets('a transcript gone while `/` holds the bar lets go of the '
+      "chat's find, which outlives it", (tester) async {
+    final (d, _) = await _normal(tester);
+    final chatFind = d.chats['c']!.find;
+    await vimType(tester, '/');
+    await _typeInBar(tester, 'kettle');
+    expect(chatFind.submit, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+    expect(chatFind.submit, isNull);
+    chatFind.close();
+    expect(tester.takeException(), isNull);
+    d.dispose();
+  }, variant: onMac);
+
   testWidgets('with the setting off the find bar is as it was: ⏎ steps '
       'older and nothing else hears it', (tester) async {
     final (d, _) = await vimApp(tester, items: _items, on: false);
