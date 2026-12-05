@@ -15,26 +15,18 @@ class DaemonUpdateBar extends StatelessWidget {
   final Daemon daemon;
 
   @override
-  Widget build(BuildContext context) {
-    return TopBar(
-      child: Row(
+  Widget build(BuildContext context) => TopBar(
+    child: ListenableBuilder(
+      listenable: daemon,
+      builder: (context, _) => Row(
         spacing: 12,
         children: [
-          Expanded(
-            child: ListenableBuilder(
-              listenable: daemon,
-              builder: (context, _) => _Waiting(daemon),
-            ),
-          ),
-          ListenableBuilder(
-            listenable: daemon,
-            builder: (context, _) =>
-                RestartDaemonButton(daemon, label: 'Restart now'),
-          ),
+          Expanded(child: _Waiting(daemon)),
+          RestartDaemonButton(daemon, label: 'Restart now'),
         ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// "Nushi will update its daemon when the chats are idle.", then what it
