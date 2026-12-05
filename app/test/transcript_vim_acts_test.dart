@@ -4,12 +4,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/app_log.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/replies.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/transcript_vim.dart';
+import 'package:nushi/transcript/vim/transcript_vim.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

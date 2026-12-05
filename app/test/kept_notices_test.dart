@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/file_mode.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/kept_notices.dart';
-import 'package:nushi/kept_trouble.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/native/file_mode.dart';
+import 'package:nushi/settings/kept_notices.dart';
+import 'package:nushi/settings/kept_trouble.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

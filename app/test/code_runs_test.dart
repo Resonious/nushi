@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/code_runs.dart';
+import 'package:nushi/composer/code_runs.dart';
+import 'package:nushi/composer/run_text.dart';
+import 'package:nushi/composer/shell_marks.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/run_text.dart';
-import 'package:nushi/shell_marks.dart';
-import 'package:nushi/terminals.dart';
+import 'package:nushi/terminals/terminals.dart';
 
 import 'fake_daemon.dart';
 import 'fake_shells.dart';

@@ -5,16 +5,16 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/blame_gutter.dart' show BlameShown;
-import 'package:nushi/preview.dart' show codeTextReadOnly;
-import 'package:nushi/source_menu.dart' show SourceActions;
-import 'package:nushi/source_spans.dart' show defaultTabSize;
-import 'package:nushi/source_view.dart';
-import 'package:nushi/sumi_view.dart';
+import 'package:nushi/editor/blame_gutter.dart' show BlameShown;
+import 'package:nushi/editor/source_menu.dart' show SourceActions;
+import 'package:nushi/editor/source_spans.dart' show defaultTabSize;
+import 'package:nushi/editor/source_view.dart';
+import 'package:nushi/editor/sumi_view.dart';
+import 'package:nushi/preview/preview.dart' show codeTextReadOnly;
 import 'package:nushi/theme/theme.dart' show NushiTheme;
 import 'package:sumi/sumi.dart';
 
-export 'package:nushi/preview.dart' show codeTextReadOnly;
+export 'package:nushi/preview/preview.dart' show codeTextReadOnly;
 
 // A read-only file's view in tests, under both of the desktop's views
 // until re_editor goes (spec C.1.6, C.4.6): sumi's code view

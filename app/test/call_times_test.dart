@@ -1,19 +1,19 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/call_times.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/clock.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/status.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/live_text.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/status.dart';
-import 'package:nushi/subagents.dart' hide LiveText;
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/tasks/subagents.dart' hide LiveText;
+import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/live_text.dart';
 import 'package:nushi/theme/tokens.dart';
-import 'package:nushi/tool_calls.dart';
+import 'package:nushi/transcript/call_times.dart';
+import 'package:nushi/transcript/tool_calls.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

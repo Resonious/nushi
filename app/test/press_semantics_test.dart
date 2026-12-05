@@ -2,7 +2,7 @@
 // but a Toggle, which is a switch, and a LinkText, which is a link: walked
 // over the component gallery (test/gallery), which builds every control.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

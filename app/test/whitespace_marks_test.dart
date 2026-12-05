@@ -5,14 +5,14 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_actions.dart';
-import 'package:nushi/change_marks.dart' show markBar, markGap;
+import 'package:nushi/actions/app_actions.dart';
+import 'package:nushi/editor/change_marks.dart' show markBar, markGap;
+import 'package:nushi/editor/source_editor.dart';
+import 'package:nushi/editor/whitespace_marks.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/place.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/source_editor.dart';
-import 'package:nushi/whitespace_marks.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/window/place.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:sumi/sumi.dart' show CodeText;
 

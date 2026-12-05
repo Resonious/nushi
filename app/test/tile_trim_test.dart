@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/tile_crop.dart';
-import 'package:nushi/tile_look.dart';
-import 'package:nushi/tile_trim.dart';
+import 'package:nushi/projects/tile_crop.dart';
+import 'package:nushi/projects/tile_look.dart';
+import 'package:nushi/projects/tile_trim.dart';
 
 // What of a tile's own animated image plays (ADR 0112): a trim's frames in
 // an image, how it's kept in `projectTiles`, and how its times are written.

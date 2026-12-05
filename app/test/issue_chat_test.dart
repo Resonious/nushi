@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/issue_chat.dart';
+import 'package:nushi/jira/issue_chat.dart';
 
 // A chat's branch on an issue: its key or number, then its title's ASCII
 // letters and digits, lowercase, words joined by "-", 40 characters of

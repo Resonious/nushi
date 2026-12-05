@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/transcript_find.dart' show FindBar;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/settings.dart' show wrapLines;
-import 'package:nushi/transcript_find.dart' show FindBar;
+import 'package:nushi/settings/settings.dart' show wrapLines;
 
 import 'fake_desktop.dart';
 import 'file_edit_helpers.dart';

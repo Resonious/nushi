@@ -1,18 +1,18 @@
 import 'package:connectrpc/connect.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/terminal_panel.dart';
-import 'package:nushi/terminal_screen.dart';
-import 'package:nushi/terminals.dart';
+import 'package:nushi/terminals/terminal_panel.dart';
+import 'package:nushi/terminals/terminal_screen.dart';
+import 'package:nushi/terminals/terminals.dart';
 import 'package:nushi/theme/contrast.dart';
 import 'package:nushi/theme/theme_file.dart';
 import 'package:nushi/theme/tokens.dart';
 import 'package:nushi/theme/tokyo_night.dart';
-import 'package:nushi/transcript_find.dart';
 import 'package:xterm2/xterm.dart' show TerminalView;
 
 import 'fake_daemon.dart' show FakeDaemon, loadFonts;

@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_bar.dart';
-import 'package:nushi/github_view.dart';
-import 'package:nushi/jira_issue.dart';
-import 'package:nushi/jira_view.dart';
-import 'package:nushi/jira_view_parts.dart';
+import 'package:nushi/github/github_bar.dart';
+import 'package:nushi/github/github_view.dart';
+import 'package:nushi/github/pulls/pull_polls.dart';
+import 'package:nushi/jira/jira_issue.dart';
+import 'package:nushi/jira/jira_view.dart';
+import 'package:nushi/jira/jira_view_parts.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/pull_polls.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart' show loadFonts;

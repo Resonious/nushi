@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:find/find.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/find_marks.dart';
-import 'package:nushi/later_find.dart';
-import 'package:nushi/transcript_find.dart' show FindBar;
+import 'package:nushi/controls/transcript_find.dart' show FindBar;
+import 'package:nushi/editor/find_marks.dart';
+import 'package:nushi/editor/later_find.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart' show codeLines;
 

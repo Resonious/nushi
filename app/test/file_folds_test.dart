@@ -3,13 +3,13 @@ import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/file_folds.dart';
-import 'package:nushi/file_tabs.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/file_folds.dart';
+import 'package:nushi/files/file_tabs.dart';
 import 'package:nushi/flutter_ui.dart' show Size;
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:sumi/sumi.dart';
 
 import 'fake_daemon.dart';

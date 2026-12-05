@@ -1,15 +1,15 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/arrangement.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/sidebar_arrange.dart';
-import 'package:nushi/sidebar_group_header.dart';
-import 'package:nushi/sidebar_rows.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/arrangement.dart';
+import 'package:nushi/sidebar/sidebar_arrange.dart';
+import 'package:nushi/sidebar/sidebar_group_header.dart';
+import 'package:nushi/sidebar/sidebar_rows.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

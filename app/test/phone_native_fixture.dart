@@ -1,17 +1,17 @@
-import 'package:nushi/alerts.dart';
-import 'package:nushi/app_install.dart';
-import 'package:nushi/back_swipe.dart';
-import 'package:nushi/clipboard_files.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/desktop.dart';
-import 'package:nushi/file_mode.dart';
-import 'package:nushi/fonts.dart';
-import 'package:nushi/login_item.dart';
-import 'package:nushi/mermaid.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/speller.dart';
-import 'package:nushi/web_views.dart';
-import 'package:nushi/window_drag.dart';
+import 'package:nushi/alerts/alerts.dart';
+import 'package:nushi/composer/clipboard_files.dart';
+import 'package:nushi/daemon/app_install.dart';
+import 'package:nushi/daemon/login_item.dart';
+import 'package:nushi/markdown/mermaid.dart';
+import 'package:nushi/native/back_swipe.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/desktop.dart';
+import 'package:nushi/native/file_mode.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/native/window_drag.dart';
+import 'package:nushi/settings/fonts.dart';
+import 'package:nushi/spelling/speller.dart';
+import 'package:nushi/web/web_views.dart';
 
 // The phone's native edge in a VM test: it has none (the web app never sets
 // `native`, ADR 0097), so a phone test that reaches a native call fails

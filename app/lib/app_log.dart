@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:nushi/clock.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/text/clock.dart';
 
 /// The app's log (ADR 0038): its errors with their stacks, and what helps
 /// afterwards (starting, connecting, an outdated daemon, restarts). Lines

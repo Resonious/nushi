@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/images.dart';
+import 'package:nushi/images/images.dart';
 
 // What an attached image is sent as (prepareImage): the agent gets it as
 // it was when it's small enough and of a kind it reads, else scaled down

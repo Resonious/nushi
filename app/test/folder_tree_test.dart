@@ -5,12 +5,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/clock.dart';
-import 'package:nushi/file_filter.dart';
-import 'package:nushi/folder_tree.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/files/file_filter.dart';
+import 'package:nushi/files/folder_tree.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/clock.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

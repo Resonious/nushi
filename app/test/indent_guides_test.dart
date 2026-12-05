@@ -1,15 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/file_edit.dart';
+import 'package:nushi/editor/file_edit.dart';
+import 'package:nushi/editor/indent_guides.dart';
+import 'package:nushi/editor/source_editor.dart';
+import 'package:nushi/editor/source_spans.dart';
+import 'package:nushi/editor/source_view.dart';
+import 'package:nushi/editor/whitespace_marks.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/indent_guides.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/source_editor.dart';
-import 'package:nushi/source_spans.dart';
-import 'package:nushi/source_view.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/whitespace_marks.dart';
 import 'package:sumi/sumi.dart' show CodeText;
 
 import 'fake_daemon.dart';

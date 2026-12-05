@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/settings/settings.dart';
 
 // An `app.json` that couldn't be read at launch but can later (a passing
 // disk error, permissions put right): the next save reads it first, so

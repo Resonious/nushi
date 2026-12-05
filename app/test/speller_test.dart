@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/native_macos.dart';
-import 'package:nushi/speller.dart';
-import 'package:nushi/speller_macos.dart';
+import 'package:nushi/native/native_macos.dart';
+import 'package:nushi/spelling/speller.dart';
+import 'package:nushi/spelling/speller_macos.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

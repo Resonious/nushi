@@ -8,9 +8,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_colors.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/drafts.dart';
+import 'package:nushi/chats/chat_colors.dart';
+import 'package:nushi/composer/drafts.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 
 import 'agent_facts_fixture.dart';

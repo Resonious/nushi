@@ -1,14 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/file_view.dart';
+import 'package:nushi/files/file_view.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/markdown_outline.dart';
-import 'package:nushi/preview.dart';
-import 'package:nushi/preview_path.dart';
-import 'package:nushi/rail.dart';
-import 'package:nushi/rail_menu.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/markdown/markdown_outline.dart';
+import 'package:nushi/preview/preview.dart';
+import 'package:nushi/preview/preview_path.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/rail.dart';
+import 'package:nushi/transcript/rail_menu.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/files_pane.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/files_pane.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

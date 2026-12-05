@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/file_text.dart';
-import 'package:nushi/merge_lines.dart';
+import 'package:nushi/editor/file_text.dart';
+import 'package:nushi/editor/merge_lines.dart';
 import 'package:sumi/core.dart' show LineEdit;
 
 void main() {

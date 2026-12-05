@@ -1,17 +1,17 @@
 import 'dart:async';
 
-import 'package:nushi/agent_mark.dart';
-import 'package:nushi/agents.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/agents/agent_mark.dart';
+import 'package:nushi/agents/agents.dart';
+import 'package:nushi/agents/trust_card.dart';
+import 'package:nushi/controls/folder_button.dart';
+import 'package:nushi/controls/widgets.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/folder_button.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/phone/chats_screen.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/ui.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/trust_card.dart';
-import 'package:nushi/widgets.dart';
 
 /// Opens the New chat screen, on [folder] if given ('' for none); a chat
 /// started there opens.

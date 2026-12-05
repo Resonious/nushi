@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/transcript_flat.dart';
-import 'package:nushi/transcript_motions.dart';
+import 'package:nushi/transcript/vim/transcript_flat.dart';
+import 'package:nushi/transcript/vim/transcript_motions.dart';
 
 import 'flat_texts.dart';
 

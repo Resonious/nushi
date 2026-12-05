@@ -2,8 +2,8 @@
 // are set in, the bundled one after it, so a font that's gone or lacks a
 // glyph still draws; unpicked, the theme is as it always was.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/editor/syntax.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/syntax.dart';
 import 'package:nushi/theme/theme.dart';
 
 void main() {

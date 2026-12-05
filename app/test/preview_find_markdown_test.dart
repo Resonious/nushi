@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/markdown_outline.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/markdown/markdown_outline.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'file_edit_helpers.dart';

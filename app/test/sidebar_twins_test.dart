@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/path_name.dart';
-import 'package:nushi/sidebar_groups.dart' show twinParents;
+import 'package:nushi/sidebar/sidebar_groups.dart' show twinParents;
+import 'package:nushi/text/path_name.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

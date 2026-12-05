@@ -3,8 +3,8 @@
 // the chat's files take them in, placed by when they changed.
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_files.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_files.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 
 import 'fake_daemon.dart';

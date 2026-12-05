@@ -2,16 +2,16 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/comment_box.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/draft.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/draft.dart';
+import 'package:nushi/composer/replies.dart';
+import 'package:nushi/controls/inline_edit.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/inline_edit.dart';
-import 'package:nushi/question_card.dart';
-import 'package:nushi/replies.dart';
+import 'package:nushi/github/comment_box.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/transcript/questions/question_card.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

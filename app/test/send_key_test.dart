@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/composer_parts.dart';
-import 'package:nushi/conventions.dart';
+import 'package:nushi/composer/composer_parts.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/settings/settings.dart';
 
 // The one rule of the boxes that send (isSendKey), in both modes of
 // Settings › General's "Enter starts a new line" (ADR 0147), on the Mac

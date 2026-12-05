@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/jira_jql.dart';
+import 'package:nushi/jira/jira_jql.dart';
 
 void main() {
   test('what the word being typed is', () {

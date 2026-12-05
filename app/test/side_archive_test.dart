@@ -1,13 +1,13 @@
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/side_chat.dart';
+import 'package:nushi/chats/side_toast.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/side_chat.dart';
-import 'package:nushi/side_toast.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

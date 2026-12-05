@@ -1,11 +1,11 @@
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/files_pane.dart';
+import 'package:nushi/chats/side_chat.dart';
+import 'package:nushi/files/files_pane.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/pane_title.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/side_chat.dart';
+import 'package:nushi/window/pane_title.dart';
+import 'package:nushi/window/panes.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

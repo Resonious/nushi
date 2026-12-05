@@ -1,17 +1,17 @@
 import 'dart:async';
 
 import 'package:daemon_transport/remote_transport.dart' show Unreachable;
-import 'package:nushi/clock.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/widgets.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/motion.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/motion/slides.dart';
+import 'package:nushi/native/conventions.dart';
 import 'package:nushi/phone/link.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/slides.dart';
+import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/widgets.dart';
 
 /// How the link to the Mac stands, while it's down: a quiet
 /// "Reconnecting…" at first; after two failed tries, why it can't reach

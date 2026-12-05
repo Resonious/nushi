@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/editor/source_editor.dart' show passing;
+import 'package:nushi/editor/sumi_theme.dart' show codeTextTheme;
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/source_editor.dart' show passing;
-import 'package:nushi/sumi_theme.dart' show codeTextTheme;
 import 'package:sumi/sumi.dart';
 
 import 'fake_daemon.dart';

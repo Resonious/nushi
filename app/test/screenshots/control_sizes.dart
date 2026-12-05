@@ -6,17 +6,17 @@ import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/cleanup_dialog.dart';
-import 'package:nushi/collapsible.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/agents/mcp/mcp_form.dart';
+import 'package:nushi/agents/mcp/mcp_servers.dart';
+import 'package:nushi/controls/widgets.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/mcp_form.dart';
-import 'package:nushi/mcp_servers.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/widgets.dart';
+import 'package:nushi/transcript/collapsible.dart';
+import 'package:nushi/worktrees/cleanup_dialog.dart';
 
 import '../fake_daemon.dart';
 import '../github_fixture.dart';

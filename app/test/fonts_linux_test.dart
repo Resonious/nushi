@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/fonts_linux.dart';
+import 'package:nushi/settings/fonts_linux.dart';
 
 void main() {
   test("Linux's monospaced fonts are fc-list's families, each by its first "

@@ -5,8 +5,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/list_motion.dart';
-import 'package:nushi/motion.dart';
+import 'package:nushi/motion/list_motion.dart';
+import 'package:nushi/motion/motion.dart';
 import 'package:nushi/phone/phone.dart';
 
 import 'fake_daemon.dart';

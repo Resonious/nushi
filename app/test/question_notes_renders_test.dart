@@ -5,7 +5,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/question_card.dart';
+import 'package:nushi/transcript/questions/question_card.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -1,5 +1,5 @@
-import 'package:nushi/app_install.dart';
-import 'package:nushi/native.dart';
+import 'package:nushi/daemon/app_install.dart';
+import 'package:nushi/native/native.dart';
 
 /// The installed app as a test has it, in the Mac's place: no packaged
 /// daemon unless the test gives one, and what it was asked to start and

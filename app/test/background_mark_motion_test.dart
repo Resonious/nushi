@@ -6,11 +6,11 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/background_mark.dart';
+import 'package:nushi/chats/status.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/status.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/tasks/background_mark.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

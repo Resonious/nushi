@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/folder_button.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/folder_button.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

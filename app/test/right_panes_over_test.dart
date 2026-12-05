@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_pane.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/chat_view.dart';
-import 'package:nushi/files_pane.dart';
+import 'package:nushi/browser/browser_pane.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/chats/chat_view.dart';
+import 'package:nushi/chats/side_chat.dart';
+import 'package:nushi/files/files_pane.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/side_chat.dart';
-import 'package:nushi/terminal_panel.dart';
-import 'package:nushi/transcript.dart';
+import 'package:nushi/terminals/terminal_panel.dart';
+import 'package:nushi/transcript/transcript.dart';
+import 'package:nushi/window/panes.dart';
 
 import 'browser_fixture.dart' show browserFakes;
 import 'fake_daemon.dart' show loadFonts;

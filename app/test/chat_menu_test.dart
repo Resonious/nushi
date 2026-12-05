@@ -1,10 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/changes/review.dart';
+import 'package:nushi/controls/menu.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/menu.dart';
-import 'package:nushi/review.dart';
-import 'package:nushi/sidebar.dart';
+import 'package:nushi/sidebar/sidebar.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/review.dart';
+import 'package:nushi/changes/review.dart';
+import 'package:nushi/daemon/daemon.dart';
 
 // reviews.json that doesn't read whole is never written over: a comment
 // that doesn't read is dropped and the file copied aside first, one that

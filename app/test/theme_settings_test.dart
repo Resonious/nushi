@@ -5,16 +5,16 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show IconTap;
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/controls.dart' show IconTap;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_theme.dart';
-import 'package:nushi/settings_view.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_theme.dart';
+import 'package:nushi/settings/settings_view.dart';
+import 'package:nushi/settings/theme_files.dart';
+import 'package:nushi/settings/theme_preview.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/theme_files.dart';
-import 'package:nushi/theme_preview.dart';
 
 import 'fake_daemon.dart';
 import 'fake_desktop.dart';

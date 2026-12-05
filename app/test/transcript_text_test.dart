@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/tool_parts.dart';
-import 'package:nushi/transcript_cursor.dart';
+import 'package:nushi/transcript/tool_parts.dart';
+import 'package:nushi/transcript/vim/transcript_cursor.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

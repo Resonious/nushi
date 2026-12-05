@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/plain_tabs.dart';
+import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/plain_tabs.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/widgets.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

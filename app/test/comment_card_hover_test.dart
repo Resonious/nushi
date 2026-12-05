@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/changes/review.dart';
+import 'package:nushi/changes/review_cards.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/review.dart';
-import 'package:nushi/review_cards.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

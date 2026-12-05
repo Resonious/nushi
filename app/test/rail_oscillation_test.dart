@@ -1,17 +1,17 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_pane.dart';
-import 'package:nushi/chat_panes.dart';
-import 'package:nushi/chat_view.dart';
-import 'package:nushi/details_panel.dart';
+import 'package:nushi/browser/browser_pane.dart';
+import 'package:nushi/chats/chat_panes.dart';
+import 'package:nushi/chats/chat_view.dart';
+import 'package:nushi/chats/details_panel.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/sidebar.dart';
-import 'package:nushi/slides.dart';
-import 'package:nushi/transcript.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/motion/slides.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/sidebar.dart';
+import 'package:nushi/transcript/transcript.dart';
+import 'package:nushi/window/panes.dart';
 
 import 'browser_fixture.dart' show browserFakes;
 import 'fake_daemon.dart';

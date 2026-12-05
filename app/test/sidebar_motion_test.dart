@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_pins.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/list_motion.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/sidebar.dart';
-import 'package:nushi/sidebar_groups.dart';
+import 'package:nushi/motion/list_motion.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/sidebar/chat_pins.dart';
+import 'package:nushi/sidebar/sidebar.dart';
+import 'package:nushi/sidebar/sidebar_groups.dart';
 
 import 'fake_daemon.dart';
 import 'sidebar_fixture.dart';

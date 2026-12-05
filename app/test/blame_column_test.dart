@@ -1,9 +1,9 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/blame.dart';
-import 'package:nushi/blame_column.dart';
-import 'package:nushi/blame_gutter.dart';
+import 'package:nushi/editor/blame.dart';
+import 'package:nushi/editor/blame_column.dart';
+import 'package:nushi/editor/blame_gutter.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:sumi/sumi.dart';

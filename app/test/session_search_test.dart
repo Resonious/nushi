@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:connectrpc/connect.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/chats/new_chat.dart';
+import 'package:nushi/chats/session_search.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/new_chat.dart';
-import 'package:nushi/session_search.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

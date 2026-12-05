@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:nushi/drafts.dart';
+import 'package:nushi/composer/drafts.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show ImageData;
 import 'package:nushi/phone/platform.dart';
 

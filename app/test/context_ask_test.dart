@@ -1,10 +1,10 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/details_panel.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/details_panel.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

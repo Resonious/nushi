@@ -1,10 +1,10 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/copy_command.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/copy_command.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 

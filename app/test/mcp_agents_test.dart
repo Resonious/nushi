@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show NotePill, NoteTone, Tap;
-import 'package:nushi/disclosure.dart';
+import 'package:nushi/agents/mcp/mcp.dart';
+import 'package:nushi/agents/mcp/mcp_agent.dart';
+import 'package:nushi/agents/mcp/mcp_servers.dart';
+import 'package:nushi/agents/mcp/mcp_summary.dart';
+import 'package:nushi/controls/controls.dart' show NotePill, NoteTone, Tap;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/mcp.dart';
-import 'package:nushi/mcp_agent.dart';
-import 'package:nushi/mcp_servers.dart';
-import 'package:nushi/mcp_summary.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/motion/disclosure.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart' show loadFonts;

@@ -1,12 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
+import 'package:nushi/chats/chat.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/settings.dart' show vimKeys;
-import 'package:nushi/transcript.dart';
-import 'package:nushi/transcript_vim.dart';
-import 'package:nushi/typed.dart';
+import 'package:nushi/settings/settings.dart' show vimKeys;
+import 'package:nushi/transcript/transcript.dart';
+import 'package:nushi/transcript/typed.dart';
+import 'package:nushi/transcript/vim/transcript_vim.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

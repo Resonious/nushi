@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_tabs.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/file_tabs.dart';
-import 'package:nushi/preview_entry.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/browser/browser_tabs.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/files/file_tabs.dart';
+import 'package:nushi/preview/preview_entry.dart';
+import 'package:nushi/settings/settings.dart';
 
 // A chat's file tabs and browser tabs, apart (ADR 0094, 0123).
 

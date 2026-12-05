@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/transcript_flat.dart';
+import 'package:nushi/transcript/vim/transcript_flat.dart';
 
 void main() {
   group('flat text', () {

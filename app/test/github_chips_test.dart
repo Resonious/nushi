@@ -1,14 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/line_icons.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_card.dart';
-import 'package:nushi/github_items.dart';
-import 'package:nushi/github_link_chip.dart';
-import 'package:nushi/line_icons.dart';
+import 'package:nushi/github/github_card.dart';
+import 'package:nushi/github/github_items.dart';
+import 'package:nushi/github/github_link_chip.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

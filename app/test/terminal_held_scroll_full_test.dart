@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/terminal_session.dart';
+import 'package:nushi/terminals/terminal_session.dart';
 import 'package:xterm2/xterm.dart';
 
 import 'terminal_select_fixture.dart';

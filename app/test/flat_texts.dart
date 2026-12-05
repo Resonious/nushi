@@ -1,4 +1,4 @@
-import 'package:nushi/transcript_flat.dart';
+import 'package:nushi/transcript/vim/transcript_flat.dart';
 
 /// Entries of parts, as the transcript's motions and text objects read
 /// them; [read] holds the entries they read.

@@ -1,15 +1,15 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/clock.dart';
+import 'package:nushi/chats/chat.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/motion.dart';
+import 'package:nushi/motion/motion.dart';
 import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/phone/platform.dart';
-import 'package:nushi/subagents.dart';
-import 'package:nushi/workflow_card.dart';
-import 'package:nushi/workflow_pane.dart';
+import 'package:nushi/tasks/subagents.dart';
+import 'package:nushi/tasks/workflow_card.dart';
+import 'package:nushi/tasks/workflow_pane.dart';
+import 'package:nushi/text/clock.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

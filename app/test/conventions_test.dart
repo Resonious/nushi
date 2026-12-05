@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/conventions.dart';
+import 'package:nushi/native/conventions.dart';
 
 // The words a phone uses for its paired computer, by the system its daemon
 // says it runs on (PingResponse.os, as Go names it).

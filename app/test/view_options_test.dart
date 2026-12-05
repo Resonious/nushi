@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

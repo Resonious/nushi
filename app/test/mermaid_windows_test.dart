@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/mermaid.dart';
-import 'package:nushi/mermaid_windows.dart';
+import 'package:nushi/markdown/mermaid.dart';
+import 'package:nushi/markdown/mermaid_windows.dart';
 
 // Windows's diagrams against a faked runner (`nushi/webview`): its web
 // views load the page at once, and their script answers or, while [hang]

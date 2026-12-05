@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript_find.dart';
-import 'package:nushi/web_find_macos.dart';
+import 'package:nushi/web/web_find_macos.dart';
 
 // The Mac's page find (issue 63, ADR 0143) asks the Swift side's PageFind
 // over `nushi/browser`: what it sends, and what it makes of the answer.

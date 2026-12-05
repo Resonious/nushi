@@ -1,14 +1,14 @@
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/fork_toast.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/fork_toast.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

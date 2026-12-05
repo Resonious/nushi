@@ -1,10 +1,10 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show Button, Toggle;
+import 'package:nushi/controls/controls.dart' show Button, Toggle;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/remote.dart';
+import 'package:nushi/settings/remote.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart' show FakeDaemon, loadFonts;

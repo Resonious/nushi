@@ -1,17 +1,17 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/clock.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/pinned_plan.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/grow.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/pinned_plan.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/slides.dart';
-import 'package:nushi/thinking.dart';
-import 'package:nushi/transcript_entries.dart';
-import 'package:nushi/turn_status.dart';
+import 'package:nushi/motion/grow.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/motion/slides.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/clock.dart';
+import 'package:nushi/transcript/thinking.dart';
+import 'package:nushi/transcript/transcript_entries.dart';
+import 'package:nushi/transcript/turn_status.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/toast.dart';
+import 'package:nushi/controls/widgets.dart' show runAndSay, showError;
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/slides.dart';
+import 'package:nushi/motion/slides.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/toast.dart';
-import 'package:nushi/widgets.dart' show runAndSay, showError;
 
 import 'harness.dart';
 

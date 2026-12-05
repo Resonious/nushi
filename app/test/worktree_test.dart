@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/worktree.dart';
+import 'package:nushi/worktrees/worktree.dart';
 
 void main() {
   test('deleting asks for force only where work would be lost', () {

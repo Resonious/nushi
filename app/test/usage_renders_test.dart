@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/place.dart';
+import 'package:nushi/window/place.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/clock.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/composer_parts.dart';
-import 'package:nushi/composer_plus.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/rewind.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/composer_parts.dart';
+import 'package:nushi/composer/composer_plus.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/rewind.dart';
+import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

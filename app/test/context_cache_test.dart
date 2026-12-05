@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/context_cache.dart';
+import 'package:nushi/chats/context_cache.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 
 ContextCategory _c(

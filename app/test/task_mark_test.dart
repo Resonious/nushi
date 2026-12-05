@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/background_commands.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/drawn.dart';
+import 'package:nushi/chats/chat.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/spinner.dart';
-import 'package:nushi/subagents.dart';
+import 'package:nushi/motion/drawn.dart';
+import 'package:nushi/motion/spinner.dart';
+import 'package:nushi/tasks/background_commands.dart';
+import 'package:nushi/tasks/subagents.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

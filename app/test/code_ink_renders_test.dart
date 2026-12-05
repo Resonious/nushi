@@ -4,11 +4,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/transcript_find.dart';
+import 'package:nushi/editor/later_find.dart' show LaterHits;
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/later_find.dart' show LaterHits;
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/transcript_find.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';

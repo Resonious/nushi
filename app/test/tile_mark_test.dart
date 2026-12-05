@@ -4,10 +4,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/project_tile.dart';
+import 'package:nushi/projects/project_tile.dart';
+import 'package:nushi/projects/tile_look.dart';
+import 'package:nushi/projects/tile_mark.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/tile_look.dart';
-import 'package:nushi/tile_mark.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -1,11 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/composer_parts.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/composer_parts.dart';
+import 'package:nushi/composer/replies.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/spell_check.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/spelling/spell_check.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

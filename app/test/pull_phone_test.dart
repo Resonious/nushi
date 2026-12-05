@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_card.dart';
-import 'package:nushi/github_items.dart';
-import 'package:nushi/github_link_chip.dart';
+import 'package:nushi/github/github_card.dart';
+import 'package:nushi/github/github_items.dart';
+import 'package:nushi/github/github_link_chip.dart';
+import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/phone/platform.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/pull_states.dart';
 
 import 'fake_daemon.dart';
 import 'github_fixture.dart' show item, pull;

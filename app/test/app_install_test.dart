@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_install.dart';
+import 'package:nushi/daemon/app_install.dart';
 
 // The environment the app gives what it starts: its own, less Nushi's
 // variables; the daemon's also names its data folder.

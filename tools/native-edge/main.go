@@ -57,7 +57,7 @@ var native = []struct {
 	// Linux opens links through its runner, never url_launcher, whose launch
 	// would pass Nushi's variables on (ADR 0104); web_views.dart uses it
 	// only for the phone's web app (kIsWeb).
-	{regexp.MustCompile(`['"]package:url_launcher/`), "url_launcher", []platform{mac}, "web_views.dart"},
+	{regexp.MustCompile(`['"]package:url_launcher/`), "url_launcher", []platform{mac}, "web/web_views.dart"},
 }
 
 // platformFile is a URI of a platform's file, as an import, export or part

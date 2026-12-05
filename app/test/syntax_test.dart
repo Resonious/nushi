@@ -1,6 +1,6 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/syntax.dart';
+import 'package:nushi/editor/syntax.dart';
 import 'package:nushi/theme/tokens.dart';
 
 /// Each highlighted run of [code] in [language] as `text: capture`, line

@@ -1,16 +1,16 @@
 import 'package:connectrpc/connect.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_pane.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/browser/browser_pane.dart';
+import 'package:nushi/browser/servers_menu.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/widgets.dart' show RunningHost, ToastHost;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/preview_entry.dart';
-import 'package:nushi/servers_menu.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/preview/preview_entry.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/widgets.dart' show RunningHost, ToastHost;
 
 import 'browser_fixture.dart';
 import 'fake_daemon.dart';

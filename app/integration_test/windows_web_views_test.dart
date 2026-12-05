@@ -5,11 +5,11 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/mermaid_windows.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/native_windows.dart';
-import 'package:nushi/web_page_windows.dart';
-import 'package:nushi/web_view_windows.dart';
+import 'package:nushi/markdown/mermaid_windows.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/native/native_windows.dart';
+import 'package:nushi/web/web_page_windows.dart';
+import 'package:nushi/web/web_view_windows.dart';
 
 // The Windows runner's web views (windows/runner/web_views.cpp, ADR 0134)
 // against the real WebView2, through the Dart that uses them:

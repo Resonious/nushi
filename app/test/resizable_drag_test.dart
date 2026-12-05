@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/window/panes.dart';
 
 import 'harness.dart';
 

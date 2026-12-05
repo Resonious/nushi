@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/fences.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/fences.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -1,12 +1,12 @@
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/diff_box.dart';
+import 'package:nushi/changes/diff_box.dart';
+import 'package:nushi/changes/review.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/review.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/tool_calls.dart';
+import 'package:nushi/transcript/tool_calls.dart';
 
 import 'harness.dart';
 

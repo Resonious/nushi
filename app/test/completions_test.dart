@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/completions.dart';
+import 'package:nushi/composer/completions.dart';
 
 void main() {
   test('names whose last part starts with what is typed first, then the '

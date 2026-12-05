@@ -1,7 +1,7 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/blame.dart';
-import 'package:nushi/file_tabs.dart';
+import 'package:nushi/editor/blame.dart';
+import 'package:nushi/files/file_tabs.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 
 import 'change_marks_test.dart' show changeShown;

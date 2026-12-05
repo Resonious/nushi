@@ -3,16 +3,16 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/images.dart';
-import 'package:nushi/project_tile.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/tile_crop.dart';
-import 'package:nushi/tile_images.dart';
-import 'package:nushi/tile_look.dart';
-import 'package:nushi/tile_picture.dart';
-import 'package:nushi/tile_trim.dart';
+import 'package:nushi/images/images.dart';
+import 'package:nushi/projects/project_tile.dart';
+import 'package:nushi/projects/tile_crop.dart';
+import 'package:nushi/projects/tile_images.dart';
+import 'package:nushi/projects/tile_look.dart';
+import 'package:nushi/projects/tile_picture.dart';
+import 'package:nushi/projects/tile_trim.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

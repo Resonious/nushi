@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_pull.dart';
-import 'package:nushi/clock.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pull_cache.dart';
-import 'package:nushi/pull_link.dart';
-import 'package:nushi/pull_skeleton.dart';
+import 'package:nushi/github/pulls/chat_pull.dart';
+import 'package:nushi/github/pulls/pull_cache.dart';
+import 'package:nushi/github/pulls/pull_link.dart';
+import 'package:nushi/github/pulls/pull_skeleton.dart';
+import 'package:nushi/text/clock.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

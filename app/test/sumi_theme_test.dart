@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/transcript_find.dart' show findColors;
+import 'package:nushi/editor/sumi_theme.dart';
+import 'package:nushi/editor/syntax.dart' show codeOnTintContrast;
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/sumi_theme.dart';
-import 'package:nushi/syntax.dart' show codeOnTintContrast;
 import 'package:nushi/theme/contrast.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript_find.dart' show findColors;
 import 'package:sumi/sumi.dart';
 
 import 'harness.dart';

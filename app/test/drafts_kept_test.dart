@@ -3,9 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/drafts.dart';
-import 'package:nushi/drafts_mac.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/drafts.dart';
+import 'package:nushi/composer/drafts_mac.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show ImageData;
 
 // What was kept and couldn't be read is never written over: a

@@ -9,16 +9,17 @@
 // (`make renders`).
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/composer.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/replies.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/place.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart';
-import 'package:nushi/shortcut_vim_row.dart' show vimSecondKeyWithin;
-import 'package:nushi/transcript_vim.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/settings/shortcuts/shortcut_vim_row.dart'
+    show vimSecondKeyWithin;
+import 'package:nushi/transcript/vim/transcript_vim.dart';
+import 'package:nushi/window/place.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

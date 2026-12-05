@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' as pb;
-import 'package:nushi/terminal_panel.dart';
+import 'package:nushi/terminals/terminal_panel.dart';
 import 'package:xterm2/xterm.dart';
 
 import 'terminal_select_fixture.dart';

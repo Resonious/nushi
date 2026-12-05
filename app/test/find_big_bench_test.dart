@@ -5,9 +5,9 @@ import 'package:find/find.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/editor_find.dart';
-import 'package:nushi/find_marks.dart';
-import 'package:nushi/later_find.dart';
+import 'package:nushi/editor/editor_find.dart';
+import 'package:nushi/editor/find_marks.dart';
+import 'package:nushi/editor/later_find.dart';
 import 'package:re_editor/re_editor.dart';
 
 import 'big_sql.dart';

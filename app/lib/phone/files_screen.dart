@@ -1,14 +1,14 @@
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/file_filter.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/file_filter.dart';
+import 'package:nushi/files/folder_tree.dart';
+import 'package:nushi/files/tree_dots.dart';
+import 'package:nushi/files/tree_rows.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/folder_tree.dart';
 import 'package:nushi/phone/preview_screen.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/tree_dots.dart';
-import 'package:nushi/tree_rows.dart';
 
 /// The Mac's Files pane on the phone: the same tree of the chat's folder
 /// ([FolderTree], the same rows a size up), a tap opening a folder or a

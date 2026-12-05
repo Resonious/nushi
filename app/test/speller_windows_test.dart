@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/speller_windows.dart';
+import 'package:nushi/spelling/speller_windows.dart';
 
 void main() {
   test("the checker is the user's locale's, else its language's first, "

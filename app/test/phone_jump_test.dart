@@ -4,12 +4,12 @@
 // back down.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/jump_chip.dart';
 import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/jump_chip.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_actions.dart';
-import 'package:nushi/bundled_daemon.dart';
-import 'package:nushi/controls.dart' show Button, Toggle;
-import 'package:nushi/daemon.dart';
-import 'package:nushi/daemon_settings.dart';
+import 'package:nushi/actions/app_actions.dart';
+import 'package:nushi/controls/controls.dart' show Button, Toggle;
+import 'package:nushi/daemon/bundled_daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/logs_section.dart';
+import 'package:nushi/settings/daemon_settings.dart';
+import 'package:nushi/settings/logs_section.dart';
 
 import 'fake_app_install.dart';
 import 'fake_daemon.dart';

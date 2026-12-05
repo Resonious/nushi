@@ -1,14 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_page.dart';
-import 'package:nushi/browser_pane.dart';
-import 'package:nushi/chat.dart';
+import 'package:nushi/browser/browser_page.dart';
+import 'package:nushi/browser/browser_pane.dart';
+import 'package:nushi/chats/chat.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/outside_page.dart';
-import 'package:nushi/preview_entry.dart';
+import 'package:nushi/preview/preview_entry.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/web_views.dart';
-import 'package:nushi/web_views_linux.dart';
+import 'package:nushi/web/outside_page.dart';
+import 'package:nushi/web/web_views.dart';
+import 'package:nushi/web/web_views_linux.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/transcript_vim_actions.dart';
-import 'package:nushi/transcript_vim_table.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/transcript/vim/transcript_vim_actions.dart';
+import 'package:nushi/transcript/vim/transcript_vim_table.dart';
 
 /// [keys] read in turn, each a token typing itself: what each read gave,
 /// as `wait`, `unknown`, `dropped` or the action with its count and

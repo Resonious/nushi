@@ -1,13 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/changes/review.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/composer/replies.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/review.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

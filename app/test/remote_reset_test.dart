@@ -1,11 +1,11 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/remote.dart';
-import 'package:nushi/remote_reset.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/remote.dart';
+import 'package:nushi/settings/remote_reset.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

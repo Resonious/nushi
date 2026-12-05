@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/syntax.dart';
+import 'package:nushi/editor/syntax.dart';
 
 void main() {
   test("a code block's label names its language", () {

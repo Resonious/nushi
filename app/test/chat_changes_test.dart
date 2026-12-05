@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_changes.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/changes/chat_changes.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/marks_base.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/marks_base.dart';
 
 import 'fake_daemon.dart';
 

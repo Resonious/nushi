@@ -5,11 +5,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/key_choice.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart';
-import 'package:nushi/shortcut_row.dart';
-import 'package:nushi/shortcut_search.dart';
+import 'package:nushi/keys/key_choice.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/settings/shortcuts/shortcut_row.dart';
+import 'package:nushi/settings/shortcuts/shortcut_search.dart';
 
 import 'harness.dart';
 import 'shortcuts_harness.dart';

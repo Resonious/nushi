@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/subagent_pane.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/tasks/subagent_pane.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

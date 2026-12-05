@@ -5,7 +5,7 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show Tap;
+import 'package:nushi/controls/controls.dart' show Tap;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 

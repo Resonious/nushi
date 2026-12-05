@@ -1,14 +1,14 @@
 import 'dart:collection';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/file_tabs.dart';
-import 'package:nushi/files_pane.dart';
-import 'package:nushi/files_top_row.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/file_tabs.dart';
+import 'package:nushi/files/files_pane.dart';
+import 'package:nushi/files/files_top_row.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show EventsResponse;
 import 'package:nushi/main.dart';
-import 'package:nushi/preview_entry.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/preview/preview_entry.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart' show FakeDaemon;
 import 'harness.dart';

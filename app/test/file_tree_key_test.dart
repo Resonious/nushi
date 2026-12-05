@@ -2,14 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_bar.dart';
-import 'package:nushi/files_tree.dart';
+import 'package:nushi/actions/palette.dart';
+import 'package:nushi/browser/browser_bar.dart';
+import 'package:nushi/chats/side_chat.dart';
+import 'package:nushi/controls/transcript_find.dart' show FindBar;
+import 'package:nushi/files/files_tree.dart';
+import 'package:nushi/files/open_file.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/open_file.dart';
-import 'package:nushi/palette.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/side_chat.dart';
-import 'package:nushi/transcript_find.dart' show FindBar;
+import 'package:nushi/settings/settings.dart';
 
 import 'browser_fixture.dart' show browserFakes;
 import 'file_edit_helpers.dart';

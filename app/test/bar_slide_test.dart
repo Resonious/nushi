@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/slides.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/motion/slides.dart';
 
 import 'harness.dart';
 

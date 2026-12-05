@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/editor_find.dart';
-import 'package:nushi/editor_floor.dart';
+import 'package:nushi/controls/transcript_find.dart' show FindBar;
+import 'package:nushi/editor/editor_find.dart';
+import 'package:nushi/editor/editor_floor.dart';
 import 'package:nushi/flutter_ui.dart' show EditableText;
-import 'package:nushi/settings.dart' show scrollPastEnd;
-import 'package:nushi/transcript_find.dart' show FindBar;
+import 'package:nushi/settings/settings.dart' show scrollPastEnd;
 import 'package:re_editor/re_editor.dart';
 
 import 'file_edit_helpers.dart';

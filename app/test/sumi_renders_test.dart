@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/editor/source_view.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/preview_path.dart' show SourceButton;
-import 'package:nushi/source_view.dart';
+import 'package:nushi/preview/preview_path.dart' show SourceButton;
 
 import 'fake_daemon.dart' show loadFonts;
 import 'file_edit_helpers.dart';

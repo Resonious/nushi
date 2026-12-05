@@ -1,22 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_check_row.dart';
-import 'package:nushi/github_checks.dart';
-import 'package:nushi/pull_check_lines.dart';
-import 'package:nushi/pull_commits.dart';
-import 'package:nushi/pull_lights.dart';
-import 'package:nushi/pull_merge_card.dart';
-import 'package:nushi/pull_merge_state.dart';
-import 'package:nushi/pull_rows.dart';
-import 'package:nushi/pull_segments.dart';
-import 'package:nushi/pull_states.dart';
-import 'package:nushi/pull_summary.dart';
-import 'package:nushi/pull_todo_items.dart';
-import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/github/github_check_row.dart';
+import 'package:nushi/github/github_checks.dart';
+import 'package:nushi/github/pulls/pull_check_lines.dart';
+import 'package:nushi/github/pulls/pull_commits.dart';
+import 'package:nushi/github/pulls/pull_lights.dart';
+import 'package:nushi/github/pulls/pull_merge_card.dart';
+import 'package:nushi/github/pulls/pull_merge_state.dart';
+import 'package:nushi/github/pulls/pull_rows.dart';
+import 'package:nushi/github/pulls/pull_segments.dart';
+import 'package:nushi/github/pulls/pull_states.dart';
+import 'package:nushi/github/pulls/pull_summary.dart';
+import 'package:nushi/github/pulls/pull_todo_items.dart';
+import 'package:nushi/github/send_to_agent.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

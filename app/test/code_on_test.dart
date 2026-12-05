@@ -5,11 +5,11 @@ import 'dart:math';
 import 'package:diff_view/src/render/text_contrast.dart' show readableOn;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/syntax.dart';
+import 'package:nushi/controls/transcript_find.dart';
+import 'package:nushi/editor/syntax.dart';
 import 'package:nushi/theme/contrast.dart';
 import 'package:nushi/theme/theme.dart' show Capture;
 import 'package:nushi/theme/tokyo_night.dart';
-import 'package:nushi/transcript_find.dart';
 
 // codeOn: ADR 0086's amendment for the fills Nushi paints under code
 // itself (issue 117), on the cases the ADR names.

@@ -1,12 +1,12 @@
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_files.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_files.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/phone/preview_screen.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/plain_text.dart';
-import 'package:nushi/preview.dart';
+import 'package:nushi/preview/preview.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The files a chat wrote that preview, on the phone, as [chatArtifacts]

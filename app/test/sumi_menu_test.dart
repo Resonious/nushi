@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/composer/replies.dart' show Reply;
+import 'package:nushi/editor/source_menu.dart';
+import 'package:nushi/editor/sumi_menu.dart';
+import 'package:nushi/editor/sumi_theme.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/replies.dart' show Reply;
-import 'package:nushi/source_menu.dart';
-import 'package:nushi/sumi_menu.dart';
-import 'package:nushi/sumi_theme.dart';
 import 'package:sumi/sumi.dart';
 
 import 'harness.dart';

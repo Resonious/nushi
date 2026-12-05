@@ -9,12 +9,12 @@ library;
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/context_cache.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/changes/review.dart';
+import 'package:nushi/chats/context_cache.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pull_cache.dart';
-import 'package:nushi/review.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/github/pulls/pull_cache.dart';
+import 'package:nushi/settings/settings.dart';
 
 void main() {
   // What a case may not do: reach the data folder, caught or not.

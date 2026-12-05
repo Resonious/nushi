@@ -5,12 +5,12 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/file_edit.dart';
-import 'package:nushi/file_text.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/editor/file_edit.dart';
+import 'package:nushi/editor/file_text.dart';
+import 'package:nushi/editor/merge_lines.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/merge_lines.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart' show CoreStats;
 

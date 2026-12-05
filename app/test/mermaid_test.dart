@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/markdown.dart';
-import 'package:nushi/mermaid.dart';
-import 'package:nushi/native.dart';
+import 'package:nushi/markdown/markdown.dart';
+import 'package:nushi/markdown/mermaid.dart';
+import 'package:nushi/native/native.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

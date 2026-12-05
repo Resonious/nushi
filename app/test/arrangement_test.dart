@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/agents.dart';
-import 'package:nushi/arrangement.dart';
-import 'package:nushi/chat.dart';
+import 'package:nushi/agents/agents.dart';
+import 'package:nushi/chats/chat.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/sidebar/arrangement.dart';
 
 import 'harness.dart';
 

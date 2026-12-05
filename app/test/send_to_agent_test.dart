@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_header.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/composer/replies.dart';
+import 'package:nushi/composer/reply_cards.dart';
+import 'package:nushi/controls/menu.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_thread.dart';
-import 'package:nushi/menu.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/reply_cards.dart';
-import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/github/github_thread.dart';
+import 'package:nushi/github/send_to_agent.dart';
 
 import 'fake_daemon.dart';
 import 'github_fixture.dart' show pull, pullCommits;

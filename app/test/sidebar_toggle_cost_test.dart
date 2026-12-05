@@ -4,13 +4,13 @@
 // whole transcript on each of the slide's frames, 140–230 ms a frame in a
 // profile build. Counts, not times: CI's load makes a time meaningless.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/items.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/items.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

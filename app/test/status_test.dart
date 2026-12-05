@@ -1,9 +1,9 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/status.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/status.dart';
-import 'package:nushi/subagents.dart';
+import 'package:nushi/tasks/subagents.dart';
 
 import 'harness.dart';
 

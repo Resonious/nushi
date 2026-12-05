@@ -1,17 +1,17 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_actions.dart';
-import 'package:nushi/chat_keys.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/jira_view.dart';
-import 'package:nushi/key_choice.dart';
-import 'package:nushi/key_rules.dart';
-import 'package:nushi/keys.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/preview_marks.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/terminal_panel.dart';
+import 'package:nushi/actions/app_actions.dart';
+import 'package:nushi/jira/jira_view.dart';
+import 'package:nushi/keys/chat_keys.dart';
+import 'package:nushi/keys/key_choice.dart';
+import 'package:nushi/keys/key_rules.dart';
+import 'package:nushi/keys/keys.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/preview/preview_marks.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/terminals/terminal_panel.dart';
 
 // The keys the user chooses (ADR 0146): their text form in `app.json`,
 // `Cmd.single` holding the choice, the saved choices settled, the aliases

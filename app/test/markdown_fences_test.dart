@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/markdown.dart';
+import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

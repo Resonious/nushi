@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/terminal_find.dart' show terminalStyle;
+import 'package:nushi/terminals/terminal_find.dart' show terminalStyle;
 
 import 'fake_daemon.dart';
 import 'settings_harness.dart';

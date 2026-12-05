@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/cards.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/preview_entry.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/preview/preview_entry.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/tool_calls.dart';
+import 'package:nushi/transcript/cards.dart';
+import 'package:nushi/transcript/tool_calls.dart';
 
 import 'browser_fixture.dart';
 import 'fake_daemon.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/markdown.dart';
+import 'package:nushi/markdown/markdown.dart';
 
 import 'harness.dart';
 

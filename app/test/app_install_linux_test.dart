@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_install_linux.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/app_install_linux.dart';
+import 'package:nushi/daemon/daemon.dart';
 
 /// A package laid out as the Linux build makes it, in a temp folder:
 /// `nushi`, `lib/nushid` and Flutter's version.json.

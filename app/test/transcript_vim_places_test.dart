@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/transcript_cursor.dart';
-import 'package:nushi/transcript_flat.dart';
-import 'package:nushi/transcript_screen_motions.dart';
-import 'package:nushi/transcript_text.dart';
-import 'package:nushi/transcript_vim_edges.dart';
-import 'package:nushi/transcript_vim_places.dart';
+import 'package:nushi/transcript/vim/transcript_cursor.dart';
+import 'package:nushi/transcript/vim/transcript_flat.dart';
+import 'package:nushi/transcript/vim/transcript_screen_motions.dart';
+import 'package:nushi/transcript/vim/transcript_text.dart';
+import 'package:nushi/transcript/vim/transcript_vim_edges.dart';
+import 'package:nushi/transcript/vim/transcript_vim_places.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

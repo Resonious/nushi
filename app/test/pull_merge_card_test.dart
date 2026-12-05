@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/composer/replies.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pull_merge_card.dart';
-import 'package:nushi/pull_segments.dart';
-import 'package:nushi/pull_todo_items.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/github/pulls/pull_merge_card.dart';
+import 'package:nushi/github/pulls/pull_segments.dart';
+import 'package:nushi/github/pulls/pull_todo_items.dart';
+import 'package:nushi/github/send_to_agent.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

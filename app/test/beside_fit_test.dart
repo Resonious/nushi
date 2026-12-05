@@ -2,13 +2,13 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/beside.dart' show SidePane;
-import 'package:nushi/beside_fit.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_panes.dart';
-import 'package:nushi/chat_view.dart';
-import 'package:nushi/details_panel.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_panes.dart';
+import 'package:nushi/chats/chat_view.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/window/beside.dart' show SidePane;
+import 'package:nushi/window/beside_fit.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

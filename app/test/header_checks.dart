@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_colors.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/sidebar_button.dart';
+import 'package:nushi/chats/chat_colors.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/sidebar/sidebar_button.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// What a header shows at its start with the sidebar hidden, on the Mac

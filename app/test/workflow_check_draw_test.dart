@@ -1,12 +1,12 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/drawn.dart';
+import 'package:nushi/chats/status.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/status.dart';
-import 'package:nushi/workflow_pane.dart';
-import 'package:nushi/workflow_phases.dart';
+import 'package:nushi/motion/drawn.dart';
+import 'package:nushi/tasks/workflow_pane.dart';
+import 'package:nushi/tasks/workflow_phases.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

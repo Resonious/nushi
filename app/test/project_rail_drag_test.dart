@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/project_rail.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/sidebar_view.dart';
-import 'package:nushi/slop_draggable.dart';
+import 'package:nushi/motion/slop_draggable.dart';
+import 'package:nushi/projects/project_rail.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/sidebar_view.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

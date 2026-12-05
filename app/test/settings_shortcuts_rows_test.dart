@@ -6,13 +6,13 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show KeyCapButton, Tap;
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/controls.dart' show KeyCapButton, Tap;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/key_choice.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart';
-import 'package:nushi/shortcut_row.dart';
+import 'package:nushi/keys/key_choice.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/settings/shortcuts/shortcut_row.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

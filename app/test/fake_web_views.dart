@@ -1,11 +1,11 @@
-import 'package:nushi/browser_page.dart';
-import 'package:nushi/diagram_page.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/outside_page.dart';
-import 'package:nushi/preview_entry.dart';
-import 'package:nushi/web_page.dart';
-import 'package:nushi/web_views.dart';
-import 'package:nushi/web_views_macos.dart';
+import 'package:nushi/browser/browser_page.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/preview/preview_entry.dart';
+import 'package:nushi/web/diagram_page.dart';
+import 'package:nushi/web/outside_page.dart';
+import 'package:nushi/web/web_page.dart';
+import 'package:nushi/web/web_views.dart';
+import 'package:nushi/web/web_views_macos.dart';
 
 /// The web views as a test has them (ADR 0097): what it sets, and the
 /// Mac's for the rest, whose channels tests leave unanswered; not

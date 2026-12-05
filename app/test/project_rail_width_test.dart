@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/arrangement.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/project_rail.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/sidebar.dart';
+import 'package:nushi/projects/project_rail.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/arrangement.dart';
+import 'package:nushi/sidebar/sidebar.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

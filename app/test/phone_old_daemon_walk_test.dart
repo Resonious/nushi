@@ -5,14 +5,14 @@
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/phone/chat_sheet.dart';
 import 'package:nushi/phone/link.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/question_card.dart';
-import 'package:nushi/spinner.dart';
+import 'package:nushi/transcript/questions/question_card.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

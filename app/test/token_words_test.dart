@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/account_rows.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/token_notices.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/settings/account_rows.dart';
+import 'package:nushi/window/token_notices.dart';
 
 import 'harness.dart';
 

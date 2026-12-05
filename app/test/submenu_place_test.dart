@@ -2,12 +2,12 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/controls/menu.dart';
+import 'package:nushi/controls/submenu.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/menu.dart';
-import 'package:nushi/submenu.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

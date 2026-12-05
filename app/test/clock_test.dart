@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/clock.dart';
+import 'package:nushi/text/clock.dart';
 
 void main() {
   testWidgets('minuteClock tells its listeners once a minute, only while '

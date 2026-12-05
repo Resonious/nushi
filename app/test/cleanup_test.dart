@@ -1,14 +1,14 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/cleanup_job.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/panel_widgets.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/github/pulls/pull_rows.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/panel_widgets.dart';
-import 'package:nushi/pull_rows.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/worktrees/cleanup_job.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:find/find.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/later_find.dart';
-import 'package:nushi/preview_text.dart';
-import 'package:nushi/transcript_find.dart';
+import 'package:nushi/controls/transcript_find.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/editor/later_find.dart';
+import 'package:nushi/preview/preview_text.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'file_edit_helpers.dart';

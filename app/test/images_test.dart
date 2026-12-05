@@ -3,12 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_images.dart' show bytesOf;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/images.dart';
-import 'package:nushi/jira_issue_parts.dart';
+import 'package:nushi/images/chat_images.dart' show bytesOf;
+import 'package:nushi/images/images.dart';
+import 'package:nushi/jira/jira_issue_parts.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -2,9 +2,9 @@
 // before it, a rewind there, older pages coming in.
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
+import 'package:nushi/chats/chat.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/transcript_entries.dart';
+import 'package:nushi/transcript/transcript_entries.dart';
 
 Item _msg(int i) =>
     Item(id: 'i$i', kind: ItemKind.ITEM_KIND_AGENT_MESSAGE, text: 'm$i');

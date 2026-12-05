@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/agent_mark.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/agents/agent_mark.dart';
+import 'package:nushi/chats/status.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/chats_screen.dart';
-import 'package:nushi/sidebar_row.dart';
-import 'package:nushi/status.dart';
+import 'package:nushi/sidebar/sidebar_row.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

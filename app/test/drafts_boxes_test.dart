@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart' show TextEditingValue, TextSelection;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/drafts.dart';
-import 'package:nushi/drafts_mac.dart';
-import 'package:nushi/motion.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/drafts.dart';
+import 'package:nushi/composer/drafts_mac.dart';
+import 'package:nushi/motion/motion.dart';
 
 // A chat's commit message and its side chat's box are kept with its draft
 // in drafts.json (ADR 0027's amendment of 2026-12-02): an update quits

@@ -5,18 +5,18 @@
 // what starts work elsewhere shutting it first; renders at full size.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_actions.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/actions/app_actions.dart';
+import 'package:nushi/actions/palette.dart';
+import 'package:nushi/agents/trust_card.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/palette.dart';
-import 'package:nushi/settings_modal.dart';
-import 'package:nushi/settings_view.dart';
-import 'package:nushi/sidebar.dart';
+import 'package:nushi/settings/settings_modal.dart';
+import 'package:nushi/settings/settings_view.dart';
+import 'package:nushi/sidebar/sidebar.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/trust_card.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

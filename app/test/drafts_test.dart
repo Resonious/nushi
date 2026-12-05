@@ -3,11 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/drafts.dart';
-import 'package:nushi/drafts_mac.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/drafts.dart';
+import 'package:nushi/composer/drafts_mac.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/phone/phone_drafts.dart';

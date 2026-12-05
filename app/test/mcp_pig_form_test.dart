@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/agents/mcp/mcp_servers.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/mcp_servers.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

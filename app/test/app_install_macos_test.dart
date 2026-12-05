@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_install_macos.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/app_install_macos.dart';
+import 'package:nushi/daemon/daemon.dart';
 
 void main() {
   test('the daemon is opened as the helper app, through the login shell', () {

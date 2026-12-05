@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart' show Daemon;
+import 'package:nushi/daemon/daemon.dart' show Daemon;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show FileChange;
 import 'package:nushi/main.dart';
-import 'package:nushi/preview_find.dart' show FindSlotScope;
-import 'package:nushi/preview_path.dart' show SourceButton;
+import 'package:nushi/preview/preview_find.dart' show FindSlotScope;
+import 'package:nushi/preview/preview_path.dart' show SourceButton;
 import 'package:sumi/sumi.dart';
 
 import 'fake_daemon.dart' show loadFonts;

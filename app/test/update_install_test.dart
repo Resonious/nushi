@@ -4,12 +4,12 @@ import 'package:connectrpc/connect.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/spinner.dart';
+import 'package:nushi/motion/spinner.dart';
+import 'package:nushi/settings/update_toast.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/update_toast.dart';
-import 'package:nushi/widgets.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

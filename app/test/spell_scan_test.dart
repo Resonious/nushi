@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/spell_scan.dart';
+import 'package:nushi/spelling/spell_scan.dart';
 
 List<String> _words(String text) => [for (final w in scanWords(text)) w.word];
 

@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/arrangement.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/arrangement.dart';
 
 // An `app.json` a newer app (a beta, ADR 0108) wrote, read by this one:
 // what it can't read stays in the file as it was, so going back to the

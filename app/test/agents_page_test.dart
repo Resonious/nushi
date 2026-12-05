@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/agents_page.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/agents/agents_page.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart' show Dialog;
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/settings_rows.dart';
-import 'package:nushi/settings_view.dart';
+import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/settings/settings_view.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

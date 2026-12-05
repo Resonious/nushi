@@ -3,21 +3,21 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_pane.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/chat_panes.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/file_view.dart';
-import 'package:nushi/files_pane.dart';
-import 'package:nushi/files_tree.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/sidebar_button.dart'
+import 'package:nushi/browser/browser_pane.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/chats/chat_panes.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/controls/transcript_find.dart' show FindBar;
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/file_view.dart';
+import 'package:nushi/files/files_pane.dart';
+import 'package:nushi/files/files_tree.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/sidebar_button.dart'
     show TitleButtons, hiddenHeaderStart, sidebarShut;
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript_find.dart' show FindBar;
+import 'package:nushi/window/panes.dart';
 
 import 'browser_fixture.dart';
 import 'fake_daemon.dart' show loadFonts;

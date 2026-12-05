@@ -6,16 +6,16 @@
 // The tags meet their text with no space between, as sent.
 // ignore_for_file: missing_whitespace_between_adjacent_strings
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/code_runs.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/code_runs.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/output_card.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/output_card.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/spinner.dart';
+import 'package:nushi/motion/spinner.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

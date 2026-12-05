@@ -2,11 +2,11 @@
 // and where the keyboard's focus goes after each.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show Button;
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/controls.dart' show Button;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/key_choice.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/keys/key_choice.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

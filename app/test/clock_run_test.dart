@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/motion.dart';
+import 'package:nushi/motion/motion.dart';
 
 // ClockRun: a motion that runs once, on its State's own ticker.
 

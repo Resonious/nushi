@@ -4,10 +4,10 @@ import 'package:find/find.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/find_marks.dart';
-import 'package:nushi/later_find.dart';
-import 'package:nushi/preview_find.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/editor/find_marks.dart';
+import 'package:nushi/editor/later_find.dart';
+import 'package:nushi/preview/preview_find.dart';
 
 import 'big_sql.dart';
 import 'file_edit_helpers.dart';

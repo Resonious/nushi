@@ -1,18 +1,18 @@
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/controls/toast.dart' show failureFor;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/items.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/motion.dart';
+import 'package:nushi/motion/motion.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/toast.dart' show failureFor;
-import 'package:nushi/transcript.dart';
+import 'package:nushi/transcript/items.dart';
+import 'package:nushi/transcript/transcript.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

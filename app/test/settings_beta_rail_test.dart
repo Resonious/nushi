@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/project_rail.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/sidebar_view.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/projects/project_rail.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/sidebar_view.dart';
 
 import 'fake_daemon.dart';
 import 'project_tile_fixture.dart';

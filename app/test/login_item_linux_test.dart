@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/file_mode_linux.dart';
-import 'package:nushi/login_item.dart';
-import 'package:nushi/login_item_linux.dart';
-import 'package:nushi/native.dart';
+import 'package:nushi/daemon/login_item.dart';
+import 'package:nushi/daemon/login_item_linux.dart';
+import 'package:nushi/native/file_mode_linux.dart';
+import 'package:nushi/native/native.dart';
 
 import 'fake_app_install.dart';
 

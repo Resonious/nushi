@@ -5,10 +5,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' as pb;
-import 'package:nushi/terminal_clear.dart';
-import 'package:nushi/terminal_panel.dart';
-import 'package:nushi/terminal_session.dart';
-import 'package:nushi/terminals.dart';
+import 'package:nushi/terminals/terminal_clear.dart';
+import 'package:nushi/terminals/terminal_panel.dart';
+import 'package:nushi/terminals/terminal_session.dart';
+import 'package:nushi/terminals/terminals.dart';
 import 'package:xterm2/xterm.dart';
 
 import 'fake_daemon.dart' show FakeDaemon;

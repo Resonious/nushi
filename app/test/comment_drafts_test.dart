@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/comment_box.dart';
-import 'package:nushi/comment_drafts_mac.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_review.dart';
+import 'package:nushi/github/comment_box.dart';
+import 'package:nushi/github/comment_drafts_mac.dart';
+import 'package:nushi/github/github_review.dart';
 
 void main() {
   late Directory dir;

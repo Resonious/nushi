@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pull_link.dart';
+import 'package:nushi/github/pulls/pull_link.dart';
 
 void main() {
   Item call(

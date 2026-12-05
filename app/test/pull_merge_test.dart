@@ -2,16 +2,16 @@ import 'dart:async';
 
 import 'package:connectrpc/connect.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/controls/toast.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pull_cache.dart';
-import 'package:nushi/pull_lights.dart';
-import 'package:nushi/pull_merge_card.dart';
-import 'package:nushi/pull_merge_state.dart';
-import 'package:nushi/pull_rows.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/toast.dart';
+import 'package:nushi/github/pulls/pull_cache.dart';
+import 'package:nushi/github/pulls/pull_lights.dart';
+import 'package:nushi/github/pulls/pull_merge_card.dart';
+import 'package:nushi/github/pulls/pull_merge_state.dart';
+import 'package:nushi/github/pulls/pull_rows.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

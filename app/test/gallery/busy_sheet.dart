@@ -3,11 +3,11 @@
 // with `ShowLook`. `gallery_test.dart` keeps it as goldens, and
 // `press_busy_render_test.dart` draws it wide and narrow for a person to
 // look at.
+import 'package:nushi/controls/menu.dart';
+import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/menu.dart';
 import 'package:nushi/phone/ui.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/widgets.dart';
 
 void _tap() {}
 

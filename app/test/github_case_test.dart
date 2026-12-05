@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_inbox.dart';
-import 'package:nushi/github_parts.dart';
+import 'package:nushi/github/github_inbox.dart';
+import 'package:nushi/github/github_parts.dart';
 
 import 'fake_daemon.dart';
 

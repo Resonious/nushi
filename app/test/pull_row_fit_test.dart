@@ -1,14 +1,14 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/cleanup_job.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/details_panel.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/chats/panel_widgets.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/github/pulls/pull_rows.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/panel_widgets.dart';
-import 'package:nushi/pull_rows.dart';
+import 'package:nushi/worktrees/cleanup_job.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

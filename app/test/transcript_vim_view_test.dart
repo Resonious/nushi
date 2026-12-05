@@ -1,18 +1,18 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/jump_chip.dart';
 import 'package:nushi/main.dart' show NushiApp;
-import 'package:nushi/settings.dart' show vimKeys;
+import 'package:nushi/settings/settings.dart' show vimKeys;
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript_selection.dart';
-import 'package:nushi/transcript_vim.dart';
-import 'package:nushi/transcript_vim_view.dart';
+import 'package:nushi/transcript/jump_chip.dart';
+import 'package:nushi/transcript/transcript_selection.dart';
+import 'package:nushi/transcript/vim/transcript_vim.dart';
+import 'package:nushi/transcript/vim/transcript_vim_view.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

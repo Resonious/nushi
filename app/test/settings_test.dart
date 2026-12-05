@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_keys.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart' show ThemeMode;
-import 'package:nushi/keys.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/keys/chat_keys.dart';
+import 'package:nushi/keys/keys.dart';
+import 'package:nushi/settings/settings.dart';
 
 File get _appJson => File('$dataDir/app.json');
 

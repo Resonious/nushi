@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/alerts.dart';
-import 'package:nushi/alerts_linux.dart';
-import 'package:nushi/session_bus_linux.dart';
-import 'package:nushi/window_drag.dart';
-import 'package:nushi/window_drag_linux.dart';
+import 'package:nushi/alerts/alerts.dart';
+import 'package:nushi/alerts/alerts_linux.dart';
+import 'package:nushi/native/session_bus_linux.dart';
+import 'package:nushi/native/window_drag.dart';
+import 'package:nushi/native/window_drag_linux.dart';
 
 // Linux's notifications against a bus of the test's own (package:dbus's
 // server, in this process) with a fake notification service on it, so

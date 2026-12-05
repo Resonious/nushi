@@ -1,13 +1,13 @@
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/controls.dart' show NotePill, Toggle;
+import 'package:nushi/agents/mcp/mcp.dart';
+import 'package:nushi/agents/mcp/mcp_widget.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/panel_widgets.dart';
+import 'package:nushi/controls/controls.dart' show NotePill, Toggle;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/mcp.dart';
-import 'package:nushi/mcp_widget.dart';
-import 'package:nushi/panel_widgets.dart';
-import 'package:nushi/settings_rows.dart';
+import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

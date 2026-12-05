@@ -5,8 +5,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/settings/settings.dart';
 
 void main() {
   setUpAll(() {

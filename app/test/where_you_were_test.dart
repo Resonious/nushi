@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_files.dart' show folderThere;
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat_files.dart' show folderThere;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/visits.dart';
-import 'package:nushi/where_you_were.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/window/visits.dart';
+import 'package:nushi/window/where_you_were.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

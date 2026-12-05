@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 
 // Asking which chats the prefs keep something for (the Mac does on every
 // chat list) makes only the prefs kept by chat: a pref made is saved from

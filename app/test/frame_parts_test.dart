@@ -3,11 +3,11 @@
 // a chat's color chip, on the fills they sit on.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_colors.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_colors.dart';
+import 'package:nushi/chats/phase_pill.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/phase_pill.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

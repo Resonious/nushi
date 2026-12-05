@@ -1,9 +1,9 @@
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/controls/menu.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/menu.dart';
 
 import 'harness.dart';
 

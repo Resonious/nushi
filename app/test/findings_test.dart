@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/controls.dart' show Button;
-import 'package:nushi/findings.dart';
-import 'package:nushi/findings_card.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/controls.dart' show Button;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/findings.dart';
+import 'package:nushi/transcript/findings_card.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

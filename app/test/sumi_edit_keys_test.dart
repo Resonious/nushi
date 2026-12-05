@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show SingleActivator;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart' show ChatTab;
-import 'package:nushi/files_pane.dart' show FilesPane;
-import 'package:nushi/key_rules.dart' show refusal;
-import 'package:nushi/palette.dart' show Palette;
-import 'package:nushi/place.dart' show GitHubPlace;
+import 'package:nushi/actions/palette.dart' show Palette;
+import 'package:nushi/chats/chat.dart' show ChatTab;
+import 'package:nushi/files/files_pane.dart' show FilesPane;
+import 'package:nushi/keys/key_rules.dart' show refusal;
+import 'package:nushi/window/place.dart' show GitHubPlace;
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';

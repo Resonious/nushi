@@ -1,7 +1,7 @@
-import 'package:nushi/beside_fit.dart';
-import 'package:nushi/chat_panes.dart';
-import 'package:nushi/chat_view.dart';
-import 'package:nushi/details_panel.dart';
+import 'package:nushi/chats/chat_panes.dart';
+import 'package:nushi/chats/chat_view.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/window/beside_fit.dart';
 
 export 'panes_app.dart';
 

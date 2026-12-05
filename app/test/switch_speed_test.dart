@@ -1,15 +1,15 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/controls/widgets.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/items.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/sidebar.dart';
+import 'package:nushi/sidebar/sidebar.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript.dart';
-import 'package:nushi/widgets.dart';
+import 'package:nushi/transcript/items.dart';
+import 'package:nushi/transcript/transcript.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

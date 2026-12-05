@@ -3,16 +3,16 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/diff_box.dart';
+import 'package:nushi/changes/diff_box.dart';
+import 'package:nushi/changes/review.dart';
+import 'package:nushi/changes/review_cards.dart';
+import 'package:nushi/changes/sent_comments.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/review.dart';
-import 'package:nushi/review_cards.dart';
-import 'package:nushi/sent_comments.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

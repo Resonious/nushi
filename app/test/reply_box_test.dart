@@ -2,13 +2,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/composer.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/replies.dart';
+import 'package:nushi/composer/reply_cards.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/reply_cards.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/transcript.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/transcript.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

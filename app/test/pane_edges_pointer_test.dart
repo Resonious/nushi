@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/details_panel.dart';
-import 'package:nushi/files_pane.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/files/files_pane.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/window/panes.dart';
 
 import 'harness.dart';
 import 'right_panes_fixture.dart';

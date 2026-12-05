@@ -2,7 +2,7 @@ import 'dart:collection';
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/source_spans.dart';
+import 'package:nushi/editor/source_spans.dart';
 
 // onHits and overSelected: a line's runs split at the edges of a find's
 // hits.

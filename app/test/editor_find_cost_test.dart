@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:find/find.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/editor_find.dart';
-import 'package:nushi/editor_haystack.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/editor/editor_find.dart';
+import 'package:nushi/editor/editor_haystack.dart';
 import 'package:re_editor/re_editor.dart';
 
 import 'file_edit_helpers.dart';

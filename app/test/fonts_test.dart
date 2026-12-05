@@ -2,8 +2,8 @@
 // what a font menu lists of the system's answer; the Mac's channel.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/fonts.dart';
-import 'package:nushi/fonts_macos.dart';
+import 'package:nushi/settings/fonts.dart';
+import 'package:nushi/settings/fonts_macos.dart';
 
 void main() {
   test('a family name is one line of printable text, a hundred characters '

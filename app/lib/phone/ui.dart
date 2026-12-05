@@ -1,8 +1,8 @@
 import 'dart:async' show FutureOr;
 
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/spinner.dart';
+import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The phone's touch target: 44 points, as iOS asks.

@@ -1,14 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/acts.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/actions/acts.dart';
+import 'package:nushi/actions/palette.dart';
+import 'package:nushi/chats/rewind_picker.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/key_choice.dart';
-import 'package:nushi/key_rules.dart';
-import 'package:nushi/palette.dart';
-import 'package:nushi/rewind_picker.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/keys/key_choice.dart';
+import 'package:nushi/keys/key_rules.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

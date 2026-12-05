@@ -1,22 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:nushi/agent_mark.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_colors.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/agents/agent_mark.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_colors.dart';
+import 'package:nushi/chats/status.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/controls/folder_button.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/folder_button.dart';
+import 'package:nushi/motion/slide_list.dart';
 import 'package:nushi/phone/chat_screen.dart';
 import 'package:nushi/phone/connection_bar.dart';
 import 'package:nushi/phone/new_chat_screen.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/settings_screen.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/sidebar_view.dart';
-import 'package:nushi/slide_list.dart';
-import 'package:nushi/status.dart';
+import 'package:nushi/sidebar/sidebar_view.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The chats, grouped by folder as the Mac's sidebar has them, each with

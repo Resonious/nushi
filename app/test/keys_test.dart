@@ -1,15 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_actions.dart';
-import 'package:nushi/chat_keys.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/keys.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/new_chat.dart';
-import 'package:nushi/preview_marks.dart';
-import 'package:nushi/sumi_keys.dart';
-import 'package:nushi/terminal_panel.dart';
+import 'package:nushi/actions/app_actions.dart';
+import 'package:nushi/chats/new_chat.dart';
+import 'package:nushi/editor/sumi_keys.dart';
+import 'package:nushi/keys/chat_keys.dart';
+import 'package:nushi/keys/keys.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/preview/preview_marks.dart';
+import 'package:nushi/terminals/terminal_panel.dart';
 
 // The app's keys on each platform (ADR 0104): the same values held with ⌘
 // on the Mac and Control on Linux, written as each platform writes them,

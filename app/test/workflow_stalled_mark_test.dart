@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/drawn.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/status.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/status.dart';
+import 'package:nushi/motion/drawn.dart';
+import 'package:nushi/tasks/workflow_card.dart';
+import 'package:nushi/tasks/workflow_pane.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/workflow_card.dart';
-import 'package:nushi/workflow_pane.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

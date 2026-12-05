@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/diff_box.dart';
+import 'package:nushi/changes/diff_box.dart';
+import 'package:nushi/editor/syntax.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/syntax.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/contrast.dart';
 import 'package:nushi/theme/theme.dart';
 

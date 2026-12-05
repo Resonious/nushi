@@ -3,14 +3,14 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/file_edit.dart';
+import 'package:nushi/controls/transcript_find.dart' show FindBar;
+import 'package:nushi/editor/file_edit.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/place.dart' show SettingsSection;
-import 'package:nushi/preview_path.dart' show SourceButton;
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart' show SettingsPage;
-import 'package:nushi/transcript_find.dart' show FindBar;
+import 'package:nushi/preview/preview_path.dart' show SourceButton;
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_rows.dart' show SettingsPage;
+import 'package:nushi/window/place.dart' show SettingsSection;
 
 import 'fake_daemon.dart' show loadFonts;
 import 'file_edit_helpers.dart';

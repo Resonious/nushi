@@ -3,18 +3,18 @@ import 'dart:math';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/details_panel.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/sidebar.dart';
-import 'package:nushi/slides.dart';
-import 'package:nushi/transcript_pages.dart';
+import 'package:nushi/motion/slides.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/sidebar.dart';
+import 'package:nushi/transcript/transcript_pages.dart';
+import 'package:nushi/window/panes.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

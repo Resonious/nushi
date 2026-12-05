@@ -3,10 +3,11 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/place.dart' show SettingsSection;
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart' show SettingsPage, SettingsSwitch;
-import 'package:nushi/source_editor.dart';
+import 'package:nushi/editor/source_editor.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_rows.dart'
+    show SettingsPage, SettingsSwitch;
+import 'package:nushi/window/place.dart' show SettingsSection;
 
 import 'fake_daemon.dart';
 import 'file_edit_helpers.dart';

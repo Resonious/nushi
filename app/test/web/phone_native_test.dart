@@ -9,17 +9,17 @@ library;
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/cards.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/window_drag.dart';
 import 'package:nushi/phone/preview_screen.dart';
-import 'package:nushi/sidebar_button.dart';
-import 'package:nushi/speller.dart';
+import 'package:nushi/sidebar/sidebar_button.dart';
+import 'package:nushi/spelling/speller.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/web_views.dart';
-import 'package:nushi/window_drag.dart';
+import 'package:nushi/transcript/cards.dart';
+import 'package:nushi/web/web_views.dart';
 
 import '../fake_daemon.dart';
 

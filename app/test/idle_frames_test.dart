@@ -1,18 +1,18 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/background_mark.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/status.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/pull_states.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/status.dart';
-import 'package:nushi/tile_images.dart';
-import 'package:nushi/tile_look.dart';
-import 'package:nushi/tile_picture.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/projects/tile_images.dart';
+import 'package:nushi/projects/tile_look.dart';
+import 'package:nushi/projects/tile_picture.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/tasks/background_mark.dart';
 
 import 'fake_daemon.dart';
 import 'github_fixture.dart' show item, testRepo;

@@ -5,8 +5,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/drafts.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/drafts.dart';
 import 'package:nushi/phone/phone_drafts.dart';
 import 'package:nushi/phone/platform.dart';
 

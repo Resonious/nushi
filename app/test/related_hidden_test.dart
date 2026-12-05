@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/details_panel.dart';
+import 'package:nushi/changes/review.dart';
+import 'package:nushi/changes/review_elsewhere.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/chats/panel_widgets.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/panel_widgets.dart';
-import 'package:nushi/related_worktrees.dart';
-import 'package:nushi/review.dart';
-import 'package:nushi/review_elsewhere.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/worktrees/related_worktrees.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

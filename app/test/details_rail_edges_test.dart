@@ -4,17 +4,17 @@ import 'dart:ui' as ui;
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/background_tasks_widget.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/context_report.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/context_report.dart';
+import 'package:nushi/chats/side_chat.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/markdown.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/side_chat.dart';
+import 'package:nushi/markdown/markdown.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/tasks/background_tasks_widget.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript.dart';
+import 'package:nushi/transcript/transcript.dart';
 
 import 'details_rail_fixture.dart';
 import 'fake_daemon.dart';

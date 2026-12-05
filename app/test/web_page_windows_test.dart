@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/mermaid_windows.dart';
-import 'package:nushi/web_page_windows.dart';
-import 'package:nushi/web_view_windows.dart';
+import 'package:nushi/markdown/mermaid_windows.dart';
+import 'package:nushi/web/web_page_windows.dart';
+import 'package:nushi/web/web_view_windows.dart';
 
 void main() {
   test("a page is served from the chat's folder when it's inside, else "

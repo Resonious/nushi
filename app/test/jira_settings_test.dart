@@ -1,13 +1,13 @@
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/jira_settings.dart';
-import 'package:nushi/native.dart';
+import 'package:nushi/jira/jira_settings.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

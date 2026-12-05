@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:find/find.dart' show findCeiling;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/later_find.dart';
-import 'package:nushi/preview_find.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/editor/later_find.dart';
+import 'package:nushi/preview/preview_find.dart';
 import 'package:sumi/sumi.dart'
     show CodeMark, CodeRange, CodeText, MarkRole, MarkSink;
 

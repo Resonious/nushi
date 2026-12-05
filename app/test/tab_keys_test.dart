@@ -1,16 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_actions.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/chat_keys.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/actions/app_actions.dart';
+import 'package:nushi/actions/palette.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/keys/chat_keys.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/palette.dart';
 
 import 'fake_daemon.dart';
 import 'github_fixture.dart' show pullCommits, pullOf;

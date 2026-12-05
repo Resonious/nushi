@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart' show ThemeMode;
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 
 /// Values of every JSON type, each the wrong one for some pref.
 const _wrong = <Object?>[
@@ -21,7 +21,7 @@ void main() {
     final declared = RegExp(
       r'^final (?:Pref<.*> )?\w+ = (?:Pref|_plain|_set|_list|_places|_byChat)\b',
       multiLine: true,
-    ).allMatches(File('lib/settings.dart').readAsStringSync());
+    ).allMatches(File('lib/settings/settings.dart').readAsStringSync());
     expect(allPrefs, hasLength(declared.length));
     expect({for (final p in allPrefs) p}, hasLength(allPrefs.length));
     final keys = [for (final p in allPrefs) p.key];

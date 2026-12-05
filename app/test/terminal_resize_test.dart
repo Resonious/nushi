@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/terminal_session.dart';
+import 'package:nushi/terminals/terminal_session.dart';
 
 import 'fake_daemon.dart';
 import 'fake_shells.dart';

@@ -2,15 +2,15 @@ import 'dart:io';
 
 import 'package:connectrpc/connect.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/branch_dialogs.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/details_panel.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/chats/panel_widgets.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/items.dart';
-import 'package:nushi/panel_widgets.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/items.dart';
+import 'package:nushi/worktrees/branch_dialogs.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

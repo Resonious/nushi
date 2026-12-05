@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/editor/indent_guides.dart';
+import 'package:nushi/editor/source_spans.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/indent_guides.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/source_spans.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'file_edit_helpers.dart';
 import 'harness.dart';

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/github/pulls/pull_merge_card.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/pull_merge_card.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

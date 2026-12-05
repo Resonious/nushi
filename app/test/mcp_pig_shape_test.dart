@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/agents.dart';
+import 'package:nushi/agents/agents.dart';
+import 'package:nushi/agents/mcp/mcp.dart';
+import 'package:nushi/agents/mcp/mcp_servers.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/mcp.dart';
-import 'package:nushi/mcp_servers.dart';
-import 'package:nushi/settings_rows.dart' show SettingsGroup;
+import 'package:nushi/settings/settings_rows.dart' show SettingsGroup;
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -148,7 +148,8 @@ void main() {
   test('no MCP widget tests an agent’s name: what differs comes from '
       'the shape or the agent’s words', () {
     final named = RegExp("'(claude|ante|pig|pi|codex|omp|opencode)'");
-    for (final f in Directory('lib').listSync().whereType<File>()) {
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || f.path.startsWith('lib/gen/')) continue;
       final name = f.uri.pathSegments.last;
       if (!name.startsWith('mcp') || !name.endsWith('.dart')) continue;
       expect(

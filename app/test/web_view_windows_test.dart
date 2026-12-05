@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/toast.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/toast.dart';
-import 'package:nushi/web_view_windows.dart';
+import 'package:nushi/web/web_view_windows.dart';
 
 import 'harness.dart';
 

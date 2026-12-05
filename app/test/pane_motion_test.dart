@@ -2,17 +2,17 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/details_panel.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/sidebar.dart';
-import 'package:nushi/terminal_panel.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/sidebar.dart';
+import 'package:nushi/terminals/terminal_panel.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript.dart';
+import 'package:nushi/transcript/transcript.dart';
+import 'package:nushi/window/panes.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

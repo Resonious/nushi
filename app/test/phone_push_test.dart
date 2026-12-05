@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:connectrpc/connect.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/widgets.dart' show ToastLine, Toggle;
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/phone/platform.dart';
 import 'package:nushi/phone/subscription.dart';
-import 'package:nushi/widgets.dart' show ToastLine, Toggle;
 
 import 'fake_daemon.dart';
 import 'harness.dart';

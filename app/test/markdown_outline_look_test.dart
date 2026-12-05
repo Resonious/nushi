@@ -1,16 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/file_view.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/file_view.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/phone/platform.dart';
 import 'package:nushi/phone/preview_screen.dart';
-import 'package:nushi/preview_path.dart';
-import 'package:nushi/rail.dart';
-import 'package:nushi/rail_menu.dart';
+import 'package:nushi/preview/preview_path.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/rail.dart';
+import 'package:nushi/transcript/rail_menu.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

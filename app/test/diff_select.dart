@@ -2,10 +2,10 @@ import 'package:diff_view/diff_view.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/conventions.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/window_drag_linux.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/native/window_drag_linux.dart';
 
 // The mouse on a diff's code and gutter, by the new side's lines and
 // columns, for the tests of selecting and copying text in a diff.

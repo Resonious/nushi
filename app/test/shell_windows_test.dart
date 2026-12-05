@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/shell_windows.dart';
+import 'package:nushi/native/shell_windows.dart';
 
 void main() {
   test("a system program is the one in the system's folder, by name", () {

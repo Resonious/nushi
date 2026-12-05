@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/transcript_line_finds.dart';
+import 'package:nushi/transcript/vim/transcript_line_finds.dart';
 
 import 'flat_texts.dart';
 

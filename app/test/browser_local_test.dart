@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_local.dart';
-import 'package:nushi/browser_page.dart';
-import 'package:nushi/clock.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/web_page.dart' show PageNavigation;
+import 'package:nushi/browser/browser_local.dart';
+import 'package:nushi/browser/browser_page.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/clock.dart';
+import 'package:nushi/web/web_page.dart' show PageNavigation;
 
 import 'browser_fixture.dart';
 import 'fake_daemon.dart' show loadFonts;

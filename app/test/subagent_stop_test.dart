@@ -1,15 +1,15 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/details_panel.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/controls/widgets.dart' show IconTap;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/spinner.dart';
-import 'package:nushi/subagent_pane.dart';
-import 'package:nushi/subagents.dart';
-import 'package:nushi/widgets.dart' show IconTap;
+import 'package:nushi/motion/spinner.dart';
+import 'package:nushi/tasks/subagent_pane.dart';
+import 'package:nushi/tasks/subagents.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

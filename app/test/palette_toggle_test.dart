@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/open_file.dart';
-import 'package:nushi/palette.dart';
-import 'package:nushi/window_drag_linux.dart';
+import 'package:nushi/actions/palette.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/open_file.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/native/window_drag_linux.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

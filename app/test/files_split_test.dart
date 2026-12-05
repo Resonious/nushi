@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/files_split.dart';
+import 'package:nushi/files/files_split.dart';
 
 // How the Files pane shares its width between its viewer and its tree
 // (ADR 0123): the viewer gives first, then the tree, and under both the

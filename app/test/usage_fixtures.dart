@@ -1,6 +1,6 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/usage_range.dart';
+import 'package:nushi/usage/usage_range.dart';
 
 import 'harness.dart';
 

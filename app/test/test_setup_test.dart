@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/collapsible.dart';
-import 'package:nushi/daemon.dart' show dataDir;
+import 'package:nushi/actions/palette.dart';
+import 'package:nushi/daemon/daemon.dart' show dataDir;
 import 'package:nushi/gen/nushi/v1/nushi.connect.spec.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/palette.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/collapsible.dart';
 
 import 'fake_daemon.dart';
 import 'fake_desktop.dart';
@@ -95,6 +95,7 @@ void main() {
       'back_swipe.dart _all', // the swipes mounted now
       'browser_page_macos.dart _commits', // pages' channels, live
       'browser_bar.dart _never', // never changes
+      'contrast.dart _codeOn', // by colours, the same for every test
       'comment_box.dart commentDraftsChanged', // a count, for saving
       'github_review.dart draftsChanged', // a count, for saving
       'review.dart reviews', // read from disk; forgetReviews
@@ -107,8 +108,10 @@ void main() {
       r'(?:<[^=]*>)?(?:\{\}|\[\]|ValueNotifier\b)',
     );
     final found = <String>{
-      for (final f in Directory('lib').listSync().whereType<File>())
-        if (f.path.endsWith('.dart'))
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            !f.path.startsWith('lib/gen/'))
           for (final line in f.readAsLinesSync())
             if (made.firstMatch(line) case final m?)
               '${f.uri.pathSegments.last} ${m[1]}',

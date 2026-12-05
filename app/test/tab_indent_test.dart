@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/tab_indent.dart';
+import 'package:nushi/editor/tab_indent.dart';
 import 'package:re_editor/re_editor.dart';
 
 import 'fake_daemon.dart' show loadFonts;

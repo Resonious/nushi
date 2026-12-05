@@ -1,14 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/rewind.dart';
+import 'package:nushi/composer/replies.dart';
+import 'package:nushi/composer/reply_cards.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/images.dart';
+import 'package:nushi/images/images.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/reply_cards.dart';
-import 'package:nushi/rewind.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

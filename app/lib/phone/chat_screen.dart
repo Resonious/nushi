@@ -1,14 +1,15 @@
 import 'dart:async';
 
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_files.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_files.dart';
+import 'package:nushi/chats/fork_chat.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/fork_chat.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_link_chip.dart';
-import 'package:nushi/markdown.dart';
+import 'package:nushi/github/github_link_chip.dart';
+import 'package:nushi/github/pulls/pull_states.dart';
+import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/phone/artifacts_screen.dart';
 import 'package:nushi/phone/chat_sheet.dart';
 import 'package:nushi/phone/chats_screen.dart';
@@ -18,11 +19,10 @@ import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/preview_screen.dart';
 import 'package:nushi/phone/pulls_sheet.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/preview.dart';
-import 'package:nushi/pull_states.dart';
+import 'package:nushi/preview/preview.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript.dart';
-import 'package:nushi/turn_status.dart';
+import 'package:nushi/transcript/transcript.dart';
+import 'package:nushi/transcript/turn_status.dart';
 
 /// A chat on the phone: the Mac's transcript (messages, tool rows
 /// collapsed, plans, subagents, answerable prompts and questions) and its

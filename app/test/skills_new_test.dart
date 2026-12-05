@@ -2,15 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/drafts.dart';
+import 'package:nushi/agents/trust_card.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/composer/drafts.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/phone_drafts.dart';
 import 'package:nushi/phone/platform.dart';
-import 'package:nushi/trust_card.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

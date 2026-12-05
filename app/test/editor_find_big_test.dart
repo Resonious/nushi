@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:find/find.dart' show findCeiling;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/editor_find.dart';
+import 'package:nushi/controls/transcript_find.dart';
+import 'package:nushi/editor/editor_find.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/transcript_find.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:re_editor/re_editor.dart';
 
 import 'big_sql.dart';

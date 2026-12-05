@@ -3,17 +3,17 @@ import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/files_pane.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/editor/syntax.dart';
+import 'package:nushi/editor/syntax_languages.dart';
+import 'package:nushi/files/files_pane.dart';
+import 'package:nushi/files/tree_rows.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/preview.dart';
-import 'package:nushi/preview_sniff.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/syntax.dart';
-import 'package:nushi/syntax_languages.dart';
-import 'package:nushi/tree_rows.dart';
+import 'package:nushi/preview/preview.dart';
+import 'package:nushi/preview/preview_sniff.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

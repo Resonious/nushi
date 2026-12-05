@@ -1,14 +1,14 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/items.dart';
-import 'package:nushi/message_actions.dart';
-import 'package:nushi/selection_lines.dart';
-import 'package:nushi/settings.dart' show vimKeys;
+import 'package:nushi/settings/settings.dart' show vimKeys;
+import 'package:nushi/transcript/items.dart';
+import 'package:nushi/transcript/message_actions.dart';
+import 'package:nushi/transcript/selection_lines.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -2,17 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/controls.dart' show Toggle;
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/controls/controls.dart' show Toggle;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart';
-import 'package:nushi/spell_check.dart';
-import 'package:nushi/speller.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/spelling/spell_check.dart';
+import 'package:nushi/spelling/speller.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

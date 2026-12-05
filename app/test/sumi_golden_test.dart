@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/blame_gutter.dart' show BlameShown;
+import 'package:nushi/editor/blame_gutter.dart' show BlameShown;
+import 'package:nushi/editor/sumi_theme.dart' show codeTextTheme;
+import 'package:nushi/editor/sumi_view.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/preview_find.dart' show FindSlot, FindSlotScope;
-import 'package:nushi/settings.dart' show showWhitespace;
-import 'package:nushi/sumi_theme.dart' show codeTextTheme;
-import 'package:nushi/sumi_view.dart';
+import 'package:nushi/preview/preview_find.dart' show FindSlot, FindSlotScope;
+import 'package:nushi/settings/settings.dart' show showWhitespace;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/theme/tokyo_night.dart';
 import 'package:sumi/sumi.dart';

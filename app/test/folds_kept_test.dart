@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/collapsible.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/disclosure.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/folds.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
+import 'package:nushi/motion/disclosure.dart';
 import 'package:nushi/run_state.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/transcript.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/collapsible.dart';
+import 'package:nushi/transcript/folds.dart';
+import 'package:nushi/transcript/transcript.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

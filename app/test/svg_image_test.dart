@@ -5,8 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/images.dart';
-import 'package:nushi/svg_image.dart';
+import 'package:nushi/images/images.dart';
+import 'package:nushi/images/svg_image.dart';
 
 import 'harness.dart';
 

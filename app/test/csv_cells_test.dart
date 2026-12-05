@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/csv_cells.dart';
+import 'package:nushi/preview/csv_cells.dart';
 
 /// [text]'s records as the find reads them, [step] characters at a time.
 List<List<String>> _cells(String text, int step) {

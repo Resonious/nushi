@@ -1,14 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/collapsible.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/disclosure.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/motion/disclosure.dart';
 import 'package:nushi/run_state.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/transcript.dart';
-import 'package:nushi/transcript_vim.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/collapsible.dart';
+import 'package:nushi/transcript/transcript.dart';
+import 'package:nushi/transcript/vim/transcript_vim.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

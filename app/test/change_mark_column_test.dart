@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/change_mark_column.dart';
-import 'package:nushi/change_marks.dart';
+import 'package:nushi/editor/change_mark_column.dart';
+import 'package:nushi/editor/change_marks.dart';
+import 'package:nushi/editor/line_changes.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/line_changes.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:sumi/sumi.dart';
 

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/app_log.dart';
-import 'package:nushi/editor_log.dart';
+import 'package:nushi/editor/editor_log.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
 

@@ -1,15 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/cards.dart';
-import 'package:nushi/changes_view.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/diff_box.dart';
+import 'package:nushi/changes/changes_view.dart';
+import 'package:nushi/changes/diff_box.dart';
+import 'package:nushi/changes/review.dart';
+import 'package:nushi/changes/review_cards.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/composer.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/review.dart';
-import 'package:nushi/review_cards.dart';
-import 'package:nushi/tool_calls.dart';
+import 'package:nushi/transcript/cards.dart';
+import 'package:nushi/transcript/tool_calls.dart';
 
 import 'diff_select.dart';
 import 'fake_daemon.dart';

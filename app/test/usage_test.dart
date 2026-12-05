@@ -2,8 +2,8 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/usage.dart';
-import 'package:nushi/usage_rows.dart';
+import 'package:nushi/usage/usage.dart';
+import 'package:nushi/usage/usage_rows.dart';
 
 import 'harness.dart';
 import 'usage_fixtures.dart';

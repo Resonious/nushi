@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_bar.dart';
-import 'package:nushi/browser_pane.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/browser/browser_bar.dart';
+import 'package:nushi/browser/browser_pane.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/theme/theme.dart';

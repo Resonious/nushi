@@ -1,18 +1,18 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_actions.dart';
-import 'package:nushi/app_install_linux.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/file_mode.dart';
-import 'package:nushi/file_mode_linux.dart';
+import 'package:nushi/actions/app_actions.dart';
+import 'package:nushi/daemon/app_install_linux.dart';
+import 'package:nushi/daemon/login_item_linux.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/login_item_linux.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/native_linux.dart';
-import 'package:nushi/window_drag_linux.dart';
-import 'package:nushi/window_drag_macos.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/file_mode.dart';
+import 'package:nushi/native/file_mode_linux.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/native/native_linux.dart';
+import 'package:nushi/native/window_drag_linux.dart';
+import 'package:nushi/native/window_drag_macos.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

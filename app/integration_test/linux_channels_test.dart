@@ -7,11 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:nushi/clipboard_files_linux.dart';
-import 'package:nushi/desktop_linux.dart';
-import 'package:nushi/web_views.dart' show BrowserError, openInDefaultBrowser;
-import 'package:nushi/web_views_linux.dart';
-import 'package:nushi/window_drag_linux.dart';
+import 'package:nushi/composer/clipboard_files_linux.dart';
+import 'package:nushi/native/desktop_linux.dart';
+import 'package:nushi/native/window_drag_linux.dart';
+import 'package:nushi/web/web_views.dart'
+    show BrowserError, openInDefaultBrowser;
+import 'package:nushi/web/web_views_linux.dart';
 
 // The Linux runner's own channels (linux/runner: clipboard.cc, gio.cc,
 // window.cc) against the real GTK and GIO, through the Dart that uses them

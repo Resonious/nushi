@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/clipboard_files_windows.dart';
+import 'package:nushi/composer/clipboard_files_windows.dart';
 
 /// A BITMAPINFOHEADER of [width] by [height] (negative: rows from the
 /// top), [bits] a pixel, [compression]; [extra] after it (masks), then

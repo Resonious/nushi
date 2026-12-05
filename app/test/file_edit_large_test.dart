@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/file_edit.dart';
-import 'package:nushi/file_text.dart';
+import 'package:nushi/editor/file_edit.dart';
+import 'package:nushi/editor/file_text.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';

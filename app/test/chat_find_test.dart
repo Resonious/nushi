@@ -2,10 +2,10 @@
 // above what's loaded, the transcript's matches as laid out, where a step
 // lands once a far match's part is in, and its order: newest first.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_find.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_find.dart';
+import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/transcript_find.dart';
 
 /// A chat whose loaded part is items l1 and l2, with 100 items above, and
 /// its find, whose daemon answers [far], and the entries laid out (an

@@ -1,8 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/tile_crop.dart';
-import 'package:nushi/tile_look.dart';
+import 'package:nushi/projects/tile_crop.dart';
+import 'package:nushi/projects/tile_look.dart';
 
 // How a tile's own image is framed (ADR 0112): the square a crop shows,
 // moving and zooming it, and how it's kept in `projectTiles`.

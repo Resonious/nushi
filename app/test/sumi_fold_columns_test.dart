@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/blame.dart';
-import 'package:nushi/blame_gutter.dart';
+import 'package:nushi/controls/hover_card.dart';
+import 'package:nushi/editor/blame.dart';
+import 'package:nushi/editor/blame_gutter.dart';
+import 'package:nushi/editor/sumi_view.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/hover_card.dart';
-import 'package:nushi/preview_find.dart' show FindSlot, FindSlotScope;
-import 'package:nushi/sumi_view.dart';
+import 'package:nushi/preview/preview_find.dart' show FindSlot, FindSlotScope;
 import 'package:sumi/sumi.dart';
 
 import 'blame_cells_test.dart' show blameRun;

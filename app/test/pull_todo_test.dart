@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/controls/toast.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pull_todo_items.dart';
-import 'package:nushi/review_findings.dart';
-import 'package:nushi/send_to_agent.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/toast.dart';
+import 'package:nushi/github/pulls/pull_todo_items.dart';
+import 'package:nushi/github/review_findings.dart';
+import 'package:nushi/github/send_to_agent.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

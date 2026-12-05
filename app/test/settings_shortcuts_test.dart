@@ -6,9 +6,9 @@
 // settings_shortcuts_renders_test.dart).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart';
-import 'package:nushi/shortcut_row.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/settings/shortcuts/shortcut_row.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

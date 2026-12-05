@@ -6,7 +6,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/findings.dart';
+import 'package:nushi/transcript/findings.dart';
 
 void main() {
   test('an absolute finding opens inside the folder, nothing read', () {

@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/widgets.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_card.dart';
-import 'package:nushi/github_items.dart';
-import 'package:nushi/pull_link.dart' show addressOf;
-import 'package:nushi/pull_rows.dart' show badgeCounts, badgeFace;
+import 'package:nushi/github/github_card.dart';
+import 'package:nushi/github/github_items.dart';
+import 'package:nushi/github/pulls/pull_link.dart' show addressOf;
+import 'package:nushi/github/pulls/pull_rows.dart' show badgeCounts, badgeFace;
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/widgets.dart';
 
 /// The phone's sheet of a chat's pull requests (ADR 0117): a row each, its
 /// state's icon, title, `#n +adds −dels` and checks; a tap opens it on

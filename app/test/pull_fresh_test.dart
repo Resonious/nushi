@@ -2,16 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/clock.dart';
-import 'package:nushi/comment_box.dart';
-import 'package:nushi/conventions.dart';
+import 'package:nushi/chats/chat.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_bar.dart';
-import 'package:nushi/github_view.dart' show githubPoll;
-import 'package:nushi/motion.dart';
-import 'package:nushi/pull_polls.dart';
+import 'package:nushi/github/comment_box.dart';
+import 'package:nushi/github/github_bar.dart';
+import 'package:nushi/github/github_view.dart' show githubPoll;
+import 'package:nushi/github/pulls/pull_polls.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/text/clock.dart';
 
 import 'browser_fixture.dart';
 import 'fake_daemon.dart';

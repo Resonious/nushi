@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show Button, NotePill;
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/controls.dart' show Button, NotePill;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pull_commits.dart';
-import 'package:nushi/pull_side.dart';
-import 'package:nushi/pull_thread_card.dart';
-import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/github/pulls/pull_commits.dart';
+import 'package:nushi/github/pulls/pull_side.dart';
+import 'package:nushi/github/pulls/pull_thread_card.dart';
+import 'package:nushi/github/send_to_agent.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/widgets.dart';
+import 'package:nushi/motion/motion.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_agent.dart';
+import 'package:nushi/github/github_agent.dart';
+import 'package:nushi/github/pulls/pull_check_lines.dart';
+import 'package:nushi/github/pulls/pull_commits.dart';
+import 'package:nushi/github/pulls/pull_merge_card.dart';
+import 'package:nushi/github/pulls/pull_thread_card.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/pull_check_lines.dart';
-import 'package:nushi/pull_commits.dart';
-import 'package:nushi/pull_merge_card.dart';
-import 'package:nushi/pull_thread_card.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

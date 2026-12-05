@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/conventions.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/place.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/window/place.dart';
 
 import 'fake_daemon.dart';
 import 'settings_harness.dart';

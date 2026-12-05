@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_pane.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/browser/browser_pane.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/pane_tabs.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/pane_tabs.dart';
 
 import 'browser_fixture.dart' show browserFakes;
 import 'harness.dart';

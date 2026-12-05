@@ -1,5 +1,5 @@
-import 'package:nushi/desktop.dart';
-import 'package:nushi/native.dart';
+import 'package:nushi/native/desktop.dart';
+import 'package:nushi/native/native.dart';
 
 /// The file manager as a test has it, in the Mac's place: what it was
 /// asked to show, as the Mac's `open` would be told it (`-R` and the path

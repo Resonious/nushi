@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/config_picks.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/config_picks.dart';
+import 'package:nushi/composer/pickers.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/pickers.dart';
+import 'package:nushi/motion/motion.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/fnv.dart';
+import 'package:nushi/text/fnv.dart';
 
 void main() {
   test("FNV-1a's values are the published ones: they are kept, so frozen", () {

@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show Button, MenuIcon;
-import 'package:nushi/daemon.dart';
+import 'package:nushi/composer/replies.dart';
+import 'package:nushi/controls/controls.dart' show Button, MenuIcon;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pull_comments.dart';
-import 'package:nushi/pull_thread_card.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/github/pulls/pull_comments.dart';
+import 'package:nushi/github/pulls/pull_thread_card.dart';
+import 'package:nushi/github/send_to_agent.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

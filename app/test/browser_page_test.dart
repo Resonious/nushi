@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_address.dart';
-import 'package:nushi/browser_page.dart';
-import 'package:nushi/browser_page_macos.dart' show failureKind;
-import 'package:nushi/clock.dart';
-import 'package:nushi/preview_entry.dart';
-import 'package:nushi/web_page.dart';
+import 'package:nushi/browser/browser_address.dart';
+import 'package:nushi/browser/browser_page.dart';
+import 'package:nushi/browser/browser_page_macos.dart' show failureKind;
+import 'package:nushi/preview/preview_entry.dart';
+import 'package:nushi/text/clock.dart';
+import 'package:nushi/web/web_page.dart';
 
 import 'fake_web_views.dart';
 

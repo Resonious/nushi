@@ -1,13 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_pane.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/browser/browser_pane.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/window/panes.dart';
 
 import 'browser_fixture.dart';
 import 'fake_daemon.dart' show loadFonts;

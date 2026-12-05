@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/acts.dart';
+import 'package:nushi/actions/acts.dart';
+import 'package:nushi/actions/run_action.dart';
+import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/run_action.dart';
-import 'package:nushi/spinner.dart';
-import 'package:nushi/widgets.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/motion/spinner.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

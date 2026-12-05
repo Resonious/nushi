@@ -1,15 +1,15 @@
 import 'dart:convert';
 
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/phone/diagram_screen.dart';
 import 'package:nushi/phone/page_frame.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/preview.dart';
-import 'package:nushi/preview_marks.dart';
-import 'package:nushi/preview_path.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/preview/preview.dart';
+import 'package:nushi/preview/preview_marks.dart';
+import 'package:nushi/preview/preview_path.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A file the agent wrote, full screen on the phone, from its tool row's

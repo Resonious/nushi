@@ -1,8 +1,8 @@
 import 'package:flutter/src/scheduler/ticker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/slides.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/motion/slides.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// Counts its States: one made again would count two.

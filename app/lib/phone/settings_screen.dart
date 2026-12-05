@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:nushi/conventions.dart';
+import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/native/conventions.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/subscription.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/remote.dart' show keyFingerprint;
+import 'package:nushi/settings/remote.dart' show keyFingerprint;
+import 'package:nushi/settings/theme_preview.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/theme_preview.dart';
-import 'package:nushi/widgets.dart';
 
 /// The phone's settings: the relay, this device's name, notifications, the
 /// theme, and Forget this Mac.

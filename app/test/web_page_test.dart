@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/browser_page.dart';
-import 'package:nushi/clock.dart';
-import 'package:nushi/diagram_page_macos.dart';
-import 'package:nushi/web_page.dart';
-import 'package:nushi/web_page_macos.dart';
+import 'package:nushi/browser/browser_page.dart';
+import 'package:nushi/text/clock.dart';
+import 'package:nushi/web/diagram_page_macos.dart';
+import 'package:nushi/web/web_page.dart';
+import 'package:nushi/web/web_page_macos.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart'
     show NavigationDecision;
 

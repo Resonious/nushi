@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/card_list.dart';
-import 'package:nushi/cards.dart';
-import 'package:nushi/draft.dart';
+import 'package:nushi/composer/draft.dart';
+import 'package:nushi/controls/card_list.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/question_card.dart';
+import 'package:nushi/transcript/cards.dart';
+import 'package:nushi/transcript/questions/question_card.dart';
 
 import 'harness.dart';
 

@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/config_picks.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/composer/config_picks.dart';
+import 'package:nushi/composer/pickers.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pickers.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 
 import 'harness.dart';
 

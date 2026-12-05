@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/composer/replies.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_asks_settings.dart';
-import 'package:nushi/place.dart';
-import 'package:nushi/replies.dart';
-import 'package:nushi/send_to_agent.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/github/github_asks_settings.dart';
+import 'package:nushi/github/send_to_agent.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/window/place.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

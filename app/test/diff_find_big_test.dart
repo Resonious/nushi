@@ -1,7 +1,7 @@
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/diff_find.dart';
-import 'package:nushi/syntax.dart';
+import 'package:nushi/changes/diff_find.dart';
+import 'package:nushi/editor/syntax.dart';
 
 import 'big_sql.dart';
 

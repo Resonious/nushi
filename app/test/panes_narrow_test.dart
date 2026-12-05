@@ -1,14 +1,14 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/file_view.dart';
-import 'package:nushi/files_bar.dart';
-import 'package:nushi/files_pane.dart';
-import 'package:nushi/files_split.dart' show filesTreeFolds;
-import 'package:nushi/files_tree.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/files/file_view.dart';
+import 'package:nushi/files/files_bar.dart';
+import 'package:nushi/files/files_pane.dart';
+import 'package:nushi/files/files_split.dart' show filesTreeFolds;
+import 'package:nushi/files/files_tree.dart';
+import 'package:nushi/files/folder_tree.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/folder_tree.dart';
-import 'package:nushi/settings.dart' show filesTree;
+import 'package:nushi/settings/settings.dart' show filesTree;
 
 import 'browser_fixture.dart' show browserFakes;
 import 'harness.dart';
@@ -33,7 +33,7 @@ List<String> _overflows(WidgetTester tester) => [
 /// The file and line that made [e].
 String _where(Element e) {
   final chain = e.debugGetCreatorChain(9);
-  return RegExp(r'lib/([a-z_]+\.dart:\d+)').firstMatch(chain)?.group(1) ??
+  return RegExp(r'lib/([a-z_/]+\.dart:\d+)').firstMatch(chain)?.group(1) ??
       chain;
 }
 

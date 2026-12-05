@@ -1,10 +1,12 @@
 import 'dart:async';
 
-import 'package:nushi/chat.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/controls/slow_toast.dart' show RouteMoves;
+import 'package:nushi/controls/toast.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/mermaid.dart';
+import 'package:nushi/markdown/mermaid.dart';
 import 'package:nushi/phone/chats_screen.dart';
 import 'package:nushi/phone/diagram_screen.dart';
 import 'package:nushi/phone/history.dart';
@@ -13,9 +15,7 @@ import 'package:nushi/phone/pair_screen.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/touch_outside.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/slow_toast.dart' show RouteMoves;
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/toast.dart';
 
 /// The phone's app (ADR 0054): pairing until paired, then the chats.
 /// Light or dark as the system is, in the theme picked (ADR 0086).

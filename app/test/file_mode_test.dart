@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/file_mode.dart';
+import 'package:nushi/native/file_mode.dart';
 
 int _mode(String path) => FileStat.statSync(path).mode & 0x1ff;
 

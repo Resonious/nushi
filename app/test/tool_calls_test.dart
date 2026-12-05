@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/tool_calls.dart';
+import 'package:nushi/transcript/tool_calls.dart';
 
 void main() {
   test('a run of tool calls reads as what they did', () {

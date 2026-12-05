@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/chats/rewind_picker.dart';
+import 'package:nushi/composer/replies.dart';
+import 'package:nushi/composer/run_text.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show Item;
-import 'package:nushi/replies.dart';
-import 'package:nushi/rewind_picker.dart';
-import 'package:nushi/run_text.dart';
 
 // The tags meet their text with no space between, as sent.
 // ignore_for_file: missing_whitespace_between_adjacent_strings

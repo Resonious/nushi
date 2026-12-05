@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/comment_box.dart';
-import 'package:nushi/comment_drafts_mac.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/pull_edit.dart';
+import 'package:nushi/github/comment_box.dart';
+import 'package:nushi/github/comment_drafts_mac.dart';
+import 'package:nushi/github/pulls/pull_edit.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

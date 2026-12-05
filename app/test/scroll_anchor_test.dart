@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_looks.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat_looks.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show GetChatItemsRequest;
-import 'package:nushi/items.dart';
-import 'package:nushi/jump_chip.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/scroll_anchor.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/transcript.dart';
-import 'package:nushi/where_you_were.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/items.dart';
+import 'package:nushi/transcript/jump_chip.dart';
+import 'package:nushi/transcript/scroll_anchor.dart';
+import 'package:nushi/transcript/transcript.dart';
+import 'package:nushi/window/where_you_were.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

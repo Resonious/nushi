@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_items.dart';
-import 'package:nushi/github_settings.dart';
-import 'package:nushi/send_to_agent.dart';
+import 'package:nushi/github/github_items.dart';
+import 'package:nushi/github/github_settings.dart';
+import 'package:nushi/github/send_to_agent.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/queue.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/items.dart';
-import 'package:nushi/queue.dart';
-import 'package:nushi/stop_label.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/items.dart';
+import 'package:nushi/transcript/stop_label.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

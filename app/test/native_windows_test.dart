@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_install_windows.dart';
-import 'package:nushi/conventions.dart';
-import 'package:nushi/desktop_windows.dart';
-import 'package:nushi/native_windows.dart';
+import 'package:nushi/daemon/app_install_windows.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/desktop_windows.dart';
+import 'package:nushi/native/native_windows.dart';
 
 // Windows's native set, built on any machine: each capability's file
 // compiles here (FFI and all), though its calls only run on Windows.

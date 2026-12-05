@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/find_marks.dart';
-import 'package:nushi/menu.dart';
-import 'package:nushi/preview_find.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/source_view.dart';
+import 'package:nushi/controls/menu.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/editor/find_marks.dart';
+import 'package:nushi/editor/source_view.dart';
+import 'package:nushi/preview/preview_find.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:sumi/sumi.dart' show CodeText;
 
 import 'fake_daemon.dart' show loadFonts;

@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:connectrpc/connect.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/sidebar.dart';
-import 'package:nushi/status_bar.dart';
+import 'package:nushi/sidebar/sidebar.dart';
+import 'package:nushi/sidebar/status_bar.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

@@ -1,22 +1,22 @@
 import 'dart:async';
 
-import 'package:nushi/background_commands.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_menu.dart';
-import 'package:nushi/chat_pins.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/actions/run_action.dart' show PressPlace;
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_menu.dart';
+import 'package:nushi/chats/fork_chat.dart';
+import 'package:nushi/composer/pickers.dart' show ConfigNames;
+import 'package:nushi/controls/folder_button.dart';
+import 'package:nushi/controls/widgets.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/folder_button.dart';
-import 'package:nushi/fork_chat.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/phone/files_screen.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/pickers.dart' show ConfigNames;
-import 'package:nushi/run_action.dart' show PressPlace;
-import 'package:nushi/subagents.dart';
+import 'package:nushi/sidebar/chat_pins.dart';
+import 'package:nushi/tasks/background_commands.dart';
+import 'package:nushi/tasks/subagents.dart';
+import 'package:nushi/tasks/workflows.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/widgets.dart';
-import 'package:nushi/workflows.dart';
 
 /// The phone's chat ⋯: what the chat runs in (its folder, branch and
 /// model) and what can be done to it from a phone: Rename, Fork ([onFork],

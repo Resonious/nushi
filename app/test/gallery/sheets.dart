@@ -8,19 +8,19 @@ import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/cards.dart' show NeedsYou;
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_colors.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_colors.dart';
+import 'package:nushi/chats/phase_pill.dart';
+import 'package:nushi/controls/menu.dart';
+import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github_card.dart';
-import 'package:nushi/menu.dart';
-import 'package:nushi/phase_pill.dart';
+import 'package:nushi/github/github_card.dart';
+import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/settings_rows.dart';
-import 'package:nushi/spinner.dart';
+import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/widgets.dart';
+import 'package:nushi/transcript/cards.dart' show NeedsYou;
 
 import '../harness.dart';
 import 'busy_sheet.dart';

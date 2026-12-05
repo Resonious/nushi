@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show Toggle;
-import 'package:nushi/daemon.dart';
+import 'package:nushi/agents/skills/skills.dart';
+import 'package:nushi/agents/skills/skills_list.dart';
+import 'package:nushi/controls/controls.dart' show Toggle;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/skills.dart';
-import 'package:nushi/skills_list.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

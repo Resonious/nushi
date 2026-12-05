@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/terminal_find.dart';
+import 'package:nushi/terminals/terminal_find.dart';
 import 'package:xterm2/xterm.dart';
 
 void main() {

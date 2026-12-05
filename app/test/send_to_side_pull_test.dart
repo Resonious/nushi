@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/controls.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/controls/toast.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/send_to_agent.dart';
-import 'package:nushi/send_where.dart';
-import 'package:nushi/toast.dart';
+import 'package:nushi/github/send_to_agent.dart';
+import 'package:nushi/github/send_where.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

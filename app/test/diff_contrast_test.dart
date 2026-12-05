@@ -1,15 +1,15 @@
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/diff_box.dart';
+import 'package:nushi/changes/diff_box.dart';
+import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/contrast.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/theme/theme_file.dart';
 import 'package:nushi/theme/tokyo_night.dart';
-import 'package:nushi/transcript_find.dart';
 
 import 'fake_daemon.dart';
 import 'fill_pixels.dart';

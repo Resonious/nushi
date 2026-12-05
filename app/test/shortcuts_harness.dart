@@ -4,15 +4,15 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart' show KeyCapButton, Tap;
-import 'package:nushi/conventions.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/controls/controls.dart' show KeyCapButton, Tap;
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/settings_rows.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/native/window_drag_linux.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/window_drag_linux.dart';
 
 import 'fake_daemon.dart';
 import 'settings_harness.dart';

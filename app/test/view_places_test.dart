@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show GitHubRef, JiraSearch;
-import 'package:nushi/github_place.dart';
-import 'package:nushi/jira_place.dart';
-import 'package:nushi/jira_sources.dart';
+import 'package:nushi/github/github_place.dart';
+import 'package:nushi/jira/jira_place.dart';
+import 'package:nushi/jira/jira_sources.dart';
 import 'package:nushi/run_state.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 
 // What the GitHub and Jira views showed, kept across launches (ADR 0027's
 // amendment of 2026-12-02): read back as written, taken once a run, and

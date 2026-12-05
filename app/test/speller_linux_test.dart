@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/speller_linux.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/spelling/speller_linux.dart';
 
 void main() {
   test("the dictionary is the user's language, then the language alone; the "

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/re_edit_buffer.dart';
+import 'package:nushi/editor/re_edit_buffer.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:sumi/core.dart' show IndentUnit;
 

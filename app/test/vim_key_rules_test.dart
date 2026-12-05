@@ -1,15 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/acts.dart' show pinKey;
-import 'package:nushi/conventions.dart';
+import 'package:nushi/actions/acts.dart' show pinKey;
 import 'package:nushi/flutter_ui.dart' show SingleActivator;
-import 'package:nushi/key_choice.dart';
-import 'package:nushi/key_rules.dart';
-import 'package:nushi/native.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/transcript_vim_actions.dart';
-import 'package:nushi/vim_bindings.dart';
-import 'package:nushi/vim_key_rules.dart';
+import 'package:nushi/keys/key_choice.dart';
+import 'package:nushi/keys/key_rules.dart';
+import 'package:nushi/keys/vim_bindings.dart';
+import 'package:nushi/keys/vim_key_rules.dart';
+import 'package:nushi/native/conventions.dart';
+import 'package:nushi/native/native.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/vim/transcript_vim_actions.dart';
 
 // Which keys a Vim keys binding may have (vim_key_rules.dart, ADR 0157):
 // the clashes inside a mode refused with their reason, the kinds of key

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/code_edit_buffer.dart';
-import 'package:nushi/merge_lines.dart';
+import 'package:nushi/editor/code_edit_buffer.dart';
+import 'package:nushi/editor/merge_lines.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart' show CoreStats;
 

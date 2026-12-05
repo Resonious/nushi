@@ -1,13 +1,13 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/remote.dart';
-import 'package:nushi/settings_rows.dart';
-import 'package:nushi/settings_view.dart';
+import 'package:nushi/settings/remote.dart';
+import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/settings/settings_view.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';

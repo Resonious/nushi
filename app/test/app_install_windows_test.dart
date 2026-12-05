@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/app_install_windows.dart';
+import 'package:nushi/daemon/app_install_windows.dart';
 
 void main() {
   test('what the daemon says on stderr is read whole, trimmed', () async {

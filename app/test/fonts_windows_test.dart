@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/fonts_windows.dart';
+import 'package:nushi/settings/fonts_windows.dart';
 
 /// `reg query`'s output of a font key, as Windows prints it.
 const _machine =

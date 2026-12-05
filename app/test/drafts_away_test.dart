@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/drafts.dart';
-import 'package:nushi/drafts_mac.dart';
+import 'package:nushi/composer/drafts.dart';
+import 'package:nushi/composer/drafts_mac.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/platform.dart';

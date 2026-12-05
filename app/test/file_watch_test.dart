@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/preview.dart';
+import 'package:nushi/preview/preview.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -8,16 +8,16 @@ import 'dart:async';
 import 'package:connectrpc/connect.dart' as connect;
 import 'package:daemon_transport/remote_transport.dart' show Unreachable;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/phone/chat_screen.dart';
 import 'package:nushi/phone/connection_bar.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/phone/platform.dart';
 import 'package:nushi/phone/ui.dart';
-import 'package:nushi/spinner.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

@@ -5,20 +5,20 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/errors.dart' show updateOnMac;
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/daemon/errors.dart' show updateOnMac;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/message_pins.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/rail.dart';
-import 'package:nushi/rail_menu.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/contrast.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/message_pins.dart';
+import 'package:nushi/transcript/rail.dart';
+import 'package:nushi/transcript/rail_menu.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

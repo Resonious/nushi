@@ -2,12 +2,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_view/markdown_view.dart';
+import 'package:nushi/controls/transcript_find.dart';
+import 'package:nushi/editor/syntax.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/markdown.dart';
-import 'package:nushi/syntax.dart';
+import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/theme/contrast.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript_find.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'fill_pixels.dart';

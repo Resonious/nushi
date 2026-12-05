@@ -14,7 +14,7 @@ import 'package:connectrpc/protocol/connect.dart' as protocol;
 import 'package:daemon_transport/remote_transport.dart';
 import 'package:daemon_transport/uds_transport.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 

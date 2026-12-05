@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/review.dart';
+import 'package:nushi/changes/review.dart';
 
 void main() {
   ReviewComment comment(

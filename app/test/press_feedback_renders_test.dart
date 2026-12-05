@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/clock.dart';
-import 'package:nushi/composer.dart' show Composer;
-import 'package:nushi/daemon.dart' show Daemon;
+import 'package:nushi/composer/composer.dart' show Composer;
+import 'package:nushi/controls/widgets.dart' show withKey;
+import 'package:nushi/daemon/daemon.dart' show Daemon;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/phone/platform.dart';
-import 'package:nushi/widgets.dart' show withKey;
+import 'package:nushi/text/clock.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

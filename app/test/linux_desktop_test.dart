@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/alerts_linux.dart';
-import 'package:nushi/clipboard_files_linux.dart';
-import 'package:nushi/daemon.dart' show dataDir;
-import 'package:nushi/desktop_linux.dart';
-import 'package:nushi/session_bus_linux.dart';
-import 'package:nushi/window_drag.dart';
+import 'package:nushi/alerts/alerts_linux.dart';
+import 'package:nushi/composer/clipboard_files_linux.dart';
+import 'package:nushi/daemon/daemon.dart' show dataDir;
+import 'package:nushi/native/desktop_linux.dart';
+import 'package:nushi/native/session_bus_linux.dart';
+import 'package:nushi/native/window_drag.dart';
 
 // Linux's clipboard files and desktop over their channels and D-Bus, on any
 // host: the runner's side is answered here as `linux/runner` answers it

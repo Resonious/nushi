@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/chats/rewind.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/rewind.dart';
 
 import 'harness.dart';
 

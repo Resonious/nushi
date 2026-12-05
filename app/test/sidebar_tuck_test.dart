@@ -1,12 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_view.dart';
-import 'package:nushi/composer.dart';
-import 'package:nushi/controls.dart' show withKey;
+import 'package:nushi/chats/chat_view.dart';
+import 'package:nushi/composer/composer.dart';
+import 'package:nushi/controls/controls.dart' show withKey;
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/sidebar.dart';
-import 'package:nushi/sidebar_button.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/sidebar/sidebar.dart';
+import 'package:nushi/sidebar/sidebar_button.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

@@ -1,14 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/toast.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/markdown.dart' show openWeb, openWebLink;
-import 'package:nushi/native.dart';
-import 'package:nushi/terminal_find.dart' show openLink;
-import 'package:nushi/toast.dart';
-import 'package:nushi/web_page.dart' show openInBrowser, openLinkOrSay;
-import 'package:nushi/web_views.dart';
-import 'package:nushi/web_views_linux.dart';
-import 'package:nushi/web_views_macos.dart';
+import 'package:nushi/markdown/markdown.dart' show openWeb, openWebLink;
+import 'package:nushi/native/native.dart';
+import 'package:nushi/terminals/terminal_find.dart' show openLink;
+import 'package:nushi/web/web_page.dart' show openInBrowser, openLinkOrSay;
+import 'package:nushi/web/web_views.dart';
+import 'package:nushi/web/web_views_linux.dart';
+import 'package:nushi/web/web_views_macos.dart';
 
 import 'harness.dart';
 import 'outside_fixture.dart';

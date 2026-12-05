@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/preview_find.dart';
+import 'package:nushi/preview/preview_find.dart';
 import 'package:nushi/theme/tokyo_night.dart';
 
 import 'fake_daemon.dart' show loadFonts;

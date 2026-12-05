@@ -1,15 +1,15 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/preview.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/subagent_pane.dart';
-import 'package:nushi/subagents.dart';
-import 'package:nushi/tool_calls.dart';
+import 'package:nushi/preview/preview.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/tasks/subagent_pane.dart';
+import 'package:nushi/tasks/subagents.dart';
+import 'package:nushi/transcript/tool_calls.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

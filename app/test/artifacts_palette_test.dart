@@ -3,15 +3,15 @@
 // each row's name shows whole and its folder gives way from its start.
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat_files.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/clock.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/actions/palette.dart';
+import 'package:nushi/chats/chat_files.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/palette.dart';
-import 'package:nushi/settings.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/clock.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

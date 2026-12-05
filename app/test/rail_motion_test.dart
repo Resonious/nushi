@@ -1,16 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/chat_header.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/details_panel.dart';
-import 'package:nushi/file_view.dart';
-import 'package:nushi/files_pane.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/chat_header.dart';
+import 'package:nushi/chats/details_panel.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/file_view.dart';
+import 'package:nushi/files/files_pane.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/motion.dart';
-import 'package:nushi/panes.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/subagent_pane.dart';
-import 'package:nushi/transcript.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/tasks/subagent_pane.dart';
+import 'package:nushi/transcript/transcript.dart';
+import 'package:nushi/window/panes.dart';
 
 import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';

@@ -1,14 +1,15 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart';
-import 'package:nushi/replies.dart' show ReplyBox;
-import 'package:nushi/settings.dart';
-import 'package:nushi/transcript_vim.dart';
-import 'package:nushi/transcript_vim_actions.dart';
-import 'package:nushi/transcript_vim_table.dart' show VimKeyTable;
-import 'package:nushi/transcript_vim_view.dart' show VimCue;
-import 'package:nushi/vim_bindings.dart';
+import 'package:nushi/composer/replies.dart' show ReplyBox;
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/keys/vim_bindings.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/vim/transcript_vim.dart';
+import 'package:nushi/transcript/vim/transcript_vim_actions.dart';
+import 'package:nushi/transcript/vim/transcript_vim_table.dart'
+    show VimKeyTable;
+import 'package:nushi/transcript/vim/transcript_vim_view.dart' show VimCue;
 
 import 'harness.dart';
 import 'transcript_vim_app.dart';

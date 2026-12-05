@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:nushi/transcript_find.dart';
-import 'package:nushi/web_find.dart';
+import 'package:nushi/controls/transcript_find.dart';
+import 'package:nushi/web/web_find.dart';
 
 /// A web view's find as a test has it: it finds in [text] (case aside),
 /// says whether the web view has the keys ([hasKeys]), and records what

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/widgets.dart';
+import 'package:nushi/controls/widgets.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

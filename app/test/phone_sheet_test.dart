@@ -1,16 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/controls.dart';
-import 'package:nushi/daemon.dart' show DaemonStart;
+import 'package:nushi/agents/trust_ask.dart';
+import 'package:nushi/controls/controls.dart';
+import 'package:nushi/daemon/daemon.dart' show DaemonStart;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/motion.dart';
+import 'package:nushi/motion/motion.dart';
+import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/phone/chat_sheet.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/platform.dart';
-import 'package:nushi/spinner.dart';
-import 'package:nushi/trust_ask.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';

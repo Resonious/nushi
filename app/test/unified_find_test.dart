@@ -1,16 +1,16 @@
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/changes_view.dart';
-import 'package:nushi/chat.dart';
-import 'package:nushi/daemon.dart';
+import 'package:nushi/changes/changes_view.dart';
+import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/transcript_find.dart';
+import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/editor/syntax.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/settings.dart';
-import 'package:nushi/syntax.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript_find.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
