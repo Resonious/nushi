@@ -16,7 +16,7 @@ A field in `Settings` in the proto (`optional`, so SetSettings leaves it when no
 
 ## An app preference
 
-A `Pref` in `app/lib/settings/settings.dart` from one of its makers (`_plain`, `_set`, `_list`, `_places`, `_enum`, `_jsonMap`, `_byChat`) or its own read (one that never throws on a wrong type), and a line in the file's opening comment; it saves itself.
+A `Pref` in `app/lib/settings/settings.dart` from one of its makers (`_plain`, `_set`, `_list`, `_places`, `_enum`, `_jsonMap`, `_byChat`) or its own read (one that never throws on a wrong type), with a doc comment of its own; it saves itself.
 
 - Every pref goes in `allPrefs` (a test counts them), which only tests read (the wrong-type test goes through it).
 - One kept by chat also goes in `chatPrefs`, so a deleted chat is forgotten there (a test checks the two agree).

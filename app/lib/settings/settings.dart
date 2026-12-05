@@ -27,52 +27,10 @@ import 'package:nushi/usage/usage_range.dart';
 import 'package:nushi/window/where_you_were.dart';
 import 'package:sumi/sumi.dart' show KeptFold;
 
-/// What the app remembers across launches, in `app.json` in the data folder:
-/// whether the details panel shows (its toolbar button), which of its widgets
-/// are collapsed and their order, what each chat's Changes view shows, the
-/// side panes' widths (not the details panel's, which is fixed), whether
-/// changed files show flat and diffs unified, which chats show their
-/// terminals and their Files pane, its file tabs, whether it lists ignored
-/// files and
-/// shows its tree and on which side, whether its clicks open preview tabs,
-/// its tab size, indent guides and scrolling past the end, the
-/// terminal's font, the app's and code's fonts, whether the chat takes the
-/// whole width,
-/// whether the sidebar is hidden, the Jira task list's groups and assignee
-/// filters, the GitHub view's cards and filters, the sidebar's project
-/// groups' order and which are collapsed, the projects it keeps (with
-/// chats or none), whether it has the project rail, the project it's
-/// narrowed to and each project's tile, each project's chats' order,
-/// whether Pinned is collapsed and whether it keeps every project's
-/// pins while the sidebar is narrowed to one, the sidebar's arrangement
-/// (grouping, sort, what rows show),
-/// each project's own sort, and sections, the models picked last, each
-/// repository's merge method, each chat's pinned artifacts, and the Mac's
-/// notifications and Dock badge, the appearance and the color theme,
-/// whether the composer checks spelling, whether Enter starts a line in
-/// the boxes that send, whether the transcript takes Vim keys and which,
-/// whether the plan pinned over it shows collapsed, whether a chat's
-/// links open in a browser tab and which sites there may reach the local
-/// network, whether a preview's source wraps its lines and shows its
-/// whitespace,
-/// what reply cards ask the agent, the pull request each chat's tab shows,
-/// the failed checks each chat's user acted on, the comments seen of
-/// each chat's pull requests, where each open file stands,
-/// the range Settings › Usage shows, the agents folded on Settings › MCP
-/// servers, the newer release whose toast
-/// was dismissed, the remote access reset last said in a toast, the
-/// keys chosen in Settings › Keyboard shortcuts, where the window was (the
-/// chat, view and Settings page, Back and Forward's places), each chat as
-/// it was left (its tab, panes, terminal tab, Changes' place and open
-/// folders), each pull request's tab and Files changed's file, and what
-/// the GitHub and Jira views showed.
-/// Each is a [Pref].
-/// Not whether new chats get a worktree, nor whether a subagent's pane
-/// shows wide, nor a beta's `projectRail`: an older `worktrees`,
-/// `subagentWide` or `projectRail` key is ignored, and dropped by the
-/// next save. What a newer app saved (a beta's, ADR 0108) stays as it
-/// was: a key this one has no pref for, and a value it can't read until
-/// the user changes that pref.
+// What the app remembers across launches, in `app.json` in the data
+// folder: each a `Pref`, every one listed in `allPrefs`.
+
+/// Whether the details panel shows (its toolbar button).
 final Pref<bool> showDetails = _plain('details', true);
 
 /// The details panel's widgets collapsed, by title.
