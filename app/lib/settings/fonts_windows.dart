@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:nushi/native/shell_windows.dart';
 import 'package:nushi/settings/fonts.dart';
 
 /// The monospaced families Windows ships or installs often, by the file
@@ -33,7 +34,7 @@ class WindowsFonts implements Fonts {
   Future<List<String>?> monospaced() async {
     final env = Platform.environment;
     final folders = [
-      '${env['SystemRoot'] ?? r'C:\Windows'}\\Fonts',
+      '$systemRoot\\Fonts',
       if (env['LOCALAPPDATA'] case final local?)
         '$local\\Microsoft\\Windows\\Fonts',
     ];
@@ -71,8 +72,7 @@ class WindowsFonts implements Fonts {
 
 /// The system's own `reg.exe`, by its full path, so `PATH` can't name
 /// another.
-String get _reg =>
-    '${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\System32\\reg.exe';
+String get _reg => '$systemRoot\\System32\\reg.exe';
 
 /// What a value's name says after the family: the font's format.
 final _format = RegExp(r'\s*\((TrueType|OpenType|All res)\)$');

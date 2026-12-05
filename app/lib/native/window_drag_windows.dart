@@ -1,6 +1,7 @@
 import 'dart:ffi';
 import 'dart:typed_data';
 
+import 'package:nushi/native/shell_windows.dart';
 import 'package:nushi/native/window_drag.dart';
 
 /// Windows's window, which keeps the system's title bar (ADR 0125), as
@@ -52,7 +53,7 @@ class WindowsWindow implements AppWindow {
 /// (`windows/runner/win32_window.cpp`) that this process made, nullptr
 /// without one.
 Pointer<Void> _appWindow() {
-  final runner = Uint16List.fromList([..._runnerClass.codeUnits, 0]);
+  final runner = wide(_runnerClass);
   final pid = Uint32List(1);
   final self = _currentProcessId();
   var window = nullptr.cast<Void>();

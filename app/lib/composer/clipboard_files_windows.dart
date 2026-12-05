@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:nushi/app_log.dart';
 import 'package:nushi/composer/clipboard_files.dart';
+import 'package:nushi/native/shell_windows.dart';
 
 /// Windows's clipboard for what Ctrl+V attaches (ADR 0125), read through
 /// user32 by FFI: Explorer's copied files (`CF_HDROP`), and a picture as
@@ -92,7 +93,7 @@ List<String>? _readFiles() {
   if (!_user32.providesSymbol('OpenClipboard')) return null;
   final copied = _opened<(Uint8List, bool)?>(() {
     if (_isAvailable(_cfUnicodeText) != 0) return null;
-    final png = _registerFormat(_wide('PNG').address);
+    final png = _registerFormat(wide('PNG').address);
     if (png != 0 && _isAvailable(png) != 0) {
       if (_global(png) case final bytes?) return (bytes, true);
     }
@@ -146,9 +147,6 @@ Uint8List? _global(int format) {
     _globalUnlock(handle);
   }
 }
-
-/// [text] as a NUL-ended UTF-16 string, for a leaf call.
-Uint16List _wide(String text) => Uint16List.fromList([...text.codeUnits, 0]);
 
 /// [rgba], straight RGBA rows of [width] by [height], as PNG.
 Future<Uint8List?> rgbaAsPng(int width, int height, Uint8List rgba) async {

@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:nushi/app_log.dart';
 import 'package:nushi/daemon/app_install.dart';
+import 'package:nushi/native/shell_windows.dart';
 
 /// Windows's install (ADR 0125): `nushi.exe` with the daemon,
 /// `nushid.exe`, beside it, the version Flutter writes into
@@ -114,8 +114,7 @@ String stopEventName(int pid) =>
 /// it was set.
 bool setNamedEvent(String name) {
   if (!_kernel32.providesSymbol('OpenEventW')) return false;
-  final wide = Uint16List.fromList([...name.codeUnits, 0]);
-  final event = _openEvent(_eventModifyState, 0, wide.address);
+  final event = _openEvent(_eventModifyState, 0, wide(name).address);
   if (event == nullptr) return false;
   try {
     return _setEvent(event) != 0;

@@ -52,7 +52,7 @@ external int _assocQueryString(
 /// nothing is.
 String? associated(String assoc, AssocWhat what, {bool scheme = false}) {
   if (!_shlwapi.providesSymbol('AssocQueryStringW')) return null;
-  final key = Uint16List.fromList([...assoc.codeUnits, 0]);
+  final key = wide(assoc);
   final out = Uint16List(1024);
   final length = Uint32List(1)..[0] = out.length;
   final hr = _assocQueryString(
@@ -67,10 +67,16 @@ String? associated(String assoc, AssocWhat what, {bool scheme = false}) {
   return String.fromCharCodes(out, 0, length[0] - 1); // without its NUL
 }
 
+/// Windows's own folder (`SystemRoot`), `C:\Windows` where the
+/// environment doesn't say.
+String get systemRoot => Platform.environment['SystemRoot'] ?? r'C:\Windows';
+
 /// The system's own program [name] (`explorer.exe`), by its full path, so
 /// `PATH` can't name another.
-String systemProgram(String name) =>
-    '${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\$name';
+String systemProgram(String name) => '$systemRoot\\$name';
+
+/// [text] as a NUL-ended UTF-16 string, for a leaf call.
+Uint16List wide(String text) => Uint16List.fromList([...text.codeUnits, 0]);
 
 /// Starts [program] with [args] on its own, the app not its parent, with
 /// the app's environment less every `NUSHI_*` and `NUSHID_*` variable.
