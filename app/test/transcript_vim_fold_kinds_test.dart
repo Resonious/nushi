@@ -168,6 +168,39 @@ void main() {
     );
   }, variant: onMac);
 
+  testWidgets("a finding with no file closes from inside to its summary's "
+      'start, the summary being cut to two lines while closed', (tester) async {
+    final summary = [for (var i = 1; i <= 200; i++) 'word$i'].join(' ');
+    final (d, vim) = await _above(
+      tester,
+      Item(
+        id: 'review',
+        kind: ItemKind.ITEM_KIND_TOOL_CALL,
+        title: 'Review',
+        status: 'completed',
+        findings: Findings(
+          level: 'medium',
+          items: [
+            Finding(
+              file: '',
+              summary: '$summary END',
+              failureScenario: 'An empty garden divides by zero.',
+              category: 'correctness',
+            ),
+          ],
+        ),
+      ),
+    );
+    await _press(tester, 'za');
+    expect(vimText(tester, 'review'), contains('END'));
+    await _press(tester, 'jj');
+    expect(_at(tester, vim), isNot(startsWith('word1 ')));
+    await _press(tester, 'zc');
+    expect(vimText(tester, 'review'), isNot(contains('END')));
+    expect(_at(tester, vim), startsWith('word1 '));
+    await closeView(tester, d);
+  }, variant: onMac);
+
   testWidgets('a sent command opens to its output and closes', (tester) async {
     await _toggles(
       tester,

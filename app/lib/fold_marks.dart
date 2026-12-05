@@ -34,7 +34,8 @@ enum FoldPart {
 
 /// Marks [child] as [part] of the fold [control] opens and closes. With
 /// [cuts] (a fold's whole only), its header's own text is cut while it
-/// is closed (a long text's first lines, a command's first line). Not
+/// is closed (a long text's first lines, a command's first line, a
+/// finding's summary). Not
 /// [active] (a tool call with nothing to open yet, a text short enough
 /// to show whole), it marks nothing: a view that is a fold only at times
 /// keeps the mark in its tree all the while, so what is under it isn't

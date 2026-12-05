@@ -181,8 +181,10 @@ class _FindingsCardState extends State<FindingsCard> {
     final body = theme.ui(t.agentText);
     final short = f.shortSummary.isNotEmpty ? f.shortSummary : f.summary;
     final fold = _RowFold(this, id);
+    // Its summary shows two lines while closed.
     return FoldMark(
       fold,
+      cuts: true,
       child: Tap(
         onTap: () {
           _at = i;
