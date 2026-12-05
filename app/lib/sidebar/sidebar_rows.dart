@@ -260,9 +260,17 @@ class PinnedSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The section's header, as a project's: "Pinned", and a chevron
+        // that collapses it, its chats' most urgent state as one dot while
+        // it's collapsed.
         Disclosure(
           open: pinned.isNotEmpty,
-          child: PinnedHeader(chats: pinned),
+          child: GroupHeader(
+            title: 'Pinned',
+            chats: pinned,
+            collapsed: pinnedCollapsed.value,
+            onToggle: () => pinnedCollapsed.value = !pinnedCollapsed.value,
+          ),
         ),
         MovableRows(
           group: pinnedGroup,
@@ -290,21 +298,4 @@ class PinnedSection extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The Pinned section's header, as a project's: "Pinned", and a chevron
-/// that collapses the section (kept in [pinnedCollapsed]), the most
-/// urgent of its chats' states as one dot while it's collapsed.
-class PinnedHeader extends StatelessWidget {
-  const new({required this.chats, super.key});
-
-  final List<ChatState> chats;
-
-  @override
-  Widget build(BuildContext context) => GroupHeader(
-    title: 'Pinned',
-    chats: chats,
-    collapsed: pinnedCollapsed.value,
-    onToggle: () => pinnedCollapsed.value = !pinnedCollapsed.value,
-  );
 }
