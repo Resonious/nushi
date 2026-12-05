@@ -1,0 +1,220 @@
+import 'package:nushi/transcript_vim_actions.dart';
+
+/// A key as the transcript's Vim keys read it: its name in a binding
+/// (`key`: a character as typed, `Ctrl+D`, `Esc`, an arrow's [vimArrows]
+/// name, [vimCopy], or empty for one no binding can name) and the
+/// character it typed, if any (`char`), which `f` and `i` read.
+typedef VimToken = ({String key, String? char});
+
+/// Esc's name in a binding (⌃[ too).
+const vimEsc = 'Esc';
+
+/// The command key with C's name: fixed, it copies a Visual selection.
+const vimCopy = 'Copy';
+
+/// The arrows' names and the moves they are fixed to.
+const Map<String, VimAction> vimArrows = {
+  'Left': VimAction.left,
+  'Right': VimAction.right,
+  'Down': VimAction.down,
+  'Up': VimAction.up,
+};
+
+/// The transcript's Vim keys' bindings now, as a press reads them: the
+/// defaults.
+VimKeyTable get vimKeyTable => VimKeyTable.defaults;
+
+/// The keys of one mode: those that act alone (`one`) and the first keys
+/// of two-key bindings with what each second key does (`two`).
+typedef _ModeKeys = ({
+  Map<String, VimAction> one,
+  Map<String, Map<String, VimAction>> two,
+});
+
+/// The Vim keys' bindings for a press to look up, built once from the
+/// actions' default keys and those chosen in their place: for Normal and
+/// for Visual, the keys that act alone and the first keys of two-key
+/// bindings. Digits 1 to 9 start a count and can't begin a binding; a
+/// binding of more than two keys, or one that clashes with one already
+/// placed (the same keys, or one that is the other's first), is left
+/// out, the earlier action in [VimAction]'s order keeping its keys. The
+/// arrows and [vimCopy] are fixed where nothing else took them.
+class VimKeyTable {
+  new _(this._normal, this._visual);
+
+  /// The bindings with [chosen] in place of their actions' defaults.
+  factory of(Map<VimAction, List<String>> chosen) {
+    _ModeKeys build({required bool visual}) {
+      final one = <String, VimAction>{};
+      final two = <String, Map<String, VimAction>>{};
+      for (final a in VimAction.values) {
+        if (!a.worksIn(visual: visual)) continue;
+        final keys = chosen[a] ?? a.keys;
+        if (keys.isEmpty || keys.length > 2 || keys.any((k) => k.isEmpty)) {
+          continue;
+        }
+        final first = keys.first;
+        if (_counts(first)) continue;
+        if (keys.length == 1) {
+          if (!one.containsKey(first) && !two.containsKey(first)) {
+            one[first] = a;
+          }
+        } else if (!one.containsKey(first)) {
+          (two[first] ??= {}).putIfAbsent(keys[1], () => a);
+        }
+      }
+      for (final MapEntry(:key, :value) in vimArrows.entries) {
+        if (!two.containsKey(key)) one.putIfAbsent(key, () => value);
+      }
+      if (visual && !two.containsKey(vimCopy)) {
+        one.putIfAbsent(vimCopy, () => VimAction.yank);
+      }
+      return (one: one, two: two);
+    }
+
+    return VimKeyTable._(build(visual: false), build(visual: true));
+  }
+
+  /// The actions' own keys.
+  static final defaults = VimKeyTable.of(const {});
+
+  final _ModeKeys _normal;
+  final _ModeKeys _visual;
+
+  _ModeKeys _in({required bool visual}) => visual ? _visual : _normal;
+
+  /// What [key] does alone in Visual ([visual]) or Normal.
+  VimAction? single(String key, {required bool visual}) =>
+      _in(visual: visual).one[key];
+
+  /// Whether [key] begins a two-key binding there.
+  bool begins(String key, {required bool visual}) =>
+      _in(visual: visual).two.containsKey(key);
+
+  /// What [key] does after [first] there.
+  VimAction? after(String first, String key, {required bool visual}) =>
+      _in(visual: visual).two[first]?[key];
+
+  /// Whether any binding of either mode begins with [key]: the mode takes
+  /// such a Control key before the app's shortcut with it.
+  bool binds(String key) =>
+      _normal.one.containsKey(key) ||
+      _normal.two.containsKey(key) ||
+      _visual.one.containsKey(key) ||
+      _visual.two.containsKey(key);
+}
+
+/// Whether [key] is a digit that starts a count.
+bool _counts(String key) =>
+    key.length == 1 && key.codeUnitAt(0) >= 0x31 && key.codeUnitAt(0) <= 0x39;
+
+/// What a press read ([VimReader.read]).
+sealed class VimRead {
+  const new();
+}
+
+/// More keys to come: a count, a binding's first key, or an action's
+/// character.
+final class VimWaits extends VimRead {
+  const new();
+}
+
+/// A key with no meaning there; what was pending goes.
+final class VimUnknown extends VimRead {
+  const new();
+}
+
+/// Esc letting go of what was pending.
+final class VimDropped extends VimRead {
+  const new();
+}
+
+/// An action to do, with its count, if one was typed, and its character,
+/// if it takes one.
+final class VimRun extends VimRead {
+  const new(this.action, {this.count, this.char});
+
+  final VimAction action;
+  final int? count;
+  final String? char;
+}
+
+/// The keys pressed so far towards an action: a count (`3`), a two-key
+/// binding's first key (`g`), an action waiting for its character (`f`,
+/// `i`). One press is a few map lookups.
+class VimReader {
+  String _count = '';
+  final _keys = <String>[];
+  VimAction? _waits;
+
+  /// Whether nothing is pending.
+  bool get idle => _count.isEmpty && _keys.isEmpty;
+
+  /// What is pending, as typed (`3g`, `2f`), for the mode's pill.
+  String get shown => '$_count${_keys.join()}';
+
+  /// Lets go of what is pending.
+  void clear() {
+    _count = '';
+    _keys.clear();
+    _waits = null;
+  }
+
+  /// [key], pressed in Visual ([visual]) or Normal, read with [table]. A
+  /// digit starts or goes on with a count (0 only goes on with one; a
+  /// count past four digits takes no more); Esc lets go of what is
+  /// pending; an action that takes a character waits for it, Esc or a
+  /// key that types none letting it go.
+  VimRead read(VimKeyTable table, VimToken key, {required bool visual}) {
+    if (_waits case final a?) {
+      final count = _number;
+      clear();
+      if (key.key == vimEsc) return const VimDropped();
+      final c = key.char;
+      if (c == null || c.isEmpty || c.codeUnitAt(0) < 0x20) {
+        return const VimUnknown();
+      }
+      return VimRun(a, count: count, char: c);
+    }
+    if (_keys.isEmpty && (_counts(key.key) || key.key == '0' && !idle)) {
+      if (_count.length < 4) _count += key.key;
+      return const VimWaits();
+    }
+    if (key.key == vimEsc && !idle) {
+      clear();
+      return const VimDropped();
+    }
+    final VimAction? a;
+    if (_keys.isEmpty) {
+      if (table.begins(key.key, visual: visual)) {
+        _keys.add(key.key);
+        return const VimWaits();
+      }
+      a = table.single(key.key, visual: visual);
+    } else {
+      a = table.after(_keys.first, key.key, visual: visual);
+    }
+    if (a == null) {
+      clear();
+      return const VimUnknown();
+    }
+    if (a.takes) {
+      _keys.add(key.key);
+      _waits = a;
+      return const VimWaits();
+    }
+    final run = VimRun(a, count: _number);
+    clear();
+    return run;
+  }
+
+  /// What [key] held down does again: an action that repeats, alone,
+  /// with nothing pending.
+  VimAction? held(VimKeyTable table, String key, {required bool visual}) {
+    if (!idle) return null;
+    final a = table.single(key, visual: visual);
+    return a != null && a.repeats ? a : null;
+  }
+
+  int? get _number => _count.isEmpty ? null : int.parse(_count);
+}

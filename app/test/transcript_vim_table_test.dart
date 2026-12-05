@@ -1,0 +1,195 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/transcript_vim_actions.dart';
+import 'package:nushi/transcript_vim_table.dart';
+
+/// [keys] read in turn, each a token typing itself: what each read gave,
+/// as `wait`, `unknown`, `dropped` or the action with its count and
+/// character.
+List<String> _read(
+  List<String> keys, {
+  bool visual = false,
+  VimKeyTable? table,
+  VimReader? reader,
+}) {
+  final r = reader ?? VimReader();
+  return [
+    for (final k in keys)
+      switch (r.read(table ?? VimKeyTable.defaults, (
+        key: k,
+        char: k.length == 1 ? k : null,
+      ), visual: visual)) {
+        VimWaits() => 'wait',
+        VimUnknown() => 'unknown',
+        VimDropped() => 'dropped',
+        VimRun(:final action, :final count, :final char) =>
+          '${action.name}${count == null ? '' : ' $count'}'
+              '${char == null ? '' : ' $char'}',
+      },
+  ];
+}
+
+void main() {
+  group('the default keys', () {
+    test('a key acts alone, by mode: i and a leave in Normal and start a '
+        'text object in Visual; y begins yy in Normal and copies in '
+        'Visual', () {
+      expect(_read(['j', 'i', 'a', 'A', 'v', 'Esc']), [
+        'down',
+        'insert',
+        'append',
+        'appendAtEnd',
+        'visual',
+        'escape',
+      ]);
+      expect(_read(['y', 'y', 'Y']), ['wait', 'yankLine', 'yankLineShort']);
+      expect(_read(['y', 'o', 'r', 's'], visual: true), [
+        'yank',
+        'swap',
+        'reply',
+        'side',
+      ]);
+      expect(_read(['o', 'r', 's']), ['unknown', 'unknown', 'unknown']);
+    });
+
+    test('the arrows move in both modes; the command key with C copies '
+        'in Visual only', () {
+      expect(_read(['Left', 'Down', 'Copy']), ['left', 'down', 'unknown']);
+      expect(_read(['Up', 'Copy'], visual: true), ['up', 'yank']);
+    });
+
+    test('Control with a letter is bound by name; binds says which keys '
+        'begin a binding', () {
+      expect(_read(['Ctrl+D', 'Ctrl+U']), ['halfDown', 'halfUp']);
+      final t = VimKeyTable.defaults;
+      expect(
+        [
+          for (final k in ['Ctrl+D', 'g', 'Copy', 'Ctrl+W', 'x']) t.binds(k),
+        ],
+        [true, true, true, false, false],
+      );
+    });
+  });
+
+  group('counts', () {
+    test('digits before a motion count it; 0 alone is the line start and '
+        'goes on with a count', () {
+      expect(_read(['3', 'j']), ['wait', 'down 3']);
+      expect(_read(['1', '0', 'w']), ['wait', 'wait', 'word 10']);
+      expect(_read(['0', 'w']), ['lineStart', 'word']);
+    });
+
+    test('a count stops at four digits, and Esc lets it go', () {
+      expect(_read(['1', '2', '3', '4', '5', 'j']).last, 'down 1234');
+      expect(_read(['4', 'Esc', 'j']), ['wait', 'dropped', 'down']);
+    });
+
+    test('a count goes before a two-key binding and an action that '
+        'takes a character', () {
+      expect(_read(['3', 'g', 'e']), ['wait', 'wait', 'wordEndBack 3']);
+      expect(_read(['2', 't', ',']), ['wait', 'wait', 'tillForward 2 ,']);
+    });
+
+    test('shown says what is pending, as typed', () {
+      final r = VimReader();
+      final shown = <String>[];
+      for (final k in ['1', '2', 'g', 'e', '3', 'f', 'x']) {
+        _read([k], reader: r);
+        shown.add(r.shown);
+      }
+      expect(shown, ['1', '12', '12g', '', '3', '3f', '']);
+      expect(r.idle, isTrue);
+    });
+  });
+
+  group('two keys and characters', () {
+    test('gg, ge and gE; another key after g means nothing, and Esc lets '
+        'g go', () {
+      expect(_read(['g', 'g', 'g', 'E']), [
+        'wait',
+        'first',
+        'wait',
+        'bigWordEndBack',
+      ]);
+      expect(_read(['g', 'x', 'j']), ['wait', 'unknown', 'down']);
+      expect(_read(['g', 'Esc', 'Esc']), ['wait', 'dropped', 'escape']);
+    });
+
+    test('f t F T and the text objects read the next key as a character, '
+        'a digit too; Esc lets go, and a key that types none means '
+        'nothing', () {
+      expect(_read(['f', '3']), ['wait', 'findForward 3']);
+      expect(_read(['F', 'Esc']), ['wait', 'dropped']);
+      expect(_read(['T', 'Left']), ['wait', 'unknown']);
+      expect(_read(['i', '(', 'a', 'W'], visual: true), [
+        'wait',
+        'inner (',
+        'wait',
+        'around W',
+      ]);
+    });
+
+    test('held, a key that repeats does it again, only with nothing '
+        'pending', () {
+      final r = VimReader();
+      final t = VimKeyTable.defaults;
+      expect(r.held(t, 'j', visual: false), VimAction.down);
+      expect(r.held(t, 'v', visual: false), isNull);
+      _read(['3'], reader: r);
+      expect(r.held(t, 'j', visual: false), isNull);
+    });
+  });
+
+  group('chosen keys', () {
+    test('take an action’s place, two-key ones too; its old key means '
+        'nothing then', () {
+      final t = VimKeyTable.of({
+        VimAction.down: ['n'],
+        VimAction.first: ['x', 'x'],
+        VimAction.findForward: ['Ctrl+F'],
+      });
+      expect(_read(['n', 'j', 'x', 'x', 'g', 'g'], table: t), [
+        'down',
+        'unknown',
+        'wait',
+        'first',
+        'wait',
+        'unknown',
+      ]);
+      expect(_read(['2', 'Ctrl+F', 'q'], table: t), [
+        'wait',
+        'wait',
+        'findForward 2 q',
+      ]);
+      expect(t.binds('Ctrl+F'), isTrue);
+    });
+
+    test('a clash keeps the earlier action’s keys; a digit, more than two '
+        'keys and an empty key are left out, never a crash', () {
+      final t = VimKeyTable.of({
+        VimAction.up: ['j'],
+        VimAction.left: ['5'],
+        VimAction.right: ['a', 'b', 'c'],
+        VimAction.word: [],
+        VimAction.wordBack: [''],
+      });
+      expect(_read(['j', 'k', 'h', 'l', 'w', 'b'], table: t), [
+        'down',
+        'unknown',
+        'unknown',
+        'unknown',
+        'unknown',
+        'unknown',
+      ]);
+      expect(_read(['5', 'j'], table: t), ['wait', 'down 5']);
+      expect(_read(['Left', 'Right'], table: t), ['left', 'right']);
+    });
+
+    test('a one-key binding that is a two-key one’s first key takes it '
+        'first, by the actions’ order', () {
+      final t = VimKeyTable.of({
+        VimAction.left: ['g'],
+      });
+      expect(_read(['g', 'e'], table: t), ['left', 'wordEnd']);
+    });
+  });
+}
