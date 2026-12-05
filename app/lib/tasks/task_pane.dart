@@ -21,29 +21,20 @@ Widget taskPane({
   required Daemon daemon,
   required String id,
   required VoidCallback onClose,
-}) => switch (_kindOf(chat, id)) {
-  _Kind.command => BackgroundCommandPane(
+}) {
+  final pane = switch (_kindOf(chat, id)) {
+    _Kind.command => BackgroundCommandPane.new,
+    _Kind.workflow => WorkflowPane.new,
+    _Kind.subagent => SubagentPane.new,
+  };
+  return pane(
     key: ValueKey(id),
     chat: chat,
     daemon: daemon,
     id: id,
     onClose: onClose,
-  ),
-  _Kind.workflow => WorkflowPane(
-    key: ValueKey(id),
-    chat: chat,
-    daemon: daemon,
-    id: id,
-    onClose: onClose,
-  ),
-  _Kind.subagent => SubagentPane(
-    key: ValueKey(id),
-    chat: chat,
-    daemon: daemon,
-    id: id,
-    onClose: onClose,
-  ),
-};
+  );
+}
 
 /// Whether the pane slot shows a workflow's pane: it has a width of its
 /// own, wider than a subagent's (ADR 0127).
