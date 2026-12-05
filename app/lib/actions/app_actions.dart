@@ -53,19 +53,19 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
   final shown = d.chatShows ? chat : null;
   void tab(ChatTab t) => shown?.tab.value = t;
   final panes = paneActions(context, d, shown);
+  // A dialog over the window: a tab or a file under it isn't in sight.
+  // Asked only once a chat's tab shows: [context]'s Navigator may not be
+  // there to ask otherwise.
+  bool underDialog() => Navigator.maybeOf(context)?.canPop() ?? false;
   // The browser tab in sight, under no dialog.
   final browser = switch (shown?.browser.shown.value) {
-    final tab?
-        when shown?.shownTab == ChatTab.chat &&
-            !(Navigator.maybeOf(context)?.canPop() ?? false) =>
+    final tab? when shown?.shownTab == ChatTab.chat && !underDialog() =>
       tab.view,
     _ => null,
   };
   // The file the preview shows, being edited, in sight under no dialog.
   final edited = switch (shown?.shownFile) {
-    final path?
-        when shown?.shownTab == ChatTab.chat &&
-            !(Navigator.maybeOf(context)?.canPop() ?? false) =>
+    final path? when shown?.shownTab == ChatTab.chat && !underDialog() =>
       shown!.edits[path],
     _ => null,
   };
@@ -98,9 +98,7 @@ List<AppAction> appActions(BuildContext context, Daemon d) {
       // Only a tab in sight, and never under a dialog: its ⌘W, which
       // Flutter's keys don't reach, comes here from the menu bar.
       enabled:
-          closing != null &&
-          shown?.shownTab == ChatTab.chat &&
-          !(Navigator.maybeOf(context)?.canPop() ?? false),
+          closing != null && shown?.shownTab == ChatTab.chat && !underDialog(),
       run: () => closeTabSaving(context, shown!, closing!),
       running: 'Closing the tab…',
     ),
