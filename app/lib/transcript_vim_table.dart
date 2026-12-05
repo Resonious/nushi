@@ -207,8 +207,10 @@ class VimReader {
   /// Whether what is pending is a count alone.
   bool get counting => _count.isNotEmpty && _keys.isEmpty;
 
-  /// What is pending, as typed (`3g`, `2f`), for the mode's pill.
-  String get shown => '$_count${_keys.join()}';
+  /// What is pending: the count typed (`3`) and the keys towards an
+  /// action (`g`, `f`), by their names in a binding.
+  ({String count, List<String> keys}) get pending =>
+      (count: _count, keys: List.unmodifiable(_keys));
 
   /// Lets go of what is pending.
   void clear() {

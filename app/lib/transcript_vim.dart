@@ -28,6 +28,7 @@ import 'package:nushi/transcript_vim_keys.dart';
 import 'package:nushi/transcript_vim_places.dart';
 import 'package:nushi/transcript_vim_table.dart';
 import 'package:nushi/vim_bindings.dart';
+import 'package:nushi/vim_key_names.dart' show vimKeysText;
 
 part 'transcript_vim_acts.dart';
 part 'transcript_vim_check.dart';
@@ -239,9 +240,14 @@ class TranscriptVim extends ChangeNotifier {
     return KeyEventResult.handled;
   }
 
-  /// What is pending towards an action, as typed (`3g`, `f`), or `/`
-  /// while its find bar has the focus: the pill shows it.
-  String get pending => _seek.open ? '/' : _reader.shown;
+  /// What is pending towards an action (`3g`, `f`, `2⌃Z`), or Find's key
+  /// (`/`) while its find bar has the focus, written as Settings writes
+  /// keys: the pill shows it.
+  String get pending {
+    if (_seek.open) return vimKeysText(vimShownKeys(VimAction.search.name));
+    final (:count, :keys) = _reader.pending;
+    return '$count${vimKeysText(keys)}';
+  }
 
   /// The transcript brought the chat's find's current match, [mark], into
   /// view; [marks] are all of the find's as laid out. After ⏎ in `/`'s

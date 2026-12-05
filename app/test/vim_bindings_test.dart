@@ -165,6 +165,28 @@ void main() {
       await closeView(tester, d);
     }, variant: onMac);
 
+    testWidgets('the pill writes a pending key as the page does: Control '
+        'as the platform writes it, Space by name, and Find by its key', (
+      tester,
+    ) async {
+      vimBindings.value = {
+        'scrollMiddle': ['Ctrl+Z', 'z'],
+        'scrollTop': [' ', 't'],
+        'search': ['q'],
+      };
+      final (d, vim) = await _normal(tester);
+      await vimType(tester, '2');
+      await press(tester, LogicalKeyboardKey.keyZ, ctrl: true, settle: false);
+      expect(vim.pending, '2⌃Z');
+      await vimEsc(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space, character: ' ');
+      expect(vim.pending, 'Space');
+      await vimEsc(tester);
+      await vimType(tester, 'q');
+      expect(vim.pending, 'q');
+      await closeView(tester, d);
+    }, variant: onMac);
+
     testWidgets('a change reaches a chat already in the mode at its next '
         'press', (tester) async {
       final (d, vim) = await _normal(tester);

@@ -142,12 +142,12 @@ void main() {
       expect(_read(['2', 't', ',']), ['wait', 'wait', 'tillForward 2 ,']);
     });
 
-    test('shown says what is pending, as typed', () {
+    test('pending says what is pending: the count and the keys', () {
       final r = VimReader();
       final shown = <String>[];
       for (final k in ['1', '2', 'g', 'e', '3', 'f', 'x']) {
         _read([k], reader: r);
-        shown.add(r.shown);
+        shown.add('${r.pending.count}${r.pending.keys.join('|')}');
       }
       expect(shown, ['1', '12', '12g', '', '3', '3f', '']);
       expect(r.idle, isTrue);
