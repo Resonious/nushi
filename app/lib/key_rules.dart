@@ -198,7 +198,7 @@ String? _vimHolds(SingleActivator k) {
     final key = keyLabel(k);
     return id == VimChatKey.enter.name
         ? '$key starts Normal mode'
-        : "$key is the Vim keys' ${vimBindingName(id)}";
+        : "$key is Vim mode's ${vimBindingName(id)}";
   }
   return null;
 }

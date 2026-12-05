@@ -14,10 +14,10 @@ import 'shortcuts_harness.dart';
 // group, read live, and the group of its keys in Keyboard shortcuts,
 // listed only while it is on.
 
-/// The Vim keys row's switch.
+/// The Vim mode row's switch.
 Finder get _switch => find.descendant(
   of: find.ancestor(
-    of: find.text('Vim keys'),
+    of: find.text('Vim mode'),
     matching: find.byType(SettingsRow),
   ),
   matching: find.byType(SettingsSwitch),
@@ -30,21 +30,21 @@ void main() {
     ('the Mac', macConventions, '⌃C'),
     ('Linux', linuxConventions, 'Ctrl+C'),
   ]) {
-    testWidgets('on $platform, General has a Vim keys row that says what '
+    testWidgets('on $platform, General has a Vim mode row that says what '
         'Esc and $ctrlC do, and its switch turns the setting on and off', (
       tester,
     ) async {
       native.conventions = conventions;
       final d = await FakeDaemon([]).connect(tester);
       await pumpSettings(tester, d, SettingsSection.general);
+      expect(find.text('For people who refuse to touch a mouse.'), findsOne);
       expect(
         find.text(
-          'Esc in the message box moves a cursor into the transcript to '
-          'select text from the keyboard.',
+          'Esc in the message box puts a cursor in the transcript; '
+          '$ctrlC stops the turn.',
         ),
         findsOne,
       );
-      expect(find.text('$ctrlC stops the turn instead of Esc.'), findsOne);
       expect(tester.widget<SettingsSwitch>(_switch).value, isFalse);
       await tester.tap(_switch);
       await tester.pumpAndSettle();
@@ -60,7 +60,7 @@ void main() {
     });
   }
 
-  testWidgets("the Vim keys row's words name the enter and stop keys as "
+  testWidgets("the Vim mode row's words name the enter and stop keys as "
       'bound, following a change at once', (tester) async {
     native.conventions = macConventions;
     final d = await FakeDaemon([]).connect(tester);
@@ -72,12 +72,11 @@ void main() {
     await tester.pump();
     expect(
       find.text(
-        '⌃J in the message box moves a cursor into the transcript to '
-        'select text from the keyboard.',
+        '⌃J in the message box puts a cursor in the transcript; '
+        '⌃G stops the turn.',
       ),
       findsOne,
     );
-    expect(find.text('⌃G stops the turn instead of Esc.'), findsOne);
     d.dispose();
   });
 
@@ -85,11 +84,11 @@ void main() {
       'on, a row each to change, Stop among them and not in Fixed then, '
       'Rewind gone', (tester) async {
     final d = await shortcutsPage(tester, size: const Size(1000, 8000));
-    expect(find.text('Vim keys'), findsNothing);
+    expect(find.text('Vim mode'), findsNothing);
     expect(find.byKey(const ValueKey('shortcut-fixed-Rewind')), findsOne);
     vimKeys.value = true;
     await tester.pumpAndSettle();
-    expect(find.text('Vim keys'), findsOne);
+    expect(find.text('Vim mode'), findsOne);
     expect(
       find.text('In the transcript, after Esc in the message box'),
       findsOne,
@@ -145,7 +144,7 @@ void main() {
     expect(find.byKey(const ValueKey('shortcut-fixed-Rewind')), findsNothing);
     vimKeys.value = false;
     await tester.pumpAndSettle();
-    expect(find.text('Vim keys'), findsNothing);
+    expect(find.text('Vim mode'), findsNothing);
     expect(find.byKey(const ValueKey('shortcut-fixed-Stop')), findsOne);
     d.dispose();
   });

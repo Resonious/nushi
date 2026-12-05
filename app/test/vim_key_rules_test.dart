@@ -191,7 +191,7 @@ void main() {
       expect(refusal(ctrlJ, own: pinKey), isNull);
       native.conventions = linuxConventions;
       chooseVimKeys('wordEnd', ['Ctrl+E']);
-      expect(refusal(ctrlE, own: pinKey), "Ctrl+E is the Vim keys' Word end");
+      expect(refusal(ctrlE, own: pinKey), "Ctrl+E is Vim mode's Word end");
     });
   });
 }

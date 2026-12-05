@@ -130,12 +130,12 @@ void main() {
             )
             .first;
         await tester.scrollUntilVisible(
-          find.text('Vim keys'),
+          find.text('Vim mode'),
           300,
           scrollable: page,
         );
         // The group's title at the top of the view.
-        await tester.ensureVisible(find.text('Vim keys'));
+        await tester.ensureVisible(find.text('Vim mode'));
         await tester.pumpAndSettle();
         Future<void> shot(String name) => render(
           tester,

@@ -263,4 +263,4 @@ class _VimKeyRowState extends State<VimKeyRow> {
 }
 
 /// The group's title, by which the page finds it.
-const vimKeysGroup = 'Vim keys';
+const vimKeysGroup = 'Vim mode';

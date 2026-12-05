@@ -151,12 +151,12 @@ class _ChatsGroup extends StatelessWidget {
         ListenableBuilder(
           listenable: Listenable.merge([vimKeys, vimBindings]),
           builder: (context, _) => SettingsRow(
-            'Vim keys',
-            description:
-                '$vimEnterText in the message box moves a cursor into the '
-                'transcript to select text from the keyboard.',
+            'Vim mode',
+            description: 'For people who refuse to touch a mouse.',
             // Its own line: a description is one.
-            note: '${keyLabel(vimStopKey)} stops the turn instead of Esc.',
+            note:
+                '$vimEnterText in the message box puts a cursor in the '
+                'transcript; ${keyLabel(vimStopKey)} stops the turn.',
             control: SettingsSwitch(
               value: vimKeys.value,
               onChanged: (v) => vimKeys.value = v,
