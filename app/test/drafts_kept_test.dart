@@ -8,6 +8,8 @@ import 'package:nushi/composer/drafts.dart';
 import 'package:nushi/composer/drafts_mac.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' show ImageData;
 
+import 'harness.dart';
+
 // What was kept and couldn't be read is never written over: a
 // drafts.json that doesn't parse is set aside with the images it names,
 // and a store whose load fails gets no save until a load reads it.
@@ -36,16 +38,10 @@ final class _Store implements DraftStore {
   ImageData? image(String name) => null;
 }
 
-Directory _dir() {
-  final dir = Directory.systemTemp.createTempSync('drafts-kept');
-  addTearDown(() => dir.deleteSync(recursive: true));
-  return dir;
-}
-
 void main() {
   test('a drafts.json that doesn’t parse is set aside, and its images '
       'stay', () async {
-    final dir = _dir();
+    final dir = tempDir('drafts-kept');
     const bad = '{"d": {"text": "half", "images": ["1-0.png"]';
     File('${dir.path}/drafts.json').writeAsStringSync(bad);
     final image = File('${dir.path}/drafts/1-0.png')
@@ -82,7 +78,7 @@ void main() {
 
   test('beside a set-aside drafts.json only the images older than it '
       'stay: one made since is swept', () async {
-    final dir = _dir();
+    final dir = tempDir('drafts-kept');
     File('${dir.path}/drafts.json.unreadable-2020-01-01T00-00-00.000000')
       ..writeAsStringSync('{"d": {"images": ["1-0.png"]')
       ..setLastModifiedSync(DateTime(2020));
@@ -153,7 +149,7 @@ void main() {
 
   test('an image a send dropped is written again when the draft takes it '
       'back', () async {
-    final dir = _dir();
+    final dir = tempDir('drafts-kept');
     final files = DraftFiles(dir.path);
     await files.load();
     final image = ImageData(

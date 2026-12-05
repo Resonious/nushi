@@ -4,10 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/terminals/terminal_find.dart';
 import 'package:xterm2/xterm.dart';
 
+import 'harness.dart';
+
 void main() {
   test('the word under a click, and what it opens', () {
-    final dir = Directory.systemTemp.createTempSync('links')..createSync();
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('links');
     final folder = dir.resolveSymbolicLinksSync();
     File('$folder/lib.dart').writeAsStringSync('x');
 

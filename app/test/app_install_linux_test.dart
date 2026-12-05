@@ -4,11 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon/app_install_linux.dart';
 import 'package:nushi/daemon/daemon.dart';
 
+import 'harness.dart';
+
 /// A package laid out as the Linux build makes it, in a temp folder:
 /// `nushi`, `lib/nushid` and Flutter's version.json.
 Directory _bundle() {
-  final dir = Directory.systemTemp.createTempSync('nushi-bundle-');
-  addTearDown(() => dir.deleteSync(recursive: true));
+  final dir = tempDir('nushi-bundle-');
   File('${dir.path}/nushi').writeAsStringSync('');
   File('${dir.path}/lib/nushid')
     ..createSync(recursive: true)

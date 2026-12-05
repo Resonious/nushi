@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon/app_install_macos.dart';
 import 'package:nushi/daemon/daemon.dart';
 
+import 'harness.dart';
+
 void main() {
   test('the daemon is opened as the helper app, through the login shell', () {
     final helper = helperIn('/Applications/Nushi.app');
@@ -33,8 +35,7 @@ void main() {
   // Arch has no lsof by default: a restart there must say the daemon
   // didn't stop, not throw from here before it tried.
   test('without lsof, a stop stops nothing rather than throwing', () {
-    final dir = Directory.systemTemp.createTempSync('nushi-stop-');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('nushi-stop-');
     expect(
       () => stopByLsof(dir.path, lsof: '${dir.path}/no-lsof'),
       returnsNormally,
@@ -46,8 +47,7 @@ void main() {
   test(
     'an open that fails is logged with its exit and stderr, not thrown',
     () async {
-      final app = Directory.systemTemp.createTempSync('nushi-app-');
-      addTearDown(() => app.deleteSync(recursive: true));
+      final app = tempDir('nushi-app-');
       Directory(helperIn(app.path)).createSync(recursive: true);
       final opened = <List<String>>[];
       final mac = MacAppInstall(

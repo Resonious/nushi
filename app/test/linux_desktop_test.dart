@@ -10,6 +10,8 @@ import 'package:nushi/native/desktop_linux.dart';
 import 'package:nushi/native/session_bus_linux.dart';
 import 'package:nushi/native/window_drag.dart';
 
+import 'harness.dart';
+
 // Linux's clipboard files and desktop over their channels and D-Bus, on any
 // host: the runner's side is answered here as `linux/runner` answers it
 // (integration_test/linux_channels_test.dart drives the real one), the
@@ -155,8 +157,7 @@ void main() {
   test('a session bus the alerts found unreachable opens the folder at '
       'once, not after a wait', () async {
     final opened = _answer('nushi/desktop', (_) => null);
-    final dir = Directory.systemTemp.createTempSync('nushi-bus-');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('nushi-bus-');
     final shared = DBusClient(
       DBusAddress.unix(path: '${dir.path}/bus'),
       authClient: DBusAuthClient(uid: '0'),

@@ -8,6 +8,8 @@ import 'package:nushi/native/session_bus_linux.dart';
 import 'package:nushi/native/window_drag.dart';
 import 'package:nushi/native/window_drag_linux.dart';
 
+import 'harness.dart';
+
 // Linux's notifications against a bus of the test's own (package:dbus's
 // server, in this process) with a fake notification service on it, so
 // they run on the Mac too: the client says its uid, which only Linux's
@@ -345,8 +347,7 @@ void main() {
 
   test("a bus that can't be reached is as none: every call returns, and "
       'nothing is thrown', () async {
-    final dir = Directory.systemTemp.createTempSync('nushi-bus-');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('nushi-bus-');
     final center = LinuxAlertCenter(
       reachable(_client(DBusAddress.unix(path: '${dir.path}/bus'))),
       _Window(),

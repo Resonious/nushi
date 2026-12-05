@@ -7,6 +7,8 @@ import 'package:nushi/github/comment_box.dart';
 import 'package:nushi/github/comment_drafts_mac.dart';
 import 'package:nushi/github/github_review.dart';
 
+import 'harness.dart';
+
 void main() {
   late Directory dir;
   final ref = GitHubRef(host: 'github.com', repo: 'o/r', number: 7);
@@ -29,8 +31,7 @@ void main() {
     return CommentDraftFile(dir.path);
   }
 
-  setUp(() => dir = Directory.systemTemp.createTempSync('comment-drafts'));
-  tearDown(() => dir.deleteSync(recursive: true));
+  setUp(() => dir = tempDir('comment-drafts'));
 
   test('a box and a review outlive a restart, in a private file', () {
     final kept = CommentDraftFile(dir.path);

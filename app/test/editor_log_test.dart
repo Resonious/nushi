@@ -6,16 +6,17 @@ import 'package:nushi/editor/editor_log.dart';
 import 'package:sumi/sumi.dart';
 import 'package:sumi/testing.dart';
 
+import 'harness.dart';
+
 void main() {
   late Directory dir;
   setUp(() {
-    dir = Directory.systemTemp.createTempSync('editor_log');
+    dir = tempDir('editor_log');
     debugDefaultExecutor = SyncExecutor();
   });
   tearDown(() {
     CoreStats.reset();
     debugDefaultExecutor = null;
-    dir.deleteSync(recursive: true);
   });
 
   test("the editor's lines reach the app's log, never a file's text", () {

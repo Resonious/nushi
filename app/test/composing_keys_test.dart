@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat.dart';
@@ -93,8 +91,7 @@ void main() {
     tester,
   ) async {
     viewport(tester, const Size(640, 260));
-    final folder = Directory.systemTemp.createTempSync('composing').path;
-    addTearDown(() => Directory(folder).deleteSync(recursive: true));
+    final folder = tempDir('composing').path;
     final fake = FakeDaemon([]);
     final d = await fake.connect(tester);
     addTearDown(d.dispose);

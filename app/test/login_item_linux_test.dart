@@ -7,6 +7,7 @@ import 'package:nushi/native/file_mode_linux.dart';
 import 'package:nushi/native/native.dart';
 
 import 'fake_app_install.dart';
+import 'harness.dart';
 
 void main() {
   late Directory dir;
@@ -15,8 +16,7 @@ void main() {
 
   setUp(() {
     if (Platform.isLinux) native.fileModes = const LinuxFileModes();
-    dir = Directory.systemTemp.createTempSync('nushi-login-');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    dir = tempDir('nushi-login-');
     daemon = '${dir.path}/opt/Nushi app/lib/nushid';
     File(daemon).createSync(recursive: true);
     item = LinuxLoginItem(

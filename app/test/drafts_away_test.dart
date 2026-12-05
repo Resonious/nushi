@@ -17,17 +17,11 @@ import 'harness.dart';
 /// Less than the drafts' wait after typing.
 const _soon = Duration(milliseconds: 100);
 
-Directory _dir() {
-  final dir = Directory.systemTemp.createTempSync('drafts');
-  addTearDown(() => dir.deleteSync(recursive: true));
-  return dir;
-}
-
 void main() {
   testWidgets('the window going to the back, or hidden: the draft is saved '
       'at once', (tester) async {
     viewport(tester, const Size(1400, 800));
-    final dir = _dir();
+    final dir = tempDir('drafts');
     final json = File('${dir.path}/drafts.json');
     final fake = FakeDaemon([chat('c', 'claude', 'Fix the login redirect')]);
     final d = await fake.connect(tester, drafts: Drafts(DraftFiles(dir.path)));

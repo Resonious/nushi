@@ -204,8 +204,7 @@ void main() {
 
   testWidgets("the app's log has the mode coming and going and each act, "
       'in counts, never the text', (tester) async {
-    final dir = Directory.systemTemp.createTempSync('vim-log-');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('vim-log-');
     vimLogTo = AppLog('${dir.path}/app.log');
     addTearDown(() => vimLogTo = null);
     clipboardCopies(tester);

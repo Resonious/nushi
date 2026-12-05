@@ -43,17 +43,11 @@ Future<void> _close(WidgetTester tester, Daemon d) async {
   await tester.pump(const Duration(seconds: 4)); // and the ping's timeout
 }
 
-Directory _dir() {
-  final dir = Directory.systemTemp.createTempSync('drafts');
-  addTearDown(() => dir.deleteSync(recursive: true));
-  return dir;
-}
-
 void main() {
   testWidgets('typed, then the app restarts: the draft is back', (
     tester,
   ) async {
-    final dir = _dir();
+    final dir = tempDir('drafts');
     final json = File('${dir.path}/drafts.json');
     final (_, d, _) = await _app(tester, dir);
     final draft = d.chats['c']!.draft;
@@ -95,7 +89,7 @@ void main() {
   });
 
   testWidgets('a message over 1 MB is kept whole', (tester) async {
-    final dir = _dir();
+    final dir = tempDir('drafts');
     final (_, d, drafts) = await _app(tester, dir);
     final big = 'x' * (1 << 20) + 'end';
     d.chats['d']!.draft.text.text = big;
@@ -108,7 +102,7 @@ void main() {
   });
 
   testWidgets('sending clears it at once', (tester) async {
-    final dir = _dir();
+    final dir = tempDir('drafts');
     final json = File('${dir.path}/drafts.json');
     final (fake, d, _) = await _app(tester, dir);
     await tester.enterText(find.byType(TextField), 'Ship it');
@@ -122,7 +116,7 @@ void main() {
   });
 
   testWidgets('archiving or deleting a chat removes its draft', (tester) async {
-    final dir = _dir();
+    final dir = tempDir('drafts');
     final json = File('${dir.path}/drafts.json');
     final (fake, d, drafts) = await _app(tester, dir);
     d.chats['c']!.draft.text.text = 'for c';
@@ -146,7 +140,7 @@ void main() {
   });
 
   testWidgets("an empty draft isn't written", (tester) async {
-    final dir = _dir();
+    final dir = tempDir('drafts');
     final (_, d, _) = await _app(tester, dir);
     await tester.enterText(find.byType(TextField), 'oops');
     await tester.enterText(find.byType(TextField), '  ');

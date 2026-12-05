@@ -111,10 +111,7 @@ void main() {
   test('only a file inside the chat’s folder opens', () {
     // The folder and a link to it, both in a temp folder of the test's
     // own: nothing with a name another run could have made.
-    final temp = Directory.systemTemp
-        .createTempSync('nf')
-        .resolveSymbolicLinksSync();
-    addTearDown(() => Directory(temp).deleteSync(recursive: true));
+    final temp = tempDir('nf').resolveSymbolicLinksSync();
     final real = '$temp/real';
     Directory('$real/sub').createSync(recursive: true);
     final link = '$temp/link';

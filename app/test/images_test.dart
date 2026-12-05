@@ -15,8 +15,7 @@ import 'harness.dart';
 
 void main() {
   test('a markdown image reads only a regular file of a few MB', () async {
-    final dir = Directory.systemTemp.createTempSync('images');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('images');
     final small = File('${dir.path}/a.png')..writeAsBytesSync([1, 2, 3]);
     final big = File('${dir.path}/b.png')
       ..writeAsBytesSync(List.filled(maxImageFile + 1, 0));

@@ -45,8 +45,7 @@ Future<(FakeDaemon, Daemon, ChatState)> _box(
   Size size = const Size(640, 260),
 }) async {
   viewport(tester, size);
-  final folder = Directory.systemTemp.createTempSync('plus').path;
-  addTearDown(() => Directory(folder).deleteSync(recursive: true));
+  final folder = tempDir('plus').path;
   final fake = FakeDaemon([]);
   final d = await fake.connect(tester);
   final chat = ChatState('c', folder)
@@ -219,8 +218,7 @@ void main() {
     '⌘U picks files: a text file and a PDF are cards and go as links',
     (tester) async {
       final (fake, _, chat) = await _box(tester);
-      final elsewhere = Directory.systemTemp.createTempSync('plus').path;
-      addTearDown(() => Directory(elsewhere).deleteSync(recursive: true));
+      final elsewhere = tempDir('plus').path;
       final notes = _file(chat.folder, 'docs/notes.txt');
       final spec = _file(elsewhere, 'spec sheet.pdf', bytes: 3 << 20);
       var opened = 0;
@@ -255,8 +253,7 @@ void main() {
 
   testWidgets('the file cards in the light theme', (tester) async {
     final (_, _, chat) = await _box(tester, dark: false);
-    final elsewhere = Directory.systemTemp.createTempSync('plus').path;
-    addTearDown(() => Directory(elsewhere).deleteSync(recursive: true));
+    final elsewhere = tempDir('plus').path;
     final notes = _file(chat.folder, 'docs/notes.txt');
     final spec = _file(elsewhere, 'spec sheet.pdf', bytes: 3 << 20);
     pickFiles = () async => [XFile(notes), XFile(spec)];
@@ -758,8 +755,7 @@ void main() {
   }, variant: onMac);
 
   testWidgets('files dropped on the chat take the same way', (tester) async {
-    final folder = Directory.systemTemp.createTempSync('plus').path;
-    addTearDown(() => Directory(folder).deleteSync(recursive: true));
+    final folder = tempDir('plus').path;
     final c = chat('c', 'claude', 'Drop here', folder: folder);
     final fake = FakeDaemon([c]);
     final d = await openApp(tester, fake, size: const Size(1200, 700));

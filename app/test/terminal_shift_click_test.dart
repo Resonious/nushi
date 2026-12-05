@@ -267,8 +267,7 @@ void main() {
   group('⌘-click', () {
     testWidgets('opens the URL in the browser and shows the file under the '
         'pointer', (tester) async {
-      final folder = Directory.systemTemp.createTempSync('nushi-links');
-      addTearDown(() => folder.deleteSync(recursive: true));
+      final folder = tempDir('nushi-links');
       File('${folder.path}/notes.txt').writeAsStringSync('made up');
       final browser = answerBrowser((_) => null);
       final shown = <String>[];

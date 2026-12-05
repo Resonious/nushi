@@ -19,8 +19,7 @@ void main() {
 
   test('a file that doesn’t parse is noted set aside, with its copy’s '
       'name; one that can’t be read, unread', () {
-    final dir = Directory.systemTemp.createTempSync('kept-notices');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('kept-notices');
     final bad = File('${dir.path}/drafts.json')..writeAsStringSync('{');
     readKept(bad);
     final unread = File('${dir.path}/reviews.json')..writeAsStringSync('{}');

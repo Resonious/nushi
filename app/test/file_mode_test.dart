@@ -4,14 +4,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/native/file_mode.dart';
 
-int _mode(String path) => FileStat.statSync(path).mode & 0x1ff;
+import 'harness.dart';
 
-/// A temp folder of the test's own.
-Directory _tmp() {
-  final tmp = Directory.systemTemp.createTempSync('nushi-kept-');
-  addTearDown(() => tmp.deleteSync(recursive: true));
-  return tmp;
-}
+int _mode(String path) => FileStat.statSync(path).mode & 0x1ff;
 
 /// What's beside the file `x.json` in [dir] once it was set aside.
 List<File> _aside(Directory dir) => [
@@ -22,8 +17,7 @@ List<File> _aside(Directory dir) => [
 void main() {
   test("a file written whole is only the user's (0600, or as asked), "
       'in a folder made only theirs (0700)', () {
-    final tmp = Directory.systemTemp.createTempSync('nushi-mode-');
-    addTearDown(() => tmp.deleteSync(recursive: true));
+    final tmp = tempDir('nushi-mode-');
     final dir = Directory('${tmp.path}/a/b');
     privateDir(dir);
     expect(_mode(dir.path), 0x1c0);
@@ -49,7 +43,7 @@ void main() {
 
   group('a kept file read by readKept', () {
     test('none is the empty state, and nothing is set aside', () {
-      final dir = _tmp();
+      final dir = tempDir('nushi-kept-');
       final kept = readKept(File('${dir.path}/x.json'));
       expect(kept.json, isEmpty);
       expect(kept.setAside, isFalse);
@@ -57,7 +51,7 @@ void main() {
     });
 
     test('one that reads gives its object, left as it is', () {
-      final dir = _tmp();
+      final dir = tempDir('nushi-kept-');
       final f = File('${dir.path}/x.json')..writeAsStringSync('{"a":[1]}');
       final kept = readKept(f);
       expect(kept.json, {
@@ -74,7 +68,7 @@ void main() {
       ('not UTF-8', [0x7b, 0xff, 0xfe, 0x7d]),
     ]) {
       test('one $what is set aside whole and reads as empty', () {
-        final dir = _tmp();
+        final dir = tempDir('nushi-kept-');
         final f = File('${dir.path}/x.json')..writeAsBytesSync(bytes);
         final kept = readKept(f);
         expect(kept.json, isEmpty);
@@ -90,7 +84,7 @@ void main() {
     }
 
     test('one that can’t be read is an error, and stays as it was', () {
-      final dir = _tmp();
+      final dir = tempDir('nushi-kept-');
       final f = File('${dir.path}/x.json')..writeAsStringSync('{"a":1}');
       setMode(f.path, 0);
       addTearDown(() => setMode(f.path, 0x180));
@@ -101,7 +95,7 @@ void main() {
     });
 
     test('a folder in its place is an error, not the empty state', () {
-      final dir = _tmp();
+      final dir = tempDir('nushi-kept-');
       Directory('${dir.path}/x.json').createSync();
       expect(
         () => readKept(File('${dir.path}/x.json')),
@@ -110,7 +104,7 @@ void main() {
     });
 
     test('copyAside keeps a private copy beside the file, which stays', () {
-      final dir = _tmp();
+      final dir = tempDir('nushi-kept-');
       final f = File('${dir.path}/x.json')..writeAsStringSync('{"a":1}');
       copyAside(f);
       copyAside(f); // a second at once takes a name of its own

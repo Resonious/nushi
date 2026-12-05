@@ -8,15 +8,11 @@ import 'package:nushi/composer/drafts.dart';
 import 'package:nushi/composer/drafts_mac.dart';
 import 'package:nushi/motion/motion.dart';
 
+import 'harness.dart';
+
 // A chat's commit message and its side chat's box are kept with its draft
 // in drafts.json (ADR 0027's amendment of 2026-12-02): an update quits
 // the app, and they were lost.
-
-Directory _dir() {
-  final dir = Directory.systemTemp.createTempSync('drafts-boxes');
-  addTearDown(() => dir.deleteSync(recursive: true));
-  return dir;
-}
 
 Map<String, Object?> _file(Directory dir) =>
     jsonDecode(File('${dir.path}/drafts.json').readAsStringSync())
@@ -32,7 +28,7 @@ Future<Drafts> _launch(Directory dir, ChatState c) async {
 void main() {
   test('the commit message comes back with its cursor, and goes once '
       'committed', () async {
-    final dir = _dir();
+    final dir = tempDir('drafts-boxes');
     final c = ChatState('c', '/garden');
     final drafts = await _launch(dir, c);
     c.commitMessage.value = const TextEditingValue(
@@ -63,7 +59,7 @@ void main() {
 
   testWidgets('the commit message is saved after the draft’s pause, not '
       'at each key', (tester) async {
-    final dir = _dir();
+    final dir = tempDir('drafts-boxes');
     final c = ChatState('c', '/garden');
     final drafts = Drafts(DraftFiles(dir.path))..attach(c);
     await tester.pump();
@@ -79,7 +75,7 @@ void main() {
 
   test('the side chat’s box is kept until a side chat of the chat takes '
       'it back, and goes once sent', () async {
-    final dir = _dir();
+    final dir = tempDir('drafts-boxes');
     final c = ChatState('c', '/garden');
     final drafts = await _launch(dir, c);
     final side = ChatState('s1', '/garden');

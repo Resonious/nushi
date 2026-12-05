@@ -25,8 +25,7 @@ void main() {
 
   testWidgets('an open edit comes back after a restart; Save sends what '
       'it began from', (tester) async {
-    final dir = Directory.systemTemp.createTempSync('pull-edit-kept');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('pull-edit-kept');
     final p = overviewPull()
       ..canEdit = true
       ..bodySource = source
@@ -68,8 +67,7 @@ void main() {
   }, variant: onMac);
 
   test('a file from before the edits were kept still gives its boxes', () {
-    final dir = Directory.systemTemp.createTempSync('pull-edit-kept');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('pull-edit-kept');
     File('${dir.path}/comment_drafts.json').writeAsStringSync(
       jsonEncode({
         'boxes': {'k': 'text'},

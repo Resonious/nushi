@@ -68,8 +68,7 @@ void main() {
 
   test("Linux's chmod sets a file's and a folder's modes", () {
     native.fileModes = const LinuxFileModes();
-    final tmp = Directory.systemTemp.createTempSync('nushi-mode-');
-    addTearDown(() => tmp.deleteSync(recursive: true));
+    final tmp = tempDir('nushi-mode-');
     final dir = Directory('${tmp.path}/a');
     privateDir(dir);
     expect(_mode(dir.path), 0x1c0);

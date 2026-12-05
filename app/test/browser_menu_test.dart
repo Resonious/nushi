@@ -107,8 +107,7 @@ void main() {
     tester,
   ) async {
     final fakes = browserFakes();
-    final dir = Directory.systemTemp.createTempSync('nushi-test-shot');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('nushi-test-shot');
     final was = screenshotPath;
     addTearDown(() => screenshotPath = was);
     String? asked;
@@ -132,8 +131,7 @@ void main() {
 
   testWidgets('a save that fails says so and writes nothing', (tester) async {
     browserFakes();
-    final dir = Directory.systemTemp.createTempSync('nushi-test-shot');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = tempDir('nushi-test-shot');
     final was = screenshotPath;
     addTearDown(() => screenshotPath = was);
     // A folder that isn't there: the write fails.

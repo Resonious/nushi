@@ -5,10 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/app_log.dart';
 import 'package:nushi/daemon/daemon.dart';
 
+import 'harness.dart';
+
 void main() {
   late Directory dir;
-  setUp(() => dir = Directory.systemTemp.createTempSync('app_log'));
-  tearDown(() => dir.deleteSync(recursive: true));
+  setUp(() => dir = tempDir('app_log'));
 
   test('values are written as slog writes them', () {
     expect(quote('plain'), 'plain');

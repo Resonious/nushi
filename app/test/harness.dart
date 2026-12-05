@@ -145,6 +145,14 @@ Future<TestGesture> addMouse(
   return mouse;
 }
 
+/// A new folder of the test's own in the system's temp folder, its name
+/// starting with [prefix]; deleted with all in it when the test ends.
+Directory tempDir(String prefix) {
+  final dir = Directory.systemTemp.createTempSync(prefix);
+  addTearDown(() => dir.deleteSync(recursive: true));
+  return dir;
+}
+
 /// What the app puts on the clipboard, each text in the order copied; the
 /// platform channel answers nothing else.
 List<String> clipboardCopies(WidgetTester tester) {
