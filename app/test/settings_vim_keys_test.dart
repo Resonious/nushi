@@ -73,6 +73,11 @@ void main() {
       ('First character', 'GG'),
       ('Last character', '⇧G'),
       ('Half a view down, up', '⌃D ⌃U'),
+      ('A view down, up', '⌃F ⌃B ⇟ ⇞'),
+      ('Top, middle, bottom of the view', '⇧H ⇧M ⇧L'),
+      ('The line to the middle, top, bottom', 'ZZ ZT ZB'),
+      ('Find, next, back', '/ N ⇧N'),
+      ('Find the word', '*'),
       ('Visual line', '⇧V'),
       ('Back to the message box', 'I A ⇧A ⇧I'),
     ]) {
@@ -95,6 +100,24 @@ void main() {
     vimKeys.value = false;
     await tester.pumpAndSettle();
     expect(find.text('Vim keys'), findsNothing);
+    d.dispose();
+  });
+
+  testWidgets('where Control is the command key, a view down and up is '
+      'Page Down and Page Up alone: Ctrl+F finds there', (tester) async {
+    native.conventions = linuxConventions;
+    final d = await shortcutsPage(tester);
+    vimKeys.value = true;
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('shortcut-fixed-A view down, up')),
+        matching: find.text('Page Down Page Up', findRichText: true),
+      ),
+      findsOne,
+    );
+    vimKeys.value = false;
+    await tester.pumpAndSettle();
     d.dispose();
   });
 }

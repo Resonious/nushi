@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:nushi/app_actions.dart' show secondKeys;
 import 'package:nushi/controls.dart';
+import 'package:nushi/conventions.dart' show CommandKey;
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/key_rules.dart';
 import 'package:nushi/keys.dart';
@@ -122,6 +123,28 @@ List<ShortcutEntry> _vimRows() {
       SingleActivator(LogicalKeyboardKey.keyD, control: true),
       SingleActivator(LogicalKeyboardKey.keyU, control: true),
     ]),
+    row('A view down, up', [
+      // Ctrl+F and Ctrl+B are Find and the app's own where Control is the
+      // command key.
+      if (commandKey == CommandKey.meta) ...const [
+        SingleActivator(LogicalKeyboardKey.keyF, control: true),
+        SingleActivator(LogicalKeyboardKey.keyB, control: true),
+      ],
+      k(LogicalKeyboardKey.pageDown),
+      k(LogicalKeyboardKey.pageUp),
+    ]),
+    row('Top, middle, bottom of the view', [
+      k(LogicalKeyboardKey.keyH, shift: true),
+      k(LogicalKeyboardKey.keyM, shift: true),
+      k(LogicalKeyboardKey.keyL, shift: true),
+    ]),
+    row('The line to the middle, top, bottom', const [], 'ZZ ZT ZB'),
+    row('Find, next, back', [
+      k(LogicalKeyboardKey.slash),
+      k(LogicalKeyboardKey.keyN),
+      k(LogicalKeyboardKey.keyN, shift: true),
+    ]),
+    row('Find the word', const [], '*'),
     row('Visual', [k(LogicalKeyboardKey.keyV)]),
     row('Visual line', [k(LogicalKeyboardKey.keyV, shift: true)]),
     row('Select a word, a block', [
