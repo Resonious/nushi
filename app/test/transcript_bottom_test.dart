@@ -14,7 +14,6 @@ import 'package:nushi/main.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/scrollbar.dart';
-import 'package:nushi/transcript/items.dart';
 import 'package:nushi/transcript/transcript_pages.dart';
 import 'package:nushi/transcript/turn_status.dart';
 
@@ -43,31 +42,6 @@ Future<void> _settle(WidgetTester tester, [int n = 40]) async {
   await frames(tester, n, const Duration(milliseconds: 16));
 }
 
-ScrollPosition _scroll(WidgetTester tester) => tester
-    .state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byType(SelectionArea),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    )
-    .position;
-
-Element _firstShown(WidgetTester tester) {
-  final top = tester.getRect(find.byType(SelectionArea)).top;
-  return find
-      .byType(ItemView)
-      .evaluate()
-      .firstWhere(
-        (e) =>
-            tester.getRect(find.byElementPredicate((x) => x == e)).top >= top,
-      );
-}
-
-double _topOf(WidgetTester tester, Element e) =>
-    tester.getRect(find.byElementPredicate((x) => x == e)).top;
-
 void main() {
   setUpAll(loadFonts);
 
@@ -75,7 +49,7 @@ void main() {
     tester,
   ) async {
     final (d, _) = await _window(tester);
-    final p = _scroll(tester);
+    final p = transcriptScroll(tester);
     p.jumpTo(p.maxScrollExtent / 2);
     await _settle(tester, 4);
     final list = tester.getRect(find.byType(SelectionArea));
@@ -117,7 +91,7 @@ void main() {
         await _settle(tester, 20);
         expect(tester.getSize(find.byType(TurnStatus)).height, greaterThan(0));
       }
-      final p = _scroll(tester);
+      final p = transcriptScroll(tester);
       p.jumpTo(p.maxScrollExtent / 2);
       await _settle(tester, 4);
       final list = tester.getRect(find.byType(SelectionArea));
@@ -150,7 +124,7 @@ void main() {
   ) async {
     final (d, paged) = await _window(tester, size: const Size(1400, 900));
     final hold = paged.hold = Completer<void>();
-    final p = _scroll(tester);
+    final p = transcriptScroll(tester);
     p.jumpTo(p.viewportDimension * 0.6);
     await tester.pump();
     await tester.pump();
@@ -189,7 +163,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await mouse.down(on);
     await tester.pump();
-    final seen = _firstShown(tester);
+    final seen = firstShownItem(tester);
     // What the drag scrolls (a layout's correction doesn't notify).
     var px = p.pixels;
     var user = 0.0;
@@ -208,13 +182,13 @@ void main() {
         await tester.pump();
         await tester.pump();
       }
-      final top = _topOf(tester, seen);
+      final top = topOf(tester, seen);
       px = p.pixels;
       user = 0;
       await mouse.moveBy(const Offset(0, -0.5));
       await tester.pump();
       // What shows moves down by what the drag scrolled up, a few pixels.
-      final by = _topOf(tester, seen) - top;
+      final by = topOf(tester, seen) - top;
       expect(by, inInclusiveRange(0, 40), reason: 'move $i');
       expect(by + user, closeTo(0, 1), reason: 'move $i');
     }

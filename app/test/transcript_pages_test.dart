@@ -23,7 +23,6 @@ import 'package:nushi/main.dart';
 import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/scrollbar.dart';
-import 'package:nushi/transcript/items.dart';
 import 'package:nushi/transcript/message_pins.dart';
 import 'package:nushi/transcript/rail.dart';
 import 'package:nushi/transcript/transcript.dart';
@@ -81,33 +80,6 @@ Future<int> _mostAFrame(WidgetTester tester, {int frames = 40}) async {
   return most;
 }
 
-/// The transcript's scroll.
-ScrollPosition _scroll(WidgetTester tester) => tester
-    .state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byType(SelectionArea),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    )
-    .position;
-
-/// The first message or step whose top shows in the transcript.
-Element _firstShown(WidgetTester tester) {
-  final top = tester.getRect(find.byType(SelectionArea)).top;
-  return find
-      .byType(ItemView)
-      .evaluate()
-      .firstWhere(
-        (e) =>
-            tester.getRect(find.byElementPredicate((x) => x == e)).top >= top,
-      );
-}
-
-double _topOf(WidgetTester tester, Element e) =>
-    tester.getRect(find.byElementPredicate((x) => x == e)).top;
-
 /// Scrolls up by a wheel's [by], as the user does.
 Future<void> _wheel(WidgetTester tester, double by) async {
   final at = tester.getCenter(find.byType(SelectionArea));
@@ -119,7 +91,7 @@ Future<void> _wheel(WidgetTester tester, double by) async {
 
 /// Up to near the top, the way a wheel goes: a page is asked for there.
 Future<void> _toTop(WidgetTester tester) async {
-  final p = _scroll(tester);
+  final p = transcriptScroll(tester);
   p.jumpTo(p.viewportDimension * 1.5);
   await tester.pump();
   await _wheel(tester, p.viewportDimension);
@@ -141,7 +113,7 @@ void main() {
     expect(c.items.length, lessThan(Daemon.macRecentItems + 10));
     expect(c.older, paged.items.length - c.items.length);
     expect(paged.pages, isEmpty, reason: 'no page until it scrolls up');
-    final p = _scroll(tester);
+    final p = transcriptScroll(tester);
     expect(p.pixels, p.maxScrollExtent);
     await closeView(tester, d);
   }, variant: onMac);
@@ -163,14 +135,14 @@ void main() {
       findsOneWidget,
     );
     await tester.pump(const Duration(milliseconds: 100));
-    final seen = _firstShown(tester);
-    final y = _topOf(tester, seen);
-    final thumb = _scroll(tester).maxScrollExtent;
+    final seen = firstShownItem(tester);
+    final y = topOf(tester, seen);
+    final thumb = transcriptScroll(tester).maxScrollExtent;
     // After layout and paint, in each frame the page fills in.
     final tops = <double>[];
     var watching = true;
     tester.binding.addPersistentFrameCallback((_) {
-      if (watching) tops.add(_topOf(tester, seen));
+      if (watching) tops.add(topOf(tester, seen));
     });
     paged.hold = null;
     hold.complete();
@@ -179,7 +151,7 @@ void main() {
     expect(tops.length, greaterThan(2));
     expect(tops, everyElement(moreOrLessEquals(y, epsilon: 1)));
     expect(
-      _scroll(tester).maxScrollExtent,
+      transcriptScroll(tester).maxScrollExtent,
       greaterThan(thumb),
       reason: 'the page is above: the list is longer, its thumb shorter',
     );
@@ -199,7 +171,7 @@ void main() {
     expect(_chat(d).items.length, paged.items.length);
     expect(paged.pages.length, greaterThan(1));
     expect(find.byType(EarlierMessages), findsNothing);
-    _scroll(tester).jumpTo(0);
+    transcriptScroll(tester).jumpTo(0);
     await tester.pump();
     expect(find.textContaining('Turn 0:', findRichText: true), findsOneWidget);
     await closeView(tester, d);
@@ -219,7 +191,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(paged.pages.length, asked, reason: 'not again on its own');
     paged.fail = false;
-    _scroll(tester).jumpTo(0);
+    transcriptScroll(tester).jumpTo(0);
     await tester.pump();
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
@@ -371,7 +343,7 @@ void main() {
     var watching = true;
     tester.binding.addPersistentFrameCallback((_) {
       if (!watching) return;
-      final p = _scroll(tester);
+      final p = transcriptScroll(tester);
       painted.add(p.maxScrollExtent - p.pixels);
     });
     final last = c.items.last;
@@ -395,7 +367,7 @@ void main() {
     paged.hold = null;
     hold.complete();
     await load;
-    final landed = _scroll(tester).maxScrollExtent;
+    final landed = transcriptScroll(tester).maxScrollExtent;
     for (var i = 0; i < 8; i++) {
       await chunk();
     }
@@ -404,7 +376,7 @@ void main() {
     // The lines streamed in, the list growing under them, and every frame
     // at its bottom.
     expect('And one more line.'.allMatches(c.items.last.text), hasLength(9));
-    expect(_scroll(tester).maxScrollExtent, greaterThan(landed));
+    expect(transcriptScroll(tester).maxScrollExtent, greaterThan(landed));
     expect(painted, isNotEmpty);
     expect(painted, everyElement(moreOrLessEquals(0)));
     await closeView(tester, d);
@@ -626,7 +598,8 @@ void main() {
         );
         // Mid-chat.
         await mouse.moveTo(Offset(width / 2, 500));
-        _scroll(tester).jumpTo(_scroll(tester).maxScrollExtent / 2);
+        transcriptScroll(tester)
+            .jumpTo(transcriptScroll(tester).maxScrollExtent / 2);
         await tester.pump();
         await mouse.moveTo(Offset(width - 4, 500));
         await tester.pump();
@@ -639,7 +612,7 @@ void main() {
         // The top, its page on its way.
         paged.hold = Completer<void>();
         await _toTop(tester);
-        _scroll(tester).jumpTo(0);
+        transcriptScroll(tester).jumpTo(0);
         await tester.pump(const Duration(milliseconds: 300));
         await render(
           tester,
@@ -651,7 +624,7 @@ void main() {
         paged.hold!.complete();
         paged.hold = null;
         await tester.pumpAndSettle();
-        _scroll(tester).jumpTo(0);
+        transcriptScroll(tester).jumpTo(0);
         await tester.pump();
         expect(find.text('Try again'), findsOneWidget);
         await render(

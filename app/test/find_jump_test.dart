@@ -100,18 +100,6 @@ String _long(int lines, Set<int> needles) => [
   ],
 ].join('\n');
 
-/// The transcript's scroll.
-ScrollPosition _scroll(WidgetTester tester) => tester
-    .state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byType(SelectionArea),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    )
-    .position;
-
 var _seq = 1000;
 
 /// [n] more of the agent's messages come in, as the daemon sends them.
@@ -211,7 +199,7 @@ void main() {
       ...longChat('a', turns: 30),
       agentSays('end', 'And the needle again, just now.'),
     ]);
-    final s = _scroll(tester);
+    final s = transcriptScroll(tester);
     expect(s.pixels, s.maxScrollExtent, reason: 'it opens at its end');
     final before = s.pixels;
     await _type(tester, 'needle');
@@ -237,7 +225,7 @@ void main() {
         ...longChat('a', turns: 30),
         agentSays('end', 'And the needle again, just now.'),
       ]);
-      final s = _scroll(tester);
+      final s = transcriptScroll(tester);
       final before = s.pixels;
       await _type(tester, first);
       expect(d.chats['c']!.find.current, startsWith('end '));
@@ -315,9 +303,9 @@ void main() {
       agentSays('m', 'A needle just above the end.'),
       agentSays('n', 'The last words of the chat.'),
     ]);
-    final before = _scroll(tester).pixels;
+    final before = transcriptScroll(tester).pixels;
     await _type(tester, 'needle');
-    expect(_scroll(tester).pixels, before);
+    expect(transcriptScroll(tester).pixels, before);
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -376,13 +364,13 @@ void main() {
       ...longChat('a', turns: 20),
     ]);
     await _type(tester, 'needle');
-    final at = _scroll(tester).pixels;
+    final at = transcriptScroll(tester).pixels;
     await _stream(tester, d, 3);
-    expect(_scroll(tester).pixels, at);
+    expect(transcriptScroll(tester).pixels, at);
     _inView(tester, 'needle');
     await tester.tap(find.byType(JumpChip));
     await tester.pumpAndSettle();
-    final s = _scroll(tester);
+    final s = transcriptScroll(tester);
     expect(s.pixels, s.maxScrollExtent);
     await _stream(tester, d, 1);
     expect(s.pixels, s.maxScrollExtent);
@@ -402,7 +390,7 @@ void main() {
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.enter, shift: true); // and back
     await tester.pumpAndSettle();
-    final s = _scroll(tester);
+    final s = transcriptScroll(tester);
     expect(s.pixels, s.maxScrollExtent, reason: 'the last match is at the end');
     final at = s.pixels;
     await _stream(tester, d, 2);
@@ -419,10 +407,10 @@ void main() {
       ...longChat('b', turns: 20),
     ], settle: false);
     await _type(tester, 'needle');
-    final at = _scroll(tester).pixels;
+    final at = transcriptScroll(tester).pixels;
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(_scroll(tester).pixels, at);
+    expect(transcriptScroll(tester).pixels, at);
     await closeView(tester, d);
   }, variant: onMac);
 }

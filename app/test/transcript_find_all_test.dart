@@ -216,15 +216,8 @@ void main() {
       ..query = 'lone marker';
     await tester.pumpAndSettle();
     expect(c.find.hits, isNotEmpty);
-    final p = tester.state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byType(SelectionArea),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(p.position.pixels, 0, reason: 'the list is at its top');
+    final p = transcriptScroll(tester);
+    expect(p.pixels, 0, reason: 'the list is at its top');
     expect(paged.pages, isEmpty);
     final at = tester.getCenter(find.byType(SelectionArea));
     final wheel = TestPointer(1, PointerDeviceKind.mouse)..hover(at);
@@ -248,16 +241,7 @@ void main() {
     await tester.pump(ChatFind.pause);
     await tester.pumpAndSettle();
     expect(c.find.hits, isNotEmpty);
-    final p = tester
-        .state<ScrollableState>(
-          find
-              .descendant(
-                of: find.byType(SelectionArea),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        )
-        .position;
+    final p = transcriptScroll(tester);
     expect(
       p.extentBefore,
       lessThan(p.viewportDimension),
@@ -288,17 +272,10 @@ void main() {
       expect(paged.pages, isEmpty, reason: 'typing "$q" loaded a page');
       expect(c.older, older);
     }
-    final p = tester.state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byType(SelectionArea),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    final p = transcriptScroll(tester);
     expect(
-      p.position.extentAfter,
-      lessThan(p.position.viewportDimension),
+      p.extentAfter,
+      lessThan(p.viewportDimension),
       reason: 'the newest match is at the end of what is loaded',
     );
     await closeView(tester, d);

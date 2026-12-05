@@ -90,17 +90,7 @@ void main() {
     final cs = d.chats['c']!;
     await d.loadOlder(cs, all: true);
     await tester.pumpAndSettle();
-    ScrollPosition scroll() => tester
-        .state<ScrollableState>(
-          find
-              .descendant(
-                of: find.byType(SelectionArea),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        )
-        .position;
-    scroll().jumpTo(0); // reading its start
+    transcriptScroll(tester).jumpTo(0); // reading its start
     await tester.pumpAndSettle();
     for (final o in others) {
       d.select(o.id);
@@ -110,7 +100,7 @@ void main() {
     d.select('c');
     await tester.pumpAndSettle();
     expect(cs.older, 0);
-    expect(scroll().pixels, lessThan(1));
+    expect(transcriptScroll(tester).pixels, lessThan(1));
     final list = tester.getRect(find.byType(SelectionArea));
     final start = tester.getRect(
       find.textContaining('Turn 0:', findRichText: true).first,

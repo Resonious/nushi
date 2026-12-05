@@ -154,33 +154,21 @@ int _current(WidgetTester tester, int count) => tester
 Finder _row(String title) =>
     find.descendant(of: find.byType(Rail), matching: find.text(title));
 
-/// The transcript's scroll.
-ScrollPosition _scroll(WidgetTester tester) => tester
-    .state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byType(SelectionArea),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    )
-    .position;
-
 /// The transcript scrolled to [to], and laid out.
 Future<void> _scrollTo(WidgetTester tester, double to) async {
-  final p = _scroll(tester);
+  final p = transcriptScroll(tester);
   p.jumpTo(to.clamp(p.minScrollExtent, p.maxScrollExtent));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 200)); // the dashes' change
 }
 
 /// Where the message that opens with [text] starts in the scroll.
-double _topOf(WidgetTester tester, String text) {
+double topOf(WidgetTester tester, String text) {
   final list = tester.getRect(find.byType(SelectionArea)).top;
   final at = tester.getRect(
     find.textContaining(text, findRichText: true).first,
   );
-  return _scroll(tester).pixels + at.top - list;
+  return transcriptScroll(tester).pixels + at.top - list;
 }
 
 /// The room from the rail's long dash to the words of the last message.
@@ -329,13 +317,13 @@ void main() {
       reason: 'it stays put',
     );
     // a1, a little way down, is current a little way down.
-    await _scrollTo(tester, _topOf(tester, 'The relay, line 0'));
+    await _scrollTo(tester, topOf(tester, 'The relay, line 0'));
     expect(_current(tester, 4), 1);
 
     // Scrolled up near a pin, it changes as the pin's top crosses the line
     // a third down.
-    final third = _scroll(tester).viewportDimension / 3;
-    final a2 = _topOf(tester, 'The tests, line 0');
+    final third = transcriptScroll(tester).viewportDimension / 3;
+    final a2 = topOf(tester, 'The tests, line 0');
     await _scrollTo(tester, a2 - third - 40);
     expect(_current(tester, 4), 1);
     await _scrollTo(tester, a2 - third + 40);
@@ -351,7 +339,7 @@ void main() {
       pins: ['a1', 'a2', 'a3'],
       items: items,
     );
-    final p = _scroll(tester);
+    final p = transcriptScroll(tester);
     final seen = <int>{};
     for (var at = p.maxScrollExtent; at > -5; at -= 5) {
       await _scrollTo(tester, at);
@@ -383,17 +371,17 @@ void main() {
       [for (var i = 0; i < 60; i++) 'out $i'].join('\n'),
     );
     final (d, _) = await _window(tester, pins: ['a1', 'a2'], items: items);
-    final third = _scroll(tester).viewportDimension / 3;
-    await _scrollTo(tester, _topOf(tester, 'The tests, line 0') - third + 30);
+    final third = transcriptScroll(tester).viewportDimension / 3;
+    await _scrollTo(tester, topOf(tester, 'The tests, line 0') - third + 30);
     expect(_current(tester, 3), 2);
     final call = find.text('Read relay/relay.go').first;
     final list = tester.getRect(find.byType(SelectionArea));
     expect(list.contains(tester.getCenter(call)), isTrue, reason: 'in view');
-    final before = _scroll(tester).pixels;
+    final before = transcriptScroll(tester).pixels;
     await tester.tap(call);
     await tester.pumpAndSettle();
-    expect(_scroll(tester).pixels, before, reason: 'nothing scrolled');
-    expect(_topOf(tester, 'The tests, line 0') - before, greaterThan(third));
+    expect(transcriptScroll(tester).pixels, before, reason: 'nothing scrolled');
+    expect(topOf(tester, 'The tests, line 0') - before, greaterThan(third));
     expect(_current(tester, 3), 1);
     await closeView(tester, d);
   }, variant: onMac);
@@ -430,7 +418,7 @@ void main() {
     await _openMenu(tester);
     await tester.tap(_row('The tests reasoned through'));
     await frames(tester, 4);
-    final p = _scroll(tester);
+    final p = transcriptScroll(tester);
     expect(p.pixels, greaterThan(0));
     expect(p.pixels, lessThan(p.maxScrollExtent));
     final list = tester.getRect(find.byType(SelectionArea));
@@ -453,7 +441,7 @@ void main() {
     await _openMenu(tester);
     await tester.tap(_row('Session start'));
     await tester.pumpAndSettle();
-    expect(_scroll(tester).pixels, 0);
+    expect(transcriptScroll(tester).pixels, 0);
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -470,7 +458,7 @@ void main() {
     await mouse.down(at);
     await mouse.up();
     await tester.pumpAndSettle();
-    expect(_scroll(tester).pixels, 0, reason: 'picked');
+    expect(transcriptScroll(tester).pixels, 0, reason: 'picked');
     expect(_row('Session start'), findsNothing, reason: 'closed');
     await _move(tester, at + const Offset(1, 0)); // still over the rail
     expect(_row('Session start'), findsNothing);
@@ -680,7 +668,7 @@ void main() {
       await render(tester, find.byType(NushiApp), '${name}_bottom');
       await _scrollTo(tester, 0);
       await render(tester, find.byType(NushiApp), '${name}_top');
-      await _scrollTo(tester, _scroll(tester).maxScrollExtent / 2);
+      await _scrollTo(tester, transcriptScroll(tester).maxScrollExtent / 2);
       await render(tester, find.byType(NushiApp), '${name}_middle');
       await _openMenu(tester);
       expect(tester.takeException(), isNull);

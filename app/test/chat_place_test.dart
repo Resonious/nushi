@@ -48,9 +48,6 @@ Future<Daemon> _app(
   return d;
 }
 
-ScrollPosition _list(WidgetTester tester) =>
-    tester.widget<SingleChildScrollView>(_scroll).controller!.position;
-
 final Finder _scroll = find
     .descendant(
       of: find.byType(Transcript),
@@ -70,7 +67,7 @@ void main() {
   testWidgets('Jump to latest glides from far up in a long chat, briefly; '
       'its chip fades in and out', (tester) async {
     final d = await _app(tester);
-    final p = _list(tester);
+    final p = transcriptScroll(tester);
     expect(p.maxScrollExtent, greaterThan(100 * p.viewportDimension));
     expect(find.byType(JumpChip), findsNothing);
 
@@ -107,7 +104,7 @@ void main() {
         const FakeAccessibilityFeatures(reduceMotion: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final d = await _app(tester, turns: 30);
-    final p = _list(tester);
+    final p = transcriptScroll(tester);
     await tester.drag(_scroll, const Offset(0, 900));
     await tester.pump();
     expect(_opacity(tester), 1); // there at once
@@ -121,7 +118,7 @@ void main() {
   testWidgets('a chat left scrolled up opens there again, the chip showing; '
       'one left at its bottom opens at its bottom', (tester) async {
     final d = await _app(tester, turns: 60);
-    var p = _list(tester);
+    var p = transcriptScroll(tester);
     p.jumpTo(p.maxScrollExtent * 0.5);
     await tester.drag(_scroll, const Offset(0, 40));
     await tester.pumpAndSettle();
@@ -129,7 +126,7 @@ void main() {
 
     d.select('b');
     await tester.pumpAndSettle();
-    p = _list(tester);
+    p = transcriptScroll(tester);
     expect(p.pixels, p.maxScrollExtent); // b, never scrolled: its bottom
     d.select('a');
     // Unseen while it fills in up to the place, a few frames, then there.
@@ -144,7 +141,7 @@ void main() {
       frames++;
     } while (shown() == 0 && frames < 60);
     expect(frames, lessThan(10));
-    p = _list(tester);
+    p = transcriptScroll(tester);
     expect(p.extentAfter, closeTo(left, 1));
     await tester.pumpAndSettle();
     expect(p.extentAfter, closeTo(left, 1));
@@ -157,7 +154,7 @@ void main() {
     await tester.pumpAndSettle();
     d.select('a');
     await tester.pumpAndSettle();
-    p = _list(tester);
+    p = transcriptScroll(tester);
     expect(p.pixels, p.maxScrollExtent);
     expect(find.byType(JumpChip), findsNothing);
     await closeView(tester, d);
@@ -165,7 +162,7 @@ void main() {
 
   testWidgets('a chat that needs you opens at its bottom', (tester) async {
     final d = await _app(tester, turns: 40, waiting: {'a'});
-    var p = _list(tester);
+    var p = transcriptScroll(tester);
     p.jumpTo(p.maxScrollExtent * 0.5);
     await tester.drag(_scroll, const Offset(0, 40));
     await tester.pumpAndSettle();
@@ -173,7 +170,7 @@ void main() {
     await tester.pumpAndSettle();
     d.select('a');
     await tester.pumpAndSettle();
-    p = _list(tester);
+    p = transcriptScroll(tester);
     expect(p.pixels, p.maxScrollExtent);
     await closeView(tester, d);
   }, variant: onMac);

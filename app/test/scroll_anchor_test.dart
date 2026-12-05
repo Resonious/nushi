@@ -8,7 +8,6 @@ import 'package:nushi/settings/settings.dart';
 import 'package:nushi/transcript/items.dart';
 import 'package:nushi/transcript/jump_chip.dart';
 import 'package:nushi/transcript/scroll_anchor.dart';
-import 'package:nushi/transcript/transcript.dart';
 import 'package:nushi/window/where_you_were.dart';
 
 import 'fake_daemon.dart';
@@ -19,16 +18,6 @@ import 'paged_chat.dart';
 // The transcript opens where it was read after a relaunch (ADR 0154): at
 // the item that was at the view's top and as far into it, put back unseen
 // once laid out, with no glide and no second build of its rows.
-
-final Finder _scroll = find
-    .descendant(
-      of: find.byType(Transcript),
-      matching: find.byType(SingleChildScrollView),
-    )
-    .first;
-
-ScrollPosition _list(WidgetTester tester) =>
-    tester.widget<SingleChildScrollView>(_scroll).controller!.position;
 
 /// What a launch built of the transcript's rows: each row's first build,
 /// and the builds again of one built before.
@@ -80,7 +69,7 @@ void main() {
   testWidgets('a chat read halfway up opens at the same line, unseen until '
       'it’s there, with no row built twice', (tester) async {
     final (d, atEnd) = await _launch(tester, _chat());
-    final p = _list(tester);
+    final p = transcriptScroll(tester);
     p.jumpTo(p.maxScrollExtent * 0.6);
     await tester.pumpAndSettle();
     final left = anchorOf(d.chats['c']!)!;
@@ -110,7 +99,7 @@ void main() {
     expect(chatLooks.value['c']?.anchor, isNull);
 
     final (again, _) = await _launch(tester, _chat());
-    final p = _list(tester);
+    final p = transcriptScroll(tester);
     expect(p.pixels, p.maxScrollExtent);
     expect(find.byType(JumpChip), findsNothing);
     await closeView(tester, again);
@@ -141,7 +130,7 @@ void main() {
       };
       whereYouWere.value = const Where(chat: 'c');
       final (d, _) = await _launch(tester, paged);
-      final p = _list(tester);
+      final p = transcriptScroll(tester);
       expect(p.pixels, p.maxScrollExtent, reason: '$turns turns');
       expect(find.byType(JumpChip), findsNothing);
       await closeView(tester, d);
@@ -157,7 +146,7 @@ void main() {
     showDetails.value = true;
     d.chats['c']!.pane.value = 'c-sa30';
     await tester.pumpAndSettle();
-    final p = _list(tester);
+    final p = transcriptScroll(tester);
     p.jumpTo(p.maxScrollExtent * 0.55);
     await tester.pumpAndSettle();
     await _quit(tester, d);

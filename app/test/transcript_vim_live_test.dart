@@ -52,17 +52,6 @@ String _model(WidgetTester tester, TranscriptVim vim) {
   return vimText(tester, to.entry).substring(from.offset, to.offset + 1);
 }
 
-ScrollPosition _scroll(WidgetTester tester) => tester
-    .state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byType(TranscriptSelection),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    )
-    .position;
-
 /// A long chat whose last message, z, streams.
 final List<Item> _long = [
   ...longChat('c', turns: 6),
@@ -149,7 +138,7 @@ void main() {
       busy: true,
       on: 'The stream starts',
     );
-    final p = _scroll(tester);
+    final p = transcriptScroll(tester, under: TranscriptSelection);
     final at = p.pixels;
     fake.emit(_chunk('z', '\n\nA new paragraph that streams in below.'));
     await tester.pumpAndSettle();
@@ -174,7 +163,7 @@ void main() {
       busy: true,
       on: 'The stream starts',
     );
-    final p = _scroll(tester);
+    final p = transcriptScroll(tester, under: TranscriptSelection);
     await vimType(tester, 'wvb');
     final selected = vimSelected(tester);
     expect(selected, isNotEmpty);
