@@ -17,6 +17,7 @@ import 'package:nushi/transcript_flat.dart';
 import 'package:nushi/transcript_motions.dart';
 import 'package:nushi/transcript_screen_motions.dart';
 import 'package:nushi/transcript_text.dart';
+import 'package:nushi/transcript_text_objects.dart';
 import 'package:nushi/transcript_vim_edges.dart';
 import 'package:nushi/transcript_vim_keys.dart';
 import 'package:nushi/transcript_vim_places.dart';

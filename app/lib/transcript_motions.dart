@@ -1,11 +1,12 @@
 import 'package:nushi/transcript_flat.dart';
 
-// The transcript cursor's motions and text objects on its text alone,
-// Vim's, each a function from a place to a place: text arithmetic, not
-// pixels, so they hold on wrapped and right-to-left lines. A motion that
-// can't move gives back the place it was given. Each reads the entry it
-// starts in and, only when it crosses, the entries next to it. `j`, `k`,
-// ⌃D and ⌃U go by the layout: transcript_screen_motions.dart.
+// The transcript cursor's motions on its text alone, Vim's, each a
+// function from a place to a place: text arithmetic, not pixels, so they
+// hold on wrapped and right-to-left lines. A motion that can't move
+// gives back the place it was given. Each reads the entry it starts in
+// and, only when it crosses, the entries next to it. `j`, `k`, ⌃D and ⌃U
+// go by the layout: transcript_screen_motions.dart; the text objects
+// are in transcript_text_objects.dart.
 
 /// `h`: a grapheme left, not past its line's start.
 Spot left(Texts t, Spot s) {
@@ -143,67 +144,6 @@ Spot blockStart(Texts t, Spot s) {
   if (back == null) return s;
   return (entry: back, offset: t.flat(back).blocks.last.$1);
 }
-
-/// A text object: its first and last character, both inside one entry.
-typedef Span = ({Spot from, Spot to});
-
-/// `iw`: the word [s] is on, or the run of blanks, inside its line.
-Span innerWord(Texts t, Spot s) {
-  final f = t.flat(s.entry);
-  final (from, to) = _run(f, s.offset);
-  return _span(s.entry, from, to);
-}
-
-/// `aw`: the word and the blanks after it on its line, or, with none
-/// there, those before it; on blanks, them and the word after.
-Span aWord(Texts t, Spot s) {
-  final f = t.flat(s.entry);
-  var (from, to) = _run(f, s.offset);
-  final end = f.lineEnd(s.offset);
-  if (f.classAt(s.offset) == WordClass.blank) {
-    final next = f.after(to);
-    if (next < end) to = _run(f, next).$2;
-    return _span(s.entry, from, to);
-  }
-  final next = f.after(to);
-  if (next < end && f.classAt(next) == WordClass.blank) {
-    return _span(s.entry, from, _run(f, next).$2);
-  }
-  final start = f.lineStart(s.offset);
-  if (from > start && f.classAt(f.before(from)) == WordClass.blank) {
-    from = _run(f, f.before(from)).$1;
-  }
-  return _span(s.entry, from, to);
-}
-
-/// `ip` and `ap`: the block [s] is in. A transcript has no blank lines
-/// between blocks for `ap` to take as well.
-Span block(Texts t, Spot s) {
-  final f = t.flat(s.entry);
-  final (from, end) = f.blocks[f.blockOf(s.offset)];
-  return _span(s.entry, from, f.stop(end - 1));
-}
-
-/// The run of one [WordClass] [offset] is in, inside its line: its first
-/// grapheme's start and its last's.
-(int, int) _run(FlatText f, int offset) {
-  if (f.isBreak(offset)) return (offset, offset);
-  final kind = f.classAt(offset);
-  final start = f.lineStart(offset);
-  final end = f.lineEnd(offset);
-  var from = offset;
-  while (from > start && f.classAt(f.before(from)) == kind) {
-    from = f.before(from);
-  }
-  var to = offset;
-  while (f.after(to) < end && f.classAt(f.after(to)) == kind) {
-    to = f.after(to);
-  }
-  return (from, to);
-}
-
-Span _span(int entry, int from, int to) =>
-    (from: (entry: entry, offset: from), to: (entry: entry, offset: to));
 
 /// The grapheme after [s], across entries (an entry's end is a blank
 /// between them); null at the transcript's end.
