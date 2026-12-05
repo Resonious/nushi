@@ -135,14 +135,6 @@ class HistoryLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = NushiTheme.of(context).t;
-    Widget bar(double width) => Container(
-      width: width,
-      height: 10,
-      decoration: BoxDecoration(
-        color: t.lifted,
-        borderRadius: BorderRadius.circular(NushiTheme.tag),
-      ),
-    );
     return Semantics(
       key: const ValueKey('history-loading'),
       label: 'Loading',
@@ -155,11 +147,11 @@ class HistoryLoading extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   children: [
-                    bar(const [220.0, 160.0, 260.0][i % 3]),
+                    skeletonBar(t, const [220.0, 160.0, 260.0][i % 3], 10),
                     const Spacer(),
-                    bar(48),
+                    skeletonBar(t, 48, 10),
                     const SizedBox(width: 24),
-                    bar(56),
+                    skeletonBar(t, 56, 10),
                   ],
                 ),
               ),

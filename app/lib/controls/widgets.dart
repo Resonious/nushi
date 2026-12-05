@@ -383,14 +383,6 @@ class RowsLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = NushiTheme.of(context).t;
-    Widget bar(double width, double height) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: t.lifted,
-        borderRadius: BorderRadius.circular(NushiTheme.tag),
-      ),
-    );
     return Semantics(
       label: 'Loading',
       child: ListView(
@@ -403,11 +395,11 @@ class RowsLoading extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 6,
                 children: [
-                  bar(72, 9),
+                  skeletonBar(t, 72, 9),
                   // Titles of a few widths, as a list's are.
                   FractionallySizedBox(
                     widthFactor: const [0.8, 0.55, 0.7][i % 3],
-                    child: bar(double.infinity, 11),
+                    child: skeletonBar(t, double.infinity, 11),
                   ),
                 ],
               ),
@@ -417,6 +409,17 @@ class RowsLoading extends StatelessWidget {
     );
   }
 }
+
+/// One bar of a skeleton, [width] by [height]: where a row's words will
+/// be while the first answer is on its way.
+Widget skeletonBar(Tokens t, double width, double height) => Container(
+  width: width,
+  height: height,
+  decoration: BoxDecoration(
+    color: t.lifted,
+    borderRadius: BorderRadius.circular(NushiTheme.tag),
+  ),
+);
 
 /// What the bar says of what shows: "Updated 3m ago, refreshing" for
 /// what was kept from last time while it's asked again, "Updated 3m ago"

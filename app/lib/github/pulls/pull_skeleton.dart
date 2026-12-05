@@ -1,3 +1,4 @@
+import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/github/pulls/pull_header.dart' show pullPad;
 import 'package:nushi/theme/theme.dart';
@@ -11,14 +12,6 @@ class PullSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = NushiTheme.of(context).t;
-    Widget bar(double width, double height) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: t.lifted,
-        borderRadius: BorderRadius.circular(NushiTheme.tag),
-      ),
-    );
     Widget box(Widget child) =>
         DecoratedBox(decoration: cardBox(t), child: child);
     return Semantics(
@@ -36,18 +29,23 @@ class PullSkeleton extends StatelessWidget {
             FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: 0.5,
-              child: bar(double.infinity, 20),
+              child: skeletonBar(t, double.infinity, 20),
             ),
             const SizedBox(height: 12),
             Row(
               spacing: 8,
-              children: [bar(52, 18), bar(140, 14), bar(160, 14)],
+              children: [
+                skeletonBar(t, 52, 18),
+                skeletonBar(t, 140, 14),
+                skeletonBar(t, 160, 14),
+              ],
             ),
             const SizedBox(height: 20),
             Row(
               spacing: 16,
               children: [
-                for (final w in const [64.0, 70.0, 70.0, 96.0]) bar(w, 12),
+                for (final w in const [64.0, 70.0, 70.0, 96.0])
+                  skeletonBar(t, w, 12),
               ],
             ),
             const SizedBox(height: 24),
@@ -60,15 +58,18 @@ class PullSkeleton extends StatelessWidget {
                     child: Row(
                       spacing: 12,
                       children: [
-                        bar(32, 32),
+                        skeletonBar(t, 32, 32),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: 6,
-                            children: [bar(140, 12), bar(260, 9)],
+                            children: [
+                              skeletonBar(t, 140, 12),
+                              skeletonBar(t, 260, 9),
+                            ],
                           ),
                         ),
-                        bar(150, 28),
+                        skeletonBar(t, 150, 28),
                       ],
                     ),
                   ),
@@ -83,7 +84,10 @@ class PullSkeleton extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               spacing: 10,
-                              children: [bar(110, 11), bar(double.infinity, 6)],
+                              children: [
+                                skeletonBar(t, 110, 11),
+                                skeletonBar(t, double.infinity, 6),
+                              ],
                             ),
                           ),
                       ],
@@ -103,7 +107,7 @@ class PullSkeleton extends StatelessWidget {
                     for (final f in [0.9, 0.75, 0.6])
                       FractionallySizedBox(
                         widthFactor: f,
-                        child: bar(double.infinity, 10),
+                        child: skeletonBar(t, double.infinity, 10),
                       ),
                   ],
                 ),
