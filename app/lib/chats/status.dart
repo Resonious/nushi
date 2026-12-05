@@ -6,6 +6,7 @@ import 'package:nushi/motion/drawn.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/tasks/background_mark.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/call_times.dart';
 import 'package:nushi/transcript/tool_calls.dart';
 import 'package:nushi/usage/usage.dart';
 
@@ -403,11 +404,7 @@ String doing(List<Item> items) {
     (it) => it.kind != ItemKind.ITEM_KIND_USER_MESSAGE,
   );
   final running = turn
-      .where(
-        (it) =>
-            it.kind == ItemKind.ITEM_KIND_TOOL_CALL &&
-            (it.status == 'pending' || it.status == 'in_progress'),
-      )
+      .where((it) => it.kind == ItemKind.ITEM_KIND_TOOL_CALL && callRunning(it))
       .firstOrNull;
   if (running != null) return doingOf(running);
   return turn.firstOrNull?.kind == ItemKind.ITEM_KIND_AGENT_MESSAGE

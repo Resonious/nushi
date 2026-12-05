@@ -5,12 +5,15 @@ import 'package:nushi/text/clock.dart';
 import 'package:nushi/text/live_text.dart';
 import 'package:nushi/theme/theme.dart';
 
+/// Whether a tool call runs, as the agent reports it: pending or in
+/// progress.
+bool callRunning(Item it) =>
+    it.status == 'pending' || it.status == 'in_progress';
+
 /// Whether a tool call's time runs: it runs, and no end (its own, or its
 /// turn's) stopped it.
 bool callTicking(Item it) =>
-    (it.status == 'pending' || it.status == 'in_progress') &&
-    it.started != 0 &&
-    it.ended == 0;
+    callRunning(it) && it.started != 0 && it.ended == 0;
 
 /// How long a run of tool calls took, from the first's start to the last's
 /// end, or to now while one still runs; null when the daemon didn't see

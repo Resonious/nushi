@@ -93,8 +93,6 @@ ToolKind kindOf(Item it) => isShow(it)
     : _kinds[it.toolKind] ??
           const ToolKind(Icons.build_outlined, 'used', 'tool');
 
-bool _running(Item it) => it.status == 'pending' || it.status == 'in_progress';
-
 /// What a running call is doing: "Reading notes.md", "Running make test".
 String doingOf(Item it) {
   final path = _named(it);
@@ -173,7 +171,7 @@ String runFolded(List<Item> calls) => [
 String? _verbOf(Item it) => isShow(it)
     ? it.status == 'failed'
           ? 'Show'
-          : _running(it)
+          : callRunning(it)
           ? kindOf(it).doing
           : kindOf(it).verb
     : serverVerb(it) ?? kindOf(it).verb;
@@ -423,7 +421,7 @@ class ToolCallView extends StatelessWidget {
     final page = show && it.status == 'completed' ? showUrl(it) : null;
     final input = showsInput(it);
     final output = it.text.trim().isNotEmpty;
-    final working = _running(it) && !still;
+    final working = callRunning(it) && !still;
     final body = hasToolBody(it);
     return _withImages(
       [if (images) ...it.images],
@@ -670,8 +668,8 @@ class RunView extends StatelessWidget {
 
 /// A run's line: what it did, and what its running call is doing, shining.
 Widget _groupTitle(NushiTheme theme, List<Item> calls, {required bool still}) {
-  final running = still ? null : calls.where(_running).firstOrNull;
-  final done = calls.where((c) => running == null || !_running(c)).toList();
+  final running = still ? null : calls.where(callRunning).firstOrNull;
+  final done = calls.where((c) => running == null || !callRunning(c)).toList();
   final now = running == null ? null : doingOf(running);
   return RunLine(
     done.isEmpty ? '' : groupLabel(done),
