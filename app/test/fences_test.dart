@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/composer/composer.dart';
 import 'package:nushi/composer/fences.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -145,24 +144,6 @@ void main() {
   });
 
   group('in the composer', () {
-    Future<(TextEditingController, Future<void> Function())> composer(
-      WidgetTester tester,
-    ) async {
-      showDetails.value = false;
-      final fake = FakeDaemon([chat('c', 'claude', 'Bakery')]);
-      final d = await openApp(tester, fake, size: const Size(1200, 700));
-      final field = find.descendant(
-        of: find.byType(Composer),
-        matching: find.byType(TextField),
-      );
-      await tester.tap(field);
-      await tester.pump();
-      return (
-        tester.widget<TextField>(field).controller!,
-        () => closeView(tester, d),
-      );
-    }
-
     Future<void> paste(WidgetTester tester, String text) async {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
@@ -175,7 +156,7 @@ void main() {
 
     testWidgets('a paste into a block lengthens its fences; one undo puts '
         'the box back as it was', (tester) async {
-      final (c, close) = await composer(tester);
+      final (c, close) = await typingInComposer(tester);
       c.value = _value('Why?\n```\n|\n```');
       await tester.pump(const Duration(seconds: 1)); // its own undo step
       await paste(tester, _reply);
@@ -187,7 +168,7 @@ void main() {
     }, variant: onMac);
 
     testWidgets('a paste in command mode is left as pasted', (tester) async {
-      final (c, close) = await composer(tester);
+      final (c, close) = await typingInComposer(tester);
       c.value = _value('!cat <<EOF\n```\n|\n```');
       await tester.pump();
       await paste(tester, _reply);
@@ -198,7 +179,7 @@ void main() {
     testWidgets('typing the fence that ends the block lengthens both', (
       tester,
     ) async {
-      final (c, close) = await composer(tester);
+      final (c, close) = await typingInComposer(tester);
       c.value = _value('```\n$_reply\n``|');
       await tester.pump();
       await tester.enterText(

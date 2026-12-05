@@ -95,17 +95,6 @@ final Finder _loading = find.byKey(const ValueKey('image-loading'));
 final Finder _failed = find.text('Couldn’t load the image');
 final Finder _again = find.widgetWithText(Button, 'Try again');
 
-/// Waits on the real clock for every image in the tree to decode: until
-/// one has, it has no size.
-Future<void> _decode(WidgetTester tester) async {
-  await tester.runAsync(() async {
-    for (final e in find.byType(Image).evaluate()) {
-      await precacheImage((e.widget as Image).image, e);
-    }
-  });
-  await tester.pump();
-}
-
 /// Frames enough for a fetch, without settling (a spinner never does).
 Future<void> _frames(WidgetTester tester) async {
   await frames(tester, 6, const Duration(milliseconds: 100));
@@ -393,7 +382,7 @@ void main() {
       images: [_ref(), small],
       image: (_) => GetChatImageResponse(data: _png),
     );
-    await _decode(tester); // the spinner until it has
+    await decodeImages(tester); // the spinner until it has
     expect(_loading, findsNothing);
     expect(find.byType(ClickableImage), findsNWidgets(2));
     expect(asked, hasLength(1));
@@ -564,7 +553,7 @@ void main() {
           ),
         );
       await _frames(tester);
-      await _decode(tester);
+      await decodeImages(tester);
       expect(find.byType(ClickableImage), findsOneWidget);
       expect(_loading, findsNothing);
       expect(asked, isEmpty);
@@ -646,7 +635,7 @@ void main() {
       ..select('c');
     await tester.pumpWidget(NushiApp(daemon: d));
     await _frames(tester);
-    await _decode(tester);
+    await decodeImages(tester);
     final last = find.byType(ImageRef).last;
     final shown = find.descendant(of: last, matching: find.byType(Image));
     expect(shown, findsOneWidget);
@@ -665,7 +654,7 @@ void main() {
     final end = list.maxScrollExtent;
     list.jumpTo(0);
     await _frames(tester);
-    await _decode(tester);
+    await decodeImages(tester);
     expect(shown, findsNothing);
     expect(tester.getSize(last), size);
     expect(list.maxScrollExtent, end);
@@ -760,7 +749,7 @@ void main() {
     list.jumpTo(0);
     await pumps();
     expect(find.byType(ClickableImage), findsOneWidget);
-    await _decode(tester);
+    await decodeImages(tester);
     heights.add(tester.getSize(row).height);
     expect(heights, everyElement(240));
   });
@@ -788,7 +777,7 @@ void main() {
         ..select('c');
       await tester.pumpWidget(NushiApp(daemon: d));
       await _frames(tester);
-      await _decode(tester);
+      await decodeImages(tester);
       expect(_loading, findsOneWidget);
       expect(_failed, findsOneWidget);
       expect(find.byType(ClickableImage), findsOneWidget);

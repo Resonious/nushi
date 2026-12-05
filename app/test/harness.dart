@@ -18,6 +18,7 @@ import 'package:nushi/native/native.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/phone/platform.dart';
+import 'package:nushi/settings/settings.dart' show showDetails;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/items.dart' show ItemView;
 
@@ -152,6 +153,41 @@ Directory tempDir(String prefix) {
   final dir = Directory.systemTemp.createTempSync(prefix);
   addTearDown(() => dir.deleteSync(recursive: true));
   return dir;
+}
+
+/// Waits on the real clock for every image in the tree to decode, then
+/// lays out a frame: until one has, it has no size (a project's tile
+/// shows its initials).
+Future<void> decodeImages(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  await tester.pump();
+}
+
+/// The View menu's item labels, in order, after [pick] picks the item
+/// labelled so when given.
+List<String> viewMenuLabels(WidgetTester tester, {String? pick}) {
+  final all = viewItems(tester);
+  if (pick != null) all.firstWhere((m) => m.label == pick).onSelected!();
+  return [for (final m in all) m.label];
+}
+
+/// Enter pressed with [holding] held, then one frame.
+Future<void> pressEnter(
+  WidgetTester tester, [
+  List<LogicalKeyboardKey> holding = const [],
+]) async {
+  for (final k in holding) {
+    await tester.sendKeyDownEvent(k);
+  }
+  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  for (final k in holding.reversed) {
+    await tester.sendKeyUpEvent(k);
+  }
+  await tester.pump();
 }
 
 /// What the app puts on the clipboard, each text in the order copied; the
@@ -523,6 +559,27 @@ Element firstShownItem(WidgetTester tester) {
 /// Where [e]'s top is in the window.
 double topOf(WidgetTester tester, Element e) =>
     tester.getRect(find.byElementPredicate((x) => x == e)).top;
+
+/// The app on a chat of its own, 1200 by 700 with the details hidden, its
+/// composer's field tapped: the field's controller, and what closes the
+/// app.
+Future<(TextEditingController, Future<void> Function())> typingInComposer(
+  WidgetTester tester,
+) async {
+  showDetails.value = false;
+  final fake = FakeDaemon([chat('c', 'claude', 'Lists')]);
+  final d = await openApp(tester, fake, size: const Size(1200, 700));
+  final field = find.descendant(
+    of: find.byType(Composer),
+    matching: find.byType(TextField),
+  );
+  await tester.tap(field);
+  await tester.pump();
+  return (
+    tester.widget<TextField>(field).controller!,
+    () => closeView(tester, d),
+  );
+}
 
 /// A chat's file tabs, as each names its file, and its browser tabs, by
 /// address.

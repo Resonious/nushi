@@ -120,13 +120,6 @@ String _palette(WidgetTester tester, Daemon d) => appActions(
   d,
 ).firstWhere((a) => a.act == Act.wrap).title;
 
-/// The View menu's items' labels, and picks the one called [pick].
-List<String> _viewMenu(WidgetTester tester, {String? pick}) {
-  final all = viewItems(tester);
-  if (pick != null) all.firstWhere((m) => m.label == pick).onSelected!();
-  return [for (final m in all) m.label];
-}
-
 /// The sideways scroll of the source, while its lines run on: the code
 /// view's own is there wrapped too, held at 0 with nothing to scroll. The
 /// phone's is `SourceView`'s whatever the desktop shows.
@@ -202,7 +195,7 @@ void main() {
       find.byWidgetPredicate((w) => w is IconTap && w.icon == Icons.wrap_text),
       findsNothing,
     );
-    expect(_viewMenu(tester), contains('Don’t Wrap Lines'));
+    expect(viewMenuLabels(tester), contains('Don’t Wrap Lines'));
     expect(_palette(tester, d), 'Don’t wrap lines in Files');
     expect(_across(tester), isNull);
     expect(await _wordWrap(tester), isTrue);
@@ -211,7 +204,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(wrapLines.value, isFalse);
     expect(readSaved()['wrap'], isFalse);
-    expect(_viewMenu(tester), contains('Wrap Lines'));
+    expect(viewMenuLabels(tester), contains('Wrap Lines'));
     expect(_palette(tester, d), 'Wrap lines in Files');
     expect(_across(tester), isNotNull);
     expect(await _wordWrap(tester), isFalse);
@@ -223,9 +216,9 @@ void main() {
     await _altZ(tester);
     expect(wrapLines.value, isTrue);
     expect(_across(tester), isNull);
-    expect(_viewMenu(tester), contains('Don’t Wrap Lines'));
+    expect(viewMenuLabels(tester), contains('Don’t Wrap Lines'));
 
-    _viewMenu(tester, pick: 'Don’t Wrap Lines');
+    viewMenuLabels(tester, pick: 'Don’t Wrap Lines');
     await tester.pumpAndSettle();
     expect(wrapLines.value, isFalse);
     expect(readSaved()['wrap'], isFalse);

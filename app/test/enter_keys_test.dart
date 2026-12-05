@@ -27,20 +27,6 @@ const _lineKeys = <String, List<LogicalKeyboardKey>>{
   '⌘⇧⏎': [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.shiftLeft],
 };
 
-Future<void> _enter(
-  WidgetTester tester, [
-  List<LogicalKeyboardKey> holding = const [],
-]) async {
-  for (final k in holding) {
-    await tester.sendKeyDownEvent(k);
-  }
-  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-  for (final k in holding.reversed) {
-    await tester.sendKeyUpEvent(k);
-  }
-  await tester.pump();
-}
-
 /// 'abcd' in [field], with the cursor after b, or b and c selected.
 Future<TextEditingController> _abcd(
   WidgetTester tester,
@@ -86,14 +72,14 @@ void main() {
     for (final MapEntry(key: name, value: holding) in _lineKeys.entries) {
       for (final range in [false, true]) {
         final c = await _abcd(tester, field, range: range);
-        await _enter(tester, holding);
+        await pressEnter(tester, holding);
         _startedLine(c, range: range);
         expect(sent, isEmpty, reason: '$name sent');
       }
     }
     await _abcd(tester, field);
-    await _enter(tester);
-    await _enter(tester, [LogicalKeyboardKey.metaLeft]);
+    await pressEnter(tester);
+    await pressEnter(tester, [LogicalKeyboardKey.metaLeft]);
     expect(sent, ['abcd', 'abcd']);
     expect(text.text, 'abcd', reason: 'no line from ⌘⏎');
   }, variant: onMac);
@@ -110,10 +96,10 @@ void main() {
       matching: find.byType(TextField),
     );
     final c = await _abcd(tester, field);
-    await _enter(tester, [LogicalKeyboardKey.altLeft]);
+    await pressEnter(tester, [LogicalKeyboardKey.altLeft]);
     _startedLine(c);
     expect(find.byType(AlertDialog), findsOneWidget, reason: 'not saved');
-    await _enter(tester, [LogicalKeyboardKey.metaLeft]);
+    await pressEnter(tester, [LogicalKeyboardKey.metaLeft]);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(replies.value.single.text, 'ab\ncd');
@@ -133,7 +119,7 @@ void main() {
     for (final MapEntry(key: name, value: holding) in _lineKeys.entries) {
       for (final range in [false, true]) {
         final c = await _abcd(tester, field, range: range);
-        await _enter(tester, holding);
+        await pressEnter(tester, holding);
         _startedLine(c, range: range);
         expect(
           fake.calls.whereType<SendPromptRequest>(),
@@ -143,7 +129,7 @@ void main() {
       }
     }
     final c = await _abcd(tester, field);
-    await _enter(tester, [LogicalKeyboardKey.metaLeft]);
+    await pressEnter(tester, [LogicalKeyboardKey.metaLeft]);
     await tester.pumpAndSettle();
     final sent = fake.calls.whereType<SendPromptRequest>().single;
     expect(sent.text, 'abcd');
@@ -172,12 +158,12 @@ void main() {
     final field = find.byType(TextField);
     for (final MapEntry(key: name, value: holding) in _lineKeys.entries) {
       final c = await _abcd(tester, field);
-      await _enter(tester, holding);
+      await pressEnter(tester, holding);
       _startedLine(c);
       expect(saved, isEmpty, reason: name);
     }
     await _abcd(tester, field);
-    await _enter(tester, [LogicalKeyboardKey.metaLeft]);
+    await pressEnter(tester, [LogicalKeyboardKey.metaLeft]);
     expect(saved, ['abcd']);
     await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
     await tester.pump();
@@ -211,12 +197,12 @@ void main() {
     await tester.pump();
     for (final MapEntry(key: name, value: holding) in _lineKeys.entries) {
       final text = await _abcd(tester, field);
-      await _enter(tester, holding);
+      await pressEnter(tester, holding);
       _startedLine(text);
       expect(fake.calls.whereType<SendPromptRequest>(), isEmpty, reason: name);
     }
     await _abcd(tester, field);
-    await _enter(tester, [LogicalKeyboardKey.metaLeft]);
+    await pressEnter(tester, [LogicalKeyboardKey.metaLeft]);
     await tester.pump();
     final sent = fake.calls.whereType<SendPromptRequest>().single;
     expect(sent.text, 'abcd');

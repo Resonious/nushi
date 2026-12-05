@@ -19,20 +19,6 @@ import 'spell_harness.dart';
 // runs), ⇧⌘⏎ stops the turn and sends; the keys shown say so, and follow
 // the setting as it changes. A menu over the box still takes Enter.
 
-Future<void> _enter(
-  WidgetTester tester, [
-  List<LogicalKeyboardKey> holding = const [],
-]) async {
-  for (final k in holding) {
-    await tester.sendKeyDownEvent(k);
-  }
-  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-  for (final k in holding.reversed) {
-    await tester.sendKeyUpEvent(k);
-  }
-  await tester.pump();
-}
-
 const List<LogicalKeyboardKey> _cmd = [LogicalKeyboardKey.metaLeft];
 const List<LogicalKeyboardKey> _shiftCmd = [
   LogicalKeyboardKey.shiftLeft,
@@ -98,22 +84,22 @@ void main() {
     final (fake, d, _) = await _box(tester);
     await _write(tester, 'ab');
     expect(find.byTooltip('Send\u2002⌘⏎'), findsOne);
-    await _enter(tester);
-    await _enter(tester, [LogicalKeyboardKey.shiftLeft]);
+    await pressEnter(tester);
+    await pressEnter(tester, [LogicalKeyboardKey.shiftLeft]);
     expect(_text(tester).text, 'ab\n\n');
     await _write(tester, '1. one');
-    await _enter(tester);
+    await pressEnter(tester);
     expect(_text(tester).text, '1. one\n2. ');
     expect(_sent(fake), isEmpty);
     await _write(tester, 'go');
-    await _enter(tester, _cmd);
+    await pressEnter(tester, _cmd);
     await tester.pumpAndSettle();
     expect((_sent(fake).single.text, _sent(fake).single.now), ('go', false));
     // Off again, without a restart: Enter sends, as Send says.
     enterStartsLine.value = false;
     await _write(tester, 'again');
     expect(find.byTooltip('Send\u2002⏎'), findsOne);
-    await _enter(tester);
+    await pressEnter(tester);
     await tester.pumpAndSettle();
     expect(_sent(fake).last.text, 'again');
     d.dispose();
@@ -127,10 +113,10 @@ void main() {
     await _write(tester, 'next');
     expect(find.byTooltip('Queue\u2002⌘⏎'), findsOne);
     expect(find.byTooltip('Stop and send\u2002⇧⌘⏎'), findsOne);
-    await _enter(tester);
+    await pressEnter(tester);
     expect(_text(tester).text, 'next\n');
     await _write(tester, 'later');
-    await _enter(tester, _cmd);
+    await pressEnter(tester, _cmd);
     await tester.pump();
     expect(
       (
@@ -141,7 +127,7 @@ void main() {
       ('later', true, false),
     );
     await _write(tester, 'now');
-    await _enter(tester, _shiftCmd);
+    await pressEnter(tester, _shiftCmd);
     await tester.pump();
     expect((_sent(fake).last.text, _sent(fake).last.now), ('now', true));
     d.dispose();
@@ -157,7 +143,7 @@ void main() {
       [LogicalKeyboardKey.altLeft, ..._shiftCmd],
     ]) {
       await _write(tester, 'x');
-      await _enter(tester, held);
+      await pressEnter(tester, held);
       await tester.pump();
     }
     expect([for (final s in _sent(fake)) s.now], [false, false, true]);
@@ -172,13 +158,13 @@ void main() {
     await _write(tester, 'ab');
     expect(find.byTooltip('Queue\u2002⏎'), findsOne);
     expect(find.byTooltip('Stop and send\u2002⌘⏎'), findsOne);
-    await _enter(tester, _shiftCmd);
+    await pressEnter(tester, _shiftCmd);
     expect(_text(tester).text, 'ab\n');
-    await _enter(tester);
+    await pressEnter(tester);
     await tester.pump();
     expect((_sent(fake).single.queue, _sent(fake).single.now), (true, false));
     await _write(tester, 'now');
-    await _enter(tester, _cmd);
+    await pressEnter(tester, _cmd);
     await tester.pump();
     expect((_sent(fake).last.text, _sent(fake).last.now), ('now', true));
     await _write(tester, 'x');
@@ -196,7 +182,7 @@ void main() {
     final (fake, d, _) = await _box(tester);
     await _write(tester, '/pl');
     expect(find.textContaining('/plan', findRichText: true), findsOne);
-    await _enter(tester);
+    await pressEnter(tester);
     expect(_text(tester).text, '/plan ');
     expect(_sent(fake), isEmpty);
     d.dispose();
@@ -231,7 +217,7 @@ void main() {
       expect(_text(tester).text, '/plan ');
       expect(_sent(fake), isEmpty);
       // The next press is the box's again.
-      await _enter(tester, lines ? _cmd : const []);
+      await pressEnter(tester, lines ? _cmd : const []);
       await tester.pumpAndSettle();
       expect(_sent(fake).single.text, '/plan');
       d.dispose();
@@ -277,10 +263,10 @@ void main() {
     await tester.pump();
     expect(find.byTooltip('Add to the message\u2002⌘⏎'), findsOne);
     await _write(tester, 'ab');
-    await _enter(tester);
+    await pressEnter(tester);
     expect(_text(tester).text, 'ab\n');
     expect(replies, isEmpty);
-    await _enter(tester, _cmd);
+    await pressEnter(tester, _cmd);
     expect(replies.single.text, 'ab');
   }, variant: onMac);
 
@@ -309,10 +295,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.byType(TextField));
     await _write(tester, 'ab');
-    await _enter(tester);
+    await pressEnter(tester);
     expect(_text(tester).text, 'ab\n');
     expect(_sent(fake), isEmpty);
-    await _enter(tester, _cmd);
+    await pressEnter(tester, _cmd);
     await tester.pump();
     expect(
       (_sent(fake).single.text, _sent(fake).single.toSubagent),

@@ -57,16 +57,6 @@ ImageData _image(Uint8List bytes, {required bool ref}) => ref
       )
     : ImageData(mimeType: 'image/png', data: bytes);
 
-/// Waits on the real clock for every image in the tree to decode.
-Future<void> _decode(WidgetTester tester) async {
-  await tester.runAsync(() async {
-    for (final e in find.byType(Image).evaluate()) {
-      await precacheImage((e.widget as Image).image, e);
-    }
-  });
-  await tester.pump();
-}
-
 /// What the app holds of a chat's images: bytes in its items, the encoded
 /// bytes its rows show from and those rows, the decoded pixels held and
 /// cached, and what ChatImages keeps.
@@ -152,7 +142,7 @@ void main() {
       ..select('c');
     await tester.pumpWidget(NushiApp(daemon: d));
     await frames(tester, 10, const Duration(milliseconds: 100));
-    await _decode(tester);
+    await decodeImages(tester);
     final opened = _held(d, 'c');
 
     // Every screen from the top down.
@@ -166,7 +156,7 @@ void main() {
     for (var at = 0.0; at <= list.maxScrollExtent; at += 1000) {
       list.jumpTo(at);
       await frames(tester, 4, const Duration(milliseconds: 50));
-      await _decode(tester);
+      await decodeImages(tester);
     }
     final scrolled = _held(d, 'c');
 

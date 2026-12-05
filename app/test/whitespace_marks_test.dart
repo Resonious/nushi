@@ -38,13 +38,6 @@ class _Counting implements Canvas {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-/// The View menu's items' labels, and picks the one called [pick].
-List<String> _viewMenu(WidgetTester tester, {String? pick}) {
-  final all = viewItems(tester);
-  if (pick != null) all.firstWhere((m) => m.label == pick).onSelected!();
-  return [for (final m in all) m.label];
-}
-
 /// Whether the editor marks whitespace: re_editor's overlay shown, or
 /// the code view painting it itself (the package's whitespace_test).
 bool _editorMarks(WidgetTester tester) => onNewEngine
@@ -117,14 +110,14 @@ void main() {
     const text = 'package main\n\nfunc main() {\n\tx := 1  \n}\n';
     final (d, fake) = await openEditor(tester, {'main.go': utf8.encode(text)});
     expect(_editorMarks(tester), isFalse);
-    expect(_viewMenu(tester), contains('Show Whitespace'));
+    expect(viewMenuLabels(tester), contains('Show Whitespace'));
 
-    _viewMenu(tester, pick: 'Show Whitespace');
+    viewMenuLabels(tester, pick: 'Show Whitespace');
     await tester.pumpAndSettle();
     expect(showWhitespace.value, isTrue);
     expect(readSaved()['whitespace'], isTrue);
     expect(_editorMarks(tester), isTrue);
-    expect(_viewMenu(tester), contains('Hide Whitespace'));
+    expect(viewMenuLabels(tester), contains('Hide Whitespace'));
     final context = tester.element(editorView);
     expect(
       appActions(context, d).firstWhere((a) => a.act == Act.whitespace).title,

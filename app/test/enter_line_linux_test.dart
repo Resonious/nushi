@@ -57,21 +57,6 @@ Future<void> _write(WidgetTester tester, String text) async {
   await tester.pump();
 }
 
-/// Enter pressed with [holding] held.
-Future<void> _enter(
-  WidgetTester tester, [
-  List<LogicalKeyboardKey> holding = const [],
-]) async {
-  for (final k in holding) {
-    await tester.sendKeyDownEvent(k);
-  }
-  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-  for (final k in holding.reversed) {
-    await tester.sendKeyUpEvent(k);
-  }
-  await tester.pump();
-}
-
 String _typed(WidgetTester tester) =>
     tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
@@ -95,12 +80,12 @@ void main() {
     await _write(tester, 'ab');
     expect(find.byTooltip('Queue Ctrl+Enter'), findsOne);
     expect(find.byTooltip('Stop and send Ctrl+Shift+Enter'), findsOne);
-    await _enter(tester, [LogicalKeyboardKey.metaLeft]);
-    await _enter(tester);
+    await pressEnter(tester, [LogicalKeyboardKey.metaLeft]);
+    await pressEnter(tester);
     expect(_typed(tester), 'ab\n\n');
-    await _enter(tester, [LogicalKeyboardKey.controlLeft]);
+    await pressEnter(tester, [LogicalKeyboardKey.controlLeft]);
     await _write(tester, 'now');
-    await _enter(tester, [
+    await pressEnter(tester, [
       LogicalKeyboardKey.controlLeft,
       LogicalKeyboardKey.shiftLeft,
     ]);
@@ -139,7 +124,7 @@ void main() {
       [LogicalKeyboardKey.controlLeft],
       [LogicalKeyboardKey.shiftLeft],
     ]) {
-      await _enter(tester, held);
+      await pressEnter(tester, held);
     }
     expect(_typed(tester), 'ab');
     expect(_sent(fake), isEmpty);

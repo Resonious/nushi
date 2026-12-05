@@ -56,13 +56,6 @@ String get _treeKey => _linux ? 'Ctrl+Shift+Y' : '⇧⌘Y';
 Future<void> _treeKeys(WidgetTester tester) =>
     press(tester, LogicalKeyboardKey.keyY, cmd: true, shift: true);
 
-/// The View menu's items, flattened; picks the one called [pick].
-List<String> _viewMenu(WidgetTester tester, {String? pick}) {
-  final all = viewItems(tester);
-  if (pick != null) all.firstWhere((m) => m.label == pick).onSelected!();
-  return [for (final m in all) m.label];
-}
-
 AppAction _palette(WidgetTester tester, Daemon d, Act act) => appActions(
   tester.element(find.byType(ChatHeader)),
   d,
@@ -181,7 +174,7 @@ void main() {
       );
       if (!_linux) {
         expect(
-          _viewMenu(tester),
+          viewMenuLabels(tester),
           contains(shown ? 'Hide File Tree' : 'Show File Tree'),
         );
       }
@@ -209,7 +202,7 @@ void main() {
     await expectShown(shown: true);
 
     if (!_linux) {
-      _viewMenu(tester, pick: 'Hide File Tree');
+      viewMenuLabels(tester, pick: 'Hide File Tree');
       await tester.pumpAndSettle();
       await expectShown(shown: false);
       // The item has the key, so it comes while WebKit has the keys too.
@@ -233,19 +226,19 @@ void main() {
     final c = d.chats['c']!..tab.value = ChatTab.changes;
     await tester.pumpAndSettle();
     expect(filesTree.value, isTrue);
-    expect(_viewMenu(tester), contains('Show File Tree'));
+    expect(viewMenuLabels(tester), contains('Show File Tree'));
     expect(_palette(tester, d, Act.fileTree).title, 'Show the file tree');
-    _viewMenu(tester, pick: 'Show File Tree');
+    viewMenuLabels(tester, pick: 'Show File Tree');
     await tester.pumpAndSettle();
     expect(c.tab.value, ChatTab.chat);
     expect(filesTree.value, isTrue);
     expect(find.byType(FilesTree), findsOneWidget);
     // No pref changed on the way: the menu followed the tab.
-    expect(_viewMenu(tester), contains('Hide File Tree'));
+    expect(viewMenuLabels(tester), contains('Hide File Tree'));
     expect(_palette(tester, d, Act.fileTree).title, 'Hide the file tree');
     c.tab.value = ChatTab.changes;
     await tester.pumpAndSettle();
-    expect(_viewMenu(tester), contains('Show File Tree'));
+    expect(viewMenuLabels(tester), contains('Show File Tree'));
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -342,7 +335,7 @@ void main() {
     expect(_palette(tester, d, Act.collapseFolders).enabled, isFalse);
     // The menu bar isn't rebuilt as folders open: its item stays on, and
     // picking it with none open does nothing (runAct skips it).
-    _viewMenu(tester, pick: 'Collapse All Folders');
+    viewMenuLabels(tester, pick: 'Collapse All Folders');
     await tester.pumpAndSettle();
     expect(tree.open, isEmpty);
 

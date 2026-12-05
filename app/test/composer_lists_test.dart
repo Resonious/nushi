@@ -4,7 +4,6 @@ import 'package:nushi/composer/composer.dart';
 import 'package:nushi/composer/composer_parts.dart';
 import 'package:nushi/composer/replies.dart';
 import 'package:nushi/flutter_ui.dart';
-import 'package:nushi/settings/settings.dart';
 import 'package:nushi/spelling/spell_check.dart';
 
 import 'fake_daemon.dart';
@@ -94,28 +93,10 @@ void main() {
   });
 
   group('in the composer', () {
-    Future<(TextEditingController, Future<void> Function())> composer(
-      WidgetTester tester,
-    ) async {
-      showDetails.value = false;
-      final fake = FakeDaemon([chat('c', 'claude', 'Lists')]);
-      final d = await openApp(tester, fake, size: const Size(1200, 700));
-      final field = find.descendant(
-        of: find.byType(Composer),
-        matching: find.byType(TextField),
-      );
-      await tester.tap(field);
-      await tester.pump();
-      return (
-        tester.widget<TextField>(field).controller!,
-        () => closeView(tester, d),
-      );
-    }
-
     testWidgets('⇧⏎ continues a list and ends it on an empty item', (
       tester,
     ) async {
-      final (c, close) = await composer(tester);
+      final (c, close) = await typingInComposer(tester);
       c.value = _value('1. one|');
       await tester.pump();
       await _shiftEnter(tester);
@@ -126,7 +107,7 @@ void main() {
     }, variant: onMac);
 
     testWidgets('one undo takes the line and its marker back', (tester) async {
-      final (c, close) = await composer(tester);
+      final (c, close) = await typingInComposer(tester);
       c.value = _value('- one|');
       await tester.pump(const Duration(seconds: 1)); // its own undo step
       await _shiftEnter(tester);
@@ -140,7 +121,7 @@ void main() {
     testWidgets('pasted or typed text with list lines is left as it is', (
       tester,
     ) async {
-      final (c, close) = await composer(tester);
+      final (c, close) = await typingInComposer(tester);
       await tester.enterText(
         find.descendant(
           of: find.byType(Composer),

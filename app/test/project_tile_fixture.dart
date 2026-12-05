@@ -34,17 +34,6 @@ Future<Uint8List> iconPng(WidgetTester tester) async =>
       return data!.buffer.asUint8List();
     }))!;
 
-/// Waits on the real clock for every image in the tree to decode: until
-/// one has, its tile shows the project's initials.
-Future<void> decodeImages(WidgetTester tester) async {
-  await tester.runAsync(() async {
-    for (final e in find.byType(Image).evaluate()) {
-      await precacheImage((e.widget as Image).image, e);
-    }
-  });
-  await tester.pump();
-}
-
 /// A picture as a user might pick for a tile: a PNG [width] by [height],
 /// a diagonal of two colors with a dark disc in its middle, so a crop
 /// from the middle keeps the disc.
