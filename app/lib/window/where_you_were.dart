@@ -63,14 +63,11 @@ final class Where {
       settings: SettingsSection.values.asNameMap()[saved['settings']],
       visits: visits,
       at: at is int && at >= 0 && at < visits.length ? at : visits.length - 1,
-      mcpFolder: _string(saved['mcpFolder']),
-      skillsFolder: _string(saved['skillsFolder']),
-      skillsAgent: _string(saved['skillsAgent']),
+      mcpFolder: keptString(saved['mcpFolder'], longest),
+      skillsFolder: keptString(saved['skillsFolder'], longest),
+      skillsAgent: keptString(saved['skillsAgent'], longest),
     );
   }
-
-  static String? _string(Object? v) =>
-      v is String && v.isNotEmpty && v.length <= longest ? v : null;
 
   /// What `app.json` keeps of it: a visit is its chat's id, or `#jira`
   /// or `#github`.

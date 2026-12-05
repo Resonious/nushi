@@ -28,7 +28,7 @@ final class GitHubShown {
   static GitHubShown? read(Object? saved) {
     if (saved is! Map) return null;
     return GitHubShown(
-      host: _string(saved['host']),
+      host: keptString(saved['host'], longest),
       picked: _ref(saved['picked']),
       page: _ref(saved['page']),
       pull: saved['pull'] == true,
@@ -41,13 +41,12 @@ final class GitHubShown {
     if (page case final r?) ...{'page': _json(r), 'pull': pull},
   };
 
-  static String? _string(Object? v) =>
-      v is String && v.isNotEmpty && v.length <= longest ? v : null;
-
   /// A ref saved as `[host, owner/name, number]`.
   static GitHubRef? _ref(Object? saved) => switch (saved) {
     [final String host, final String repo, final int number]
-        when _string(host) != null && _string(repo) != null && number > 0 =>
+        when keptString(host, longest) != null &&
+            keptString(repo, longest) != null &&
+            number > 0 =>
       GitHubRef(host: host, repo: repo, number: number),
     _ => null,
   };

@@ -144,7 +144,7 @@ final class PullFolds {
   static List<String> _paths(Object? v) => switch (v) {
     final List<Object?> l => [
       for (final p in l.skip(l.length > most ? l.length - most : 0))
-        if (p is String && p.isNotEmpty && p.length <= PullFile.longest) p,
+        ?keptString(p, PullFile.longest),
     ],
     _ => const [],
   };

@@ -1034,6 +1034,11 @@ Map<String, Object?> _jsonEntries<V>(
 /// [saved] if it's a string.
 String? _string(Object? saved) => saved is String ? saved : null;
 
+/// [saved] if it's a string of 1 to [most] characters: one of a kept
+/// place's names, which are anyone's text, read back bounded.
+String? keptString(Object? saved, int most) =>
+    saved is String && saved.isNotEmpty && saved.length <= most ? saved : null;
+
 /// [saved]'s strings, if it's a list.
 List<String>? _strings(Object? saved) =>
     saved is List ? [...saved.whereType<String>()] : null;

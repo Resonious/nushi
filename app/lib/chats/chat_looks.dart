@@ -99,26 +99,26 @@ final class ChatLook {
     final at = saved['browserAt'];
     return ChatLook(
       tab: ChatTab.values.asNameMap()[saved['tab']] ?? ChatTab.chat,
-      pane: _string(saved['pane']),
+      pane: keptString(saved['pane'], longest),
       sideHidden: saved['sideHidden'] == true,
       browser: browser,
       browserAt: at is int && at >= 0 && at < browser.length ? at : -1,
-      terminal: _string(saved['terminal']),
+      terminal: keptString(saved['terminal'], longest),
       changes:
           ChangesPlace.read(saved['changes']) ??
           // As a beta kept it: the file alone.
-          switch (_string(saved['changesFile'])) {
+          switch (keptString(saved['changesFile'], longest)) {
             final f? => ChangesPlace(file: f),
             null => null,
           },
       folders: _strings(saved['folders'], mostFolders),
-      row: _string(saved['row']),
+      row: keptString(saved['row'], longest),
       anchor: ScrollAnchor.read(saved['anchor']),
       cover: switch (saved['cover']) {
         final String c when c == 'filesPane' || c == 'browser' => c,
         _ => null,
       },
-      step: _string(saved['step']),
+      step: keptString(saved['step'], longest),
     );
   }
 
@@ -136,9 +136,6 @@ final class ChatLook {
     'cover': ?cover,
     'step': ?step,
   };
-
-  static String? _string(Object? v) =>
-      v is String && v.isNotEmpty && v.length <= longest ? v : null;
 
   static List<String> _strings(Object? v, int most) => [
     if (v is List)

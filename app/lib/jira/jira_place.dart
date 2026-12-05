@@ -50,8 +50,7 @@ Map<String, Object?>? jiraShownJson(JiraShown? shown) {
 /// [saved] as `app.json` holds it; null for anything but a map.
 JiraShown? readJiraShown(Object? saved) {
   if (saved is! Map) return null;
-  String? s(Object? v) =>
-      v is String && v.isNotEmpty && v.length <= _longest ? v : null;
+  String? s(Object? v) => keptString(v, _longest);
   IssueId? id(Object? v) => switch (v) {
     [final String site, final String key]
         when s(site) != null && s(key) != null =>
