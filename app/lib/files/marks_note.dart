@@ -45,17 +45,9 @@ MarksWord? marksWord(
         _ => NoteTone.quiet,
       },
       tip: switch (none) {
-        NoMarks.notRepository =>
-          'Change marks come from git, and this folder has no repository',
-        NoMarks.ignored =>
-          'Git ignores it (.gitignore), so has nothing to compare it with',
-        NoMarks.link => 'A symbolic link: git keeps the link, not the file',
-        NoMarks.binary => 'Only text has change marks',
-        NoMarks.tooLarge => 'Change marks stop at 1 MiB',
-        NoMarks.tooManyLines => 'Change marks stop at 10,000 lines',
-        NoMarks.otherRepository => 'A repository inside this one',
         NoMarks.failed =>
           lines.error.isEmpty ? 'Click for the error' : lines.error,
+        _ => none.tip,
       },
       toSource: false,
     );

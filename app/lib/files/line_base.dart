@@ -19,19 +19,33 @@ export 'package:nushi/files/marks_base.dart' show MarksFrom;
 // why there are none when there are none (ADR 0131): its path row says
 // one or the other, so a file never opens to an unexplained blank gutter.
 
-/// Why a file shows no change marks, in the words its path row says.
+/// Why a file shows no change marks, in the words its path row says, and
+/// [tip] its tooltip (none for [failed]: its tooltip is the error).
 enum NoMarks {
-  notRepository('Not in a git repository'),
-  ignored('Ignored by git'),
-  link('A link: no change marks'),
-  binary('Not text: no change marks'),
-  tooLarge('Too large for change marks'),
-  tooManyLines('Over 10,000 lines: no change marks'),
-  otherRepository('A repository of its own'),
-  failed('Couldn’t compare with git');
+  notRepository(
+    'Not in a git repository',
+    'Change marks come from git, and this folder has no repository',
+  ),
+  ignored(
+    'Ignored by git',
+    'Git ignores it (.gitignore), so has nothing to compare it with',
+  ),
+  link(
+    'A link: no change marks',
+    'A symbolic link: git keeps the link, not the file',
+  ),
+  binary('Not text: no change marks', 'Only text has change marks'),
+  tooLarge('Too large for change marks', 'Change marks stop at 1 MiB'),
+  tooManyLines(
+    'Over 10,000 lines: no change marks',
+    'Change marks stop at 10,000 lines',
+  ),
+  otherRepository('A repository of its own', 'A repository inside this one'),
+  failed('Couldn’t compare with git', '');
 
-  new(this.label);
+  new(this.label, this.tip);
   final String label;
+  final String tip;
 }
 
 /// A shown file's text before its chat's work, what its change marks are
