@@ -126,10 +126,10 @@ enum VimAction {
   tillBack(['T'], takes: true),
 
   /// The last find again.
-  findAgain([';']),
+  findAgain([';'], repeats: true),
 
   /// The last find again, the other way.
-  findAgainBack([',']),
+  findAgainBack([','], repeats: true),
 
   /// Into Visual, or out of it.
   visual(['v']),

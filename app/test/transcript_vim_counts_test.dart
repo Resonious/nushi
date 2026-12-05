@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -121,6 +122,23 @@ void main() {
     expect(vim.hint, VimHint.nothing);
     await vimType(tester, r'$F(');
     expect(_at(tester, vim), startsWith('(x,'), reason: 'back along the line');
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('a held ; or , goes on repeating, as in Vim', (tester) async {
+    final (d, vim) = await _normal(tester);
+    await vimType(tester, 'f ');
+    expect(_at(tester, vim), startsWith(' foo'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.semicolon, character: ';');
+    for (var i = 0; i < 2; i++) {
+      await tester.sendKeyRepeatEvent(
+        LogicalKeyboardKey.semicolon,
+        character: ';',
+      );
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.semicolon);
+    await tester.pump();
+    expect(_at(tester, vim), startsWith(' now,'));
     await closeView(tester, d);
   }, variant: onMac);
 
