@@ -13,16 +13,12 @@ class LinkText extends StatelessWidget {
     this.mono = false,
     this.tooltip = '',
     this.roomFor = const [],
-    this.guard,
   });
 
   final String text;
 
   /// What a press does; a Future it returns is waited on ([Pressable]).
   final FutureOr<void> Function()? onTap;
-
-  /// [Pressable.guard].
-  final Object? guard;
   final double size;
   final bool mono;
   final String tooltip;
@@ -40,7 +36,6 @@ class LinkText extends StatelessWidget {
       onTap: onTap,
       tooltip: tooltip,
       role: PressRole.link,
-      guard: guard,
       ownBusy: true,
       builder: (context, look) {
         final color = look.enabled ? t.link : t.textMuted;
@@ -115,7 +110,6 @@ class IconTap extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     super.key,
-    this.guard,
     this.size = 16,
     this.color,
     this.padding = 5,
@@ -124,6 +118,7 @@ class IconTap extends StatelessWidget {
     this.lit = false,
   }) : icon = null,
        glyph = null,
+       guard = null,
        _working = false;
 
   /// The same button with [glyph] drawn in the icon's place, at the
@@ -133,12 +128,12 @@ class IconTap extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     super.key,
-    this.guard,
     this.size = 16,
     this.color,
     this.padding = 5,
   }) : icon = null,
        line = null,
+       guard = null,
        _working = false,
        held = false,
        danger = false,

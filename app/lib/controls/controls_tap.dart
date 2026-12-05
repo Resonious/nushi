@@ -22,7 +22,6 @@ class Tap extends StatelessWidget {
     this.fill,
     this.focusNode,
     this.role = PressRole.button,
-    this.guard,
   });
 
   /// What a press does; a Future it returns is waited on ([Pressable]):
@@ -30,9 +29,6 @@ class Tap extends StatelessWidget {
   /// shows its effect.
   final FutureOr<void> Function()? onTap;
   final GestureTapUpCallback? onSecondaryTapUp;
-
-  /// [Pressable.guard].
-  final Object? guard;
 
   /// Its focus, for a view that moves the keyboard to it or listens to
   /// its keys (Settings › Keyboard shortcuts' key field); its own without
@@ -73,7 +69,6 @@ class Tap extends StatelessWidget {
       role: on ? role : PressRole.none,
       selected: on && selected ? true : null,
       ownTarget: true,
-      guard: guard,
       ownBusy: true,
       builder: (context, look) => Container(
         padding: padding,

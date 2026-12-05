@@ -15,7 +15,6 @@ class PillButton extends StatelessWidget {
     this.tooltip = '',
     this.small = false,
     this.on = false,
-    this.guard,
   });
 
   final String label;
@@ -23,8 +22,6 @@ class PillButton extends StatelessWidget {
   /// What a press does; a Future it returns is waited on ([Pressable]).
   final FutureOr<void> Function()? onPressed;
 
-  /// [Pressable.guard].
-  final Object? guard;
   final IconData? icon;
   final String tooltip;
   final bool small;
@@ -46,7 +43,6 @@ class PillButton extends StatelessWidget {
     return Pressable(
       onTap: onPressed,
       tooltip: tooltip,
-      guard: guard,
       ownBusy: true,
       builder: (context, look) => _faded(
         look,
@@ -113,7 +109,6 @@ class RoundButton extends StatelessWidget {
     required this.onPressed,
     super.key,
     this.kind = RoundKind.plain,
-    this.guard,
   });
 
   final Widget Function(Color color) glyph;
@@ -122,8 +117,6 @@ class RoundButton extends StatelessWidget {
   /// What a press does; a Future it returns is waited on ([Pressable]).
   final FutureOr<void> Function()? onPressed;
 
-  /// [Pressable.guard].
-  final Object? guard;
   final RoundKind kind;
 
   @override
@@ -137,7 +130,6 @@ class RoundButton extends StatelessWidget {
     return Pressable(
       onTap: onPressed,
       tooltip: tooltip,
-      guard: guard,
       ownBusy: true,
       builder: (context, look) => _faded(
         look,
