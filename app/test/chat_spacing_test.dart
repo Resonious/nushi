@@ -30,6 +30,7 @@ import 'package:nushi/transcript/chat_column.dart';
 import 'package:nushi/transcript/message_actions.dart';
 import 'package:nushi/transcript/tool_calls.dart';
 
+import 'composer_fixture.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 

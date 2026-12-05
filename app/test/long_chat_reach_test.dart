@@ -16,6 +16,7 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'long_chat.dart';
 import 'paged_chat.dart';
+import 'transcript_scroll_fixture.dart';
 
 /// The window on chat c, [items] paged, with another chat s to switch to.
 Future<(Daemon, PagedChat)> _open(

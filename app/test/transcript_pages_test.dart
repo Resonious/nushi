@@ -33,6 +33,7 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'long_chat.dart';
 import 'paged_chat.dart';
+import 'transcript_scroll_fixture.dart';
 
 /// The window on chat c: [turns] turns of a long chat (about 11 items
 /// each), its messages [pins] pinned.

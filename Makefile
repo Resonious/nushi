@@ -434,7 +434,7 @@ golden-diff:
 	@go run ./tools/golden-diff -base '$(BASE)' -to '$(TO)' -rows '$(ROWS)'
 
 # The windows the app's tests draw, as PNGs to look at, never committed:
-# with NUSHI_RENDERS set, harness.dart's render writes each into RENDERS
+# with NUSHI_RENDERS set, renders.dart's render writes each into RENDERS
 # (app/build/renders by default). TEST=test/<file>_test.dart for one file's,
 # every file's otherwise.
 RENDERS ?= $(CURDIR)/app/build/renders

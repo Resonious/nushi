@@ -20,6 +20,7 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'long_chat.dart';
 import 'paged_chat.dart';
+import 'transcript_scroll_fixture.dart';
 
 /// The window on a long chat (100 turns, over a thousand items) whose
 /// fifth turn's reply ([far]'s), far above what's loaded, and 98th, loaded,

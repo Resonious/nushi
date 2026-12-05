@@ -10,6 +10,7 @@ import 'package:nushi/transcript/vim/transcript_vim.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 import 'long_chat.dart';
+import 'transcript_scroll_fixture.dart';
 import 'transcript_vim_app.dart';
 
 // The transcript's Vim keys while the transcript changes under them: text

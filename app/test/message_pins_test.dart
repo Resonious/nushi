@@ -22,6 +22,7 @@ import 'package:nushi/transcript/rail_menu.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
+import 'transcript_scroll_fixture.dart';
 
 String _long(String what) =>
     [for (var i = 0; i < 40; i++) '$what, line $i of the reasoning.']

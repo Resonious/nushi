@@ -14,6 +14,7 @@ import 'package:nushi/transcript/jump_chip.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 import 'long_chat.dart';
+import 'transcript_scroll_fixture.dart';
 
 // ⌘F's jump: the current match in view, whatever its distance, on a chat
 // thousands of lines long. Its marks are in find_marks_test.dart.

@@ -27,6 +27,7 @@ import 'package:nushi/motion/motion.dart';
 import 'package:nushi/native/native.dart';
 import 'package:nushi/theme/theme.dart';
 
+import 'composer_fixture.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 

@@ -11,6 +11,7 @@ import 'package:nushi/transcript/transcript.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 import 'long_chat.dart';
+import 'transcript_scroll_fixture.dart';
 
 // Jump to latest's glide and its chip, and a chat opening where it was
 // left: on a chat thousands of lines long (longChat), as real ones can be.

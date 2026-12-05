@@ -6,6 +6,7 @@ import 'package:nushi/composer/replies.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/spelling/spell_check.dart';
 
+import 'composer_fixture.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 

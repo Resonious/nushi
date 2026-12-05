@@ -4,6 +4,7 @@ import 'package:nushi/composer/composer.dart';
 import 'package:nushi/composer/fences.dart';
 import 'package:nushi/flutter_ui.dart';
 
+import 'composer_fixture.dart';
 import 'fake_daemon.dart';
 import 'harness.dart';
 

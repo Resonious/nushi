@@ -14,6 +14,7 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'long_chat.dart';
 import 'paged_chat.dart';
+import 'transcript_scroll_fixture.dart';
 
 // The transcript opens where it was read after a relaunch (ADR 0154): at
 // the item that was at the view's top and as far into it, put back unseen

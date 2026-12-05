@@ -21,6 +21,7 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'long_chat.dart';
 import 'paged_chat.dart';
+import 'transcript_scroll_fixture.dart';
 
 Future<(Daemon, PagedChat)> _window(
   WidgetTester tester, {
