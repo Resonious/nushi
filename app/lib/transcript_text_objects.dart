@@ -73,11 +73,13 @@ Span block(Texts t, Spot s) {
 }
 
 /// `i"` and `a"` (and the other quotes, [quote]): the text between two
-/// of [quote] on [s]'s logical line, one after a backslash not counted.
-/// On a quote, the pair it opens or closes, counted from the line's
-/// start; between two, those; before any, the first pair after [s], as
-/// Vim's. `a` takes the quotes and the blanks after them, or, with none
-/// there, those before. Null with no pair, and for `i` an empty one.
+/// of [quote] on [s]'s logical line, one after a backslash not counted,
+/// as Vim's `current_quote` finds them. On a quote, the pair it opens or
+/// closes, counted from the line's start; elsewhere, the quote before
+/// [s] to the quote after it (between two quoted strings, the text
+/// between them), or with none before, the first pair after [s]. `a`
+/// takes the quotes and the blanks after them, or, with none there,
+/// those before. Null with no pair, and for `i` an empty one.
 Span? quoted(Texts t, Spot s, String quote, {required bool inner}) {
   final f = t.flat(s.entry);
   final start = f.lineStart(s.offset);
@@ -93,7 +95,11 @@ Span? quoted(Texts t, Spot s, String quote, {required bool inner}) {
   ];
   final before = at.where((o) => o < s.offset).length;
   final on = at.indexOf(s.offset);
-  final first = on >= 0 ? on - on % 2 : before - before % 2;
+  final first = switch (on) {
+    >= 0 => on - on % 2,
+    _ when before > 0 => before - 1,
+    _ => 0,
+  };
   if (first + 1 >= at.length) return null;
   final (open, close) = (at[first], at[first + 1]);
   if (inner) {

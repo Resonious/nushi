@@ -54,10 +54,11 @@ void main() {
       expect(a(t, at(0, 7), '"'), span(4, 14));
     });
 
-    test('between two pairs, as Vim counts from the line’s start, the '
-        'next; a takes the blanks after, else those before', () {
-      expect(i(t, at(0, 16), '"'), span(20, 22));
-      expect(a(t, at(0, 16), '"'), span(19, 24));
+    test('between two pairs, as Vim, the quote before to the quote after; '
+        'a takes the blanks after, else those before', () {
+      expect(i(t, at(0, 16), '"'), span(14, 18));
+      expect(a(t, at(0, 16), '"'), span(13, 19));
+      expect(i(t, at(0, 26), '"'), isNull, reason: 'none after');
       final tight = FlatTexts([
         ['x "a",y'],
       ]);
