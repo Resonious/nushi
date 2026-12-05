@@ -9,19 +9,13 @@ import 'package:nushi/daemon.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/settings.dart' show vimKeysOn;
 import 'package:nushi/transcript_vim.dart';
+import 'package:nushi/vim_bindings.dart';
 
 // A chat's Esc and stop keys as the Vim keys setting has them (ADR 0157).
 // Off, Esc stops a turn and Esc Esc in the box opens Rewind, as before.
-// On, Esc in the box moves into the transcript's Normal mode and never
-// stops or rewinds, and ⌃C (Ctrl+C) stops the turn.
-
-/// ⌃C, Ctrl+C on Linux and Windows: what stops a turn with the Vim keys
-/// on.
-const vimStopKey = SingleActivator(
-  LogicalKeyboardKey.keyC,
-  control: true,
-  includeRepeats: false,
-);
+// On, the enter key (Esc unless another is chosen) in the box moves into
+// the transcript's Normal mode, Esc never stops or rewinds, and the stop
+// key (⌃C, Ctrl+C, unless another is chosen) stops the turn.
 
 const _esc = SingleActivator(LogicalKeyboardKey.escape);
 
@@ -35,32 +29,41 @@ String get stopKeyText => vimKeysOn ? keyLabel(vimStopKey) : 'Esc';
 String? get rewindKeyText => vimKeysOn ? null : 'Esc Esc';
 
 /// Whether Control and C copies a selection: always with the Vim keys
-/// off, and on only where Control is the command key; on the Mac it
-/// stops the turn.
-bool get controlCopies => !vimKeysOn || commandKey == CommandKey.control;
+/// off, and on where Control is the command key or C isn't the stop key;
+/// on the Mac it stops the turn.
+bool get controlCopies =>
+    !vimKeysOn ||
+    commandKey == CommandKey.control ||
+    vimStopKey.trigger != LogicalKeyboardKey.keyC;
 
-/// Esc in [chat]'s box with the Vim keys on, once an open completions
-/// list has had it: Normal mode in the transcript showing the chat, never
-/// a stop or Rewind. One held with a modifier or repeating goes on; an
-/// input method composing never gets here (the box's ComposingKeys keeps
-/// its Esc). Null with the setting off, or for any other key: the box
-/// goes on as before.
+/// Esc or the enter key in [chat]'s box with the Vim keys on, once an
+/// open completions list has had it: the enter key starts Normal mode in
+/// the transcript showing the chat; Esc, when it isn't the enter key,
+/// does nothing; neither stops a turn or opens Rewind. An Esc held with a
+/// modifier or repeating goes on; an input method composing never gets
+/// here (the box's ComposingKeys keeps its Esc). Null with the setting
+/// off, or for any other key: the box goes on as before.
 KeyEventResult? vimBoxEsc(ChatState chat, KeyEvent e) {
-  if (!vimKeysOn || e.logicalKey != LogicalKeyboardKey.escape) {
-    return null;
+  if (!vimKeysOn) return null;
+  final enter = vimEnterKey;
+  final esc = e.logicalKey == LogicalKeyboardKey.escape;
+  if (!esc && e.logicalKey != enter.trigger) return null;
+  final keys = HardwareKeyboard.instance;
+  if (e is KeyDownEvent && enter.accepts(e, keys)) {
+    TranscriptVim.of(chat)?.enter();
+    return KeyEventResult.handled;
   }
-  if (e is! KeyDownEvent || !_esc.accepts(e, HardwareKeyboard.instance)) {
-    return KeyEventResult.ignored;
-  }
-  TranscriptVim.of(chat)?.enter();
-  return KeyEventResult.handled;
+  if (!esc) return null;
+  return e is KeyDownEvent && _esc.accepts(e, keys)
+      ? KeyEventResult.handled
+      : KeyEventResult.ignored;
 }
 
 /// [child], a chat's view, with its stop key: Esc stops [chat]'s turn.
-/// With the Vim keys on, ⌃C (Ctrl+C) stops it instead, but where
-/// Control is the command key and the focused field has text selected,
-/// which it copies; and an Esc nothing under it took enters the
-/// transcript's Normal mode.
+/// With the Vim keys on, the stop key (⌃C, Ctrl+C) stops it instead, but
+/// Ctrl+C where Control is the command key and the focused field has
+/// text selected, which it copies; and an enter key (Esc) nothing under
+/// it took enters the transcript's Normal mode.
 class StopKeys extends StatelessWidget {
   const new({
     required this.chat,
@@ -92,7 +95,7 @@ class StopKeys extends StatelessWidget {
     }
     if (vimKeysOn &&
         e is KeyDownEvent &&
-        _esc.accepts(e, keys) &&
+        vimEnterKey.accepts(e, keys) &&
         (TranscriptVim.of(chat)?.enter() ?? false)) {
       return KeyEventResult.handled;
     }
@@ -100,9 +103,12 @@ class StopKeys extends StatelessWidget {
   }
 
   /// Whether Control and C copies text selected in the focused field:
-  /// where Control is the command key.
+  /// where Control is the command key, C being the stop key.
   bool _fieldCopies() {
-    if (commandKey != CommandKey.control) return false;
+    if (commandKey != CommandKey.control ||
+        vimStopKey.trigger != LogicalKeyboardKey.keyC) {
+      return false;
+    }
     final at = FocusManager.instance.primaryFocus?.context;
     final s = at
         ?.findAncestorStateOfType<EditableTextState>()

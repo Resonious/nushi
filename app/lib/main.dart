@@ -145,6 +145,7 @@ class _NushiAppState extends State<NushiApp> {
     diffUnified.addListener(_sidebarChanged);
     shortcutKeys.addListener(_keysChanged);
     vimKeys.addListener(_keysChanged);
+    vimBindings.addListener(_keysChanged);
     shortcutRecording.addListener(_recordingChanged);
     // The app coming to the front shows its chat again; the daemon knows
     // whether the window shows (focused or not) or is hidden, and the
@@ -293,6 +294,7 @@ class _NushiAppState extends State<NushiApp> {
     diffUnified.removeListener(_sidebarChanged);
     shortcutKeys.removeListener(_keysChanged);
     vimKeys.removeListener(_keysChanged);
+    vimBindings.removeListener(_keysChanged);
     shortcutRecording.removeListener(_recordingChanged);
     widget.daemon.removeListener(_pinChanged);
     _tabOf?.tab.removeListener(_pinChanged);
@@ -303,10 +305,10 @@ class _NushiAppState extends State<NushiApp> {
     super.dispose();
   }
 
-  /// The keys chosen in Settings changed, or the Vim keys' setting, which
-  /// takes ⌃C from a binding (ADR 0157): the menu bar's, and every label
-  /// and tooltip that names a key, which read it as they build (ADR
-  /// 0146).
+  /// The keys chosen in Settings changed, the Vim keys' setting, which
+  /// takes ⌃C from a binding, or their keys, whose stop key Stop's names
+  /// (ADR 0157): the menu bar's, and every label and tooltip that names a
+  /// key, which read it as they build (ADR 0146).
   void _keysChanged() => _afterBuild(() {
     setState(() {});
     _rebuildAll();

@@ -7,6 +7,7 @@ import 'package:nushi/key_rules.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings.dart';
+import 'package:nushi/vim_bindings.dart' show vimStopKey;
 
 // The keys the user chooses in Settings › Keyboard shortcuts (ADR 0146):
 // how one is written in `app.json`, which binding holds which key now
@@ -306,22 +307,24 @@ typedef Resolved = ({
 Map<String, String>? _from;
 CommandKey? _fromKey;
 bool? _fromAltGr;
-bool? _fromVim;
+SingleActivator? _fromStop;
 Map<String, Resolved> _settled = const {};
 
 /// Every binding settled, kept until the choices, the conventions (a
-/// test's) or the Vim keys' setting (which fixes ⌃C, ADR 0157) change.
+/// test's) or the Vim keys' stop key (with the setting on, which fixes
+/// it, ADR 0157) change.
 Map<String, Resolved> get _now {
   final saved = shortcutKeys.value;
+  final stop = vimKeysOn ? vimStopKey : null;
   if (!identical(saved, _from) ||
       commandKey != _fromKey ||
       conventions.altGr != _fromAltGr ||
-      vimKeysOn != _fromVim) {
+      stop != _fromStop) {
     _settled = _settle(saved);
     _from = saved;
     _fromKey = commandKey;
     _fromAltGr = conventions.altGr;
-    _fromVim = vimKeysOn;
+    _fromStop = stop;
   }
   return _settled;
 }

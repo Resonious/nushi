@@ -15,7 +15,8 @@ import 'package:nushi/settings.dart';
 import 'package:nushi/settings_rows.dart';
 import 'package:nushi/settings_updates.dart';
 import 'package:nushi/speller.dart';
-import 'package:nushi/vim_chat_keys.dart' show vimStopKey;
+import 'package:nushi/vim_bindings.dart' show vimStopKey;
+import 'package:nushi/vim_key_names.dart' show vimEnterText;
 import 'package:nushi/web_views.dart';
 import 'package:nushi/widgets.dart';
 
@@ -145,18 +146,19 @@ class _ChatsGroup extends StatelessWidget {
         ),
       ),
       // The desktop's only (ADR 0157): the phone's transcript has no keys.
+      // Its words name the enter and stop keys as bound.
       if (!kIsWeb)
-        ValueListenableBuilder(
-          valueListenable: vimKeys,
-          builder: (context, on, _) => SettingsRow(
+        ListenableBuilder(
+          listenable: Listenable.merge([vimKeys, vimBindings]),
+          builder: (context, _) => SettingsRow(
             'Vim keys',
             description:
-                'Esc in the message box moves a cursor into the transcript '
-                'to select text from the keyboard.',
+                '$vimEnterText in the message box moves a cursor into the '
+                'transcript to select text from the keyboard.',
             // Its own line: a description is one.
             note: '${keyLabel(vimStopKey)} stops the turn instead of Esc.',
             control: SettingsSwitch(
-              value: on,
+              value: vimKeys.value,
               onChanged: (v) => vimKeys.value = v,
             ),
           ),

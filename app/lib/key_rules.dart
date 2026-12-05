@@ -7,6 +7,7 @@ import 'package:nushi/conventions.dart';
 import 'package:nushi/key_choice.dart';
 import 'package:nushi/keys.dart';
 import 'package:nushi/settings.dart' show vimKeysOn;
+import 'package:nushi/vim_bindings.dart' show vimStopKey;
 import 'package:nushi/vim_chat_keys.dart';
 
 // Which keys the user may choose in Settings › Keyboard shortcuts, and why

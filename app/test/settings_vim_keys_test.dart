@@ -60,6 +60,27 @@ void main() {
     });
   }
 
+  testWidgets("the Vim keys row's words name the enter and stop keys as "
+      'bound, following a change at once', (tester) async {
+    native.conventions = macConventions;
+    final d = await FakeDaemon([]).connect(tester);
+    await pumpSettings(tester, d, SettingsSection.general);
+    vimBindings.value = {
+      'enter': ['Ctrl+J'],
+      'stop': ['Ctrl+G'],
+    };
+    await tester.pump();
+    expect(
+      find.text(
+        '⌃J in the message box moves a cursor into the transcript to '
+        'select text from the keyboard.',
+      ),
+      findsOne,
+    );
+    expect(find.text('⌃G stops the turn instead of Esc.'), findsOne);
+    d.dispose();
+  });
+
   testWidgets('Keyboard shortcuts lists the Vim keys while the setting is '
       'on, and Stop as ⌃C in Fixed then, Rewind gone', (tester) async {
     final d = await shortcutsPage(tester);

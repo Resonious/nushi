@@ -208,16 +208,15 @@ class TranscriptVim extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A key the transcript's focus got. Off, Esc with the setting on
-  /// enters; on, every key is the mode's but those [vimTokenOf] passes
-  /// on, read through the bindings ([vimKeyTable]); all pass while a
-  /// menu is open.
+  /// A key the transcript's focus got. Off, the enter key (Esc) with the
+  /// setting on enters; on, every key is the mode's but those
+  /// [vimTokenOf] passes on, read through the bindings ([vimKeyTable]);
+  /// all pass while a menu is open.
   KeyEventResult key(KeyEvent e) {
     if (_mode == VimMode.off) {
       if (!vimKeysOn ||
           e is! KeyDownEvent ||
-          e.logicalKey != LogicalKeyboardKey.escape ||
-          HardwareKeyboard.instance.logicalKeysPressed.length > 1) {
+          !vimEnterKey.accepts(e, HardwareKeyboard.instance)) {
         return KeyEventResult.ignored;
       }
       enter();
