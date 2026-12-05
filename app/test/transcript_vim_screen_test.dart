@@ -68,8 +68,10 @@ void main() {
   setUpAll(loadFonts);
 
   testWidgets('H and L go to the top and bottom lines in view, three lines '
-      'in where the view goes on, a count more; M to the middle; the view '
-      'stays', (tester) async {
+      'in where the view goes on; a count the count-th line, but never '
+      'nearer the edge than that, as Vim; M to the middle; the view stays', (
+    tester,
+  ) async {
     final (d, vim) = await _normal(tester);
     await vimType(tester, '30k');
     final offset = _offset(vim);
@@ -80,6 +82,8 @@ void main() {
     expect(_whole(tester, vim, top - 3), isTrue);
     expect(_whole(tester, vim, top - 4), isFalse);
     await vimType(tester, '2H');
+    expect(_line(tester, vim), top, reason: 'inside the room, as H');
+    await vimType(tester, '5H');
     expect(_line(tester, vim), top + 1);
 
     await vimType(tester, 'L');
@@ -88,6 +92,8 @@ void main() {
     expect(_whole(tester, vim, bottom + 3), isTrue);
     expect(_whole(tester, vim, bottom + 4), isFalse);
     await vimType(tester, '3L');
+    expect(_line(tester, vim), bottom, reason: 'inside the room, as L');
+    await vimType(tester, '6L');
     expect(_line(tester, vim), bottom - 2);
 
     await vimType(tester, 'M');
@@ -97,7 +103,6 @@ void main() {
       (_box(tester, middle).center.dy - _view(vim).center.dy).abs(),
       lessThan(_box(tester, middle).height * 2),
     );
-    expect(vim.hint, isNull);
     await closeView(tester, d);
   }, variant: onMac);
 

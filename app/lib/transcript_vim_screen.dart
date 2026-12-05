@@ -5,9 +5,10 @@ part of 'transcript_vim.dart';
 /// Each walks the entries in view, and the cursor's.
 extension _Screen on TranscriptVim {
   /// `H`, `M` and `L`: the cursor on the top, middle or bottom line in
-  /// view ([at]); with `H` and `L`, [count] lines in, and [revealRoom]
-  /// more where the view goes on that way, as Vim's `scrolloff` has it,
-  /// so the view stays as the cursor is shown.
+  /// view ([at]); with `H` and `L`, the [count]th line in, but where the
+  /// view goes on that way never nearer its edge than [revealRoom] lines,
+  /// as Vim's `scrolloff` has it, so the view stays as the cursor is
+  /// shown.
   void _viewLine(ViewLine at, {int count = 1}) {
     final w = _walk();
     final l = layout();
@@ -24,7 +25,7 @@ extension _Screen on TranscriptVim {
       w,
       viewOf(l.column),
       at,
-      count: count + (more ? revealRoom : 0),
+      count: more ? max(count, 1 + revealRoom) : count,
     );
     if (to == null) return;
     _x = null;
