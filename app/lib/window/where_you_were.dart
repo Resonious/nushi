@@ -206,21 +206,17 @@ void restoreWhere(Daemon d) {
       d.settingsOpen == null &&
       d.trustAsk == null;
   if (kept == null || !untouched) return;
-  bool live(Visit v) => switch (v.chat) {
-    null => true,
-    final id => d.chats[id]?.archived == false,
-  };
   d.visits.restore(kept.visits, kept.at);
   final here = Visit(
     kept.view,
     chat: kept.view is ChatPlace ? kept.chat : null,
   );
-  final to = live(here) && (here.chat != null || kept.view is! ChatPlace)
+  final to = d.isLive(here) && (here.chat != null || kept.view is! ChatPlace)
       ? here
-      : _nearest(kept, live);
+      : _nearest(kept, d.isLive);
   // The chat behind Jira or GitHub, when it's still there.
   final behind = kept.view is ChatPlace ? to?.chat : kept.chat;
-  if (behind != null && live(Visit(const ChatPlace(), chat: behind))) {
+  if (behind != null && d.isLive(Visit(const ChatPlace(), chat: behind))) {
     d.select(behind);
   }
   if (to case Visit(chat: null, :final place)) d.go(place);

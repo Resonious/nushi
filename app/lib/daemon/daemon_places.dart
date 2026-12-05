@@ -23,8 +23,8 @@ extension DaemonPlaces on Daemon {
   }
 
   /// Whether Back and Forward have somewhere to go (ADR 0119).
-  bool get canGoBack => visits.can(-1, _live);
-  bool get canGoForward => visits.can(1, _live);
+  bool get canGoBack => visits.can(-1, isLive);
+  bool get canGoForward => visits.can(1, isLive);
 
   /// Back and Forward: the place visited before, or after going back,
   /// opened as a pick does; a chat deleted or archived since is passed
@@ -33,7 +33,7 @@ extension DaemonPlaces on Daemon {
   void goForward() => _revisit(1);
 
   void _revisit(int step) {
-    switch (visits.step(step, _live)) {
+    switch (visits.step(step, isLive)) {
       case Visit(:final chat?):
         select(chat);
       case Visit(:final place):
@@ -43,7 +43,7 @@ extension DaemonPlaces on Daemon {
   }
 
   /// Whether [v] can still be gone to: its chat is there, unarchived.
-  bool _live(Visit v) => switch (v.chat) {
+  bool isLive(Visit v) => switch (v.chat) {
     null => true,
     final id => chats[id]?.archived == false,
   };
