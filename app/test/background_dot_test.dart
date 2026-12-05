@@ -540,7 +540,6 @@ void main() {
   });
 
   test('each outline is traced once per size and kept', () {
-    forgetBackgroundMarks();
     backgroundMarkTraces = 0;
     for (var loop = 0; loop < 3; loop++) {
       for (var i = 0; i < BackgroundMark.ticks; i++) {
@@ -557,7 +556,6 @@ void main() {
 
   testWidgets('over a loop it asks for frames only while it plays, and '
       'several chats share its outlines', (tester) async {
-    forgetBackgroundMarks();
     backgroundMarkTraces = 0;
     final d = await _dots(tester, count: 3);
     // A whole loop from one play's start to the next's: frames for the

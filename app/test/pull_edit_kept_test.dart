@@ -7,6 +7,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/comment_box.dart';
 import 'package:nushi/github/comment_drafts_mac.dart';
 import 'package:nushi/github/pulls/pull_edit.dart';
+import 'package:nushi/run_state.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -47,7 +48,7 @@ void main() {
     expect(saved['began'], isNotEmpty);
 
     // The app quits and starts again: only the file carries over.
-    forgetCommentDrafts();
+    forgetRunState();
     restorePullEdits({});
     expect(keptPullEdits, isEmpty);
     file = CommentDraftFile(dir.path);

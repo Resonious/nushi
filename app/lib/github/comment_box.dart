@@ -42,10 +42,6 @@ void keepCommentDraft(String key, String text) {
   if (_drafts[key] != was) commentDraftsChanged.value++;
 }
 
-/// No box's draft (tests: each starts with none).
-@visibleForTesting
-void forgetCommentDrafts() => _drafts.clear();
-
 /// A box to write a comment in and post it (Jira's and GitHub's, a
 /// conversation's, a reply's or a review's): ⌘⏎ or its button posts it,
 /// Esc cancels when it can; the button waits for some text. Its words are

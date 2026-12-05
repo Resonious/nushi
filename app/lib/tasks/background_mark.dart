@@ -96,10 +96,6 @@ Path backgroundMarkPath(Size size, double t) {
 
 final Map<Size, List<Path?>> _kept = runMap();
 
-/// Every kept outline let go: a test that counts the tracing.
-@visibleForTesting
-void forgetBackgroundMarks() => _kept.clear();
-
 /// The mark's outline in a room of [size] at phase [t], traced anew (what
 /// [backgroundMarkPath] keeps).
 Path _traceAt(Size size, double t) {

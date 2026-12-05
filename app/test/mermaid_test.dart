@@ -92,7 +92,6 @@ void main() {
   setUp(() {
     _asked.clear();
     _hold = null;
-    forgetDiagrams();
     native.diagrams = const _Diagrams(_draw);
   });
 

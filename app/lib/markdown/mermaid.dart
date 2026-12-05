@@ -93,10 +93,6 @@ Future<DrawnDiagram> _drawnOnce(
   return drawn;
 }
 
-/// Forgets the diagrams drawn (tests).
-@visibleForTesting
-void forgetDiagrams() => _drawn.clear();
-
 /// What the phone does with a block's Show diagram: opens it full screen.
 /// The phone's app sets it while it runs; null on the Mac, which draws
 /// diagrams in place.

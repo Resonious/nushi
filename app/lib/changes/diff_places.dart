@@ -102,12 +102,6 @@ DiffAt? diffAtOf(Object owner) {
 /// at when its file shows; unless a place was noted in this run.
 void putBackDiff(Object owner, DiffAt at) => _left[owner] ??= at;
 
-/// Forgets [owner]'s places (a test's fresh start, an owner gone).
-void forgetDiffPlace(Object owner) {
-  _left.remove(owner);
-  _shown.remove(owner);
-}
-
 /// A diff that shows a file whose place is kept for [owner]: a diff inside
 /// it opens where [owner]'s was left on that file. While a place from the
 /// last launch is being put back the diff is laid out unseen, so it shows

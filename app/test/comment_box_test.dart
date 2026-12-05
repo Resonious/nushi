@@ -83,7 +83,6 @@ void main() {
 
   testWidgets('a box left and opened again while its comment posts starts '
       'empty, and gets the text back if the post fails', (tester) async {
-    forgetCommentDrafts();
     var posts = 0;
     var hold = Completer<void>();
     Widget box() => themed(
@@ -136,7 +135,6 @@ void main() {
 
   testWidgets('a post refused after a new comment was started in the box '
       'opened again keeps both, and says it failed', (tester) async {
-    forgetCommentDrafts();
     final hold = Completer<void>();
     // The app stays; only the box goes and comes back.
     Widget box({bool shown = true}) => themed(

@@ -55,10 +55,6 @@ const _readMost = 20;
 /// at a chat finds them (and the comment's text, kept by its box) again.
 final Map<String, (String?, LineSelection?)> _left = runMap();
 
-/// No Files tab left anywhere (tests: each starts afresh).
-@visibleForTesting
-void forgetFilesLeft() => _left.clear();
-
 class _GitHubFilesState extends State<GitHubFiles> {
   List<FileChange>? _files;
   String? _error;

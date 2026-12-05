@@ -6,6 +6,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/comment_box.dart';
 import 'package:nushi/github/comment_drafts_mac.dart';
 import 'package:nushi/github/github_review.dart';
+import 'package:nushi/run_state.dart';
 
 import 'harness.dart';
 
@@ -26,7 +27,7 @@ void main() {
     was
       ..flush()
       ..close();
-    forgetCommentDrafts();
+    forgetRunState();
     forgetReviewDrafts();
     return CommentDraftFile(dir.path);
   }
