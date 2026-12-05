@@ -184,6 +184,79 @@ void main() {
     });
   });
 
+  group('W B E, ge and gE', () {
+    final t = FlatTexts([
+      ['foo.bar(baz) --x next'],
+    ]);
+
+    test('W B E take any run of what is not blank as one word', () {
+      expect(_offsets(t, bigWordForward, at(0, 0), 3), [13, 17, 20]);
+      expect(_offsets(t, bigWordEnd, at(0, 0), 3), [11, 15, 20]);
+      expect(_offsets(t, bigWordBack, at(0, 20), 3), [17, 13, 0]);
+    });
+
+    test('W takes a chip, an emoji and punctuation into one word', () {
+      const family = '👨‍👩‍👧';
+      final mixed = FlatTexts([
+        ['\u{FFFC}.$family! next'],
+      ]);
+      const next = 4 + family.length;
+      expect(bigWordForward(mixed, at(0, 0)), at(0, next));
+      expect(bigWordEnd(mixed, at(0, 0)), at(0, next - 2));
+      expect(bigWordBack(mixed, at(0, next)), at(0, 0));
+    });
+
+    test('ge ends the word before, punctuation a word of its own; gE '
+        'ends the big word before, then stops at the first character', () {
+      expect(_offsets(t, wordEndBack, at(0, 17), 4), [15, 14, 11, 10]);
+      expect(_offsets(t, bigWordEndBack, at(0, 20), 3), [15, 11, 0]);
+    });
+
+    test("ge crosses entries, past those with no text; an entry's start "
+        'ends a word; an empty line is a word', () {
+      final lines = FlatTexts([
+        ['one two'],
+        [],
+        ['a = 1\n\nb'],
+      ]);
+      expect(wordEndBack(lines, at(2, 0)), at(0, 6));
+      expect(_offsets(lines, wordEndBack, at(2, 7), 2), [6, 4]);
+      final joined = FlatTexts([
+        ['abc'],
+        ['def'],
+      ]);
+      expect(wordEndBack(joined, at(1, 1)), at(0, 2));
+    });
+  });
+
+  group('^ and lines', () {
+    final t = FlatTexts([
+      ['  indented words', '   ', 'x'],
+    ]);
+
+    test("^ is the first character but blanks, or a blank line's last", () {
+      expect(firstNonBlank(t, at(0, 10)), at(0, 2));
+      expect(firstNonBlank(t, at(0, 18)), at(0, 19));
+      expect(firstNonBlank(t, at(0, 21)), at(0, 21));
+    });
+
+    test('linesDown counts logical lines across entries, stopping at the '
+        'last', () {
+      final lines = FlatTexts([
+        ['one', 'two\nthree'],
+        [],
+        ['four'],
+      ]);
+      expect(linesDown(lines, at(0, 5), 0), at(0, 4));
+      expect(
+        [
+          for (final n in [1, 2, 3, 9]) linesDown(lines, at(0, 1), n),
+        ],
+        [at(0, 4), at(0, 8), at(2, 0), at(2, 0)],
+      );
+    });
+  });
+
   group('{ }', () {
     final t = FlatTexts([
       ['Para one.', '•', 'item one', 'Para two.'],
@@ -236,6 +309,11 @@ void main() {
       lineEnd,
       wordBack,
       wordEnd,
+      bigWordBack,
+      bigWordEnd,
+      wordEndBack,
+      bigWordEndBack,
+      firstNonBlank,
       blockStart,
       blockEnd,
     ]) {

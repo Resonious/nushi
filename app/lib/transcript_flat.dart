@@ -137,8 +137,14 @@ class FlatText {
     return 0;
   }
 
-  /// The Vim word class of the grapheme at [offset] (see [WordClass]).
-  WordClass classAt(int offset) => wordClass(graphemeAt(offset));
+  /// The Vim word class of the grapheme at [offset] (see [WordClass]);
+  /// with [big], as Vim's `W`, `B`, `E` and `iW` read it, where a word
+  /// is any run of what isn't blank: [WordClass.blank] or
+  /// [WordClass.word].
+  WordClass classAt(int offset, {bool big = false}) {
+    final c = wordClass(graphemeAt(offset));
+    return big && c != WordClass.blank ? WordClass.word : c;
+  }
 
   static List<int> _starts(List<String> parts) {
     final starts = <int>[];

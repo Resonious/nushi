@@ -39,6 +39,40 @@ Spot lineEnd(Texts t, Spot s) {
   return (entry: s.entry, offset: end == start ? start : f.before(end));
 }
 
+/// `^`: its logical line's first character but blanks; on a line of
+/// blanks alone, its last.
+Spot firstNonBlank(Texts t, Spot s) {
+  final f = t.flat(s.entry);
+  final end = f.lineEnd(s.offset);
+  var o = f.lineStart(s.offset);
+  while (o < end && f.classAt(o) == WordClass.blank) {
+    final next = f.after(o);
+    if (next >= end) break;
+    o = next;
+  }
+  return (entry: s.entry, offset: f.stop(o));
+}
+
+/// The start of the logical line [n] lines after [s]'s (an entry's end
+/// is a line's end too), or of the last line there is.
+Spot linesDown(Texts t, Spot s, int n) {
+  var e = s.entry;
+  var o = t.flat(e).lineStart(s.offset);
+  for (var i = 0; i < n; i++) {
+    final f = t.flat(e);
+    final end = f.lineEnd(o);
+    if (end < f.length) {
+      o = end + 1;
+      continue;
+    }
+    final next = _withText(t, e, 1);
+    if (next == null) break;
+    e = next;
+    o = 0;
+  }
+  return (entry: e, offset: t.flat(e).stop(o));
+}
+
 /// `gg`: the first character of the first entry with text.
 Spot first(Texts t, Spot s) {
   final e = _withText(t, -1, 1);
@@ -53,13 +87,37 @@ Spot last(Texts t, Spot s) {
 
 /// `w`: the next word's start, across lines and entries; an empty line
 /// is a word. At the last word, the last character.
-Spot wordForward(Texts t, Spot s) {
+Spot wordForward(Texts t, Spot s) => _wordForward(t, s, big: false);
+
+/// `W`: [wordForward] by words of anything but blanks.
+Spot bigWordForward(Texts t, Spot s) => _wordForward(t, s, big: true);
+
+/// `b`: the start of the word before, or of the one it's inside.
+Spot wordBack(Texts t, Spot s) => _wordBack(t, s, big: false);
+
+/// `B`: [wordBack] by words of anything but blanks.
+Spot bigWordBack(Texts t, Spot s) => _wordBack(t, s, big: true);
+
+/// `e`: the end of this word, or of the next one when at an end already.
+Spot wordEnd(Texts t, Spot s) => _wordEnd(t, s, big: false);
+
+/// `E`: [wordEnd] by words of anything but blanks.
+Spot bigWordEnd(Texts t, Spot s) => _wordEnd(t, s, big: true);
+
+/// `ge`: the end of the word before, across lines and entries; an empty
+/// line is a word. At the first word, the first character.
+Spot wordEndBack(Texts t, Spot s) => _wordEndBack(t, s, big: false);
+
+/// `gE`: [wordEndBack] by words of anything but blanks.
+Spot bigWordEndBack(Texts t, Spot s) => _wordEndBack(t, s, big: true);
+
+Spot _wordForward(Texts t, Spot s, {required bool big}) {
   var e = s.entry;
   var f = t.flat(e);
   var o = s.offset;
-  final from = f.classAt(o);
+  final from = f.classAt(o, big: big);
   if (from != WordClass.blank) {
-    while (o < f.length && f.classAt(o) == from) {
+    while (o < f.length && f.classAt(o, big: big) == from) {
       o = f.after(o);
     }
   }
@@ -78,8 +136,7 @@ Spot wordForward(Texts t, Spot s) {
   }
 }
 
-/// `b`: the start of the word before, or of the one it's inside.
-Spot wordBack(Texts t, Spot s) {
+Spot _wordBack(Texts t, Spot s, {required bool big}) {
   var p = _back(t, s);
   if (p == null) return s;
   while (true) {
@@ -91,16 +148,15 @@ Spot wordBack(Texts t, Spot s) {
     p = back;
   }
   final f = t.flat(p.entry);
-  final kind = f.classAt(p.offset);
+  final kind = f.classAt(p.offset, big: big);
   var o = p.offset;
-  while (o > 0 && f.classAt(f.before(o)) == kind) {
+  while (o > 0 && f.classAt(f.before(o), big: big) == kind) {
     o = f.before(o);
   }
   return (entry: p.entry, offset: o);
 }
 
-/// `e`: the end of this word, or of the next one when at an end already.
-Spot wordEnd(Texts t, Spot s) {
+Spot _wordEnd(Texts t, Spot s, {required bool big}) {
   var p = _forward(t, s);
   if (p == null) return s;
   while (t.flat(p!.entry).classAt(p.offset) == WordClass.blank) {
@@ -109,12 +165,39 @@ Spot wordEnd(Texts t, Spot s) {
     p = next;
   }
   final f = t.flat(p.entry);
-  final kind = f.classAt(p.offset);
+  final kind = f.classAt(p.offset, big: big);
   var o = p.offset;
-  while (f.after(o) < f.length && f.classAt(f.after(o)) == kind) {
+  while (f.after(o) < f.length && f.classAt(f.after(o), big: big) == kind) {
     o = f.after(o);
   }
   return (entry: p.entry, offset: o);
+}
+
+/// Back out of the word [s] is in (an entry's start ends it, as a blank
+/// would), then over blanks to the first character that isn't one, or
+/// to an empty line.
+Spot _wordEndBack(Texts t, Spot s, {required bool big}) {
+  final kind = t.flat(s.entry).classAt(s.offset, big: big);
+  var p = s;
+  while (true) {
+    final back = _back(t, p);
+    if (back == null) return p;
+    final crossed = back.entry != p.entry;
+    p = back;
+    if (crossed ||
+        kind == WordClass.blank ||
+        t.flat(p.entry).classAt(p.offset, big: big) != kind) {
+      break;
+    }
+  }
+  while (true) {
+    final f = t.flat(p.entry);
+    if (f.classAt(p.offset) != WordClass.blank) return p;
+    if (f.isBreak(p.offset) && f.emptyLine(p.offset)) return p;
+    final back = _back(t, p);
+    if (back == null) return p;
+    p = back;
+  }
 }
 
 /// `}`: its block's last character, or the next block's when there.
