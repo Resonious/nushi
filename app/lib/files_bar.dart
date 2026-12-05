@@ -143,9 +143,8 @@ class FilesBar extends StatelessWidget {
     );
   }
 
-  /// Whether [shown] has Blame: text, from a daemon that blames.
+  /// Whether [shown] has Blame: text.
   bool _blames(ShownFile shown) =>
-      daemon.daemonApi >= blameApi &&
       shown.kind != PreviewKind.image &&
       shown.kind != PreviewKind.pdf &&
       !shown.watch.notText;

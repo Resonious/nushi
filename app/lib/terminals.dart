@@ -12,12 +12,9 @@ import 'package:xterm2/xterm.dart';
 /// one the app has shown. The daemon runs the shells; the emulators replay
 /// their output when the app attaches.
 class Terminals extends ChangeNotifier {
-  new(this.client, {this.api = noDaemonApi});
+  new(this.client);
 
   final NushiServiceClient client;
-
-  /// The daemon's API version, as it is now (`Daemon.daemonApi`).
-  final int Function() api;
   final _lists = <String, List<pb.Terminal>>{}; // by chat, once known
   final _sessions = <String, TermSession>{}; // by terminal id
   final _opened = <String>{}; // opened here, not attached to yet
@@ -111,7 +108,7 @@ class Terminals extends ChangeNotifier {
 
   /// The emulator of a terminal, attached to it.
   TermSession session(pb.Terminal t) =>
-      _sessions[t.id] ??= TermSession(client, t.id, t.chatId, api: api)
+      _sessions[t.id] ??= TermSession(client, t.id, t.chatId)
         ..fresh = _opened.remove(t.id);
 
   /// Opens a terminal for a chat (in [folder], or the chat's) and shows it.
@@ -234,10 +231,6 @@ String terminalName(pb.Terminal t) => t.name.isNotEmpty
     : t.program.isNotEmpty
     ? t.program
     : '${t.shell} in ${t.folder.split('/').last}';
-
-/// No daemon's API known: what a [Terminals] or [TermSession] made
-/// without one assumes, as a daemon older than every gate.
-int noDaemonApi() => 0;
 
 /// The platform a terminal reads its keys as: the Mac's, or Linux's where
 /// Control is the command key (ADR 0104): its keytab, and AltGr typing its

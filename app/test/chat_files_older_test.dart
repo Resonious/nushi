@@ -5,7 +5,6 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chat.dart';
 import 'package:nushi/chat_files.dart';
-import 'package:nushi/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 
 import 'fake_daemon.dart';
@@ -127,34 +126,22 @@ void main() {
     expect(chatWrote(chat), {'/w/old/docs/report.md', '/elsewhere/a.png'});
   });
 
-  test('from a daemon before olderWrittenApi only the loaded part counts, '
-      'as before', () {
-    final chat = ChatState('c', '/Users/me/nushi')
-      ..load(_snapshot(), written: false);
-    expect(chatFilesOf(chat), ['docs/plan.md', 'docs/new.md']);
-    expect(chat.trim(1), isTrue);
-    expect(chatFilesOf(chat), ['docs/plan.md']);
-  });
-
-  for (final (api, want) in [(olderWrittenApi, 3), (olderWrittenApi - 1, 2)]) {
-    testWidgets('the app opens a long chat with what its older items wrote '
-        'from API $api', (tester) async {
-      final fake = FakeDaemon([chat('c', 'claude', 'A long chat')])
-        ..on(
-          (input) => switch (input) {
-            PingRequest() => PingResponse(apiVersion: api),
-            GetChatRequest() =>
-              _snapshot()..chat = chat('c', 'claude', 'A long chat'),
-            _ => null,
-          },
-        );
-      final d = await openApp(tester, fake);
-      expect(
-        chatArtifacts(d.chats['c']!).recent.length +
-            chatArtifacts(d.chats['c']!).older.length,
-        want,
+  testWidgets('the app opens a long chat with what its older items '
+      'wrote', (tester) async {
+    final fake = FakeDaemon([chat('c', 'claude', 'A long chat')])
+      ..on(
+        (input) => switch (input) {
+          GetChatRequest() =>
+            _snapshot()..chat = chat('c', 'claude', 'A long chat'),
+          _ => null,
+        },
       );
-      await closeView(tester, d);
-    }, variant: onMac);
-  }
+    final d = await openApp(tester, fake);
+    expect(
+      chatArtifacts(d.chats['c']!).recent.length +
+          chatArtifacts(d.chats['c']!).older.length,
+      3,
+    );
+    await closeView(tester, d);
+  }, variant: onMac);
 }

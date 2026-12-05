@@ -491,18 +491,6 @@ void main() {
       await endEditor(tester, d);
     }, variant: onMacEngines);
 
-    testWidgets('a daemon without GetBlame: no Blame', (tester) async {
-      final (d, _) = await _open(tester);
-      d.daemonApi = blameApi - 1;
-      final files = chatC(d).files;
-      files.close(files.shown.value!);
-      await tester.pumpAndSettle();
-      chatC(d).openInFiles('main.go');
-      await tester.pumpAndSettle();
-      expect(_button, findsNothing);
-      await endEditor(tester, d);
-    }, variant: onMacEngines);
-
     testWidgets("a press opens the commit in Changes' Commits", (tester) async {
       final (d, _) = await _open(
         tester,

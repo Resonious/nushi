@@ -4,24 +4,23 @@ import 'dart:typed_data';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/widgets.dart';
-import 'package:nushi/daemon.dart' show clearTerminalApi;
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' as pb;
 import 'package:nushi/motion.dart';
 import 'package:nushi/terminal_clear.dart';
 import 'package:nushi/terminal_find.dart';
-import 'package:nushi/terminals.dart' show noDaemonApi, terminalPlatform;
+import 'package:nushi/terminals.dart' show terminalPlatform;
 import 'package:xterm2/xterm.dart';
 
 /// An emulator showing one of the daemon's terminals: it replays what the
 /// terminal kept, then follows it; keys go back to it, in order.
 ///
-/// A daemon of [clearTerminalApi] or newer places each message in all the
-/// terminal printed: the session counts what it took in, tells the daemon
-/// where ⌘K cleared ([clear]), and clears again at the place an attach's
-/// replay gives, so what was cleared stays cleared (issue #122).
+/// The daemon places each message in all the terminal printed: the
+/// session counts what it took in, tells the daemon where ⌘K cleared
+/// ([clear]), and clears again at the place an attach's replay gives, so
+/// what was cleared stays cleared (issue #122).
 class TermSession extends ChangeNotifier {
-  new(this.client, this.id, this.chatId, {this.api = noDaemonApi}) {
+  new(this.client, this.id, this.chatId) {
     _create();
   }
 
@@ -29,11 +28,8 @@ class TermSession extends ChangeNotifier {
   final String id;
   final String chatId;
 
-  /// The daemon's API version, as it is now.
-  final int Function() api;
-
   /// The place after the last byte of output the emulator took in, from
-  /// the shell's start; null until a message of a daemon that counts.
+  /// the shell's start; null until the stream's first message.
   int? _place;
   final controller = TerminalController();
   final focus = FocusNode();
@@ -139,7 +135,7 @@ class TermSession extends ChangeNotifier {
     if (terminal.isUsingAltBuffer) return;
     clearTerminal(terminal);
     final at = _place;
-    if (at == null || api() < clearTerminalApi) return;
+    if (at == null) return;
     client
         .clearTerminal(pb.ClearTerminalRequest(terminalId: id, at: Int64(at)))
         .ignore();
@@ -172,9 +168,7 @@ class TermSession extends ChangeNotifier {
         .listen(
           (m) {
             _exited = m.exited;
-            // An older daemon's offset is always 0: nothing is counted.
-            final counts = api() >= clearTerminalApi;
-            if (first && counts && m.hasClearedAt()) {
+            if (first && m.hasClearedAt()) {
               clearAt = m.clearedAt.toInt();
             }
             _replaying = first && !fresh;
@@ -192,7 +186,7 @@ class TermSession extends ChangeNotifier {
               feed(data);
             }
             _replaying = false;
-            if (counts) _place = offset + data.length;
+            _place = offset + data.length;
           },
           onError: (_) => _retry(sub),
           onDone: () => _retry(sub),

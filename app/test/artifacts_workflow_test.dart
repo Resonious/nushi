@@ -139,9 +139,8 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('a workflow with no written files (as a daemon before '
-      "workflowWrittenApi sends one) lists the chat's own only, none "
-      'named as a run', (tester) async {
+  testWidgets("a workflow whose agents wrote nothing lists the chat's own "
+      'only, none named as a run', (tester) async {
     final (d, _) = await _app(tester, _items(written: false));
     expect(_names(), ['chart.png', 'report.md']);
     expect(_tip(tester, 'report.md'), 'docs/report.md, 5m ago');

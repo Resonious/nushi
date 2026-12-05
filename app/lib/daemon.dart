@@ -90,36 +90,13 @@ const apiVersion = 162;
 /// The API of the newest stable release at least 7 days old, raised in
 /// the commit that cuts each stable release (`docs/development.md`'s
 /// Releases); a gate at or below it goes (`api_floor_test.dart`).
-const apiFloor = 152;
+const apiFloor = 159;
 
-// The gates above the floor (ADR 0004), oldest first: each guards a call
-// or a request field a daemon between the floor and the app's API lacks
-// (a field an older daemon would drop unsaid most of all), and each goes
-// with the floor once the floor reaches it (`api_floor_test.dart`).
-
-/// The API from which GetChat's recent part says what the items before it
-/// wrote (GetChatResponse.older_written, issue #62): with an older daemon
-/// a long chat's artifacts and the Files pane's marks are only those of
-/// what's loaded. Goes with the floor.
-const olderWrittenApi = 154;
-
-/// The API from which a workflow says the files its agents wrote
-/// (Workflow.written) and GetChat's older_written takes them in: with an
-/// older daemon a chat's artifacts are only its own calls'. Goes with the
-/// floor.
-const workflowWrittenApi = 156;
-
-/// The API that says who last changed each line of a file (GetBlame,
-/// issue #78): an older daemon's Files pane has no Blame. Goes with the
-/// floor.
-const blameApi = 155;
-
-/// The API from which an attach says each message's place in all the
-/// terminal printed (AttachTerminalResponse.offset) and where it was last
-/// cleared (cleared_at), and ClearTerminal keeps a clear's place (issue
-/// #122): with an older daemon ⌘K clears this screen only, as before.
-/// Goes with the floor.
-const clearTerminalApi = 159;
+// The gates above the floor (ADR 0004) go here, oldest first; none is now.
+// Each is a `const <name>Api`: it guards a call or a request field a
+// daemon between the floor and the app's API lacks (a field an older
+// daemon would drop unsaid most of all), and goes with the floor once the
+// floor reaches it (`api_floor_test.dart`).
 
 /// The app's link to nushid. [connected] follows a ping every few seconds;
 /// while connected, daemon events keep [chats] current. When no daemon
@@ -292,7 +269,7 @@ class Daemon extends ChangeNotifier {
 
   /// The chats' terminals, whose sessions end with the daemon.
   late final Terminals terminals = () {
-    final t = Terminals(client, api: () => daemonApi);
+    final t = Terminals(client);
     whenDisposed(t.dispose);
     return t;
   }();

@@ -446,11 +446,9 @@ class _ChangesViewState extends State<ChangesView> {
 
   /// A changed file's right-click menu: Blame opens it in the Files pane
   /// with its Blame on (issue #78), for a file of the chat's own folder
-  /// that's there, from a daemon that blames.
+  /// that's there.
   List<MenuEntry> _fileMenu(FileChange file) => [
-    if (daemon.daemonApi >= blameApi &&
-        _span?.worktree == null &&
-        file.status != 'deleted')
+    if (_span?.worktree == null && file.status != 'deleted')
       MenuEntry(
         'Blame',
         icon: Icons.history,

@@ -663,9 +663,8 @@ class ChatState extends ChangeNotifier {
   /// Every file the items before [items] wrote, the one changed last first
   /// (GetChatResponse.older_written), and what trimmed items wrote: the
   /// chat's artifacts and the Files pane's marks reach past what's loaded
-  /// (chat_files.dart). Null from a daemon before `olderWrittenApi`, whose
-  /// chat lists only what's loaded.
-  List<String>? olderWritten;
+  /// (chat_files.dart).
+  List<String> olderWritten = const [];
 
   // How many of the first [items] olderWritten counts already: the older
   // pages loaded since the snapshot. A rewind among them asks for a fresh
@@ -738,22 +737,21 @@ class ChatState extends ChangeNotifier {
   int _seq = 0; // the last event applied
   final _early = <EventsResponse>[];
 
-  /// Takes a snapshot, then the events that arrived while it was on its way;
-  /// what its older items wrote unless the daemon can't say ([written]
-  /// false: before `olderWrittenApi`).
-  void load(GetChatResponse s, {bool written = true}) {
+  /// Takes a snapshot, then the events that arrived while it was on its
+  /// way, with what its older items wrote.
+  void load(GetChatResponse s) {
     items
       ..clear()
       ..addAll(s.items);
     revision++;
     older = s.older;
-    olderWritten = written ? [...s.olderWritten] : null;
+    olderWritten = [...s.olderWritten];
     _counted = 0;
     runningBefore
       ..clear()
       ..addAll(s.running);
     olderRunFiles.clear();
-    if (written) _countRuns(s.running);
+    _countRuns(s.running);
     config = s.config;
     commands = s.commands;
     usage = s.usage;
@@ -821,15 +819,13 @@ class ChatState extends ChangeNotifier {
     final kept = [...items.take(start).where((it) => _runs(it) || _waits(it))];
     runningBefore.addAll(kept);
     // What they wrote stays among the chat's files, as the daemon's list.
-    if (olderWritten case final had?) {
-      olderWritten = chatFiles(
-        items.take(start),
-        folder: folder,
-        any: true,
-        before: had,
-      );
-      _countRuns(kept);
-    }
+    olderWritten = chatFiles(
+      items.take(start),
+      folder: folder,
+      any: true,
+      before: olderWritten,
+    );
+    _countRuns(kept);
     items.removeRange(0, start);
     _counted = max(0, _counted - start);
     older += start;
@@ -844,11 +840,9 @@ class ChatState extends ChangeNotifier {
   /// (chats' movedLocked), whose item events past the loaded part don't
   /// come here.
   void moved(String to) {
-    if (olderWritten case final had?) {
-      olderWritten = [
-        for (final p in had) relativeIn(to, absoluteIn(folder, p)),
-      ];
-    }
+    olderWritten = [
+      for (final p in olderWritten) relativeIn(to, absoluteIn(folder, p)),
+    ];
     folder = to;
     notifyListeners();
   }
@@ -863,7 +857,7 @@ class ChatState extends ChangeNotifier {
     olderRunFiles.clear();
     outbox.clear();
     older = 0;
-    olderWritten = null;
+    olderWritten = const [];
     _counted = 0;
     olderFailed = false;
     revision++;
@@ -1040,7 +1034,7 @@ class ChatState extends ChangeNotifier {
         final i = items.indexWhere((it) => it.id == e.cut);
         if (i > 0 || i == 0 && older == 0) {
           items.removeRange(i, items.length);
-          if (olderWritten != null && i < _counted) _stale();
+          if (i < _counted) _stale();
         } else if (older > 0) {
           // Cut before the recent part, or at its start: what shows is
           // what came before, which a fresh snapshot brings.

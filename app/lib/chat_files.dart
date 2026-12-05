@@ -167,9 +167,8 @@ _Written _writtenBy(ChatState chat) {
     (it) => it.kind == ItemKind.ITEM_KIND_USER_MESSAGE && it.parent.isEmpty,
   );
   // What the items not loaded wrote, as the daemon said and trimmed items
-  // left it (ChatState.olderWritten); none from a daemon before
-  // olderWrittenApi, whose chat lists only what's loaded.
-  final before = chat.olderWritten ?? const <String>[];
+  // left it (ChatState.olderWritten).
+  final before = chat.olderWritten;
   // A workflow still running before the loaded part writes on: what it
   // wrote since the daemon's list (or a trim) counted its files.
   final all = [

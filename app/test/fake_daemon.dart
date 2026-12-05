@@ -1050,8 +1050,8 @@ Item wrote(String id, String path) => Item(
 
 /// A Workflow call of the agent's, item [id] of a transcript: run [name]
 /// in [state], whose agents wrote [files] (each path and how long ago it
-/// last changed, the one changed last first), as a daemon from
-/// `workflowWrittenApi` sends it (Workflow.written).
+/// last changed, the one changed last first), as the daemon sends it
+/// (Workflow.written).
 Item workflowWrote(
   String id,
   String name,

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nushi/daemon.dart' show clearTerminalApi;
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart' as pb;
 import 'package:nushi/terminal_clear.dart';
@@ -112,16 +111,14 @@ int _colorOf(Terminal t, String text) {
   return line.getForeground(0);
 }
 
-/// A session of terminal `a` attached to a fake daemon of API [api]
-/// that kept [replay] from [replayAt] on, cleared at [cleared], and
-/// writes [onAttach] next.
+/// A session of terminal `a` attached to a fake daemon that kept [replay]
+/// from [replayAt] on, cleared at [cleared], and writes [onAttach] next.
 Future<(FakeDaemon, FakeShells, TermSession)> _attached(
   WidgetTester tester, {
   required List<int> replay,
   int replayAt = 0,
   int? cleared,
   List<int>? onAttach,
-  int api = clearTerminalApi,
 }) async {
   final fake = FakeDaemon([]);
   final shells =
@@ -133,7 +130,7 @@ Future<(FakeDaemon, FakeShells, TermSession)> _attached(
         ..replayAt['a'] = replayAt;
   if (cleared != null) shells.cleared['a'] = cleared;
   if (onAttach != null) shells.onAttach['a'] = utf8.decode(onAttach);
-  final s = TermSession(NushiServiceClient(fake), 'a', 'chat', api: () => api);
+  final s = TermSession(NushiServiceClient(fake), 'a', 'chat');
   addTearDown(() async {
     s.dispose();
     await shells.close();
@@ -221,10 +218,7 @@ void main() {
       final shells = FakeShells(fake, terminals: [info])
         ..replay['a'] = utf8.decode(replay)
         ..replayAt['a'] = 300;
-      final terms = Terminals(
-        NushiServiceClient(fake),
-        api: () => clearTerminalApi,
-      );
+      final terms = Terminals(NushiServiceClient(fake));
       addTearDown(shells.close);
       await tester.pumpWidget(
         themed(
@@ -358,22 +352,5 @@ void main() {
       expect(shells.clears, isEmpty);
       _same(s.terminal, _live(_before, _before.length));
     });
-
-    for (final api in [0, clearTerminalApi - 1]) {
-      testWidgets('with a daemon of API $api makes no call, and a place in a '
-          'replay is not used', (tester) async {
-        final (_, shells, s) = await _attached(
-          tester,
-          replay: _all,
-          cleared: _before.length,
-          api: api,
-        );
-        _same(s.terminal, _live(_all, null));
-        s.clear();
-        await tester.pump();
-        expect(shells.clears, isEmpty);
-        expect(_text(s.terminal).first, isNot(contains('out')));
-      });
-    }
   });
 }
