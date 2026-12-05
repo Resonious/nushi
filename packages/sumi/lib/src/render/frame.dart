@@ -98,10 +98,6 @@ final class FrameGeometry {
 
   /// Rows in the viewport: `V = ceil(height / lh)`.
   int get viewportRows => (size.height / lineHeight).ceil();
-
-  /// Rows laid out a frame at most: `R = V + 1 + 20` (overscan 10 each
-  /// side).
-  int get rowBudget => viewportRows + 21;
 }
 
 /// One line, or one chunk of a long line, laid out in this frame.

@@ -47,12 +47,6 @@ final class CodeRange {
   /// Whether the range holds no unit.
   bool get isEmpty => start == end;
 
-  /// Whether [offset] lies in the range, its ends included.
-  bool contains(int offset) => start <= offset && offset <= end;
-
-  /// Whether the ranges share a unit or touch.
-  bool intersects(CodeRange other) => start <= other.end && other.start <= end;
-
   @override
   bool operator ==(Object other) =>
       other is CodeRange && other.start == start && other.end == end;

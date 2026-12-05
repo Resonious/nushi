@@ -53,16 +53,6 @@ final class CellRun {
     );
   }
 
-  /// Every chunk of a long line scanned and packed, two entries a chunk:
-  /// the form of `CellsResult.chunkCells`.
-  static Uint32List packChunks(List<String> chunks, int tabSize) {
-    final out = Uint32List(2 * chunks.length);
-    for (var i = 0; i < chunks.length; i++) {
-      CellRun.scan(chunks[i], tabSize).packInto(out, i);
-    }
-    return out;
-  }
-
   /// Cells before the first tab, or every cell when there is none.
   final int head;
 

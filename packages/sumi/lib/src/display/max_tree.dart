@@ -33,9 +33,6 @@ final class MaxTree {
   final Float64List _tree;
   final int _size;
 
-  /// Leaves in the tree.
-  int get length => _size;
-
   /// The widest leaf.
   double get root => _tree[1];
 

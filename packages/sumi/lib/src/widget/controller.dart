@@ -243,9 +243,6 @@ class CodeTextController extends ChangeNotifier {
   /// Whether there is a step to undo.
   bool get canUndo => _model.canUndo;
 
-  /// Whether there is a step to redo.
-  bool get canRedo => _model.canRedo;
-
   /// Undoes one step.
   void undo() => _model.undo();
 

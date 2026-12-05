@@ -24,10 +24,10 @@ ScrollAnchor takeAnchor(LayoutInputs inputs) =>
     inputs.place.carried(inputs) ??
     freshAnchor(inputs);
 
-/// Lays out lines (or chunks) from [anchor]'s neighbourhood until
-/// `geometry.rowBudget` rows are covered, writing each measured line's
-/// rows to the row index, and returns them with their tops at the
-/// index's rows after those writes.
+/// Lays out lines (or chunks) from [anchor]'s neighbourhood until the
+/// viewport and `overscanRows` rows each side are covered, writing each
+/// measured line's rows to the row index, and returns them with their
+/// tops at the index's rows after those writes.
 RowsInView layOutRows(LayoutInputs inputs, ScrollAnchor anchor) {
   if (inputs.model.rows.totalRows == 0) return RowsInView.empty;
   final walk = RowWalk(inputs);

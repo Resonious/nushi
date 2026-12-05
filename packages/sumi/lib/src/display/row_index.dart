@@ -184,7 +184,7 @@ final class RowIndex {
   }
 
   /// Replaces cells from [fromLine] on (worker results), with long lines'
-  /// per-chunk cells (packed by `CellRun.packChunks`, keyed by line),
+  /// per-chunk cells (packed by `CellRun.packInto`, keyed by line),
   /// re-estimating unmeasured lines.
   void setCells(
     int fromLine,

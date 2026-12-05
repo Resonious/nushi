@@ -325,7 +325,7 @@ final class LongLineRows {
     return next.._index();
   }
 
-  /// Takes the worker's packed runs ([CellRun.packChunks]); unmeasured
+  /// Takes the worker's packed runs ([CellRun.packInto]); unmeasured
   /// chunks are estimated again. Ignored when the chunk count differs.
   void setRuns(Uint32List packed) {
     if (packed.length != 2 * _chunks.length) return;

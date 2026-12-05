@@ -31,9 +31,6 @@ final class ViewPlace {
   FrameGeometry? _geometry;
   final PlaceState _state = PlaceState();
 
-  /// The box attached, if any.
-  RenderBox? get box => _box;
-
   /// The place: the top line of the last layout (or the one asked for,
   /// before any) and [model]'s caret.
   CodePlace place(CodeModel model) {

@@ -37,9 +37,6 @@ final class WorkerPool {
   final List<PoolHandle> _live = [];
   int _turn = 0;
 
-  /// Steps run so far.
-  int steps = 0;
-
   /// Builds a worker with [create] and adds it.
   PoolHandle start(
     Worker Function() create,
@@ -80,7 +77,6 @@ final class WorkerPool {
   bool stepOne(int budget) {
     final handle = _nextBusy();
     if (handle == null) return false;
-    steps++;
     CoreStats.workerSteps++;
     final posted = <Object>[];
     try {

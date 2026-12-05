@@ -36,7 +36,4 @@ final class SyncExecutor implements Executor {
     }
     throw StateError('SyncExecutor.flush: still busy after $maxRuns runs');
   }
-
-  /// Worker steps run so far.
-  int get steps => _pool.steps;
 }
