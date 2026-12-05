@@ -49,7 +49,7 @@ final class CodeMetrics {
       style: text.copyWith(
         fontSize: size,
         height: lh / size,
-        locale: theme.locale,
+        locale: CodeTextTheme.locale,
       ),
       strut: StrutStyle(
         fontFamily: text.fontFamily,
@@ -130,8 +130,12 @@ final class _Advances {
     if (CodeTextStats.wideFactorMeasured == 0) _measured.clear();
     _watchFonts();
     final text = theme.text;
-    final code = _bare(text, scaler, theme.locale);
-    final numbers = _bare(text.merge(theme.lineNumber), scaler, theme.locale);
+    final code = _bare(text, scaler, CodeTextTheme.locale);
+    final numbers = _bare(
+      text.merge(theme.lineNumber),
+      scaler,
+      CodeTextTheme.locale,
+    );
     return _measured.putIfAbsent((code, numbers), () {
       CodeTextStats.wideFactorMeasured++;
       return _Advances(

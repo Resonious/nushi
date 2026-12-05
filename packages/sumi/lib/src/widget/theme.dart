@@ -35,19 +35,8 @@ final class CodeTextTheme {
     required this.foldChip,
     required this.foldChipText,
     required this.foldHover,
-    this.caretWidth = 1.5,
-    this.caretBlink = const Duration(milliseconds: 500),
     Color? selectionUnfocused,
     this.currentLine,
-    this.markRadius = 3,
-    this.markInflate = 1,
-    this.composing,
-    this.composingWidth = 1,
-    this.composingClauseWidth = 2,
-    this.foldChipRadius = 4,
-    this.numberGap = 14,
-    this.foldColumn = 12,
-    this.locale = const Locale('ja'),
     this.inkOnFill = InkOnFill.asPublished,
   }) : assert(
          text.fontSize != null && text.height != null,
@@ -76,10 +65,10 @@ final class CodeTextTheme {
   final Color caret;
 
   /// The caret's width.
-  final double caretWidth;
+  static const double caretWidth = 1.5;
 
   /// Each half of the caret's blink.
-  final Duration caretBlink;
+  static const Duration caretBlink = Duration(milliseconds: 500);
 
   /// The selection while the view has focus.
   final Color selection;
@@ -100,10 +89,10 @@ final class CodeTextTheme {
   final Color currentEdge;
 
   /// Corner radius of mark fills.
-  final double markRadius;
+  static const double markRadius = 3;
 
   /// How far mark fills reach past their glyphs.
-  final double markInflate;
+  static const double markInflate = 1;
 
   /// Whitespace marks.
   final Color whitespace;
@@ -117,14 +106,8 @@ final class CodeTextTheme {
   /// Indent guides.
   final Color indentGuide;
 
-  /// The composing underline; null: the run's own ink.
-  final Color? composing;
-
   /// The composing underline's width.
-  final double composingWidth;
-
-  /// The width under the input method's selected clause.
-  final double composingClauseWidth;
+  static const double composingWidth = 1;
 
   /// A chevron that can fold.
   final Color foldChevron;
@@ -139,21 +122,20 @@ final class CodeTextTheme {
   final Color foldChipText;
 
   /// The fold chip's corner radius.
-  final double foldChipRadius;
+  static const double foldChipRadius = 4;
 
   /// The tint over a hovered chevron's rows.
   final Color foldHover;
 
   /// The least width of the columns after the numbers (ADR 0131), so code
   /// starts at the same x with or without marks.
-  final double numberGap;
+  static const double numberGap = 14;
 
   /// The fold column's width, reserved for every file (B.4.1).
-  final double foldColumn;
+  static const double foldColumn = 12;
 
-  /// The locale of every paragraph and run (B.2.3); Japanese glyph forms
-  /// by default.
-  final Locale locale;
+  /// The locale of every paragraph and run (B.2.3): Japanese glyph forms.
+  static const Locale locale = Locale('ja');
 
   /// Code's ink on the fills the package paints (B.3.3).
   final InkOnFill inkOnFill;
@@ -167,32 +149,21 @@ final class CodeTextTheme {
       other.lineNumber == lineNumber &&
       other.caretLineNumber == caretLineNumber &&
       other.caret == caret &&
-      other.caretWidth == caretWidth &&
-      other.caretBlink == caretBlink &&
       other.selection == selection &&
       other.selectionUnfocused == selectionUnfocused &&
       other.currentLine == currentLine &&
       other.hit == hit &&
       other.current == current &&
       other.currentEdge == currentEdge &&
-      other.markRadius == markRadius &&
-      other.markInflate == markInflate &&
       other.whitespace == whitespace &&
       other.special == special &&
       other.specialFill == specialFill &&
       other.indentGuide == indentGuide &&
-      other.composing == composing &&
-      other.composingWidth == composingWidth &&
-      other.composingClauseWidth == composingClauseWidth &&
       other.foldChevron == foldChevron &&
       other.foldChevronFolded == foldChevronFolded &&
       other.foldChip == foldChip &&
       other.foldChipText == foldChipText &&
-      other.foldChipRadius == foldChipRadius &&
       other.foldHover == foldHover &&
-      other.numberGap == numberGap &&
-      other.foldColumn == foldColumn &&
-      other.locale == locale &&
       other.inkOnFill == inkOnFill;
 
   @override
@@ -203,32 +174,21 @@ final class CodeTextTheme {
     lineNumber,
     caretLineNumber,
     caret,
-    caretWidth,
-    caretBlink,
     selection,
     selectionUnfocused,
     currentLine,
     hit,
     current,
     currentEdge,
-    markRadius,
-    markInflate,
     whitespace,
     special,
     specialFill,
     indentGuide,
-    composing,
-    composingWidth,
-    composingClauseWidth,
     foldChevron,
     foldChevronFolded,
     foldChip,
     foldChipText,
-    foldChipRadius,
     foldHover,
-    numberGap,
-    foldColumn,
-    locale,
     inkOnFill,
   ]);
 }

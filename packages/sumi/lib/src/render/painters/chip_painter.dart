@@ -24,7 +24,7 @@ final class ChipPainter implements RowPainter {
   void paint(Canvas canvas, RowsInView rows, PaintContext context) {
     final model = context.model;
     if (model.folds.isEmpty && model.foldRanges.length == 0) return;
-    final radius = Radius.circular(context.theme.foldChipRadius);
+    const radius = Radius.circular(CodeTextTheme.foldChipRadius);
     final glyph = context.resources.kept(
       _Ellipsis,
       () => _Ellipsis.build(context.theme, context.metrics),
@@ -50,7 +50,7 @@ final class _Ellipsis implements PaintResource {
   factory build(CodeTextTheme theme, CodeMetrics metrics) {
     final style = metrics.style.copyWith(
       color: theme.foldChipText,
-      locale: theme.locale,
+      locale: CodeTextTheme.locale,
     );
     final paragraph =
         (ui.ParagraphBuilder(

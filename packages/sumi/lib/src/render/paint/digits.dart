@@ -23,7 +23,7 @@ final class Digits implements PaintResource {
     final size = metrics.textScaler.scale(
       base.fontSize ?? theme.text.fontSize!,
     );
-    final style = base.copyWith(fontSize: size, locale: theme.locale);
+    final style = base.copyWith(fontSize: size, locale: CodeTextTheme.locale);
     return Digits._(
       plain: _ten(style, metrics),
       caret: _ten(style.copyWith(color: theme.caretLineNumber), metrics),

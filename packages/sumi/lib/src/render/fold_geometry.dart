@@ -133,7 +133,7 @@ double lastRowEnd(LaidLine layout) =>
 /// is a folded header's last piece in view: a pill `lh − 4` high,
 /// centred on the header's last row, from that row's line width + 4,
 /// holding `…` (U+2026) with 6 px each side, corners
-/// `theme.foldChipRadius`. When the pill does not fit in the text area
+/// `CodeTextTheme.foldChipRadius`. When the pill does not fit in the text area
 /// (wrap on), it sits at the start of a row of its own below the header's
 /// last row (`chipRow` 1, [chipRowOf]).
 Rect? chipBox(RowInView piece, PaintContext context) => chipBoxOf(

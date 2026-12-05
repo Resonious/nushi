@@ -20,7 +20,7 @@ typedef GutterOverlay = ({
 
 /// The gutter's columns left to right (B.4.1): `padding.left`, the
 /// `before` columns, the numbers (`digits(lineCount)` digits, at least
-/// one), the `after` columns padded to `theme.numberGap`, then the fold
+/// one), the `after` columns padded to `CodeTextTheme.numberGap`, then the fold
 /// column, always reserved. `widthFor` is asked once a call.
 GutterLayout layOutGutter({
   required List<GutterColumn> gutters,
@@ -46,8 +46,8 @@ GutterLayout layOutGutter({
     columns[i] = Rect.fromLTWH(x, 0, widths[i], height);
     x += widths[i];
   }
-  x = math.max(x, afterStart + theme.numberGap);
-  final fold = Rect.fromLTWH(x, 0, theme.foldColumn, height);
+  x = math.max(x, afterStart + CodeTextTheme.numberGap);
+  final fold = Rect.fromLTWH(x, 0, CodeTextTheme.foldColumn, height);
   return GutterLayout(
     columns: columns,
     numbers: numbers,

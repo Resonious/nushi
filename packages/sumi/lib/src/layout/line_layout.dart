@@ -92,7 +92,7 @@ final class LineLayout {
       chunk: chunk,
       start: start,
       lineHeight: styles.metrics.lineHeight.toDouble(),
-      caretWidth: styles.theme.caretWidth,
+      caretWidth: CodeTextTheme.caretWidth,
       ink: _inkFor,
     );
   }

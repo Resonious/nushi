@@ -98,7 +98,7 @@ final class CodeStyles {
     final paragraphStyle = plain.getParagraphStyle(
       textDirection: TextDirection.ltr,
       strutStyle: metrics.strut,
-      locale: theme.locale,
+      locale: CodeTextTheme.locale,
     );
     final builder = ui.ParagraphBuilder(paragraphStyle)
       ..pushStyle(_ui(plain, fill));

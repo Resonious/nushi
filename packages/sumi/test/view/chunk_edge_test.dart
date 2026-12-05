@@ -132,7 +132,10 @@ void main() {
       expect(width, closeTo(12 * advance, 0.5));
       // The hit is one box, as on a row of one chunk.
       final hit = rectsIn(calls, theme.hit).single;
-      expect(hit.width, closeTo(8 * advance + 2 * theme.markInflate, 0.5));
+      expect(
+        hit.width,
+        closeTo(8 * advance + 2 * CodeTextTheme.markInflate, 0.5),
+      );
     });
 
     testWidgets("gutter rows and the lines' rect count the row once", (

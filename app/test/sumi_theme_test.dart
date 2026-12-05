@@ -79,7 +79,6 @@ void main() {
         final t = await _themeIn(tester, tokens);
         final find = findColors(tokens);
         expect(t.caret, tokens.text);
-        expect(t.caretWidth, 1.5);
         expect(t.caretLineNumber, tokens.textSecondary);
         expect(t.selection, tokens.textSelection);
         expect(t.selectionUnfocused, tokens.textSelection);
@@ -88,7 +87,6 @@ void main() {
           (t.hit, t.current, t.currentEdge),
           (find.hit, find.now, find.edge),
         );
-        expect((t.markRadius, t.markInflate), (3, 1));
         expect((t.special, t.specialFill), (tokens.needs, tokens.needsSoft));
         expect(t.inkOnFill, CodeOnFills(tokens.base));
       });

@@ -14,8 +14,8 @@ final class CaretBlink extends ValueNotifier<bool> {
   /// A blink of [half] each way, shown.
   new({required this.half}) : super(true);
 
-  /// Each half of the cycle; a change applies from the next restart.
-  Duration half;
+  /// Each half of the cycle.
+  final Duration half;
 
   Timer? _timer;
 

@@ -172,7 +172,7 @@ class _ScopeHolder extends InheritedWidget {
 
 class _CodeTextState extends State<CodeText> {
   final GlobalKey _boxKey = GlobalKey();
-  late final CaretBlink _blink = CaretBlink(half: widget.theme.caretBlink);
+  late final CaretBlink _blink = CaretBlink(half: CodeTextTheme.caretBlink);
   FocusNode? _ownFocus;
   bool _focused = false;
   late CodeTextScope _scope = _scopeNow();
@@ -243,7 +243,6 @@ class _CodeTextState extends State<CodeText> {
       attachInput(widget.controller, _input);
       _scope = _scopeNow();
     }
-    _blink.half = widget.theme.caretBlink;
     _updateInput();
   }
 

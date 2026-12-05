@@ -46,8 +46,8 @@ List<List<PieceMark>> marksInView(RowsInView rows, PaintContext context) {
 List<List<PieceMark>> _collect(RowsInView rows, PaintContext context) {
   final g = context.geometry;
   final doc = context.model.doc;
-  final inflate = context.theme.markInflate;
-  final radius = Radius.circular(context.theme.markRadius);
+  const inflate = CodeTextTheme.markInflate;
+  const radius = Radius.circular(CodeTextTheme.markRadius);
   return [
     for (final piece in rows.pieces)
       switch (columnsInSight(piece, g, doc, wrap: context.wrap)) {

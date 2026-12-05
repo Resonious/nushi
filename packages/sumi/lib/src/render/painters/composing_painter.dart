@@ -2,12 +2,12 @@ import 'dart:ui';
 
 import 'package:sumi/src/render/frame.dart';
 import 'package:sumi/src/render/painters/selection_painter.dart';
+import 'package:sumi/src/widget/theme.dart';
 
 /// Layer 10 of B.3.2: the composing underline (FX21) under the input
-/// method's marked text, `composingWidth` thick at the bottom of each of
-/// its rows, in `theme.composing` or else the text's ink. Flutter's text
-/// input reports no clauses, so `composingClauseWidth` has no clause to
-/// mark yet.
+/// method's marked text, `CodeTextTheme.composingWidth` thick at the
+/// bottom of each of its rows, in the text's ink. Flutter's text input
+/// reports no clauses, so no clause is marked.
 final class ComposingPainter implements RowPainter {
   /// The painter; it keeps nothing.
   const new();
@@ -16,10 +16,9 @@ final class ComposingPainter implements RowPainter {
   void paint(Canvas canvas, RowsInView rows, PaintContext context) {
     final composing = context.model.state.composing;
     if (composing == null || composing.isEmpty || rows.isEmpty) return;
-    final theme = context.theme;
     final paint = Paint()
-      ..color = theme.composing ?? theme.text.color ?? const Color(0xFF000000);
-    final width = theme.composingWidth;
+      ..color = context.theme.text.color ?? const Color(0xFF000000);
+    const width = CodeTextTheme.composingWidth;
     for (final r in selectionRects(
       rows,
       context,
