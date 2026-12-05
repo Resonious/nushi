@@ -36,12 +36,9 @@ import 'package:nushi/theme/theme.dart';
 
 /// Each pull request's tab (Overview, Commits, Checks, Files changed) as
 /// left: a look at a chat comes back to it, and to what was being written
-/// there. Kept across launches too ([pullTabs]).
+/// there. Every pull request's in this run; across launches only the last
+/// [pullTabsKept] changed ([pullTabs]).
 final Map<String, PullSection> _tabLeft = runMap();
-
-/// No pull request's tab left (tests: each starts afresh).
-@visibleForTesting
-void forgetPullTabs() => _tabLeft.clear();
 
 /// Opens [ref]'s pull request at [section] the next time it shows (a
 /// row's View changes, its badge's Show checks).
