@@ -130,10 +130,9 @@ void main() {
     expect(params, isNotEmpty);
   });
 
-  test('whole passes up to 200,000 units, no line state', () {
+  test('whole passes up to 200,000 units', () {
     final engine = nushiSyntax('go');
     expect(engine.wholePassLimit, 200000);
-    expect(engine.lineTokenizer, isNull);
     expect(nushiSyntax('no-such-language').highlightLines(['a', 'b']), [
       null,
       null,

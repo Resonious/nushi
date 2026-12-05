@@ -18,9 +18,6 @@ final class RecordingEngine implements SyntaxEngine {
   final int? wholePassLimit;
 
   @override
-  LineTokenizer? get lineTokenizer => null;
-
-  @override
   List<LineSpans?> highlightLines(List<String> lines) {
     var units = 0;
     for (final l in lines) {

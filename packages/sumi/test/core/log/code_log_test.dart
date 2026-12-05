@@ -11,9 +11,6 @@ final class _OneSpan implements SyntaxEngine {
   const new();
 
   @override
-  LineTokenizer? get lineTokenizer => null;
-
-  @override
   int? get wholePassLimit => null;
 
   @override

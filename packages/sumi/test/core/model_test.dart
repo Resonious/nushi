@@ -25,9 +25,6 @@ final class _LateSource implements FoldSource {
 /// A stand-in highlighter: every line one span of style 1.
 final class _OneSpan implements SyntaxEngine {
   @override
-  LineTokenizer? get lineTokenizer => null;
-
-  @override
   int? get wholePassLimit => null;
 
   @override

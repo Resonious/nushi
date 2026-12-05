@@ -8,9 +8,6 @@ typedef LineSpans = Uint32List;
 /// A highlighter, built inside the document's worker by a
 /// [SyntaxFactory] (B.7.1).
 abstract interface class SyntaxEngine {
-  /// Per-line state, when the engine has it; null for whole-text engines.
-  LineTokenizer? get lineTokenizer;
-
   /// Spans of every line of [lines] from a cold start at the first one.
   /// The only call v1 makes (B.7.2), whatever the engine.
   List<LineSpans?> highlightLines(List<String> lines);
@@ -19,16 +16,6 @@ abstract interface class SyntaxEngine {
   /// whole-document call; null for no limit. Above it only view windows
   /// run.
   int? get wholePassLimit;
-}
-
-/// An engine that can start a line from a saved state.
-abstract interface class LineTokenizer {
-  /// Immutable, with value equality: the scheduler stops when a line's end
-  /// state equals the one stored for it.
-  Object get initialState;
-
-  /// [line]'s spans from [start], and the state at its end.
-  ({LineSpans spans, Object end}) tokenize(String line, Object start);
 }
 
 /// Builds the engine for [language] (the controller's language id). A

@@ -67,7 +67,7 @@ const _coreNames = {
   'WordBreaker',
   'ScriptWords', 'Executor', 'Worker', 'WorkerHandle', 'SyncExecutor',
   'platformExecutor', 'debugDefaultExecutor', 'LineSpans', 'SyntaxEngine',
-  'LineTokenizer', 'SyntaxFactory', 'LineEdit', 'CodeUpdate', 'CodeModel',
+  'SyntaxFactory', 'LineEdit', 'CodeUpdate', 'CodeModel',
   'CodeModelOptions', 'Command', 'IndentUnit', 'Unit', 'insertText',
   'deleteBy', 'moveBy', 'selectAll', 'selectWordAt', 'selectLineAt',
   'insertNewlineAndIndent', 'indentLines', 'outdentLines',

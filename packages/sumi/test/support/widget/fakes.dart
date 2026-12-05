@@ -20,9 +20,6 @@ final class OneSpanEngine implements SyntaxEngine {
   final int? wholePassLimit;
 
   @override
-  LineTokenizer? get lineTokenizer => null;
-
-  @override
   List<LineSpans?> highlightLines(List<String> lines) => [
     for (final l in lines) _spans(l),
   ];

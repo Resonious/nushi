@@ -37,9 +37,6 @@ final class _Comments implements SyntaxEngine {
   int? get wholePassLimit => null;
 
   @override
-  LineTokenizer? get lineTokenizer => null;
-
-  @override
   List<LineSpans?> highlightLines(List<String> lines) {
     var inside = false;
     return [

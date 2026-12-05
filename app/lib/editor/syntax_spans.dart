@@ -23,9 +23,6 @@ final class _NushiSyntax implements SyntaxEngine {
   final String _language;
 
   @override
-  LineTokenizer? get lineTokenizer => null;
-
-  @override
   int? get wholePassLimit => syntaxWholePassLimit;
 
   @override
