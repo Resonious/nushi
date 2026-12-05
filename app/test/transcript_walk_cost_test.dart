@@ -2,11 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/transcript_cursor.dart';
 import 'package:nushi/transcript_flat.dart';
+import 'package:nushi/transcript_line_finds.dart';
 import 'package:nushi/transcript_motions.dart';
 import 'package:nushi/transcript_screen_motions.dart';
 import 'package:nushi/transcript_text.dart';
 import 'package:nushi/transcript_text_objects.dart';
 import 'package:nushi/transcript_vim_edges.dart';
+import 'package:nushi/transcript_vim_places.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -68,7 +70,30 @@ void main() {
     measure('}', blockEnd);
     measure('gg', first);
     measure('G', last);
+    measure('W', bigWordForward);
+    measure('B', bigWordBack);
+    measure('E', bigWordEnd);
+    measure('ge', wordEndBack);
+    measure('gE', bigWordEndBack);
+    measure('^', firstNonBlank);
+    measure(r'3$', (w, s) => lineEnd(w, linesDown(w, s, 2)));
+    for (final (name, forward, till) in [
+      ('f', true, false),
+      ('t', true, true),
+      ('F', false, false),
+      ('T', false, true),
+    ]) {
+      final find = (char: 'z', forward: forward, till: till);
+      measure(name, (w, s) => findOnLine(w, s, find, count: 2) ?? s);
+      measure('$name;', (w, s) => findOnLine(w, s, find, again: true) ?? s);
+    }
     measure('iw', (w, s) => innerWord(w, s).to);
+    measure('iW', (w, s) => innerBigWord(w, s).to);
+    measure('aW', (w, s) => aBigWord(w, s).to);
+    for (final key in ['"', '(', '{', '[', '<']) {
+      measure('i$key', (w, s) => textObject(w, s, key, inner: true)?.to ?? s);
+      measure('a$key', (w, s) => textObject(w, s, key, inner: false)?.to ?? s);
+    }
     measure('aw', (w, s) => aWord(w, s).to);
     measure('ip', (w, s) => block(w, s).to);
     measure('j', vertical);
@@ -83,6 +108,18 @@ void main() {
         anchor: (entry: 999, offset: 0),
         cursor: s,
       );
+      return s;
+    });
+    measure('yy', (w, s) {
+      final (from, to) = lineEnds(w, s, s);
+      selectSpots(
+        rootDelegate(tree.root)!,
+        w,
+        anchor: from,
+        cursor: to,
+        anchorFirst: true,
+      );
+      clearSpots(rootDelegate(tree.root)!);
       return s;
     });
     for (final MapEntry(:key, :value) in cost.entries) {
