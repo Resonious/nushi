@@ -1,5 +1,4 @@
 import 'package:markdown_view/markdown_view.dart';
-import 'package:nushi/chats/status.dart';
 import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -7,6 +6,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion/disclosure.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/motion/paced.dart';
+import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/fold_marks.dart';
 import 'package:nushi/transcript/folds.dart';

@@ -6,8 +6,8 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/settings/settings.dart' show vimKeys;
+import 'package:nushi/text/clock.dart';
 import 'package:nushi/transcript/items.dart';
-import 'package:nushi/transcript/message_actions.dart';
 import 'package:nushi/transcript/selection_lines.dart';
 
 import 'fake_daemon.dart';

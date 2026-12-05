@@ -65,6 +65,31 @@ String dateTime(DateTime when) =>
     '${when.year}-${two(when.month)}-${two(when.day)} '
     '${two(when.hour)}:${two(when.minute)}';
 
+/// [at] as a date and time: "Nov 1, 2026, 8:45 AM".
+String fullTime(DateTime at) {
+  final hour = at.hour % 12 == 0 ? 12 : at.hour % 12;
+  return '${months[at.month - 1].substring(0, 3)} ${at.day}, ${at.year}, '
+      '$hour:${two(at.minute)} ${at.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// A time the daemon sent in milliseconds since the epoch; null for 0
+/// (it didn't see it).
+DateTime? msTime(int ms) =>
+    ms == 0 ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+
+/// "12s", "1m 04s".
+String elapsed(Duration d) => d.inMinutes == 0
+    ? '${d.inSeconds}s'
+    : '${d.inMinutes}m ${two(d.inSeconds % 60)}s';
+
+/// How long something ran, or runs while [runs]: from [started] to
+/// [ended], or to now (ms since the epoch, 0 when not seen); '' unknown.
+String ranFor(int started, int ended, {required bool runs}) {
+  final since = msTime(started);
+  final end = runs ? clock() : msTime(ended);
+  return since == null || end == null ? '' : elapsed(end.difference(since));
+}
+
 /// The time now, for what the app shows counted from it (an age, "Updated
 /// 3m ago", a pull request's last look); tests set their own, a fixed one
 /// before each (`flutter_test_config.dart`), so a golden's ages never move.

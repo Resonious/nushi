@@ -1,5 +1,4 @@
 import 'package:nushi/chats/chat.dart';
-import 'package:nushi/chats/status.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';

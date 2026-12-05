@@ -9,7 +9,6 @@ import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/text/clock.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/transcript/message_actions.dart' show fullTime;
 import 'package:nushi/usage/usage_rows.dart';
 
 // Settings › Usage's account limits (ADR 0136): only what an agent

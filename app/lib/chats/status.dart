@@ -5,7 +5,6 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion/drawn.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/tasks/background_mark.dart';
-import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/tool_calls.dart';
 import 'package:nushi/usage/usage.dart';
@@ -387,24 +386,6 @@ String phaseName(ChatPhase p) => switch (p) {
   .idle => 'idle',
   .archived => 'archived',
 };
-
-/// A time the daemon sent in milliseconds since the epoch; null for 0
-/// (it didn't see it).
-DateTime? msTime(int ms) =>
-    ms == 0 ? null : DateTime.fromMillisecondsSinceEpoch(ms);
-
-/// "12s", "1m 04s".
-String elapsed(Duration d) => d.inMinutes == 0
-    ? '${d.inSeconds}s'
-    : '${d.inMinutes}m ${two(d.inSeconds % 60)}s';
-
-/// How long something ran, or runs while [runs]: from [started] to
-/// [ended], or to now (ms since the epoch, 0 when not seen); '' unknown.
-String ranFor(int started, int ended, {required bool runs}) {
-  final since = msTime(started);
-  final end = runs ? clock() : msTime(ended);
-  return since == null || end == null ? '' : elapsed(end.difference(since));
-}
 
 /// "950 tokens", "12.4k tokens", "1M tokens": [tokens]' short count.
 String tokenCount(int n) => '${tokens(n)} tokens';

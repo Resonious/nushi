@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:nushi/chats/status.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -9,6 +8,7 @@ import 'package:nushi/github/github_parts.dart';
 import 'package:nushi/github/pulls/pull_check_lines.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/github/send_to_agent.dart';
+import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A check's state as an icon and its color, by its kind ([checkKind]):

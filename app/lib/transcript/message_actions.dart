@@ -56,13 +56,6 @@ class MessageActions extends StatelessWidget {
   );
 }
 
-/// [at] as a date and time: "Nov 1, 2026, 8:45 AM".
-String fullTime(DateTime at) {
-  final hour = at.hour % 12 == 0 ? 12 : at.hour % 12;
-  return '${months[at.month - 1].substring(0, 3)} ${at.day}, ${at.year}, '
-      '$hour:${two(at.minute)} ${at.hour < 12 ? 'AM' : 'PM'}';
-}
-
 /// How long ago a message was sent ([ms], since the epoch), the date and
 /// time under the pointer.
 class MessageTime extends StatelessWidget {

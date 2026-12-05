@@ -1,6 +1,5 @@
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/panel_widgets.dart';
-import 'package:nushi/chats/status.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -8,6 +7,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/tasks/background_commands.dart';
 import 'package:nushi/tasks/subagents.dart';
 import 'package:nushi/tasks/workflows.dart';
+import 'package:nushi/text/clock.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 

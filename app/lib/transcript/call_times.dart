@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:nushi/chats/status.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/text/clock.dart';
 import 'package:nushi/text/live_text.dart';
