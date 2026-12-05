@@ -92,6 +92,35 @@ void main() {
       d.dispose();
     });
 
+    testWidgets('the fold keys have rows of their own, Enter a fixed one; '
+        "one moved to another's keys is refused, to free ones saved", (
+      tester,
+    ) async {
+      final d = await _page(tester);
+      expect(_shows(tester, 'foldOpen'), 'zo');
+      expect(_shows(tester, 'foldClose'), 'zc');
+      expect(_shows(tester, 'foldToggle'), 'za');
+      expect(_onRow('foldOpen', 'Open fold'), findsOne);
+      expect(_onRow('foldClose', 'Close fold'), findsOne);
+      expect(find.text('Toggle fold'), findsNWidgets(2), reason: 'and ⏎');
+
+      await tapIt(tester, _cap('foldClose'));
+      await vimType(tester, 'zo');
+      await tester.pumpAndSettle();
+      expect(_onRow('foldClose', "zo is Open fold's"), findsOne);
+      expect(vimBindings.value, isEmpty);
+      await pressKey(tester, LogicalKeyboardKey.escape);
+
+      await tapIt(tester, _cap('foldToggle'));
+      await vimType(tester, 'zx');
+      await tester.pumpAndSettle();
+      expect(vimBindings.value, {
+        'foldToggle': ['z', 'x'],
+      });
+      expect(_shows(tester, 'foldToggle'), 'zx');
+      d.dispose();
+    });
+
     testWidgets('a clash is refused with its reason in place, a prefix '
         'clash too; Esc drops the reason, and nothing was saved', (
       tester,

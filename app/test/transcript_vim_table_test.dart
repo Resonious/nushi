@@ -73,6 +73,40 @@ void main() {
       expect(_read(['2', 'H'], visual: true), ['wait', 'viewTop 2']);
     });
 
+    test('the fold keys: z with o, c or a, and Enter, in Normal alone; '
+        'in Visual they mean nothing', () {
+      expect(_read(['z', 'o', 'z', 'c', 'z', 'a', 'Enter']), [
+        'wait',
+        'foldOpen',
+        'wait',
+        'foldClose',
+        'wait',
+        'foldToggle',
+        'foldToggle',
+      ]);
+      expect(_read(['z', 'o', 'z', 'c', 'z', 'a', 'Enter'], visual: true), [
+        'wait',
+        'unknown',
+        'wait',
+        'unknown',
+        'wait',
+        'unknown',
+        'unknown',
+      ]);
+    });
+
+    test('Enter stays Toggle fold when that has no key, and when its keys '
+        'move', () {
+      for (final chosen in [
+        {VimAction.foldToggle: <String>[]},
+        {
+          VimAction.foldToggle: ['z', 'x'],
+        },
+      ]) {
+        expect(_read(['Enter'], table: VimKeyTable.of(chosen)), ['foldToggle']);
+      }
+    });
+
     test('the search keys: / n N *, counted', () {
       expect(_read(['/', 'n', 'N', '*']), [
         'search',

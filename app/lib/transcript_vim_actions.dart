@@ -9,8 +9,8 @@ enum VimIn { normal, visual, both }
 /// it by default (`defaults`): one or two, each a character as typed
 /// (`j`, `G`, `$`), Control with a letter (`Ctrl+D`) or `Esc`. A key
 /// table (`VimKeyTable`) maps keys to these, so a key can be another than
-/// its default. Arrows, PageDown, PageUp and ⌘C (Ctrl+C where Control is
-/// the command key) are fixed beside them. An action that `takes` a
+/// its default. Arrows, PageDown, PageUp, Enter and ⌘C (Ctrl+C where
+/// Control is the command key) are fixed beside them. An action that `takes` a
 /// character reads the key after its own as one: the character `f`
 /// finds, the object `i` selects.
 enum VimAction {
@@ -100,6 +100,17 @@ enum VimAction {
 
   /// The cursor's line scrolled to the view's bottom.
   scrollBottom(['z', 'b']),
+
+  /// The fold at the cursor opened.
+  foldOpen(['z', 'o'], mode: VimIn.normal),
+
+  /// The open fold at the cursor or around it closed, the cursor on its
+  /// header.
+  foldClose(['z', 'c'], mode: VimIn.normal),
+
+  /// The fold at the cursor opened, or closed while open; Enter too,
+  /// fixed.
+  foldToggle(['z', 'a'], mode: VimIn.normal),
 
   /// The find bar, to look for text.
   search(['/']),

@@ -86,8 +86,8 @@ List<ShortcutGroup> shortcutGroupsShown() => [
 /// The transcript's Vim keys (ADR 0157), listed only while the setting
 /// is on: a row for each binding, which changes (`VimKeyRow`), written as
 /// Vim writes keys (`j`, `G`, `gg`), then the keys that stay, the arrows,
-/// the page keys, counts, the copy key, the text objects' second keys and
-/// Esc letting go of a pending key.
+/// the page keys, Enter toggling a fold, counts, the copy key, the text
+/// objects' second keys and Esc letting go of a pending key.
 List<ShortcutEntry> _vimRows() {
   ShortcutEntry fixed(String label, String keys, List<SingleActivator> m) =>
       (label: label, binding: null, vim: null, keys: keys, match: m);
@@ -99,6 +99,7 @@ List<ShortcutEntry> _vimRows() {
     k(LogicalKeyboardKey.arrowRight),
   ];
   final pages = [k(LogicalKeyboardKey.pageDown), k(LogicalKeyboardKey.pageUp)];
+  final enter = k(LogicalKeyboardKey.enter);
   final copy = SingleActivator(
     LogicalKeyboardKey.keyC,
     meta: commandKey == CommandKey.meta,
@@ -118,6 +119,7 @@ List<ShortcutEntry> _vimRows() {
         ),
     fixed('Left, down, up, right', shown(arrows), arrows),
     fixed('A view down, up', shown(pages), pages),
+    fixed('Toggle fold', keyLabel(enter), [enter]),
     fixed('Count a motion', '1–9', const []),
     fixed('Copy the selection', keyLabel(copy), [copy]),
     fixed('Object: word, big word, block', 'w W p', const []),

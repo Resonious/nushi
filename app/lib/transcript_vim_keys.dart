@@ -118,7 +118,8 @@ final Set<LogicalKeyboardKey> _modifiers = {
   LogicalKeyboardKey.fn,
 };
 
-/// The arrows and the page keys by their names in a binding ([vimFixed]).
+/// The arrows, the page keys and Enter by their names in a binding
+/// ([vimFixed]).
 final Map<LogicalKeyboardKey, String> _fixed = {
   LogicalKeyboardKey.arrowLeft: 'Left',
   LogicalKeyboardKey.arrowRight: 'Right',
@@ -126,6 +127,8 @@ final Map<LogicalKeyboardKey, String> _fixed = {
   LogicalKeyboardKey.arrowUp: 'Up',
   LogicalKeyboardKey.pageDown: 'PageDown',
   LogicalKeyboardKey.pageUp: 'PageUp',
+  LogicalKeyboardKey.enter: 'Enter',
+  LogicalKeyboardKey.numpadEnter: 'Enter',
 };
 
 /// [k]'s letter, lowercase, if it is one of A to Z.

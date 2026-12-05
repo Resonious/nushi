@@ -16,6 +16,7 @@ import 'package:nushi/settings.dart' show vimBindings, vimKeys, vimKeysOn;
 import 'package:nushi/toast.dart';
 import 'package:nushi/transcript_cursor.dart';
 import 'package:nushi/transcript_flat.dart';
+import 'package:nushi/transcript_folds.dart';
 import 'package:nushi/transcript_line_finds.dart';
 import 'package:nushi/transcript_motions.dart';
 import 'package:nushi/transcript_screen_motions.dart';
@@ -32,6 +33,7 @@ import 'package:nushi/vim_key_names.dart' show vimKeysText;
 
 part 'transcript_vim_acts.dart';
 part 'transcript_vim_check.dart';
+part 'transcript_vim_folds.dart';
 part 'transcript_vim_hints.dart';
 part 'transcript_vim_moves.dart';
 part 'transcript_vim_prefs.dart';

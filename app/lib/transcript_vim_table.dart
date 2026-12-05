@@ -14,7 +14,10 @@ const vimEsc = 'Esc';
 /// The command key with C's name: fixed, it copies a Visual selection.
 const vimCopy = 'Copy';
 
-/// The arrows' and the page keys' names and the moves they are fixed to.
+/// The arrows', the page keys' and Enter's names and the actions they are
+/// fixed to, each in the modes its action works in: Enter toggles a fold
+/// in Normal alone. Enter is fixed, not a binding: a binding's row in
+/// Settings takes ⏎ as its end.
 const Map<String, VimAction> vimFixed = {
   'Left': VimAction.left,
   'Right': VimAction.right,
@@ -22,6 +25,7 @@ const Map<String, VimAction> vimFixed = {
   'Up': VimAction.up,
   'PageDown': VimAction.pageDown,
   'PageUp': VimAction.pageUp,
+  'Enter': VimAction.foldToggle,
 };
 
 /// The keys of one mode: those that act alone (`one`), the first keys of
@@ -93,6 +97,7 @@ class VimKeyTable {
         }
       }
       for (final MapEntry(:key, :value) in vimFixed.entries) {
+        if (!value.worksIn(visual: visual)) continue;
         if (!two.containsKey(key)) one.putIfAbsent(key, () => value);
       }
       if (visual && !two.containsKey(vimCopy)) {

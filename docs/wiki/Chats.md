@@ -176,9 +176,10 @@ With Vim mode on, you can move a cursor through the transcript and select text a
 1. Open **Settings**, then **General**, and turn on **Vim mode**.
 2. In the message box, press **Esc**. A cursor shows in the transcript, and a pill at its bottom left says **Normal**.
 3. Move with `h` `j` `k` `l`, `w` `b` `e`, `0` `$`, `{` `}`, `gg` `G`, or ⌃D and ⌃U, and `f` with a character to jump to it on the line. A number first repeats a move (`3j`). Press `/` to search: type, then press Enter to put the cursor on the match, and `n` or `N` for the next or previous one.
-4. Press `v` to select characters or `V` to select whole lines, and move to grow the selection. The pill then shows the keys to reply and to ask a side chat.
-5. Press `y` to copy it, `r` to reply to it, or `s` to ask a side chat about it. In Normal mode, `yy` copies the cursor's line.
-6. Press `i` (or click the box) to go back to writing.
+4. On a folded thing, such as a **Thought** or a tool call's row, press `zo` to open it, `zc` to close it, or `za` or Enter to do either. Inside what's open, `zc` closes it and the cursor goes back to its header.
+5. Press `v` to select characters or `V` to select whole lines, and move to grow the selection. The pill then shows the keys to reply and to ask a side chat.
+6. Press `y` to copy it, `r` to reply to it, or `s` to ask a side chat about it. In Normal mode, `yy` copies the cursor's line.
+7. Press `i` (or click the box) to go back to writing.
 
 With Vim mode on, Esc never stops the agent: ⌃C does. Settings › Keyboard shortcuts lists every Vim key while the setting is on, and you can change any of them there, Esc and ⌃C included: click a row and type the new key, or two keys in turn. A key that clashes with another is refused, with the reason.
 
