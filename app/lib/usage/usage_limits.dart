@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:nushi/agents/agent_mark.dart';
 import 'package:nushi/agents/agents.dart';
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';

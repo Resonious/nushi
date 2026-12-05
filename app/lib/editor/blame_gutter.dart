@@ -3,8 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:nushi/changes/changes_span.dart';
-import 'package:nushi/changes/commits.dart'
-    show agoShort, agoShortLongest, dateTime;
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/controls/controls.dart';
 import 'package:nushi/controls/toast.dart';

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:markdown_view/markdown_view.dart';
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/controls/controls.dart';
 import 'package:nushi/controls/slow_toast.dart';
 import 'package:nushi/controls/toast.dart';
@@ -430,7 +429,7 @@ String? updatedLine(
   bool failed = false,
 }) {
   if (updated == null) return loading ? 'Loading…' : null;
-  final when = ago(clock().difference(updated), updated);
+  final when = ago(updated);
   if (failed && !loading) return '$couldNotRefresh, as of $when';
   return 'Updated $when${loading ? refreshingWords : ''}';
 }

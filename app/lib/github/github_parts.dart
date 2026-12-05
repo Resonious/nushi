@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/new_chat.dart';
 import 'package:nushi/controls/folder_button.dart';

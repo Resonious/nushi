@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';

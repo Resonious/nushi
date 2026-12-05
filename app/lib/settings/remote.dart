@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
-import 'package:nushi/changes/commits.dart' show agoAt;
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';

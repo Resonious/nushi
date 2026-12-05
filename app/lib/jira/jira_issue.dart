@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:nushi/agents/agent_mark.dart';
 import 'package:nushi/agents/agents.dart';
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/controls/folder_button.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';

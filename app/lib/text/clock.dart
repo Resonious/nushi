@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -21,6 +22,48 @@ const months = [
 
 /// [n] in two digits, as a date or a clock writes it: 7 as "07".
 String two(int n) => '$n'.padLeft(2, '0');
+
+/// How long ago [when] was at [now] (the [clock]'s time unless given):
+/// "just now", "5m ago", "3h ago", "2d ago", then the date.
+String ago(DateTime when, [DateTime? now]) {
+  final age = (now ?? clock()).difference(when);
+  return switch (age) {
+    _ when age.inMinutes < 1 => 'just now',
+    _ when age.inHours < 1 => '${age.inMinutes}m ago',
+    _ when age.inDays < 1 => '${age.inHours}h ago',
+    _ when age.inDays < 30 => '${age.inDays}d ago',
+    _ => '${when.year}-${two(when.month)}-${two(when.day)}',
+  };
+}
+
+/// How long ago [when] (ms since the epoch, as GitHub's and the daemon's
+/// times come) was at [now], as [ago] says it.
+String agoAt(int when, DateTime now) =>
+    ago(DateTime.fromMillisecondsSinceEpoch(when), now);
+
+/// How long ago, in a list's narrow column: [ago]'s steps without "ago"
+/// ("now", "5m", "3h", "12d"), then weeks ("5w", from 30 days), months
+/// ("3mo", from 13 weeks) and years ("1y"); "11mo" is the longest.
+String agoShort(Duration age) {
+  final d = age.inDays;
+  return switch (age) {
+    _ when age.inMinutes < 1 => 'now',
+    _ when age.inHours < 1 => '${age.inMinutes}m',
+    _ when d < 1 => '${age.inHours}h',
+    _ when d < 30 => '${d}d',
+    _ when d < 91 => '${d ~/ 7}w',
+    _ when d < 365 => '${min(d ~/ 30, 11)}mo',
+    _ => '${d ~/ 365}y',
+  };
+}
+
+/// [agoShort]'s longest form, which its column is sized for.
+const agoShortLongest = '11mo';
+
+/// A time as a hover says it: "2026-09-16 14:05".
+String dateTime(DateTime when) =>
+    '${when.year}-${two(when.month)}-${two(when.day)} '
+    '${two(when.hour)}:${two(when.minute)}';
 
 /// The time now, for what the app shows counted from it (an age, "Updated
 /// 3m ago", a pull request's last look); tests set their own, a fixed one

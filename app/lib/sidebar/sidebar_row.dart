@@ -1,5 +1,4 @@
 import 'package:nushi/agents/agent_mark.dart';
-import 'package:nushi/changes/commits.dart' show agoShort;
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/chat_colors.dart';
 import 'package:nushi/chats/chat_menu.dart';

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:nushi/actions/palette.dart';
-import 'package:nushi/changes/commits.dart' show ago;
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/chat_files.dart';
 import 'package:nushi/chats/panel_widgets.dart';
@@ -227,10 +226,7 @@ class _FileRow extends StatelessWidget {
           tooltip: [
             // A path and a run's name are an agent's text: plain, so they
             // can't reorder or hide what's around them.
-            [
-              plainName(f),
-              if (when != null) ago(clock().difference(when), when),
-            ].join(', '),
+            [plainName(f), if (when != null) ago(when)].join(', '),
             if (gone) 'Not there any more',
             if (run != null) 'Written by the workflow ${plainName(run)}',
           ].join('\n'),

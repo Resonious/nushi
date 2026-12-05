@@ -3,7 +3,6 @@ import 'dart:math' show max;
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/controls/controls.dart';
 import 'package:nushi/controls/folder_button.dart';
@@ -445,5 +444,5 @@ DateTime? _modified(String path) {
 /// it last changed ("docs, 2m ago").
 String fileDetail(String path, DateTime? changed) => [
   folderOf(path),
-  if (changed != null) ago(clock().difference(changed), changed),
+  if (changed != null) ago(changed),
 ].where((s) => s.isNotEmpty).join(', ');

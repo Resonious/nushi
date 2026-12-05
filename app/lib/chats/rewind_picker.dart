@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:nushi/actions/palette.dart';
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/rewind.dart';
 import 'package:nushi/composer/replies.dart';
@@ -187,7 +186,7 @@ class _RewindPickerState extends State<RewindPicker> {
                 Padding(
                   padding: const EdgeInsets.only(left: 12),
                   child: Text(
-                    ago(now.difference(sent), sent),
+                    ago(sent, now),
                     style: theme.ui(t.textMuted, size: 12),
                   ),
                 ),

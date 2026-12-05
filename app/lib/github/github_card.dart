@@ -1,4 +1,3 @@
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/controls/line_icons.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -223,10 +222,7 @@ class GitHubCardBody extends StatelessWidget {
         ),
         if (look.error != null && at != null) ...[
           const SizedBox(height: 8),
-          Text(
-            "Couldn't ask GitHub. As it was ${ago(now.difference(at), at)}.",
-            style: muted,
-          ),
+          Text("Couldn't ask GitHub. As it was ${ago(at, now)}.", style: muted),
         ],
       ],
     );

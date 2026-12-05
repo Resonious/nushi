@@ -1,4 +1,3 @@
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/preview/preview.dart';
@@ -203,7 +202,7 @@ class TreeRowView extends StatelessWidget {
     final what = [
       plainPath(r.path),
       if (r.kind == TreeRowKind.file) diskSize(r.size),
-      if (r.modified case final m?) ago(clock().difference(m), m),
+      if (r.modified case final m?) ago(m),
       ?dot,
       if (r.ignored) 'ignored by git',
       if (r.linked) 'a link',

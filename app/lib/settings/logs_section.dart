@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:nushi/changes/commits.dart' show dateTime;
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/app_install.dart';
 import 'package:nushi/daemon/bundled_daemon.dart';
@@ -10,6 +9,7 @@ import 'package:nushi/native/native.dart';
 import 'package:nushi/settings/daemon_settings.dart';
 import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/sidebar/status_bar.dart' show restartDaemonAsking;
+import 'package:nushi/text/clock.dart';
 
 /// Reveals the daemon's log (nushid.log, app.log beside it) in the file
 /// manager.

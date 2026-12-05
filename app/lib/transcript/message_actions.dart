@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:markdown_view/markdown_view.dart';
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/text/clock.dart';

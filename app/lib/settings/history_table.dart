@@ -1,10 +1,10 @@
 import 'package:nushi/agents/agents.dart';
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/controls/folder_button.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A size on disk: "500 bytes", "840 KB", "12.4 MB", "1.2 GB".
@@ -285,7 +285,7 @@ class HistoryRowView extends StatelessWidget {
           child: tooltip(
             context,
             dateTime(r.last),
-            Text(ago(now.difference(r.last), r.last), style: small),
+            Text(ago(r.last, now), style: small),
           ),
         ),
       ],

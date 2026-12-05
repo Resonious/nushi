@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:nushi/changes/commits.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/controls/menu.dart';
 import 'package:nushi/controls/widgets.dart';
