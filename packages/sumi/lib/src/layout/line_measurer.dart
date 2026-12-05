@@ -10,9 +10,8 @@ import 'package:sumi/src/widget/theme.dart';
 
 /// The render box's one way to lay out text (B.3.1): `performLayout` asks
 /// it for each line, or long-line chunk, in view and never builds a
-/// paragraph itself. `LineLayout` implements it over the `LayoutCache`;
-/// `StubMeasurer` measures by cells, so rows, scrolling and gestures work
-/// before real paragraphs do. Internal; its signature is frozen at S2.
+/// paragraph itself. `LineLayout` implements it over the `LayoutCache`.
+/// Internal; its signature is frozen at S2.
 abstract interface class LineMeasurer {
   /// What later layouts draw with; a change of any part makes lookups at
   /// the old values rebuild (B.2.7's key).
