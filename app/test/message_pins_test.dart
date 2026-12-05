@@ -163,7 +163,7 @@ Future<void> _scrollTo(WidgetTester tester, double to) async {
 }
 
 /// Where the message that opens with [text] starts in the scroll.
-double topOf(WidgetTester tester, String text) {
+double _scrollTopOf(WidgetTester tester, String text) {
   final list = tester.getRect(find.byType(SelectionArea)).top;
   final at = tester.getRect(
     find.textContaining(text, findRichText: true).first,
@@ -317,13 +317,13 @@ void main() {
       reason: 'it stays put',
     );
     // a1, a little way down, is current a little way down.
-    await _scrollTo(tester, topOf(tester, 'The relay, line 0'));
+    await _scrollTo(tester, _scrollTopOf(tester, 'The relay, line 0'));
     expect(_current(tester, 4), 1);
 
     // Scrolled up near a pin, it changes as the pin's top crosses the line
     // a third down.
     final third = transcriptScroll(tester).viewportDimension / 3;
-    final a2 = topOf(tester, 'The tests, line 0');
+    final a2 = _scrollTopOf(tester, 'The tests, line 0');
     await _scrollTo(tester, a2 - third - 40);
     expect(_current(tester, 4), 1);
     await _scrollTo(tester, a2 - third + 40);
@@ -372,7 +372,10 @@ void main() {
     );
     final (d, _) = await _window(tester, pins: ['a1', 'a2'], items: items);
     final third = transcriptScroll(tester).viewportDimension / 3;
-    await _scrollTo(tester, topOf(tester, 'The tests, line 0') - third + 30);
+    await _scrollTo(
+      tester,
+      _scrollTopOf(tester, 'The tests, line 0') - third + 30,
+    );
     expect(_current(tester, 3), 2);
     final call = find.text('Read relay/relay.go').first;
     final list = tester.getRect(find.byType(SelectionArea));
@@ -381,7 +384,10 @@ void main() {
     await tester.tap(call);
     await tester.pumpAndSettle();
     expect(transcriptScroll(tester).pixels, before, reason: 'nothing scrolled');
-    expect(topOf(tester, 'The tests, line 0') - before, greaterThan(third));
+    expect(
+      _scrollTopOf(tester, 'The tests, line 0') - before,
+      greaterThan(third),
+    );
     expect(_current(tester, 3), 1);
     await closeView(tester, d);
   }, variant: onMac);
