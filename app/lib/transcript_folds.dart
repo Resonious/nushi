@@ -19,9 +19,10 @@ typedef FoldTurn = ({FoldControl control, bool open, Spot to});
 /// innermost open one, so on a closed fold's header it closes the fold
 /// around that. The cursor stays where it is on opening, as what opens
 /// comes after the header, but where it stands on what folds away (a
-/// thought's newest sentence) it goes to the fold's header; closing, it
-/// goes to the header's start, but where it is on the header's own
-/// text and that text isn't cut while closed.
+/// thought's newest sentence) or the header's own text is cut while
+/// closed (a command's first line, a long text's first lines) it goes to
+/// the header's start; closing, it goes to the header's start, but where
+/// it is on the header's own text and that text isn't cut while closed.
 FoldTurn? foldTurn(TranscriptWalk w, Spot s, FoldKey key) {
   final text = w.text(s.entry);
   if (text.parts.isEmpty) return null;
@@ -42,7 +43,10 @@ FoldTurn? foldTurn(TranscriptWalk w, Spot s, FoldKey key) {
   };
   if (open == control.open) return (control: control, open: open, to: s);
   final title = _title(text, part, target.mark);
-  final stays = open ? !target.inShut : part == title && !target.mark.cuts;
+  // A header cut while closed grows as it opens, so an offset into it, or
+  // past it, would land on other text: the cursor goes to its start.
+  final cuts = target.mark.cuts;
+  final stays = open ? !target.inShut && !cuts : part == title && !cuts;
   return (
     control: control,
     open: open,

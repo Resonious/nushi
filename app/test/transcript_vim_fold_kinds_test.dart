@@ -185,6 +185,55 @@ void main() {
     );
   }, variant: onMac);
 
+  testWidgets("opening a command cut to its first line puts the cursor on "
+      "the header's start, not on the text that grows into its place", (
+    tester,
+  ) async {
+    final (d, vim) = await _above(
+      tester,
+      Item(
+        id: 'sent',
+        kind: ItemKind.ITEM_KIND_USER_MESSAGE,
+        text:
+            'How full is the shed?\n\n'
+            '<bash-input>du -sh shed\nls -la beds</bash-input>\n'
+            '<bash-stdout>41M shed</bash-stdout><bash-stderr></bash-stderr>'
+            '<bash-exit-code>0</bash-exit-code>',
+      ),
+    );
+    await _press(tester, r'$');
+    expect(_at(tester, vim), startsWith('…'));
+    await _press(tester, 'zo');
+    expect(vimText(tester, 'sent'), contains('41M shed'));
+    expect(_at(tester, vim), startsWith('! du -sh shed\nls -la beds'));
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets("Show all on a long output puts the cursor on the output's "
+      'start', (tester) async {
+    final output = [for (var i = 1; i <= 12; i++) 'row $i of the bed'];
+    final (d, vim) = await _above(
+      tester,
+      Item(
+        id: 'count',
+        kind: ItemKind.ITEM_KIND_TOOL_CALL,
+        toolKind: 'other',
+        title: 'Count the beds',
+        status: 'completed',
+        input: output.join('\n'),
+      ),
+    );
+    await _press(tester, 'zo');
+    for (var i = 0; i < 12 && !_at(tester, vim).startsWith('Show all'); i++) {
+      await _press(tester, 'j0');
+    }
+    expect(_at(tester, vim), startsWith('Show all'));
+    await _press(tester, 'zo');
+    expect(vimText(tester, 'count'), contains('row 12'));
+    expect(_at(tester, vim), startsWith('row 1 of'));
+    await closeView(tester, d);
+  }, variant: onMac);
+
   testWidgets('a call with nothing to open is no fold: za flashes the '
       'pill', (tester) async {
     final (d, vim) = await _above(
