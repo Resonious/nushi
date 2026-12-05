@@ -64,6 +64,10 @@ class Find extends ChangeNotifier {
   /// The field takes the focus when the bar opens, or ⌘F again.
   final focus = FocusNode(debugLabel: 'find');
 
+  /// What ⏎ in the bar does in place of a step, while set: the
+  /// transcript's Vim keys' `/` takes the focus back with it.
+  VoidCallback? submit;
+
   String? get query => _query;
   List<String> get hits => _hits;
   int get at => _at;
@@ -241,7 +245,8 @@ const _backKey = SingleActivator(LogicalKeyboardKey.enter, shift: true);
 
 /// The find bar over the transcript: the field, "2 of 7", ↑ and ↓ (up and
 /// down the text, whichever way the find reads), ⏎ onward in its order
-/// ([FindOrder.onward]) and ⇧⏎ back, and × (or Esc) to close. Given
+/// ([FindOrder.onward]; [Find.submit] in its place, while set) and ⇧⏎
+/// back, and × (or Esc) to close. Given
 /// [loadAll] (a chat with more before what it has loaded), a line under
 /// them says the find looks in what's loaded, and Load all takes the rest
 /// ([loading] while it comes). Else, given a [note], a plain line under
@@ -280,9 +285,34 @@ class _FindBarState extends State<FindBar> {
   late final _text = TextEditingController(text: widget.find.query);
 
   @override
+  void initState() {
+    super.initState();
+    widget.find.addListener(_shown);
+  }
+
+  @override
+  void didUpdateWidget(FindBar old) {
+    super.didUpdateWidget(old);
+    if (old.find == widget.find) return;
+    old.find.removeListener(_shown);
+    widget.find.addListener(_shown);
+  }
+
+  @override
   void dispose() {
+    widget.find.removeListener(_shown);
     _text.dispose();
     super.dispose();
+  }
+
+  /// What the find looks for, set while the field isn't focused (the
+  /// transcript's Vim keys' `*`), shows in the field; while it is, the
+  /// field holds what's typed, which the find takes after a pause.
+  void _shown() {
+    final q = widget.find.query;
+    if (q != null && q != _text.text && !widget.find.focus.hasFocus) {
+      _text.text = q;
+    }
   }
 
   @override
@@ -314,8 +344,10 @@ class _FindBarState extends State<FindBar> {
               child: CallbackShortcuts(
                 bindings: {
                   const SingleActivator(LogicalKeyboardKey.escape): f.close,
-                  const SingleActivator(LogicalKeyboardKey.enter): () =>
-                      f.step(on),
+                  const SingleActivator(LogicalKeyboardKey.enter): () {
+                    if (f.submit case final done?) return done();
+                    f.step(on);
+                  },
                   _backKey: () => f.step(-on),
                   const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
                       f.step(1),
