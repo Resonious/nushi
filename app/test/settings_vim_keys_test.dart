@@ -37,12 +37,15 @@ void main() {
       native.conventions = conventions;
       final d = await FakeDaemon([]).connect(tester);
       await pumpSettings(tester, d, SettingsSection.general);
-      expect(find.text('For people who refuse to touch a mouse.'), findsOne);
       expect(
         find.text(
-          'Esc in the message box puts a cursor in the transcript; '
-          '$ctrlC stops the turn.',
+          'Move a cursor through the transcript and select text with '
+          "Vim's keys.",
         ),
+        findsOne,
+      );
+      expect(
+        find.text('Esc in the message box starts it; $ctrlC stops the turn.'),
         findsOne,
       );
       expect(tester.widget<SettingsSwitch>(_switch).value, isFalse);
@@ -71,10 +74,7 @@ void main() {
     };
     await tester.pump();
     expect(
-      find.text(
-        '⌃J in the message box puts a cursor in the transcript; '
-        '⌃G stops the turn.',
-      ),
+      find.text('⌃J in the message box starts it; ⌃G stops the turn.'),
       findsOne,
     );
     d.dispose();
