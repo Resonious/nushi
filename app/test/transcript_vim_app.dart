@@ -152,13 +152,16 @@ Future<void> vimEsc(WidgetTester tester) async {
   await tester.pump();
 }
 
-/// The transcript's text as the cursor reads it in entry [key].
+/// The transcript's text as the cursor reads it in entry [key] (the
+/// outermost with the key: a run's first call has it too).
 String vimText(WidgetTester tester, String key) => EntryText.read(
   tester.renderObject(
-    find.descendant(
-      of: find.byType(TranscriptSelection),
-      matching: find.byKey(ValueKey(key)),
-    ),
+    find
+        .descendant(
+          of: find.byType(TranscriptSelection),
+          matching: find.byKey(ValueKey(key)),
+        )
+        .first,
   ),
   () {},
 ).flat.text;
