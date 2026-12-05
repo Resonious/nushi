@@ -19,7 +19,7 @@ void main() {
     // A top-level pref declaration in settings.dart: `final … = Pref(`, or
     // one of its makers.
     final declared = RegExp(
-      r'^final (?:Pref<.*> )?\w+ = (?:Pref|_plain|_set|_list|_places|_byChat)\b',
+      r'^final (?:Pref<.*> )?\w+ = (?:Pref|_plain|_set|_list|_places|_byChat|_enum|_jsonMap)\b',
       multiLine: true,
     ).allMatches(File('lib/settings/settings.dart').readAsStringSync());
     expect(allPrefs, hasLength(declared.length));

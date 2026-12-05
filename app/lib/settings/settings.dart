@@ -84,10 +84,7 @@ final Pref<List<String>> widgetOrder = _list('cards');
 
 /// What each chat's Changes view shows (a `Scope`'s name), by chat, once
 /// picked.
-final Pref<Map<String, String>> changeScopes = _byChat(
-  'scopes',
-  (v) => v is String ? v : null,
-);
+final Pref<Map<String, String>> changeScopes = _byChat('scopes', _string);
 
 /// Whether the Changes view lists its files flat rather than as a tree.
 final Pref<bool> changesFlat = _plain('flat', false);
@@ -108,14 +105,10 @@ final Pref<bool> filesIgnored = _plain('filesIgnored', false);
 /// Each chat's file tabs (ADR 0070's amendment of 2026-11-19), by chat
 /// id: their names, the one that shows, the provisional one and those
 /// showing their Source (`files_kept.dart` puts them back).
-final Pref<Map<String, KeptTabs>> fileTabsKept = Pref(
+final Pref<Map<String, KeptTabs>> fileTabsKept = _byChat(
   'fileTabs',
-  (v) => _entries(v, KeptTabs.read),
-  write: (m) => {
-    for (final MapEntry(:key, :value) in m.entries) key: value.json,
-  },
-  chats: (m) => m.keys,
-  without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
+  KeptTabs.read,
+  json: (t) => t.json,
 );
 
 /// Where each file stands in each chat's Files pane (`file_places.dart`).
@@ -123,8 +116,8 @@ final Pref<Map<String, Map<String, FilePlace>>> filePlacesKept = Pref(
   'filePlaces',
   readFilePlaces,
   write: writeFilePlaces,
-  chats: (m) => m.keys,
-  without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
+  chats: _chatIds,
+  without: _withoutChats,
 );
 
 /// Each file's folds in each chat's Files pane (`file_folds.dart`).
@@ -132,8 +125,8 @@ final Pref<Map<String, Map<String, List<KeptFold>>>> fileFoldsKept = Pref(
   'fileFolds',
   readFileFolds,
   write: writeFileFolds,
-  chats: (m) => m.keys,
-  without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
+  chats: _chatIds,
+  without: _withoutChats,
 );
 
 /// Whether the Files pane shows its tree beside its viewer (on at first;
@@ -170,10 +163,10 @@ const tabSizes = [2, 4, 8];
 /// Which side of the Files pane its tree is on, as Claude desktop's File
 /// tree position: Automatic (the side away from the transcript, the
 /// right while the panes are right of it), Left or Right.
-final filesTreeSide = Pref<TreeSide>(
+final Pref<TreeSide> filesTreeSide = _enum(
   'filesTreeSide',
-  (v) => TreeSide.values.asNameMap()[v] ?? TreeSide.automatic,
-  write: (side) => side.name,
+  TreeSide.values,
+  TreeSide.automatic,
 );
 
 /// The Files pane's tree's side ([filesTreeSide]).
@@ -241,7 +234,7 @@ const findingHeadingsDefault = 'Key findings, Must address';
 /// it, and refuses what isn't plain text.
 final Pref<Map<String, String>> cardAsks = Pref(
   'cardAsks',
-  (v) => _entries(v, (s) => s is String ? s : null),
+  (v) => _entries(v, _string),
 );
 
 /// The merge method picked last, by host and repository (`host owner/name`):
@@ -249,7 +242,7 @@ final Pref<Map<String, String>> cardAsks = Pref(
 /// repository allows it.
 final Pref<Map<String, String>> mergeMethods = Pref(
   'mergeMethods',
-  (v) => _entries(v, (m) => m is String ? m : null),
+  (v) => _entries(v, _string),
 );
 
 /// The sidebar's project groups, by folder path: the order they were
@@ -289,12 +282,10 @@ final Pref<String?> sidebarProject = _plain('sidebarProject', null);
 /// What the user set for each project's tile (Change tile…), by folder
 /// path: a project not named shows its repository's icon, or its
 /// initials.
-final projectTiles = Pref<Map<String, TileLook>>(
+final Pref<Map<String, TileLook>> projectTiles = _jsonMap(
   'projectTiles',
-  (v) => _entries(v, TileLook.read),
-  write: (tiles) => {
-    for (final MapEntry(:key, :value) in tiles.entries) key: value.toJson(),
-  },
+  TileLook.read,
+  (t) => t.toJson(),
 );
 
 /// Gives [folder]'s tile [look]; an empty one puts it back as it is by
@@ -362,15 +353,15 @@ final Pref<bool> pinnedEveryProject = _plain('pinnedEveryProject', true);
 /// The sidebar's arrangement, from its Arrange menu (`arrangement.dart`):
 /// what it groups its chats by, how it sorts them and which way (the
 /// newest first unless ascending), and what its rows show.
-final sidebarGroupBy = Pref<GroupBy>(
+final Pref<GroupBy> sidebarGroupBy = _enum(
   'sidebarGroupBy',
-  (v) => GroupBy.values.asNameMap()[v] ?? GroupBy.project,
-  write: (g) => g.name,
+  GroupBy.values,
+  GroupBy.project,
 );
-final sidebarSort = Pref<SortBy>(
+final Pref<SortBy> sidebarSort = _enum(
   'sidebarSort',
-  (v) => SortBy.values.asNameMap()[v] ?? SortBy.manual,
-  write: (s) => s.name,
+  SortBy.values,
+  SortBy.manual,
 );
 final Pref<bool> sidebarAscending = _plain('sidebarAscending', false);
 
@@ -378,12 +369,10 @@ final Pref<bool> sidebarAscending = _plain('sidebarAscending', false);
 /// header's Sort button (ADR 0120): a project not named sorts as
 /// [sidebarSort] and [sidebarAscending] say, the sidebar's, which stays
 /// the default. Only while the sidebar is grouped by project.
-final projectSorts = Pref<Map<String, ProjectSort>>(
+final Pref<Map<String, ProjectSort>> projectSorts = _jsonMap(
   'projectSorts',
-  (v) => _entries(v, ProjectSort.read),
-  write: (sorts) => {
-    for (final MapEntry(:key, :value) in sorts.entries) key: value.toJson(),
-  },
+  ProjectSort.read,
+  (s) => s.toJson(),
 );
 final sidebarShows = Pref<Set<RowPart>>(
   'sidebarShows',
@@ -457,10 +446,7 @@ final Pref<Map<String, List<String>>> checksSeen = _byChat(
 
 /// The pull request each chat's Pull request tab shows, picked among its
 /// several (ADR 0117), as host/owner/repo#n.
-final Pref<Map<String, String>> pickedPulls = _byChat(
-  'pickedPulls',
-  (v) => v is String ? v : null,
-);
+final Pref<Map<String, String>> pickedPulls = _byChat('pickedPulls', _string);
 
 /// The widths panes were dragged to, by pane (see `Resizable`). Not the
 /// details panel's, which is fixed (ADR 0092): an older `details` width is
@@ -507,10 +493,10 @@ String? _family(Object? saved) =>
 
 /// The app's appearance (Settings › General, and View's items): light,
 /// dark or as the system is.
-final appearance = Pref<ThemeMode>(
+final Pref<ThemeMode> appearance = _enum(
   'appearance',
-  (v) => ThemeMode.values.asNameMap()[v] ?? ThemeMode.system,
-  write: (mode) => mode.name,
+  ThemeMode.values,
+  ThemeMode.system,
 );
 
 /// The color theme (Settings › General's Theme, ADR 0086): a built-in's
@@ -607,10 +593,10 @@ bool get newEditorOn => newCodeEditor.value ?? newEditorDefault;
 
 /// The span of days Settings › Usage shows (ADR 0136): the last 7 days
 /// until another is picked.
-final usageRange = Pref<UsageRange>(
+final Pref<UsageRange> usageRange = _enum(
   'usageRange',
-  (v) => UsageRange.values.asNameMap()[v] ?? UsageRange.week,
-  write: (r) => r.name,
+  UsageRange.values,
+  UsageRange.week,
 );
 
 /// The agents whose servers are folded on Settings › MCP servers, by
@@ -639,7 +625,7 @@ final Pref<Map<String, String>> shortcutKeys = Pref(
               when v is! String)
             k: v,
     };
-    return _entries(v, (s) => s is String ? s : null);
+    return _entries(v, _string);
   },
   write: (keys) {
     _otherShortcuts = {
@@ -669,14 +655,10 @@ final whereYouWere = Pref<Where?>(
 /// Each chat as it was left (`chat_looks.dart`), by chat id, for the last
 /// [ChatLook.chats] changed: its tab, panes, terminal tab, the file picked
 /// in Changes and the Files tree's open folders.
-final chatLooks = Pref<Map<String, ChatLook>>(
+final Pref<Map<String, ChatLook>> chatLooks = _byChat(
   'chatLooks',
-  (v) => _entries(v, ChatLook.read),
-  write: (m) => {
-    for (final MapEntry(:key, :value) in m.entries) key: value.json,
-  },
-  chats: (m) => m.keys,
-  without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
+  ChatLook.read,
+  json: (l) => l.json,
 );
 
 /// The tool calls and thoughts opened by hand in each chat's transcript
@@ -695,30 +677,26 @@ final Pref<Map<String, List<String>>> chatFolds = _byChat(
 /// last [pullTabsKept] changed.
 final Pref<Map<String, String>> pullTabs = Pref(
   'pullTabs',
-  (v) => _entries(v, (s) => s is String ? s : null),
+  (v) => _entries(v, _string),
 );
 const pullTabsKept = 50;
 
 /// The file shown under each pull request's Files changed, and where its
 /// diff was read (`pull_tabs_kept.dart`), by `host owner/name number`, for
 /// the last [pullTabsKept] changed.
-final pullFiles = Pref<Map<String, PullFile>>(
+final Pref<Map<String, PullFile>> pullFiles = _jsonMap(
   'pullFiles',
-  (v) => _entries(v, PullFile.read),
-  write: (m) => {
-    for (final MapEntry(:key, :value) in m.entries) key: value.json,
-  },
+  PullFile.read,
+  (f) => f.json,
 );
 
 /// The files of each pull request's Files changed opened or folded by
 /// hand (`pull_tabs_kept.dart`), by `host owner/name number`, for the last
 /// [pullTabsKept] changed.
-final pullFolds = Pref<Map<String, PullFolds>>(
+final Pref<Map<String, PullFolds>> pullFolds = _jsonMap(
   'pullFolds',
-  (v) => _entries(v, PullFolds.read),
-  write: (m) => {
-    for (final MapEntry(:key, :value) in m.entries) key: value.json,
-  },
+  PullFolds.read,
+  (f) => f.json,
 );
 
 /// What the GitHub view showed (`github_place.dart`): the host, the row
@@ -1014,16 +992,47 @@ Pref<List<String>> _list(String key) => Pref(key, (v) => [...?_strings(v)]);
 /// Strings by place (a site, a host, a folder…).
 Pref<Map<String, List<String>>> _places(String key) => Pref(key, _byPlace);
 
-/// Something for each chat, by chat id; [each] reads one (null: wrong).
-Pref<Map<String, V>> _byChat<V extends Object>(
+/// An enum's value, saved by its name: [or] for a name it hasn't.
+Pref<E> _enum<E extends Enum>(String key, List<E> values, E or) =>
+    Pref(key, (v) => values.asNameMap()[v] ?? or, write: (e) => e.name);
+
+/// Something for each key, by key; [each] reads one (null: wrong) and
+/// [json] gives what's saved of one.
+Pref<Map<String, V>> _jsonMap<V extends Object>(
   String key,
   V? Function(Object? saved) each,
-) => Pref(
+  Object? Function(V value) json,
+) => Pref(key, (v) => _entries(v, each), write: (m) => _jsonEntries(m, json));
+
+/// Something for each chat, by chat id; [each] reads one (null: wrong)
+/// and [json], if given, gives what's saved of one (else the value).
+Pref<Map<String, V>> _byChat<V extends Object>(
+  String key,
+  V? Function(Object? saved) each, {
+  Object? Function(V value)? json,
+}) => Pref(
   key,
   (v) => _entries(v, each),
-  chats: (m) => m.keys,
-  without: (m, gone) => {...m}..removeWhere((id, _) => gone.contains(id)),
+  write: json == null ? null : (m) => _jsonEntries(m, json),
+  chats: _chatIds,
+  without: _withoutChats,
 );
+
+/// The chats a map by chat id keeps something for.
+Iterable<String> _chatIds<V>(Map<String, V> m) => m.keys;
+
+/// [m], a map by chat id, without the chats [gone].
+Map<String, V> _withoutChats<V>(Map<String, V> m, Set<String> gone) =>
+    {...m}..removeWhere((id, _) => gone.contains(id));
+
+/// [m] with [json] of each value.
+Map<String, Object?> _jsonEntries<V>(
+  Map<String, V> m,
+  Object? Function(V value) json,
+) => {for (final MapEntry(:key, :value) in m.entries) key: json(value)};
+
+/// [saved] if it's a string.
+String? _string(Object? saved) => saved is String ? saved : null;
 
 /// [saved]'s strings, if it's a list.
 List<String>? _strings(Object? saved) =>
