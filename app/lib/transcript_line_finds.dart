@@ -13,9 +13,11 @@ LineFind reversed(LineFind find) =>
 /// Where [find] goes from [s]: the [count]th of its character on [s]'s
 /// logical line in its direction (or the grapheme just short of it with
 /// `till`); null with fewer than [count] there, as Vim then
-/// doesn't move. [again] (`;` and `,`) starts one grapheme further for
-/// `t` and `T`, so a repeat standing just short of the character finds
-/// the next one rather than staying. Reads [s]'s entry only.
+/// doesn't move. [again] (`;` and `,`) with a [count] of 1 starts one
+/// grapheme further for `t` and `T`, so a repeat standing just short of
+/// the character finds the next one rather than staying; with a larger
+/// count the character next to it counts, as in Vim. Reads [s]'s entry
+/// only.
 Spot? findOnLine(
   Texts t,
   Spot s,
@@ -29,7 +31,7 @@ Spot? findOnLine(
   int step(int o) => find.forward ? f.after(o) : f.before(o);
   bool inLine(int o) => o >= start && o < end;
   var o = step(s.offset);
-  if (again && find.till && inLine(o)) o = step(o);
+  if (again && find.till && count == 1 && inLine(o)) o = step(o);
   var seen = 0;
   for (; inLine(o); o = step(o)) {
     if (f.graphemeAt(o) != find.char || ++seen < count) continue;

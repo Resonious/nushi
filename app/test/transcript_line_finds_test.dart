@@ -28,6 +28,22 @@ void main() {
     expect(findOnLine(t, at(0, 5), _t(','), again: true), at(0, 16));
   });
 
+  test('a repeat of t with a count counts the character next to it, as '
+      'Vim skips it only for a count of 1', () {
+    final commas = FlatTexts([
+      ['ax,b,c,d'],
+    ]);
+    expect(findOnLine(commas, at(0, 1), _t(','), again: true), at(0, 3));
+    expect(
+      findOnLine(commas, at(0, 1), _t(','), count: 2, again: true),
+      at(0, 3),
+    );
+    expect(
+      findOnLine(commas, at(0, 7), _bigT(','), count: 2, again: true),
+      at(0, 5),
+    );
+  });
+
   test('F and T look back, T just after; a repeat of T goes on too', () {
     expect(findOnLine(t, at(0, 20), _bigF('(')), at(0, 15));
     expect(findOnLine(t, at(0, 20), _bigF('('), count: 2), at(0, 4));
