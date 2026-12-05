@@ -10,7 +10,6 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/motion/motion.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/transcript/transcript.dart';
 
@@ -216,10 +215,8 @@ void main() {
   }, variant: onMac);
 
   testWidgets('on the phone, too', (tester) async {
-    viewport(tester, const Size(390, 844), ratio: 3);
-    final platform = PhonePlatform()..saved = pairedRecord();
     final (fake, sends) = _fake();
-    final phone = await startPhone(tester, fake, platform: platform);
+    final phone = await startPhone(tester, fake, ratio: 3);
     await tester.tap(find.text('Fix the login'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Add a test for it');

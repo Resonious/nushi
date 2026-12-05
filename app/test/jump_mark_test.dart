@@ -473,12 +473,17 @@ void main() {
       final c = chat('a', 'claude', 'Fix the flaky relay test');
       final status = ChatStatus(busy: true);
       for (final size in const [Size(390, 844), Size(430, 932)]) {
-        viewport(tester, size, ratio: 3, brightness: b);
         final fake = FakeDaemon([c])
           ..answer = (input) => input is GetChatRequest
               ? GetChatResponse(chat: c, items: longChat('a'), status: status)
               : null;
-        final phone = await startPhone(tester, fake);
+        final phone = await startPhone(
+          tester,
+          fake,
+          size: size,
+          ratio: 3,
+          brightness: b,
+        );
         await tester.tap(find.text('Fix the flaky relay test'));
         await tester.pumpAndSettle();
         await tester.drag(find.byType(Transcript), const Offset(0, 600));

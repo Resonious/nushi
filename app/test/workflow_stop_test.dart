@@ -5,7 +5,6 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/tasks/subagents.dart';
 import 'package:nushi/tasks/workflow_card.dart';
 import 'package:nushi/tasks/workflow_pane.dart';
@@ -100,13 +99,8 @@ void main() {
 
   testWidgets('on the phone the card opens nothing; the sheet stops the '
       'workflow by its name', (tester) async {
-    viewport(tester, const Size(390, 844), ratio: 3);
     final fake = _fake();
-    final phone = await startPhone(
-      tester,
-      fake,
-      platform: PhonePlatform()..saved = pairedRecord(),
-    );
+    final phone = await startPhone(tester, fake, ratio: 3);
     for (var i = 0; i < 5; i++) {
       await tester.pump(
         const Duration(milliseconds: 200),

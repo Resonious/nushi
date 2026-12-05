@@ -123,10 +123,6 @@ Future<(Phone, FakeDaemon, List<GetChatImageRequest>)> _phone(
   ChatStatus? status,
   Size size = const Size(390, 844),
 }) async {
-  viewport(tester, size, ratio: 3);
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      const FakeAccessibilityFeatures(disableAnimations: true);
-  addTearDown(tester.platformDispatcher.clearAllTestValues);
   final asked = <GetChatImageRequest>[];
   Object? answer(Object input) => switch (input) {
     GetChatRequest() => GetChatResponse(
@@ -138,7 +134,13 @@ Future<(Phone, FakeDaemon, List<GetChatImageRequest>)> _phone(
     _ => otherwise?.call(input),
   };
   final fake = FakeDaemon([_chat])..answer = answer;
-  final phone = await startPhone(tester, fake);
+  final phone = await startPhone(
+    tester,
+    fake,
+    size: size,
+    ratio: 3,
+    still: true,
+  );
   await tester.tap(find.text('Fix the login redirect'));
   await _frames(tester);
   return (phone, fake, asked);

@@ -141,7 +141,6 @@ void main() {
   ]) {
     testWidgets("the phone's chat sheet offers Wake for a sleeping chat, "
         'Sleep for an awake one ($tag)', (tester) async {
-      viewport(tester, size, ratio: 2);
       final fake = FakeDaemon([
         chat(
           'a',
@@ -157,7 +156,7 @@ void main() {
           status: ChatStatus(canSleep: true),
         ),
       ]);
-      final phone = await startPhone(tester, fake);
+      final phone = await startPhone(tester, fake, size: size);
       Future<void> sheet(String title) async {
         await tester.tap(find.text(title));
         await tester.pumpAndSettle();

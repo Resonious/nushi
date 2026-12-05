@@ -38,19 +38,21 @@ Future<(Phone, PhonePlatform)> _app(
   Size size, {
   bool paired = true,
 }) async {
-  viewport(tester, size, ratio: 3);
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      const FakeAccessibilityFeatures(disableAnimations: true);
-  addTearDown(tester.platformDispatcher.clearAllTestValues);
-  final platform = PhonePlatform()..saved = !paired ? null : pairedRecord();
   // Chats in more folders: New chat's folder field comes low on the screen.
   final fake = FakeDaemon([
     _chat,
     for (var i = 0; i < 8; i++)
       chat('f$i', 'claude', 'Elsewhere $i', folder: '/Users/me/p$i', age: i),
   ])..answer = (input) => input is GetChatRequest ? _items() : null;
-  final phone = await startPhone(tester, fake, platform: platform);
-  return (phone, platform);
+  final phone = await startPhone(
+    tester,
+    fake,
+    size: size,
+    ratio: 3,
+    paired: paired,
+    still: true,
+  );
+  return (phone, phone.platform);
 }
 
 /// The visual viewport shrinking to [visible] over a [height] tall app, as

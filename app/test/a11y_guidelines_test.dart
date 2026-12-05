@@ -57,13 +57,13 @@ void main() {
   testWidgets('the phone’s chats: every control labelled and a finger’s '
       'size', (tester) async {
     final semantics = tester.ensureSemantics();
-    viewport(tester, const Size(390, 844), ratio: 3);
     final phone = await startPhone(
       tester,
       FakeDaemon([
         chat('a', 'claude', 'Fix the login redirect'),
         chat('b', 'codex', 'Write the release notes'),
       ]),
+      ratio: 3,
     );
     await tester.pumpAndSettle();
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

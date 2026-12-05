@@ -188,13 +188,9 @@ void main() {
   testWidgets("a running subagent's row on the phone shows which it is", (
     tester,
   ) async {
-    viewport(tester, const Size(390, 844), ratio: 3);
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final c = chat('c', 'claude', 'Callers of store.Get');
     final fake = FakeDaemon([c])..chatItems['c'] = _items();
-    final phone = await startPhone(tester, fake);
+    final phone = await startPhone(tester, fake, ratio: 3, still: true);
     await tester.tap(find.text('Callers of store.Get'));
     await _pump(tester);
     final line = find.byType(SubagentLine);

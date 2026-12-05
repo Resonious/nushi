@@ -166,13 +166,12 @@ void main() {
 
   for (final b in Brightness.values) {
     testWidgets('the phone’s chat, 390×844 (${b.name})', (tester) async {
-      viewport(tester, const Size(390, 844), ratio: 2, brightness: b);
       final c = chat('c', 'claude', 'Why make check vets twice');
       final fake = FakeDaemon([c])
         ..answer = ((input) => input is GetChatRequest
             ? GetChatResponse(chat: c, items: _items)
             : null);
-      final phone = await startPhone(tester, fake);
+      final phone = await startPhone(tester, fake, brightness: b);
       await tester.tap(find.text('Why make check vets twice'));
       await frames(tester, 10, const Duration(milliseconds: 50));
       final t = b == Brightness.dark ? Tokens.dark : Tokens.light;

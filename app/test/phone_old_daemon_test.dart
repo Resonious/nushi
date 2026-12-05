@@ -18,16 +18,6 @@ import 'harness.dart';
 
 const _words = 'Open Nushi on your Mac to update its daemon';
 
-/// iPhones: the screen and its insets (the notch's side on its side).
-const _phones = {
-  '390': (Size(390, 844), EdgeInsets.only(top: 47, bottom: 34)),
-  '430': (Size(430, 932), EdgeInsets.only(top: 59, bottom: 34)),
-  'landscape': (
-    Size(844, 390),
-    EdgeInsets.only(left: 47, right: 47, bottom: 21),
-  ),
-};
-
 /// A daemon at [api] whose PinChats it doesn't know (Unimplemented, as a
 /// daemon older than a call answers it).
 FakeDaemon _daemon(int api) =>
@@ -50,26 +40,15 @@ Future<Phone> _app(
   String phone = '390',
   Brightness b = Brightness.dark,
 }) async {
-  final (size, pad) = _phones[phone]!;
-  final insets = FakeViewPadding(
-    left: pad.left * 2,
-    top: pad.top * 2,
-    right: pad.right * 2,
-    bottom: pad.bottom * 2,
+  final (:size, :insets) = iPhones[phone]!;
+  final p = await startPhone(
+    tester,
+    fake,
+    size: size,
+    insets: insets,
+    brightness: b,
+    still: true,
   );
-  tester.view
-    ..devicePixelRatio = 2
-    ..physicalSize = size * 2
-    ..padding = insets
-    ..viewPadding = insets;
-  tester.platformDispatcher
-    ..platformBrightnessTestValue = b
-    ..accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-      disableAnimations: true,
-    );
-  addTearDown(tester.view.reset);
-  addTearDown(tester.platformDispatcher.clearAllTestValues);
-  final p = await startPhone(tester, fake);
   await tester.pumpAndSettle();
   return p;
 }
@@ -235,11 +214,11 @@ void main() {
     await endPhone(tester, p);
   }, variant: onPhone);
 
-  for (final phone in _phones.keys) {
+  for (final phone in iPhones.keys) {
     for (final b in renderThemes) {
       testWidgets('the bar ($phone, ${b.name})', (tester) async {
         final p = await _app(tester, _daemon(apiFloor - 1), phone: phone, b: b);
-        final (size, pad) = _phones[phone]!;
+        final (:size, insets: pad) = iPhones[phone]!;
         final bar = tester.getRect(find.byType(OldDaemonBar));
         // Across the screen, inside its safe area.
         expect(bar.left, pad.left);

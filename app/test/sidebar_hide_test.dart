@@ -630,7 +630,6 @@ void main() {
   testWidgets('the phone: no button, no key, whatever is saved', (
     tester,
   ) async {
-    viewport(tester, const Size(390, 844), ratio: 2);
     sidebarHidden.value = true;
     final fake = FakeDaemon(_chats());
     final phone = await startPhone(tester, fake);

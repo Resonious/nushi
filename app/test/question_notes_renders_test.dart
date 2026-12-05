@@ -55,16 +55,16 @@ void main() {
         renderTest('the phone, ${state.name}, $name (${b.name})', (
           tester,
         ) async {
-          viewport(tester, size, ratio: 2, brightness: b);
-          tester.platformDispatcher.accessibilityFeaturesTestValue =
-              const FakeAccessibilityFeatures(disableAnimations: true);
-          addTearDown(
-            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-          );
           final fake = FakeDaemon([
             chat('c', 'claude', 'Resume the import', status: _waiting),
           ])..chatItems['c'] = _transcript;
-          final phone = await startPhone(tester, fake);
+          final phone = await startPhone(
+            tester,
+            fake,
+            size: size,
+            brightness: b,
+            still: true,
+          );
           await tester.tap(find.text('Resume the import'));
           await tester.pumpAndSettle();
           await state.make(tester);

@@ -16,7 +16,6 @@ import 'package:nushi/files/open_file.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/phone/artifacts_screen.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/phone/preview_screen.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/text/clock.dart';
@@ -423,13 +422,8 @@ void main() {
   testWidgets('the phone: Artifacts in the bar, then a file full screen', (
     tester,
   ) async {
-    viewport(tester, const Size(390, 844), ratio: 3);
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
-    final platform = PhonePlatform()..saved = pairedRecord();
     final fake = _fake();
-    final phone = await startPhone(tester, fake, platform: platform);
+    final phone = await startPhone(tester, fake, ratio: 3, still: true);
     await tester.tap(find.text('Write the report'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Artifacts 3'));

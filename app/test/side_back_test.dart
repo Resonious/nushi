@@ -171,7 +171,6 @@ void main() {
   }, variant: onMac);
 
   testWidgets('the phone shows no side chat', (tester) async {
-    viewport(tester, const Size(390, 844), ratio: 2);
     final phone = await startPhone(tester, _fake());
     expect(phone.daemon!.chats['c']!.side.value, isNull);
     expect(find.text('Why four each?'), findsNothing);

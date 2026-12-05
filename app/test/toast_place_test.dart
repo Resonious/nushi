@@ -231,10 +231,10 @@ void main() {
   }
 
   testWidgets('the phone: a toast at the bottom', (tester) async {
-    viewport(tester, const Size(390, 844), ratio: 3);
     final phone = await startPhone(
       tester,
       FakeDaemon([chat('a', 'claude', 'Fix the login redirect')]),
+      ratio: 3,
     );
     await tester.pumpAndSettle();
     showToast(

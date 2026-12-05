@@ -124,11 +124,7 @@ void main() {
 
   testWidgets("the phone's preview ignores Tab size, Indent guides and "
       'Scroll past end', (tester) async {
-    viewport(tester, const Size(390, 844), ratio: 3);
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
-    final phone = await startPhone(tester, _fake());
+    final phone = await startPhone(tester, _fake(), ratio: 3, still: true);
     await tester.tap(find.text('Fix the loop'));
     await tester.pumpAndSettle();
     final d = phone.daemon!;

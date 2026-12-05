@@ -10,7 +10,6 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/tasks/workflow_card.dart';
 import 'package:nushi/tasks/workflow_pane.dart';
@@ -146,10 +145,8 @@ void main() {
     testWidgets('the phone at $name: the list, the card, the sheet', (
       tester,
     ) async {
-      viewport(tester, size, ratio: 3);
-      final platform = PhonePlatform()..saved = pairedRecord();
       final fake = _fake();
-      final phone = await startPhone(tester, fake, platform: platform);
+      final phone = await startPhone(tester, fake, size: size, ratio: 3);
       await _settle(tester);
       await render(tester, find.byType(PhoneApp), 'workflow_phone_list_$name');
       await tester.tap(find.text('Review the right-panes branch'));

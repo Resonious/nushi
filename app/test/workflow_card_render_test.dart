@@ -187,10 +187,15 @@ Future<void> _phone(
   Brightness brightness,
   String name,
 ) async {
-  viewport(tester, size, ratio: 3, brightness: brightness);
   final c = chat('c', 'claude', 'Tidy the guides');
   final fake = FakeDaemon([c])..chatItems['c'] = _items();
-  final phone = await startPhone(tester, fake);
+  final phone = await startPhone(
+    tester,
+    fake,
+    size: size,
+    ratio: 3,
+    brightness: brightness,
+  );
   await tester.tap(find.text('Tidy the guides'));
   await frames(tester, 10, const Duration(milliseconds: 100));
   final cards = find.byType(WorkflowCard);

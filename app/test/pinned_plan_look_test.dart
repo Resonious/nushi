@@ -187,18 +187,12 @@ void main() {
     }, variant: onMac);
 
     testWidgets('the phone, ${b.name}', (tester) async {
-      viewport(tester, const Size(390, 844), ratio: 2, brightness: b);
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(
-        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-      );
       final c = chat('c', 'claude', 'Paginate the feed');
       final fake = FakeDaemon([c])
         ..answer = ((input) => input is GetChatRequest
             ? GetChatResponse(chat: c, items: planItems())
             : null);
-      final phone = await startPhone(tester, fake);
+      final phone = await startPhone(tester, fake, brightness: b, still: true);
       await tester.tap(find.text('Paginate the feed'));
       await tester.pumpAndSettle();
       fake.emit(

@@ -14,7 +14,6 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/settings/settings.dart';
 
 import 'fake_daemon.dart';
@@ -134,10 +133,8 @@ void main() {
     testWidgets('the phone at $name: the menu, then files attached', (
       tester,
     ) async {
-      viewport(tester, size, ratio: 3);
-      final platform = PhonePlatform()..saved = pairedRecord();
       final fake = _fake();
-      final phone = await startPhone(tester, fake, platform: platform);
+      final phone = await startPhone(tester, fake, size: size, ratio: 3);
       await tester.tap(find.text('Read the spec'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(plusTooltip));

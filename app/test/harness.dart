@@ -200,21 +200,45 @@ Future<void> endPhone(
   await tester.pump(wait);
 }
 
-/// A phone on [platform] (paired, as [pairedRecord] has it, unless given)
-/// whose daemon answers through [fake], its app shown, started and pumped
-/// a few frames, its chats' drafts kept as the phone keeps them, and no
-/// native edge (`PhoneNative`: a native call fails the test, as it would
-/// in the browser). The window's size and the accessibility features
-/// (Reduce Motion) stay the caller's to set.
+/// A phone on [platform] (unless given, one paired as [pairedRecord] has
+/// it, or not paired without [paired]) whose daemon answers through
+/// [fake], its app shown, started and pumped a few frames, its chats'
+/// drafts kept as the phone keeps them, and no native edge (`PhoneNative`:
+/// a native call fails the test, as it would in the browser). Its window
+/// is [size] at [ratio] device pixels to one, the system in [brightness]
+/// when given, with [insets] (logical pixels) as its safe area when given
+/// (an iPhone's are in [iPhones]), and Reduce Motion on while [still] (the
+/// MediaQuery's disableAnimations); all as they were after the test.
 Future<Phone> startPhone(
   WidgetTester tester,
   Transport fake, {
+  Size size = const Size(390, 844),
+  double ratio = 2,
+  Brightness? brightness,
+  EdgeInsets? insets,
+  bool still = false,
+  bool paired = true,
   PhonePlatform? platform,
 }) async {
+  viewport(tester, size, ratio: ratio, brightness: brightness);
+  if (insets != null) {
+    final padding = FakeViewPadding(
+      left: insets.left * ratio,
+      top: insets.top * ratio,
+      right: insets.right * ratio,
+      bottom: insets.bottom * ratio,
+    );
+    tester.view
+      ..padding = padding
+      ..viewPadding = padding;
+  }
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      FakeAccessibilityFeatures(disableAnimations: still);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   native = PhoneNative();
   late final Phone phone;
   phone = Phone(
-    platform ?? (PhonePlatform()..saved = pairedRecord()),
+    platform ?? (PhonePlatform()..saved = paired ? pairedRecord() : null),
     connectTo: (_) =>
         Daemon(transport: fake, remote: true, drafts: phone.drafts),
   );
@@ -231,6 +255,18 @@ Map<String, Object?> pairedRecord() => {
   'relay': 'wss://relay.example.com',
   'daemon': 'ArJKFXeGeF5z4WCydMz-dOXinj4sE99eMxmb-oJ3qLE',
   'daemonKey': Uint8List(32)..[0] = 9,
+};
+
+/// iPhones a phone test runs on, by name: the screen in logical pixels and
+/// its safe area's insets (the status bar and the home indicator; on its
+/// side, the notch's side too).
+const Map<String, ({Size size, EdgeInsets insets})> iPhones = {
+  '390': (size: Size(390, 844), insets: EdgeInsets.only(top: 47, bottom: 34)),
+  '430': (size: Size(430, 932), insets: EdgeInsets.only(top: 59, bottom: 34)),
+  'landscape': (
+    size: Size(844, 390),
+    insets: EdgeInsets.only(left: 47, right: 47, bottom: 21),
+  ),
 };
 
 /// The folder `NUSHI_RENDERS` names, where [render] writes; null without it.

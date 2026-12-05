@@ -7,7 +7,6 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion/list_motion.dart';
 import 'package:nushi/motion/motion.dart';
-import 'package:nushi/phone/phone.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -16,19 +15,6 @@ List<Chat> _chats() => [
   chat('a', 'claude', 'Fix the flaky relay test'),
   chat('b', 'codex', 'Review the Noise channel', age: 5),
 ];
-
-Future<Phone> _app(
-  WidgetTester tester,
-  FakeDaemon fake, {
-  bool still = false,
-}) async {
-  viewport(tester, const Size(390, 760), ratio: 2);
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      FakeAccessibilityFeatures(disableAnimations: still);
-  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-  final phone = await startPhone(tester, fake);
-  return phone;
-}
 
 /// The height [text]'s section or row takes, as laid out.
 double _height(WidgetTester tester, String text) => tester
@@ -52,7 +38,7 @@ void main() {
   testWidgets('“Needs you” grows in with the chat that needs you, which '
       'leaves its project; it folds once none does', (tester) async {
     final fake = FakeDaemon(_chats());
-    final phone = await _app(tester, fake);
+    final phone = await startPhone(tester, fake, size: const Size(390, 760));
     expect(find.text('Needs you'), findsNothing);
 
     await _needs(tester, fake, true);
@@ -82,7 +68,12 @@ void main() {
   testWidgets('with Reduce Motion the section and its row come and go at '
       'once', (tester) async {
     final fake = FakeDaemon(_chats());
-    final phone = await _app(tester, fake, still: true);
+    final phone = await startPhone(
+      tester,
+      fake,
+      size: const Size(390, 760),
+      still: true,
+    );
     await _needs(tester, fake, true);
     expect(find.text('Needs you'), findsOneWidget);
     expect(find.text('Review the Noise channel'), findsOneWidget);

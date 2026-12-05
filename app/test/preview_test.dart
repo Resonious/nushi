@@ -161,17 +161,12 @@ Future<(Phone, PhonePlatform)> _phone(
   int api = apiVersion,
   Stream<Object>? Function(Object input)? watch,
 }) async {
-  viewport(tester, const Size(390, 844), ratio: 3);
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      const FakeAccessibilityFeatures(disableAnimations: true);
-  addTearDown(tester.platformDispatcher.clearAllTestValues);
-  final platform = PhonePlatform()..saved = pairedRecord();
   final fake = _fake(api: api);
   if (watch != null) fake.streams = watch;
-  final phone = await startPhone(tester, fake, platform: platform);
+  final phone = await startPhone(tester, fake, ratio: 3, still: true);
   await tester.tap(find.text('Write the release report'));
   await tester.pumpAndSettle();
-  return (phone, platform);
+  return (phone, phone.platform);
 }
 
 Finder _previewOf(String id) => find.descendant(

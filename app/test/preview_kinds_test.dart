@@ -14,7 +14,6 @@ import 'package:nushi/phone/diagram_screen.dart';
 import 'package:nushi/phone/page_frame.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/phone/preview_screen.dart';
 import 'package:nushi/preview/preview.dart';
 import 'package:nushi/preview/preview_path.dart';
@@ -490,13 +489,7 @@ void main() {
 
   group('the phone', () {
     Future<Phone> phone(WidgetTester tester) async {
-      viewport(tester, const Size(390, 844), ratio: 3);
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
-      final platform = PhonePlatform()..saved = pairedRecord();
-      final fake = _fake({});
-      final p = await startPhone(tester, fake, platform: platform);
+      final p = await startPhone(tester, _fake({}), ratio: 3, still: true);
       await tester.tap(find.text('The landing page'));
       await tester.pumpAndSettle();
       return p;

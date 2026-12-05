@@ -7,7 +7,6 @@ import 'package:nushi/github/github_items.dart';
 import 'package:nushi/github/github_link_chip.dart';
 import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/phone/ui.dart';
 
 import 'fake_daemon.dart';
@@ -72,12 +71,13 @@ void main() {
           '(${size.width.toInt()}×${size.height.toInt()}, $name)', (
         tester,
       ) async {
-        viewport(tester, size, ratio: 2);
-        tester.platformDispatcher.platformBrightnessTestValue = brightness;
-        addTearDown(tester.platformDispatcher.clearAllTestValues);
         final fake = FakeDaemon([_chat()])..answer = _answer;
-        final platform = PhonePlatform()..saved = pairedRecord();
-        final phone = await startPhone(tester, fake, platform: platform);
+        final phone = await startPhone(
+          tester,
+          fake,
+          size: size,
+          brightness: brightness,
+        );
         await tester.tap(find.text('Add Sub'));
         await tester.pumpAndSettle();
         await tester.pump(GitHubItems.gather);

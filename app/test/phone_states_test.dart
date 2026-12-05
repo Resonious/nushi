@@ -27,12 +27,6 @@ final List<Chat> _chats = [
   chat('b', 'codex', 'Review the Noise channel', age: 5),
 ];
 
-/// iPhones: the screen, and the status bar's and home indicator's insets.
-const _phones = {
-  '390': (Size(390, 844), 47.0, 34.0),
-  '430': (Size(430, 932), 59.0, 34.0),
-};
-
 /// A long chat's item [i]: a step, a tool call, or the agent's message.
 Item _item(int i) => switch (i % 3) {
   0 => Item(
@@ -59,28 +53,24 @@ List<Item> _items(int from, int to) => [
   for (var i = from; i < to; i++) _item(i),
 ];
 
+/// The phone on [fake] as the iPhone named [phone] in [iPhones], in [b].
 Future<Phone> _app(
   WidgetTester tester,
   FakeDaemon fake,
   String phone,
   Brightness b, {
   PhonePlatform? platform,
-}) async {
-  final (size, top, bottom) = _phones[phone]!;
-  tester.view
-    ..devicePixelRatio = 2
-    ..physicalSize = size * 2
-    ..padding = FakeViewPadding(top: top * 2, bottom: bottom * 2)
-    ..viewPadding = FakeViewPadding(top: top * 2, bottom: bottom * 2);
-  tester.platformDispatcher
-    ..platformBrightnessTestValue = b
-    ..accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-      disableAnimations: true,
-    );
-  addTearDown(tester.view.reset);
-  addTearDown(tester.platformDispatcher.clearAllTestValues);
-  final p = await startPhone(tester, fake, platform: platform);
-  return p;
+}) {
+  final (:size, :insets) = iPhones[phone]!;
+  return startPhone(
+    tester,
+    fake,
+    size: size,
+    insets: insets,
+    brightness: b,
+    platform: platform,
+    still: true,
+  );
 }
 
 /// [endPhone] after links that failed: a retry waits up to 30 s.
@@ -89,12 +79,16 @@ Future<void> _end(WidgetTester tester, Phone phone) =>
 
 /// Nothing of [f] under the status bar or the home indicator.
 void _inside(WidgetTester tester, Finder f, String phone) {
-  final (size, top, bottom) = _phones[phone]!;
+  final (:size, :insets) = iPhones[phone]!;
   final r = tester.getRect(f);
-  expect(r.top, greaterThanOrEqualTo(top), reason: 'under the status bar');
+  expect(
+    r.top,
+    greaterThanOrEqualTo(insets.top),
+    reason: 'under the status bar',
+  );
   expect(
     r.bottom,
-    lessThanOrEqualTo(size.height - bottom),
+    lessThanOrEqualTo(size.height - insets.bottom),
     reason: 'under the home indicator',
   );
 }
@@ -102,7 +96,8 @@ void _inside(WidgetTester tester, Finder f, String phone) {
 void main() {
   setUpAll(loadFonts);
 
-  for (final phone in _phones.keys) {
+  // The upright iPhones: [_inside] checks a safe area's top and bottom.
+  for (final phone in const ['390', '430']) {
     for (final b in renderThemes) {
       final name = '${phone}_${b.name}';
 
@@ -383,14 +378,8 @@ void main() {
         }
         return null;
       };
-    final platform = PhonePlatform()..saved = pairedRecord();
-    final p = await _app(
-      tester,
-      fake,
-      '390',
-      Brightness.dark,
-      platform: platform,
-    );
+    final p = await _app(tester, fake, '390', Brightness.dark);
+    final platform = p.platform;
     final link = p.link!;
     // What Phone.start gave the browser's online and pageshow events.
     for (final back in [platform.networkBack!, platform.pageRestored!]) {

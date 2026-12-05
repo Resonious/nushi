@@ -712,10 +712,6 @@ void main() {
   ]) {
     testWidgets("the phone: Files in the chat's sheet, the same tree, a "
         'file full screen, $name', (tester) async {
-      viewport(tester, const Size(390, 844), ratio: 3, brightness: brightness);
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
       final folder = _Folder();
       addTearDown(folder.close);
       final previews = <StreamController<WatchChatFileResponse>>[];
@@ -725,7 +721,13 @@ void main() {
         }
       });
       final fake = _fake(folder, previews);
-      final phone = await startPhone(tester, fake);
+      final phone = await startPhone(
+        tester,
+        fake,
+        ratio: 3,
+        brightness: brightness,
+        still: true,
+      );
       await tester.tap(find.text('Write the report'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Chat'));

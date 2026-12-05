@@ -101,14 +101,16 @@ Future<(Phone, PhonePlatform)> _app(
   Size size = const Size(390, 760),
   Map<String, Object?>? record,
 }) async {
-  viewport(tester, size, ratio: 2, brightness: brightness);
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      const FakeAccessibilityFeatures(disableAnimations: true);
-  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-  final platform = PhonePlatform()
-    ..saved = record ?? (paired ? pairedRecord() : null);
-  final phone = await startPhone(tester, fake, platform: platform);
-  return (phone, platform);
+  final phone = await startPhone(
+    tester,
+    fake,
+    size: size,
+    brightness: brightness,
+    platform: PhonePlatform()
+      ..saved = record ?? (paired ? pairedRecord() : null),
+    still: true,
+  );
+  return (phone, phone.platform);
 }
 
 /// Scrolls Settings down to Forget this Mac (or [machine]), under the
@@ -752,11 +754,7 @@ void main() {
               cause: Unreachable.mac,
             )
           : null;
-    final again = await startPhone(
-      tester,
-      away,
-      platform: PhonePlatform()..saved = platform.saved,
-    );
+    final (again, _) = await _app(tester, away, record: platform.saved);
     expect(phoneHost, same(linuxConventions));
     await again.link!.check();
     await again.link!.check();

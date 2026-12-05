@@ -287,21 +287,17 @@ void main() {
   }, variant: onMac);
 
   testWidgets('on the phone, Continue sends', (tester) async {
-    viewport(
-      tester,
-      const Size(390, 844),
-      ratio: 2,
-      brightness: Brightness.dark,
-    );
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
     final c = chat('c', 'claude', 'Wrap the events');
     final fake = FakeDaemon([c])
       ..answer = ((input) => input is GetChatRequest
           ? GetChatResponse(chat: c, items: _worked)
           : null);
-    final phone = await startPhone(tester, fake);
+    final phone = await startPhone(
+      tester,
+      fake,
+      brightness: Brightness.dark,
+      still: true,
+    );
     await tester.tap(find.text('Wrap the events'));
     await frames(tester, 20, const Duration(milliseconds: 50));
     expect(tester.getRect(_continue).right, lessThanOrEqualTo(390));

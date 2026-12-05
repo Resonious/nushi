@@ -439,7 +439,6 @@ void main() {
   ) async {
     appFont.value = 'Avenir Next';
     codeFont.value = 'Menlo';
-    viewport(tester, const Size(390, 844), ratio: 2);
     final phone = await startPhone(
       tester,
       FakeDaemon([chat('c', 'claude', 'Fix the login')]),

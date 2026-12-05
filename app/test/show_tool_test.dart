@@ -575,10 +575,6 @@ void main() {
     testWidgets('the phone stays where it is; its row offers Preview', (
       tester,
     ) async {
-      viewport(tester, const Size(390, 844), ratio: 3);
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
       final fake = _fake(
         items: [
           agentSays('m', 'The report is written.'),
@@ -587,7 +583,7 @@ void main() {
           _ask('mcp__nushi__show', '{\n  "path": "docs/report.html"\n}'),
         ],
       );
-      final phone = await startPhone(tester, fake);
+      final phone = await startPhone(tester, fake, ratio: 3, still: true);
       await tester.tap(find.text('Write the release report'));
       await tester.pumpAndSettle();
       await _shows(tester, fake, 'docs/report.md');

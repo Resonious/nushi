@@ -460,7 +460,6 @@ void main() {
   testWidgets('the phone: the header is a finger’s target, and it opens', (
     tester,
   ) async {
-    viewport(tester, const Size(390, 844), ratio: 2);
     final c = chat('c', 'claude', 'Set up the job runner');
     final fake = FakeDaemon([c])..chatItems['c'] = [_three()];
     final phone = await startPhone(tester, fake);

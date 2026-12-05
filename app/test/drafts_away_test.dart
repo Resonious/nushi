@@ -6,7 +6,6 @@ import 'package:nushi/composer/drafts_mac.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/phone/platform.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -58,9 +57,9 @@ void main() {
   testWidgets('the phone’s page hidden: the draft is saved at once', (
     tester,
   ) async {
-    final platform = PhonePlatform()..saved = pairedRecord();
     final fake = FakeDaemon([chat('c', 'claude', 'Fix the login redirect')]);
-    final phone = await startPhone(tester, fake, platform: platform);
+    final phone = await startPhone(tester, fake);
+    final platform = phone.platform;
     phone.daemon!.chats['c']!.draft.text.text = 'From the bus';
     await tester.pump(_soon);
     expect(platform.drafts, isNull); // still typing

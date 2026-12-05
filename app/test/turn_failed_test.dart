@@ -373,10 +373,6 @@ void main() {
   testWidgets('a long error wraps on the phone, and a tap sends', (
     tester,
   ) async {
-    viewport(tester, const Size(390, 844), ratio: 2);
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
     final c = chat('c', 'claude', 'Fix the login redirect');
     final fake = FakeDaemon([c])
       ..answer = ((input) => input is GetChatRequest
@@ -388,7 +384,7 @@ void main() {
               ],
             )
           : null);
-    final phone = await startPhone(tester, fake);
+    final phone = await startPhone(tester, fake, still: true);
     await tester.tap(find.text('Fix the login redirect'));
     await frames(tester, 20, const Duration(milliseconds: 50));
     expect(_button, findsOneWidget);

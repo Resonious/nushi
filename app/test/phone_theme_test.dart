@@ -15,12 +15,16 @@ Future<(Phone, PhonePlatform)> _phone(
   WidgetTester tester, {
   String? theme,
 }) async {
-  viewport(tester, const Size(390, 844), ratio: 2, brightness: Brightness.dark);
   final fake = FakeDaemon([chat('c', 'claude', 'Fix the login')]);
   final platform = PhonePlatform()
     ..saved = pairedRecord()
     ..theme = theme;
-  final phone = await startPhone(tester, fake, platform: platform);
+  final phone = await startPhone(
+    tester,
+    fake,
+    brightness: Brightness.dark,
+    platform: platform,
+  );
   return (phone, platform);
 }
 

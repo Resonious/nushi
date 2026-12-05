@@ -81,10 +81,8 @@ void main() {
   testWidgets('turned off, it reads Off though the daemon was not told', (
     tester,
   ) async {
-    final fake = _fake(() => true);
-    final platform = PhonePlatform()..saved = pairedRecord();
-    final phone = await startPhone(tester, fake, platform: platform);
-    platform.push = phone.push = PushState.on;
+    final phone = await startPhone(tester, _fake(() => true));
+    phone.platform.push = phone.push = PushState.on;
     expect(await phone.setPush(on: false), contains('the link dropped'));
     expect(phone.push, PushState.off);
     await endPhone(tester, phone);

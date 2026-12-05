@@ -702,7 +702,6 @@ void main() {
     final name = '${size.width.toInt()}x${size.height.toInt()}_${b.name}';
     testWidgets('the phone: a tap on the rail opens its menu at once, and '
         'a pick takes the older page its pin is on ($name)', (tester) async {
-      viewport(tester, size, ratio: 2, brightness: b);
       final c = _chat(['a1', 'a3', 'a2']);
       final pages = <String>[];
       final fake = FakeDaemon([c])
@@ -720,7 +719,7 @@ void main() {
             _ => null,
           };
         };
-      final phone = await startPhone(tester, fake);
+      final phone = await startPhone(tester, fake, size: size, brightness: b);
       await tester.tap(find.text('Relay restarts'));
       await frames(tester, 10, const Duration(milliseconds: 50));
       // Every pin on the rail, though one is on a page not taken yet; no
@@ -768,7 +767,6 @@ void main() {
   // page not loaded as "Pinned message", and a pick takes its page.
   testWidgets('the phone on a daemon below the floor, without pin titles, '
       'opens the menu at once', (tester) async {
-    viewport(tester, const Size(390, 844), ratio: 2);
     final c = _chat(['a1', 'a3', 'a2'])..messagePins.clear();
     final pages = <String>[];
     final fake = FakeDaemon([c])

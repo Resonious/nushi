@@ -9,7 +9,6 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/text/clock.dart';
 
 import 'fake_daemon.dart';
@@ -138,7 +137,6 @@ void main() {
     renderTest("the phone's Archive, a question to ask, ${b.name}", (
       tester,
     ) async {
-      viewport(tester, const Size(390, 844), ratio: 2, brightness: b);
       final c = chat('a', 'claude', 'Re-pot the ferns', status: ChatStatus());
       final fake = FakeDaemon([c])
         ..answer = (input) => switch (input) {
@@ -148,11 +146,7 @@ void main() {
           ),
           _ => null,
         };
-      final phone = await startPhone(
-        tester,
-        fake,
-        platform: PhonePlatform()..saved = pairedRecord(),
-      );
+      final phone = await startPhone(tester, fake, brightness: b);
       await tester.tap(find.text('Re-pot the ferns'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Chat'));

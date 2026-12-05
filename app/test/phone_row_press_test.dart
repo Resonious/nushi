@@ -39,13 +39,14 @@ void main() {
       testWidgets('a finger on a chat row tints it at once, $name', (
         tester,
       ) async {
-        viewport(tester, size, ratio: 2, brightness: b);
         final phone = await startPhone(
           tester,
           FakeDaemon([
             chat('a', 'claude', 'Fix the login redirect'),
             chat('b', 'codex', 'Write the release notes'),
           ]),
+          size: size,
+          brightness: b,
         );
         await tester.pumpAndSettle();
         expect(find.byType(ChatRow), findsNWidgets(2));
@@ -89,7 +90,6 @@ void main() {
 
   /// A phone on a list of chats long enough to scroll.
   Future<Phone> longList(WidgetTester tester) async {
-    viewport(tester, const Size(390, 844), ratio: 2);
     final phone = await startPhone(
       tester,
       FakeDaemon([

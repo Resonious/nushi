@@ -19,17 +19,8 @@ final List<Chat> _chats = [
 ];
 
 Future<(Phone, PhonePlatform)> _app(WidgetTester tester) async {
-  viewport(tester, const Size(390, 844), ratio: 2);
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      const FakeAccessibilityFeatures(disableAnimations: true);
-  addTearDown(tester.platformDispatcher.clearAllTestValues);
-  final platform = PhonePlatform()..saved = pairedRecord();
-  final phone = await startPhone(
-    tester,
-    FakeDaemon(_chats),
-    platform: platform,
-  );
-  return (phone, platform);
+  final phone = await startPhone(tester, FakeDaemon(_chats), still: true);
+  return (phone, phone.platform);
 }
 
 NavigatorState _nav(WidgetTester tester) =>

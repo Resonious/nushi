@@ -44,10 +44,14 @@ void main() {
     testWidgets('scrolled up, a round ↓ takes the chat back down, $name', (
       tester,
     ) async {
-      viewport(tester, const Size(390, 844), ratio: 3, brightness: brightness);
       final fake = FakeDaemon([_chat])
         ..answer = (input) => input is GetChatRequest ? _items() : null;
-      final phone = await startPhone(tester, fake);
+      final phone = await startPhone(
+        tester,
+        fake,
+        ratio: 3,
+        brightness: brightness,
+      );
       await tester.tap(find.text('Fix the flaky relay test'));
       await tester.pumpAndSettle();
       await tester.drag(

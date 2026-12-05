@@ -8,7 +8,6 @@ import 'package:nushi/github/pulls/pull_link.dart';
 import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';
@@ -98,16 +97,17 @@ void main() {
   for (final size in const [Size(390, 844), Size(430, 932), Size(844, 390)]) {
     testWidgets("the phone: the pull request in the chat's bar, a tap opens "
         'it (${size.width.toInt()}×${size.height.toInt()})', (tester) async {
-      viewport(tester, size, ratio: 2);
-      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
       final fake = FakeDaemon(_chats())
         ..answer = (input) => switch (input) {
           GetChatRequest() => GetChatResponse(chat: _chats().first),
           _ => _states(input),
         };
-      final platform = PhonePlatform()..saved = pairedRecord();
-      final phone = await startPhone(tester, fake, platform: platform);
+      final phone = await startPhone(
+        tester,
+        fake,
+        size: size,
+        brightness: Brightness.dark,
+      );
       await tester.tap(find.text('Add Sub'));
       await tester.pumpAndSettle();
       final chip = find.byType(PullChip);
@@ -147,9 +147,6 @@ void main() {
     testWidgets("the phone's bar: the PR widget's one-line summary, $name", (
       tester,
     ) async {
-      viewport(tester, const Size(390, 844), ratio: 2);
-      tester.platformDispatcher.platformBrightnessTestValue = brightness;
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
       final fake = FakeDaemon(_chats())
         ..answer = (input) => switch (input) {
           GetChatRequest() => GetChatResponse(chat: _chats().first),
@@ -163,8 +160,7 @@ void main() {
           ),
           _ => _states(input),
         };
-      final platform = PhonePlatform()..saved = pairedRecord();
-      final phone = await startPhone(tester, fake, platform: platform);
+      final phone = await startPhone(tester, fake, brightness: brightness);
       await tester.tap(find.text('Add Sub'));
       await tester.pumpAndSettle();
       expect(

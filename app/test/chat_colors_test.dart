@@ -376,9 +376,8 @@ void main() {
 
   for (final b in Brightness.values) {
     testWidgets('the phone’s list, 390×844 (${b.name})', (tester) async {
-      viewport(tester, const Size(390, 844), ratio: 2, brightness: b);
       final fake = FakeDaemon(_chats());
-      final phone = await startPhone(tester, fake);
+      final phone = await startPhone(tester, fake, brightness: b);
       expect(find.byType(ChatRow), findsNWidgets(9));
       expect(tester.takeException(), isNull);
       final tokens = b == Brightness.dark ? Tokens.dark : Tokens.light;

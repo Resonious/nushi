@@ -29,11 +29,6 @@ Future<(Phone, PhonePlatform)> _chatOpen(
   WidgetTester tester, {
   Size size = const Size(390, 844),
 }) async {
-  viewport(tester, size, ratio: 3);
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      const FakeAccessibilityFeatures(disableAnimations: true);
-  addTearDown(tester.platformDispatcher.clearAllTestValues);
-  final platform = PhonePlatform()..saved = pairedRecord();
   final fake = FakeDaemon([_chat])
     ..answer = (input) => input is GetChatRequest
         ? GetChatResponse(
@@ -52,10 +47,16 @@ Future<(Phone, PhonePlatform)> _chatOpen(
             ],
           )
         : null;
-  final phone = await startPhone(tester, fake, platform: platform);
+  final phone = await startPhone(
+    tester,
+    fake,
+    size: size,
+    ratio: 3,
+    still: true,
+  );
   await tester.tap(find.text('Fix the flaky relay test'));
   await tester.pumpAndSettle();
-  return (phone, platform);
+  return (phone, phone.platform);
 }
 
 /// The middle of [word] in the agent's answer.

@@ -10,7 +10,6 @@ import 'package:nushi/motion/motion.dart';
 import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/phone/chat_sheet.dart';
 import 'package:nushi/phone/phone.dart';
-import 'package:nushi/phone/platform.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -27,10 +26,6 @@ Future<(Phone, FakeDaemon)> _sheet(
   required ChatStatus status,
   Object? Function(Object input)? more,
 }) async {
-  viewport(tester, const Size(390, 760), ratio: 2);
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      const FakeAccessibilityFeatures(disableAnimations: true);
-  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   final c = chat('a', 'claude', 'Re-pot the ferns', status: status);
   final fake = FakeDaemon([c])
     ..answer = (input) =>
@@ -42,7 +37,8 @@ Future<(Phone, FakeDaemon)> _sheet(
   final phone = await startPhone(
     tester,
     fake,
-    platform: PhonePlatform()..saved = pairedRecord(),
+    size: const Size(390, 760),
+    still: true,
   );
   await tester.tap(find.text('Re-pot the ferns'));
   await tester.pumpAndSettle();

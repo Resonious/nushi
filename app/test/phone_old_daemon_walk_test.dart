@@ -184,12 +184,6 @@ void main() {
   for (final (api, rpcs) in [(100, api100), (119, api119)]) {
     testWidgets('a phone on an API $api daemon walks its core flows, and '
         'what it lacks says to update it', (tester) async {
-      viewport(tester, const Size(390, 844), ratio: 2);
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(
-        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-      );
       final shot = api == 100;
       Future<void> snap(String name) async {
         if (shot) await render(tester, find.byType(PhoneApp), 'walk_$name');
@@ -245,7 +239,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      final p = await startPhone(tester, old);
+      final p = await startPhone(tester, old, still: true);
       await tester.pumpAndSettle();
 
       // The chats load, under the bar.
