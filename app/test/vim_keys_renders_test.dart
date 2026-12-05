@@ -3,12 +3,15 @@
 // a count pending, Visual over several lines with its Reply and Side chat
 // hints, Visual line, the Reply box `r` opens and the find bar `/` opens;
 // and the setting's row in Settings › General with the group of its keys
-// in Keyboard shortcuts, at rest, a row taking a second key and a row
-// refusing a key. Renders to look at (`make renders`).
+// in Keyboard shortcuts, at rest, a row taking a second key, a row
+// refusing a key and the fold keys' rows; and the cursor on a folded
+// thought's header, then in its words after zo. Renders to look at
+// (`make renders`).
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/composer.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/place.dart';
 import 'package:nushi/replies.dart';
@@ -22,12 +25,65 @@ import 'harness.dart';
 import 'settings_harness.dart';
 import 'transcript_vim_app.dart';
 
+/// A question, a thought, a call and the answer: what the fold keys open.
+final List<Item> _folds = [
+  userSays('u', 'Which seeds go in first?'),
+  Item(
+    id: 'think',
+    kind: ItemKind.ITEM_KIND_THOUGHT,
+    text:
+        'The frost dates decide it. Peas take the cold, so they go in '
+        'first; spinach after them, kale once the soil warms.',
+  ),
+  Item(
+    id: 'read',
+    kind: ItemKind.ITEM_KIND_TOOL_CALL,
+    toolKind: 'read',
+    title: 'Read seeds.md',
+    status: 'completed',
+    text: 'Peas, then spinach, then kale.',
+  ),
+  agentSays('a', 'Peas go in first, then spinach.'),
+];
+
 void main() {
   setUpAll(loadFonts);
   rendersOnly();
 
   for (final size in [const Size(1700, 1000), const Size(720, 900)]) {
     final at = size.width.round();
+    renderTest('render: the cursor on a folded thought, then in its words '
+        'after zo, at $at', (tester) async {
+      for (final brightness in renderThemes) {
+        final theme = brightness.name;
+        Future<void> shot(String name) =>
+            render(tester, find.byType(NushiApp), 'vim_${name}_${at}_$theme');
+        chatFolds.value = const {}; // the theme before opened it
+        final (d, _) = await vimApp(
+          tester,
+          items: _folds,
+          size: size,
+          brightness: brightness,
+        );
+        await tester.tap(
+          find.descendant(
+            of: find.byType(Composer),
+            matching: find.byType(TextField),
+          ),
+        );
+        await tester.pump();
+        await vimEsc(tester);
+        await vimType(tester, 'kk');
+        expect(vimOf(d).cursor!.entry, 'think');
+        await shot('fold_closed');
+        await vimType(tester, 'zo');
+        await tester.pumpAndSettle();
+        await vimType(tester, 'jw');
+        await shot('fold_open');
+        await closeView(tester, d);
+      }
+    }, variant: onMac);
+
     renderTest('render: the chat with the Vim keys off, then Normal, '
         'Visual, Visual line and Reply at $at', (tester) async {
       for (final brightness in renderThemes) {
@@ -160,6 +216,18 @@ void main() {
         await shot('clash');
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
+        // The fold keys' rows.
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('vim-row-foldToggle')),
+          300,
+          scrollable: page,
+        );
+        await Scrollable.ensureVisible(
+          tester.element(find.byKey(const ValueKey('vim-row-foldOpen'))),
+          alignment: .4,
+        );
+        await tester.pumpAndSettle();
+        await shot('folds');
         // The group's end: the stop key and the keys that stay.
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey('shortcut-fixed-Let go of a pending key')),
