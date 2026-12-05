@@ -150,11 +150,9 @@ class SidebarGroups extends StatelessWidget {
   }
 }
 
-/// What a header's drag carries: its group's folder.
+/// What a header's drag carries: a mark that it's a group's header.
 class _Moving {
-  const new(this.folder);
-
-  final String folder;
+  const new();
 }
 
 /// Moves the chat at [from] of [shown] (the rows of [folder]'s group) to
@@ -305,7 +303,7 @@ class _HeaderState extends State<_Header> {
       ),
       builder: (context, open) => LayoutBuilder(
         builder: (context, box) => widget.drag.draggable(
-          data: _Moving(folder),
+          data: const _Moving(),
           feedback: Lifted(name, width: box.maxWidth),
           child: MouseRegion(
             cursor: SystemMouseCursors.grab,

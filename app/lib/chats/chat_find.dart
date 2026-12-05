@@ -66,7 +66,6 @@ class ChatFind extends Find {
   bool _whole = true;
 
   /// The daemon's search stopped at its bound: the count is a floor.
-  bool get more => _more;
   bool _more = false;
 
   /// The far hit a step went to, until its item's matches are laid out.

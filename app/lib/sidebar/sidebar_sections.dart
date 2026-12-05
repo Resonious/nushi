@@ -124,11 +124,9 @@ MenuEntry moveToSectionEntry(
   );
 }
 
-/// What a section's header drag carries: the section.
+/// What a section's header drag carries: a mark that it's a section's.
 class _MovingSection {
-  const new(this.id);
-
-  final String id;
+  const new();
 }
 
 /// The sections ([sections], each with the chats it shows), their headers
@@ -338,7 +336,7 @@ class _SectionHeaderState extends State<_SectionHeader> {
           entries: entries,
           builder: (context, open) => LayoutBuilder(
             builder: (context, box) => widget.drag.draggable(
-              data: _MovingSection(section.id),
+              data: const _MovingSection(),
               enabled: !editing,
               feedback: Lifted(section.name, width: box.maxWidth),
               child: MouseRegion(

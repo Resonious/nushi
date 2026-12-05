@@ -40,10 +40,9 @@ Future<void> openTerminalIn(
 
 /// The header's button for the terminal panel.
 class TerminalButton extends StatelessWidget {
-  const new({required this.chat, required this.daemon, super.key});
+  const new({required this.chat, super.key});
 
   final ChatState chat;
-  final Daemon daemon;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(

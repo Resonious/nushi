@@ -67,11 +67,6 @@ class FilesBar extends StatelessWidget {
   /// The size of the right end's icons, the top row's Expand's.
   static const _icon = 18.0;
 
-  /// The right end's width: its three buttons' boxes, side by side as the
-  /// top row's Expand and × are, so the tree's button sits under Expand
-  /// and the ⋯ under ×, as in Claude desktop. Squeezed under it, fewer.
-  static const double ends = 3 * PaneEndButtons.box;
-
   @override
   Widget build(BuildContext context) {
     final t = NushiTheme.of(context).t;
@@ -96,8 +91,11 @@ class FilesBar extends StatelessWidget {
           builder: (context, box) {
             // Squeezed with the tree on the left, the path's start gives
             // way to the right end's buttons.
-            // Narrower than all three, Collapse goes, then the tree's
-            // button: the ⋯ has both.
+            // The right end's three buttons' boxes sit side by side as
+            // the top row's Expand and × do, so the tree's button is under
+            // Expand and the ⋯ under ×, as in Claude desktop. Narrower
+            // than all three, Collapse goes, then the tree's button: the ⋯
+            // has both.
             final buttons = (box.maxWidth / PaneEndButtons.box).floor().clamp(
               1,
               3,

@@ -18,7 +18,6 @@ const attachKey = Cmd(LogicalKeyboardKey.keyU, includeRepeats: false);
 /// box is read-only ([ChatState.rewinding]) and the + does nothing.
 class PlusMenu extends StatelessWidget {
   const new({
-    required this.chat,
     required this.onAttach,
     required this.onMention,
     required this.onSlash,
@@ -26,8 +25,6 @@ class PlusMenu extends StatelessWidget {
     super.key,
     this.locked = false,
   });
-
-  final ChatState chat;
 
   final VoidCallback onAttach;
   final VoidCallback onMention;

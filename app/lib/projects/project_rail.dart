@@ -93,7 +93,7 @@ class ProjectRail extends StatelessWidget {
       filter: false,
       entries: entries(context, folder),
       builder: (context, open) => drag.draggable(
-        data: _Moving(folder),
+        data: const _Moving(),
         slop: dragSlop,
         // Its middle under the pointer, which is where it lands.
         feedback: Transform.translate(
@@ -211,11 +211,9 @@ class ProjectRail extends StatelessWidget {
   }
 }
 
-/// What a tile's drag carries: its project's folder.
+/// What a tile's drag carries: a mark that it's a project's tile.
 class _Moving {
-  const new(this.folder);
-
-  final String folder;
+  const new();
 }
 
 /// A tile of the rail as a control: [child], 38 square, pressed with a

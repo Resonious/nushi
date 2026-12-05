@@ -71,9 +71,6 @@ class SlowToast {
   VoidCallback? _close;
   bool _ended = false;
 
-  /// Whether it has shown, at any time.
-  bool shown = false;
-
   /// Whether it shows now.
   bool get showing => _close != null;
 
@@ -118,7 +115,6 @@ class SlowToast {
       }
       return true;
     }(), 'reports a wait with no words');
-    shown = true;
     _close = _toasts?.show(
       (_) => ToastLine(words, leading: const Spinner()),
       replace: true,

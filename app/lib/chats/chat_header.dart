@@ -419,7 +419,7 @@ class ChatHeader extends StatelessWidget {
                       // the chat, then the Files pane, the preview's browser
                       // tab and the details panel beside it, left to right.
                       if (!folds.buttons) ...[
-                        TerminalButton(chat: chat, daemon: daemon),
+                        TerminalButton(chat: chat),
                         if (roomy) const SizedBox(width: NushiTheme.iconGap),
                         FilesButton(chat: chat),
                         if (roomy) const SizedBox(width: NushiTheme.iconGap),
