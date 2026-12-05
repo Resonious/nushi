@@ -147,12 +147,14 @@ List<ShortcutEntry> _vimRows() {
     row('Find the word', const [], '*'),
     row('Visual', [k(LogicalKeyboardKey.keyV)]),
     row('Visual line', [k(LogicalKeyboardKey.keyV, shift: true)]),
-    row('Select a word, a block', [
-      i,
+    row('Select inside, around an object', [i, a]),
+    row('Object: word, big word, block', [
       k(LogicalKeyboardKey.keyW),
+      k(LogicalKeyboardKey.keyW, shift: true),
       k(LogicalKeyboardKey.keyP),
-    ], 'IW IP'),
-    row('Select quoted or bracketed text', const [], 'I" I( A" A('),
+    ]),
+    row('Object: quoted text', const [], '" \' `'),
+    row('Object: bracketed text', const [], '( ) [ ] { } < >'),
     row('Swap the ends', [k(LogicalKeyboardKey.keyO)]),
     row('Copy', [k(LogicalKeyboardKey.keyY)]),
     row('Copy the line', [

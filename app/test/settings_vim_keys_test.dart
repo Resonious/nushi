@@ -79,6 +79,10 @@ void main() {
       ('Find, next, back', '/ N ⇧N'),
       ('Find the word', '*'),
       ('Visual line', '⇧V'),
+      ('Select inside, around an object', 'I A'),
+      ('Object: word, big word, block', 'W ⇧W P'),
+      ('Object: quoted text', '" \' `'),
+      ('Object: bracketed text', '( ) [ ] { } < >'),
       ('Back to the message box', 'I A ⇧A ⇧I'),
     ]) {
       final row = find.byKey(ValueKey('shortcut-fixed-$label'));
