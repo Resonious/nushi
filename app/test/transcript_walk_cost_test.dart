@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:markdown_view/markdown_view.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/transcript_cursor.dart';
 import 'package:nushi/transcript_flat.dart';
 import 'package:nushi/transcript_line_finds.dart';
 import 'package:nushi/transcript_motions.dart';
 import 'package:nushi/transcript_screen_motions.dart';
+import 'package:nushi/transcript_search_spots.dart';
 import 'package:nushi/transcript_text.dart';
 import 'package:nushi/transcript_text_objects.dart';
 import 'package:nushi/transcript_vim_edges.dart';
@@ -100,6 +102,13 @@ void main() {
     measure('k', (w, s) => vertical(w, s, down: false));
     measure('⌃D', (w, s) => vertical(w, s, by: 300));
     measure('⌃U', (w, s) => vertical(w, s, by: -300));
+    measure('⌃F', (w, s) => vertical(w, s, by: 560));
+    measure('⌃B', (w, s) => vertical(w, s, by: -560));
+    measure('zz', (w, s) {
+      glyphAt(w, s);
+      return s;
+    });
+    measure('*', (w, s) => searchWord(w, s)!.from);
     measure('cursor', (w, s) => const TranscriptCursor('e1000', 4).spotIn(w)!);
     measure('select', (w, s) {
       selectSpots(
@@ -124,6 +133,58 @@ void main() {
     });
     for (final MapEntry(:key, :value) in cost.entries) {
       expect(value, lessThanOrEqualTo(3 * entry), reason: key);
+    }
+  }, variant: onMac);
+  testWidgets('a search lands walking the match’s entry alone, and H M L '
+      'the entries in view, of a 2,000-entry transcript', (tester) async {
+    final marks = TextMarks();
+    addTearDown(marks.dispose);
+    final tree = await vimTree(tester, [
+      for (var i = 0; i < 2000; i++)
+        (
+          'e$i',
+          TextMarksScope(
+            marks: marks,
+            child: Marks(entry: 'e$i', child: _entry(i)),
+          ),
+        ),
+    ]);
+    marks.look(
+      'entry 1000 ',
+      tree.keys,
+      hit: const Color(0x00000000),
+      now: const Color(0x00000000),
+      edge: const Color(0x00000000),
+    );
+    tester.binding.scheduleFrame();
+    await tester.pump();
+    await tester.pump();
+    expect(marks.marks, hasLength(2));
+    final entry = (tree.walk()..text(1000)).visited;
+
+    final hit = tree.walk();
+    final spot = hitSpot(hit, marks.marks.last);
+    expect(hit.visited, lessThanOrEqualTo(entry));
+    expect(spot!.entry, 1000);
+    expect(hit.flat(1000).text.substring(spot.offset), 'Entry 1000 ends here.');
+    final after = tree.walk();
+    expect(hitAfter(after, (entry: 1000, offset: 0), marks.marks), 1);
+    expect(after.visited, lessThanOrEqualTo(entry));
+
+    final box = tree.walk().box(1000);
+    tree.scroll.jumpTo(tree.scroll.offset + box.top);
+    await tester.pump();
+    final column = tree.walk();
+    final view = viewOf(column.boxes.first.parent! as RenderBox);
+    var shown = 0;
+    for (var e = 0; e < column.length; e++) {
+      if (column.box(e).overlaps(view)) shown++;
+    }
+    expect(shown, inInclusiveRange(2, 30));
+    for (final at in ViewLine.values) {
+      final w = tree.walk();
+      expect(viewLine(w, view, at, count: 4), isNotNull);
+      expect(w.visited, lessThanOrEqualTo(shown * entry), reason: '$at');
     }
   }, variant: onMac);
 }
