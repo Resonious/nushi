@@ -137,16 +137,9 @@ class _NushiAppState extends State<NushiApp> {
     ChecksWatch.of(widget.daemon).start();
     widget.daemon.addListener(_pinChanged);
     _followTab();
-    sidebarHidden.addListener(_sidebarChanged);
+    _looks.addListener(_sidebarChanged);
     sidebarTucked.addListener(_sidebarTucked);
-    // The Files pane's options' labels (view_options.dart).
-    for (final p in _viewPrefs) {
-      p.addListener(_sidebarChanged);
-    }
-    diffUnified.addListener(_sidebarChanged);
-    shortcutKeys.addListener(_keysChanged);
-    vimKeys.addListener(_keysChanged);
-    vimBindings.addListener(_keysChanged);
+    _keyPrefs.addListener(_keysChanged);
     shortcutRecording.addListener(_recordingChanged);
     // The app coming to the front shows its chat again; the daemon knows
     // whether the window shows (focused or not) or is hidden, and the
@@ -287,15 +280,9 @@ class _NushiAppState extends State<NushiApp> {
 
   @override
   void dispose() {
-    sidebarHidden.removeListener(_sidebarChanged);
+    _looks.removeListener(_sidebarChanged);
     sidebarTucked.removeListener(_sidebarTucked);
-    for (final p in _viewPrefs) {
-      p.removeListener(_sidebarChanged);
-    }
-    diffUnified.removeListener(_sidebarChanged);
-    shortcutKeys.removeListener(_keysChanged);
-    vimKeys.removeListener(_keysChanged);
-    vimBindings.removeListener(_keysChanged);
+    _keyPrefs.removeListener(_keysChanged);
     shortcutRecording.removeListener(_recordingChanged);
     widget.daemon.removeListener(_pinChanged);
     _tabOf?.tab.removeListener(_pinChanged);
@@ -357,6 +344,22 @@ class _NushiAppState extends State<NushiApp> {
     filesTree,
     filesChats,
   ];
+
+  /// What the window is built again for: the sidebar shown or hidden, the
+  /// Files pane's options' labels ([_viewPrefs], view_options.dart) and
+  /// the diff's layout.
+  static final Listenable _looks = Listenable.merge([
+    sidebarHidden,
+    ..._viewPrefs,
+    diffUnified,
+  ]);
+
+  /// The keys' prefs, which [_keysChanged] follows.
+  static final Listenable _keyPrefs = Listenable.merge([
+    shortcutKeys,
+    vimKeys,
+    vimBindings,
+  ]);
 
   PlatformMenuItem _appearance(String label, ThemeMode mode) =>
       PlatformMenuItem(
