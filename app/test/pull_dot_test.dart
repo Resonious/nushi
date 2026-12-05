@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/chats/status.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/pulls/pull_states.dart';
@@ -26,7 +27,7 @@ final _link = GitHubLink(
   pull: true,
 );
 
-ChecksMark? _mark(WidgetTester tester) => tester
+StatusMark? _mark(WidgetTester tester) => tester
     .widgetList<CustomPaint>(
       find.descendant(
         of: find.byType(PullDot),
@@ -34,7 +35,7 @@ ChecksMark? _mark(WidgetTester tester) => tester
       ),
     )
     .map((p) => p.painter)
-    .whereType<ChecksMark>()
+    .whereType<StatusMark>()
     .firstOrNull;
 
 double _hop(WidgetTester tester) => tester
@@ -80,10 +81,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(_mark(tester)!.color, t.done);
     expect(_mark(tester)!.ringing, isFalse);
-    expect(_mark(tester)!.scale, greaterThan(1.3));
+    expect(_mark(tester)!.dot, greaterThan(1.3));
     expect(find.byTooltip('#412: checks passed'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 3800));
-    expect(_mark(tester)!.scale, 1);
+    expect(_mark(tester)!.dot, 1);
     expect(_mark(tester)!.color.a, closeTo(1, 0.01));
     await tester.pump(const Duration(milliseconds: 250));
     expect(_mark(tester)!.color.a, inExclusiveRange(0, 1));
@@ -101,7 +102,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 100));
     expect(_mark(tester)!.color, Tokens.dark.crashed);
-    expect(_mark(tester)!.scale, greaterThan(1.3));
+    expect(_mark(tester)!.dot, greaterThan(1.3));
     await tester.pump(const Duration(milliseconds: 450));
     expect(_hop(tester), lessThan(-1));
     await tester.pumpAndSettle();
@@ -125,7 +126,7 @@ void main() {
     states.put(GitHubPull(item: item(412, 'Speed up CI', checks: 'success')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect((_mark(tester)!.color, _mark(tester)!.scale), (Tokens.dark.done, 1));
+    expect((_mark(tester)!.color, _mark(tester)!.dot), (Tokens.dark.done, 1));
     await tester.pump(const Duration(seconds: 5));
     expect(_mark(tester), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -141,9 +142,10 @@ void main() {
     final canvas = Canvas(recorder)
       ..translate(side, side)
       ..scale(8);
-    ChecksMark(
+    StatusMark(
       const Color(0xFFE9AC4C),
       ringing: true,
+      dot: 1,
     ).paint(canvas, const Size.square(6));
     final image = await recorder.endRecording().toImage(
       side.toInt() * 3,

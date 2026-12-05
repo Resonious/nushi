@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/status.dart';
 import 'package:nushi/controls/controls.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -417,10 +418,11 @@ class _PullDotState extends State<PullDot>
           offset: Offset(0, -hop),
           child: CustomPaint(
             size: const Size.square(PullDot.size),
-            painter: ChecksMark(
+            painter: StatusMark(
               color.withValues(alpha: color.a * fade),
               ringing: checks == 'pending' && !still,
-              scale: pop,
+              dot: pop,
+              ringFrom: 1,
               repaint: loopRepaintOf(context),
             ),
           ),
@@ -428,44 +430,6 @@ class _PullDotState extends State<PullDot>
       ),
     );
   }
-}
-
-/// A PR's checks' dot of [color], [scale]d; [ringing], the working ring
-/// grows out of it and fades every 1.6 s on the shared clock
-/// ([loopPhase]). The dot and the ring are drawn from the same centre, the
-/// box's.
-class ChecksMark extends CustomPainter {
-  new(this.color, {required this.ringing, this.scale = 1, Listenable? repaint})
-    : super(repaint: ringing ? repaint : null);
-
-  final Color color;
-  final bool ringing;
-  final double scale;
-
-  // design: a loop's beat, on pulseClock
-  static const period = Duration(milliseconds: 1600);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.shortestSide / 2;
-    if (ringing && loopMoving) {
-      final v = Curves.easeOut.transform(loopPhase(period));
-      canvas.drawCircle(
-        c,
-        r * (1 + 1.6 * v),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = color.withValues(alpha: 0.7 * (1 - v)),
-      );
-    }
-    canvas.drawCircle(c, r * scale, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(ChecksMark old) =>
-      old.color != color || old.ringing != ringing || old.scale != scale;
 }
 
 /// A chat's pull request on the phone, in its bar: the PR widget's

@@ -5,7 +5,6 @@ import 'package:nushi/chats/status.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/projects/tile_images.dart';
@@ -111,8 +110,8 @@ void main() {
           find.byWidgetPredicate(
             (w) =>
                 w is CustomPaint &&
-                w.painter is ChecksMark &&
-                (w.painter! as ChecksMark).ringing,
+                w.painter is StatusMark &&
+                (w.painter! as StatusMark).ringing,
           ),
         ),
       ]) {

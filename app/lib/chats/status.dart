@@ -14,14 +14,30 @@ import 'package:nushi/usage/usage.dart';
 /// again every 1.6 seconds, from the shared clock. Given [halo], the dot
 /// sits in a soft disc of it, half the dot wider all round (a plan's
 /// running step). A ring repaints with what its widget's
-/// [loopRepaintOf] gives.
+/// [loopRepaintOf] gives. The dot and the ring are drawn from the same
+/// centre, the box's.
 class StatusMark extends CustomPainter {
-  new(this.color, {this.ringing = false, this.halo, Listenable? repaint})
-    : super(repaint: ringing ? repaint : null);
+  new(
+    this.color, {
+    this.ringing = false,
+    this.halo,
+    this.dot = 0.55,
+    double? ringFrom,
+    Listenable? repaint,
+  }) : ringFrom = ringFrom ?? dot,
+       super(repaint: ringing ? repaint : null);
 
   final Color color;
   final bool ringing;
   final Color? halo;
+
+  /// The dot's radius, a part of half the box's shortest side (a pull
+  /// request's checks dot is all of it, and more as it pops).
+  final double dot;
+
+  /// Where the ring starts growing, a part of half the box's shortest
+  /// side: the dot's edge unless given.
+  final double ringFrom;
 
   // design: a loop's beat, on pulseClock
   static const period = Duration(milliseconds: 1600);
@@ -29,7 +45,8 @@ class StatusMark extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final r = size.shortestSide / 2 * 0.55;
+    final half = size.shortestSide / 2;
+    final r = half * dot;
     if (halo case final halo?) {
       canvas.drawCircle(c, r * 1.9, Paint()..color = halo);
     }
@@ -37,7 +54,7 @@ class StatusMark extends CustomPainter {
       final v = Curves.easeOut.transform(loopPhase(period));
       canvas.drawCircle(
         c,
-        r * (1 + 1.6 * v),
+        half * ringFrom * (1 + 1.6 * v),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
@@ -49,7 +66,11 @@ class StatusMark extends CustomPainter {
 
   @override
   bool shouldRepaint(StatusMark old) =>
-      old.color != color || old.ringing != ringing || old.halo != halo;
+      old.color != color ||
+      old.ringing != ringing ||
+      old.halo != halo ||
+      old.dot != dot ||
+      old.ringFrom != ringFrom;
 }
 
 /// What a running row with no state words has where [TaskMark] is (a phase

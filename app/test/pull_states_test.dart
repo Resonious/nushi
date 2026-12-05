@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/chats/status.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -79,12 +80,12 @@ void main() {
                       find.descendant(
                         of: find.byTooltip(tip),
                         matching: find.byWidgetPredicate(
-                          (w) => w is CustomPaint && w.painter is ChecksMark,
+                          (w) => w is CustomPaint && w.painter is StatusMark,
                         ),
                       ),
                     )
                     .painter!
-                as ChecksMark)
+                as StatusMark)
             .color;
     expect(dot('#1: checks failing'), t.crashed);
     expect(dot('#2: checks running'), t.needs);
