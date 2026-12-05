@@ -421,6 +421,26 @@ Widget skeletonBar(Tokens t, double width, double height) => Container(
   ),
 );
 
+/// What a view says while what it shows is read: [waiting] in muted ink,
+/// or once the read failed, [error] in the failure's.
+class LoadingText extends StatelessWidget {
+  const new(this.waiting, {super.key, this.error, this.size = 13});
+
+  final String waiting;
+  final String? error;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = NushiTheme.of(context);
+    final t = theme.t;
+    return Text(
+      error ?? waiting,
+      style: theme.ui(error == null ? t.textMuted : t.crashed, size: size),
+    );
+  }
+}
+
 /// What the bar says of what shows: "Updated 3m ago, refreshing" for
 /// what was kept from last time while it's asked again, "Updated 3m ago"
 /// once asking failed, "Loading…" with nothing kept; "Couldn't refresh,

@@ -205,10 +205,7 @@ class _CleanUpDialogState extends State<_CleanUpDialog> {
     final title = p == null ? 'Clean up' : 'Clean up after #${p.ref.number}';
     Widget body;
     if (u == null) {
-      body = Text(
-        _error ?? 'Looking at the worktree…',
-        style: theme.ui(_error == null ? t.textMuted : t.crashed),
-      );
+      body = LoadingText('Looking at the worktree…', error: _error);
     } else {
       final st = u.state;
       final wt = u.worktree;

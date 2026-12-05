@@ -101,12 +101,10 @@ class PullCommitsList extends StatelessWidget {
       if (got == null) {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Text(
-            commits.error ?? 'Loading the commits…',
-            style: theme.ui(
-              commits.error == null ? t.textMuted : t.crashed,
-              size: 12,
-            ),
+          child: LoadingText(
+            'Loading the commits…',
+            error: commits.error,
+            size: 12,
           ),
         );
       }

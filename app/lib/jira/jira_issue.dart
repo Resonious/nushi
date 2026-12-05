@@ -176,10 +176,7 @@ class _JiraIssuePaneState extends State<JiraIssuePane> {
     final i = _issue;
     if (i == null) {
       return Center(
-        child: Text(
-          _error ?? 'Loading ${widget.issueKey}…',
-          style: theme.ui(_error == null ? t.textMuted : t.crashed),
-        ),
+        child: LoadingText('Loading ${widget.issueKey}…', error: _error),
       );
     }
     final now = clock();

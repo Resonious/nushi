@@ -75,12 +75,7 @@ class _GitHubIssuePaneState extends State<GitHubIssuePane> {
     final t = theme.t;
     final i = _issue;
     if (i == null) {
-      return Center(
-        child: Text(
-          _error ?? 'Loading…',
-          style: theme.ui(_error == null ? t.textMuted : t.crashed),
-        ),
-      );
+      return Center(child: LoadingText('Loading…', error: _error));
     }
     final it = i.item;
     return SelectionArea(

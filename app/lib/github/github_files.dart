@@ -193,12 +193,7 @@ class _GitHubFilesState extends State<GitHubFiles> {
     final t = theme.t;
     final read = _files;
     if (read == null) {
-      return Center(
-        child: Text(
-          _error ?? 'Loading the files…',
-          style: theme.ui(_error == null ? t.textMuted : t.crashed),
-        ),
-      );
+      return Center(child: LoadingText('Loading the files…', error: _error));
     }
     final files = _ordered(read);
     final file = files.where((f) => f.path == _path).firstOrNull;
