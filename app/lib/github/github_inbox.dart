@@ -10,6 +10,7 @@ import 'package:nushi/github/github_parts.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/keys/keys.dart';
 import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// An inbox's section: its id (as the daemon's `wide` names it), title,
@@ -389,7 +390,7 @@ class ItemRowState extends State<ItemRow> {
             it.comments,
             Icons.chat_bubble_outline,
             t.textMuted,
-            '${it.comments} comment${it.comments == 1 ? '' : 's'}',
+            counted(it.comments, 'comment'),
           );
     if (n == 0) return null;
     return tooltip(

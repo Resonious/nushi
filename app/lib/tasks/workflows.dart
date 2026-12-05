@@ -1,6 +1,7 @@
 import 'package:nushi/chats/status.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/plain_text.dart';
 
 // A workflow: a run a tool call launched (Claude's Workflow), many
 // subagents in phases, followed by the daemon from the agent's files
@@ -60,7 +61,7 @@ String workflowState(Workflow w, {bool count = true, bool tokens = true}) {
     w.ended.toInt(),
     runs: workflowLive(w),
   );
-  final agents = '${w.agents} agent${w.agents == 1 ? '' : 's'}';
+  final agents = counted(w.agents, 'agent');
   final used = tokens && w.tokens > 0 ? tokenCount(w.tokens.toInt()) : null;
   if (workflowLive(w)) {
     final phase = currentPhase(w);

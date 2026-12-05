@@ -4,6 +4,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/github/send_to_agent.dart';
 import 'package:nushi/github/send_where.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The merge status card's three segments, after GitHub's page.
@@ -60,9 +61,7 @@ List<SegmentState> segmentsOf(GitHubPull p, {int findings = 0}) {
   );
   final open = p.threads.where((x) => !x.resolved).length;
   final resolved = p.threads.length - open;
-  final found = findings == 0
-      ? ''
-      : ', $findings finding${findings == 1 ? '' : 's'}';
+  final found = findings == 0 ? '' : ', ${counted(findings, 'finding')}';
   final comments = seg(
     Segment.comments,
     'Comments',

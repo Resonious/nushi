@@ -4,6 +4,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_items.dart';
 import 'package:nushi/jira/jira_people.dart' show Avatar;
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// An item's state as GitHub draws it (ADR 0117): its icon and color. A
@@ -79,7 +80,7 @@ Widget diffSize(NushiTheme theme, GitHubItem it, {double size = 11.5}) {
 }
 
 /// "3 files", "1 file".
-String filesWords(int n) => '$n file${n == 1 ? '' : 's'}';
+String filesWords(int n) => counted(n, 'file');
 
 /// The hover card of a pull request's or an issue's link (ADR 0117): the
 /// state pill, `owner/repo #n`, its age; the title (two lines at most);
@@ -214,10 +215,7 @@ class GitHubCardBody extends StatelessWidget {
               const SizedBox(width: 2),
               Text(filesWords(it.changedFiles), style: muted),
             ] else
-              Text(
-                '${it.comments} comment${it.comments == 1 ? '' : 's'}',
-                style: muted,
-              ),
+              Text(counted(it.comments, 'comment'), style: muted),
           ],
         ),
         if (look.error != null && at != null) ...[

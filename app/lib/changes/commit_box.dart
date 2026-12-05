@@ -228,7 +228,7 @@ class _CommitBoxState extends State<CommitBox> {
                   ? 'Committing…'
                   : n == 0
                   ? 'Commit'
-                  : 'Commit $n file${n == 1 ? '' : 's'}',
+                  : 'Commit ${counted(n, 'file')}',
               kind: ButtonKind.primary,
               tooltip: n == 0 ? 'Stage a file first' : cmdEnterLabel,
               onPressed: _ready ? _commit : null,

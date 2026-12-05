@@ -6,6 +6,7 @@ import 'package:nushi/github/comment_box.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/spelling/spell_check.dart';
 import 'package:nushi/spelling/spell_field.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// My review's inline comments not sent yet, by pull request; on the Mac
@@ -137,7 +138,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
     final p = widget.pull;
     final n = reviewDrafts(p.item.ref).length;
     final inline = [
-      if (n > 0) '$n inline comment${n == 1 ? '' : 's'} from here',
+      if (n > 0) '${counted(n, 'inline comment')} from here',
       if (p.pendingComments > 0)
         '${p.pendingComments} in your review pending on GitHub',
     ];

@@ -22,5 +22,8 @@ String andList(Iterable<String> all) {
   return '${l.take(l.length - 1).join(', ')} and ${l.last}';
 }
 
+/// [n] and [word], the word plural but for one: "1 file", "3 files".
+String counted(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
+
 /// [s] with its first letter a capital: "idle" as "Idle".
 String capital(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

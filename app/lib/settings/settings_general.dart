@@ -18,6 +18,7 @@ import 'package:nushi/settings/settings.dart';
 import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/settings/settings_updates.dart';
 import 'package:nushi/spelling/speller.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/web/web_views.dart';
 
 /// The choices for when idle chats sleep, in minutes; 0: never.
@@ -30,7 +31,7 @@ const _sleepAfter = {
   300: '5 hours',
 };
 
-String _sleepLabel(int m) => _sleepAfter[m] ?? '$m minute${m == 1 ? '' : 's'}';
+String _sleepLabel(int m) => _sleepAfter[m] ?? counted(m, 'minute');
 
 /// Settings › General: the chats' group (when idle chats sleep, whether
 /// the composer checks spelling, whether Enter starts a line or sends,

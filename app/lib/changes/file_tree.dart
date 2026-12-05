@@ -387,7 +387,7 @@ class _Row extends StatelessWidget {
     };
     final notes = comments == 0
         ? ''
-        : ', $comments review comment${comments == 1 ? '' : 's'}';
+        : ', ${counted(comments, 'review comment')}';
     return Tap(
       onTap: onTap,
       onSecondaryTapUp: onMenu,

@@ -15,6 +15,7 @@ import 'package:nushi/tasks/task_pane.dart';
 import 'package:nushi/tasks/workflow_card.dart';
 import 'package:nushi/tasks/workflows.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/transcript.dart';
 
@@ -647,8 +648,7 @@ class _AgentHead extends StatelessWidget {
                   if (a.model.isNotEmpty) 'Model ${a.model}',
                   a.state,
                   if (_agentTime(a) case final time when time.isNotEmpty) time,
-                  if (a.toolCalls > 0)
-                    '${a.toolCalls} tool call${a.toolCalls == 1 ? '' : 's'}',
+                  if (a.toolCalls > 0) counted(a.toolCalls, 'tool call'),
                 ].join(', '),
                 style: small,
               ),

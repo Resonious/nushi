@@ -9,6 +9,7 @@ import 'package:nushi/github/pulls/pull_todo_items.dart';
 import 'package:nushi/github/send_to_agent.dart';
 import 'package:nushi/github/send_where.dart';
 import 'package:nushi/keys/keys.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The key of thread [x]'s reply box, on pull request [ref]: the Files
@@ -130,7 +131,7 @@ class _ThreadCardState extends State<ThreadCard> {
         : 'Line ${x.line}';
     final authors = {for (final c in x.comments) c.author}.join(', ');
     final n = x.comments.length;
-    final folded = '$n comment${n == 1 ? '' : 's'} by $authors';
+    final folded = '${counted(n, 'comment')} by $authors';
     return Inlay(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

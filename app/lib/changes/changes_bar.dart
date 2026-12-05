@@ -12,6 +12,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/send_where.dart';
 import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/worktrees/related_worktrees.dart';
 
@@ -153,7 +154,7 @@ class ChangesBar extends StatelessWidget {
                           ),
                         if (n > 0 && !short)
                           Text(
-                            '$n file${n == 1 ? '' : 's'}',
+                            counted(n, 'file'),
                             style: theme.ui(t.textSecondary, size: 12),
                           ),
                         // Whole beside the menu, which gives way first; cut

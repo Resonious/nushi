@@ -2,6 +2,7 @@ import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/jira/jira_people.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A person's mark on the pull request's page: the first letter of their
@@ -154,7 +155,7 @@ class PullSide extends StatelessWidget {
             children: [for (final l in p.labels) LabelPill(l)],
           ),
         line,
-        heading('${who.length} participant${who.length == 1 ? '' : 's'}'),
+        heading(counted(who.length, 'participant')),
         Wrap(
           spacing: 4,
           runSpacing: 4,

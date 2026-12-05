@@ -17,6 +17,7 @@ import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/web/web_page.dart' show openLinkOrSay;
 
@@ -328,5 +329,4 @@ class GitHubChip extends StatelessWidget {
 }
 
 /// "3 review threads not resolved".
-String unresolvedWords(int n) =>
-    '$n review thread${n == 1 ? '' : 's'} not resolved';
+String unresolvedWords(int n) => '${counted(n, 'review thread')} not resolved';

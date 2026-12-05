@@ -14,6 +14,7 @@ import 'package:nushi/motion/motion.dart';
 import 'package:nushi/tasks/task_stop.dart';
 import 'package:nushi/text/clock.dart';
 import 'package:nushi/text/live_text.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/tool_calls.dart';
@@ -85,7 +86,7 @@ List<String> _stateWords(SubagentRun s) {
 
 /// "1 tool", "39 tools": a count of tool calls where room is short (a
 /// subagent's row, a workflow's card).
-String toolsCount(int n) => '$n tool${n == 1 ? '' : 's'}';
+String toolsCount(int n) => counted(n, 'tool');
 
 /// A subagent's state for a narrow line, the fullest first, each next
 /// without its first part: "6 tools, 48k tokens, 3m 12s", "48k tokens,

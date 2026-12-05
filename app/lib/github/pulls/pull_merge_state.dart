@@ -79,7 +79,7 @@ String blockWords(
   final name = plainName(base);
   String checks(String doing) => required == 0
       ? 'checks $doing'
-      : '$required required check${required == 1 ? '' : 's'} $doing';
+      : '${counted(required, 'required check')} $doing';
   String failing() => switch ((required, cancelled)) {
     (_, 0) => checks('failing'),
     (0, final c) => '$c required check${c == 1 ? ' was' : 's were'} cancelled',

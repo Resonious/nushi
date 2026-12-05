@@ -8,6 +8,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/github/pulls/pull_side.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A pull request's commits, asked of GitHub (GetGitHubCommits, API 127)
@@ -279,8 +280,7 @@ class CommitTrail extends StatelessWidget {
                         children: [
                           TextSpan(
                             text:
-                                '$between additional '
-                                'commit${between == 1 ? '' : 's'}'
+                                '${counted(between, 'additional commit')}'
                                 '${who.isEmpty ? '' : ' by '}',
                           ),
                           TextSpan(

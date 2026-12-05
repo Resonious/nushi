@@ -12,6 +12,7 @@ import 'package:nushi/run_state.dart';
 import 'package:nushi/settings/account_rows.dart';
 import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// Where Atlassian makes API tokens.
@@ -30,7 +31,7 @@ String? expiryWarning(JiraSite site, DateTime now) {
   if (days < 24) return 'The token expires today';
   if (days < 14 * 24) {
     final d = (days / 24).ceil();
-    return 'The token expires in $d day${d == 1 ? '' : 's'}';
+    return 'The token expires in ${counted(d, 'day')}';
   }
   return null;
 }

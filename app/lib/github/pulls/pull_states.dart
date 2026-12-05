@@ -12,6 +12,7 @@ import 'package:nushi/github/pulls/pull_link.dart';
 import 'package:nushi/github/pulls/pull_summary.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A chat's GitHub link as the ref GitHub's calls take.
@@ -529,7 +530,7 @@ class _PullChipState extends State<PullChip> {
         if (more > 0) 'and $more more',
         if (it != null) itemState(it),
         ?checks?.words.toLowerCase(),
-        if (open > 0) '$open open thread${open == 1 ? '' : 's'}',
+        if (open > 0) counted(open, 'open thread'),
       ].join(', ');
       // A finger's height outside the Tap, so on the phone its press is
       // a pill that high, not the bar's whole height.

@@ -254,7 +254,7 @@ class _Work extends StatelessWidget {
           TextSpan(
             text: [
               '',
-              '${s.files} file${s.files == 1 ? '' : 's'}',
+              counted(s.files, 'file'),
               if (s.ahead > 0) '${s.ahead} ahead',
             ].join(', '),
             style: muted,

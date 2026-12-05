@@ -4,6 +4,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/github/pulls/pull_rows.dart' show itemReady;
 import 'package:nushi/github/pulls/pull_states.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A pull request on one line, as the collapsed PR widget (and the
@@ -43,13 +44,13 @@ Widget pullSummary(
   final it = p?.item ?? item;
   final parts = <Widget>[];
   if (it != null) {
-    final counted = p == null ? null : countChecks(p);
-    final failing = counted?.failing ?? it.checkCounts.failing;
-    final cancelled = counted?.cancelled ?? it.checkCounts.cancelled;
-    final running = counted?.running ?? it.checkCounts.running;
+    final tally = p == null ? null : countChecks(p);
+    final failing = tally?.failing ?? it.checkCounts.failing;
+    final cancelled = tally?.cancelled ?? it.checkCounts.cancelled;
+    final running = tally?.running ?? it.checkCounts.running;
     // A state with no counts (an older daemon's, before API 133): its
     // checks' state alone, with no number.
-    final uncounted = counted == null && !it.hasCheckCounts();
+    final uncounted = tally == null && !it.hasCheckCounts();
     final open = p == null
         ? it.unresolved
         : p.threads.where((x) => !x.resolved).length;
@@ -135,7 +136,7 @@ Widget pullSummary(
               Icons.forum_outlined,
               t.needs,
               '$open',
-              '$open unresolved thread${open == 1 ? '' : 's'}',
+              counted(open, 'unresolved thread'),
             ),
           );
         }
@@ -146,7 +147,7 @@ Widget pullSummary(
           Icons.chat_bubble_outline,
           t.link,
           '$unread',
-          '$unread new comment${unread == 1 ? '' : 's'}',
+          counted(unread, 'new comment'),
         ),
       );
     }

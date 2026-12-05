@@ -10,6 +10,7 @@ import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/github/pulls/pull_segment_lists.dart' show NoneLine;
 import 'package:nushi/github/pulls/pull_segments.dart' show quietSend;
 import 'package:nushi/github/send_to_agent.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// How a check went, as GitHub words it: "Failing after 2m 14s",
@@ -47,8 +48,8 @@ String rerunWhat(List<GitHubCheck> picked) {
 /// What a re-run of [picked] says once GitHub took it, over [runs]
 /// workflow runs.
 String rerunWords(List<GitHubCheck> picked, int runs) =>
-    'Re-running the ${rerunWhat(picked)} jobs of $runs workflow '
-    'run${runs == 1 ? '' : 's'}';
+    'Re-running the ${rerunWhat(picked)} jobs of '
+    '${counted(runs, 'workflow run')}';
 
 /// The Checks segment's list: every check, failing first, then the
 /// cancelled, each its state, name and how it went; a failing one's Send

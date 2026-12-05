@@ -9,6 +9,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/native/conventions.dart';
 import 'package:nushi/native/native.dart';
 import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The installed plugins: what each brings, its switch, and Uninstall….
@@ -44,7 +45,7 @@ String pluginCounts(Plugin p) => [
     (p.agents, 'agent'),
     (p.mcpServers, 'MCP server'),
   ])
-    if (n > 0) '$n $word${n == 1 ? '' : 's'}',
+    if (n > 0) counted(n, word),
 ].join(', ');
 
 class _PluginRow extends StatelessWidget {

@@ -6,6 +6,7 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/usage/usage_rows.dart';
 
 /// How often today's spend is asked while the window shows: a turn's end
@@ -147,7 +148,7 @@ class SpendButton extends StatelessWidget {
     return Tap(
       key: const ValueKey('status-spend'),
       onTap: () => daemon.openSettings(section: .usage),
-      tooltip: 'Spent today, $turns turn${turns == 1 ? '' : 's'}',
+      tooltip: 'Spent today, ${counted(turns, 'turn')}',
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       child: Text('${spent.amount} today', style: style, maxLines: 1),
     );

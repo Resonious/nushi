@@ -14,7 +14,7 @@ import 'package:nushi/github/pulls/pull_merge_dialog.dart';
 import 'package:nushi/github/pulls/pull_merge_state.dart';
 import 'package:nushi/github/send_where.dart';
 import 'package:nushi/markdown/markdown.dart' show openWeb;
-import 'package:nushi/text/plain_text.dart' show capital;
+import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/worktrees/cleanup_dialog.dart';
 import 'package:nushi/worktrees/cleanup_job.dart';
@@ -81,7 +81,7 @@ Widget badgeFace(
 /// "1 check failing", "2 checks failing, 1 cancelled", "1 check
 /// cancelled" (the transcript's card).
 String checksSentence(BadgeCounts n) {
-  String checks(int n) => '$n check${n == 1 ? '' : 's'}';
+  String checks(int n) => counted(n, 'check');
   if (n.failed > 0) {
     final also = n.cancelled > 0 ? ', ${n.cancelled} cancelled' : '';
     return '${checks(n.failed)} failing$also';
@@ -162,16 +162,12 @@ bool offersCleanUp(ChatPull cp) => !CleanUpJob.of(cp.chat).started;
   }
   if (it.unresolved > 0) {
     final n = it.unresolved;
-    return (
-      words: '$n thread${n == 1 ? '' : 's'}',
-      color: t.needs,
-      cleanUp: null,
-    );
+    return (words: counted(n, 'thread'), color: t.needs, cleanUp: null);
   }
   final unread = cp.unreadOf(link);
   if (unread > 0) {
     return (
-      words: '$unread new comment${unread == 1 ? '' : 's'}',
+      words: counted(unread, 'new comment'),
       color: t.link,
       cleanUp: null,
     );
