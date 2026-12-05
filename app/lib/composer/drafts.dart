@@ -25,21 +25,20 @@ abstract interface class DraftStore {
   ImageData? image(String name);
 }
 
-/// Each chat's draft kept across a crash or restart: saved [delay] after
-/// it stops changing, at once when it empties (sent or cleared) and on
-/// [flush] (the app going to the background or quitting); put back when
-/// the chat is [attach]ed, and dropped with the chat ([forget]). With
+/// Each chat's draft kept across a crash or restart: saved [Waits.save]
+/// after it stops changing, at once when it empties (sent or cleared) and
+/// on [flush] (the app going to the background or quitting); put back
+/// when the chat is [attach]ed, and dropped with the chat ([forget]). With
 /// the composer's draft go two boxes of the chat's (ADR 0027's amendment
 /// of 2026-12-02): its Changes view's commit message (`commit`), and its
 /// side chat's box (`side`: its text and reply cards), which a side chat
 /// of the chat takes back while its own box is empty.
 final class Drafts {
-  new(this.store, {this.delay = Waits.save}) {
+  new(this.store) {
     unawaited(_load());
   }
 
   final DraftStore store;
-  final Duration delay;
 
   /// What's kept, by chat id: the last save's, or loaded and not yet put
   /// back.
@@ -221,7 +220,7 @@ final class Drafts {
     if (_empty(chat) && _kept.containsKey(chat.id)) {
       unawaited(flush());
     } else {
-      _timer = Timer(delay, () => unawaited(flush()));
+      _timer = Timer(Waits.save, () => unawaited(flush()));
     }
   }
 
