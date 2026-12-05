@@ -42,7 +42,7 @@ int clusterCells(String text, int start, int end) {
   var regional = 0;
   var afterZwj = false;
   for (var i = start; i < end;) {
-    final cp = _codePointAt(text, i, end);
+    final cp = codePointAt(text, i, end);
     final category = generalCategoryOf(cp);
     if (i == start) wide = isWide(cp);
     if (category != gcMn && category != gcMe && category != gcCf) {
@@ -92,7 +92,7 @@ bool shownAsBlank(int unit) =>
 
 /// The code point at [i], a lone surrogate as itself; a pair is read only
 /// when its trail is before [end].
-int _codePointAt(String text, int i, int end) {
+int codePointAt(String text, int i, int end) {
   final lead = text.codeUnitAt(i);
   if (lead >= 0xD800 && lead <= 0xDBFF && i + 1 < end) {
     final trail = text.codeUnitAt(i + 1);

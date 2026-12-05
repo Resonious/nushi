@@ -3,6 +3,7 @@ import 'package:characters/characters.dart';
 import 'package:sumi/src/text/pos.dart';
 import 'package:sumi/src/unicode/clusters.dart';
 import 'package:sumi/src/unicode/tables.dart';
+import 'package:sumi/src/unicode/width.dart';
 import 'package:sumi/src/words/word_breaker.dart';
 
 /// The built-in rule: runs of one class over grapheme clusters (A.10).
@@ -161,7 +162,7 @@ _Kind _effectiveKind(String text, int start, int end) {
 
 /// The class of the cluster `text[start, end)` by its first code point.
 _Kind _kindOf(String text, int start, int end) {
-  final cp = _codePointAt(text, start, end);
+  final cp = codePointAt(text, start, end);
   if (cp == 0x30FC || cp == 0xFF70) return _Kind.prolonged;
   // 〆 is Common and ヶ Katakana in Scripts.txt; A.10 counts both as han.
   if (cp == 0x3006 || cp == 0x30F6) return _Kind.han;
@@ -196,17 +197,4 @@ bool _holdsVariationSelector(String text, int start, int end) {
     if (text.codeUnitAt(i) == 0xFE0F) return true;
   }
   return false;
-}
-
-/// The code point at [i], a lone surrogate as itself; a pair is read only
-/// when its trail is before [end].
-int _codePointAt(String text, int i, int end) {
-  final lead = text.codeUnitAt(i);
-  if (lead >= 0xD800 && lead <= 0xDBFF && i + 1 < end) {
-    final trail = text.codeUnitAt(i + 1);
-    if (trail >= 0xDC00 && trail <= 0xDFFF) {
-      return 0x10000 + ((lead - 0xD800) << 10) + (trail - 0xDC00);
-    }
-  }
-  return lead;
 }
