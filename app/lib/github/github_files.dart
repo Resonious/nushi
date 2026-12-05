@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:diff_view/diff_view.dart';
 import 'package:nushi/changes/diff_box.dart';
 import 'package:nushi/changes/diff_places.dart';
+import 'package:nushi/controls/loading.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
