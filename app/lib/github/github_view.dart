@@ -604,6 +604,6 @@ class _GitHubViewState extends State<GitHubView> {
 
   static String _time(int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    return '${d.hour}:${'${d.minute}'.padLeft(2, '0')}';
+    return '${d.hour}:${two(d.minute)}';
   }
 }

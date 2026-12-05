@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:nushi/app_log.dart';
 import 'package:nushi/native/native.dart';
 import 'package:nushi/settings/kept_trouble.dart';
+import 'package:nushi/text/clock.dart';
 
 /// What makes the user's own files theirs only (ADR 0097): on the Mac,
 /// libc's chmod through FFI (`file_mode_macos.dart`). The phone's web app
@@ -89,7 +90,6 @@ String _base(String path) => path.substring(path.lastIndexOf('/') + 1);
 /// `.unreadable-` and the local time to the microsecond, as the daemon's.
 String _asideName(File file) {
   final t = DateTime.now();
-  String two(int n) => '$n'.padLeft(2, '0');
   final at =
       '${t.year}-${two(t.month)}-${two(t.day)}T${two(t.hour)}-'
       '${two(t.minute)}-${two(t.second)}.'
