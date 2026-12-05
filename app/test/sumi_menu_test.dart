@@ -8,7 +8,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:sumi/sumi.dart';
 
 import 'harness.dart';
-import 'shown_source.dart' show flushWork, menuClipboard, menuItem, menuItemOn;
+import 'shown_source.dart' show flushWork, menuItem, menuItemOn;
 
 // The code view's right-click menu (issue 75): sumi reports the press,
 // placed as a text field places it, and the read-only source's rows open
@@ -82,7 +82,7 @@ void main() {
   ) async {
     final c = CodeTextController(_text, readOnly: true);
     addTearDown(c.dispose);
-    final copied = menuClipboard(tester);
+    final copied = clipboardCopies(tester);
     final m = _Menu(c);
     await m.show(tester);
     await m.press(tester, 3);
@@ -106,7 +106,7 @@ void main() {
   ) async {
     final c = CodeTextController(_text, readOnly: true);
     addTearDown(c.dispose);
-    final copied = menuClipboard(tester);
+    final copied = clipboardCopies(tester);
     final m = _Menu(c);
     await m.show(tester);
     final start = c.document.lineStart(2);
@@ -158,7 +158,7 @@ void main() {
 
   testWidgets('the view keeps the focus with the menu open, so ⌘C copies; '
       'Esc closes it', (tester) async {
-    final copied = menuClipboard(tester);
+    final copied = clipboardCopies(tester);
     final c = CodeTextController(_text, readOnly: true);
     addTearDown(c.dispose);
     final m = _Menu(c);

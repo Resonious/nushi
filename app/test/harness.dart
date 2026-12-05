@@ -190,17 +190,19 @@ Future<void> pressEnter(
   await tester.pump();
 }
 
-/// What the app puts on the clipboard, each text in the order copied; the
-/// platform channel answers nothing else.
-List<String> clipboardCopies(WidgetTester tester) {
+/// What the app puts on the clipboard, each text in the order copied; a
+/// paste reads [pasted] when given, and the platform channel answers
+/// nothing else.
+List<String> clipboardCopies(WidgetTester tester, {String? pasted}) {
   final copied = <String>[];
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     SystemChannels.platform,
-    (call) async {
-      if (call.method == 'Clipboard.setData') {
+    (call) async => switch (call.method) {
+      'Clipboard.setData' => () {
         copied.add((call.arguments as Map)['text'] as String);
-      }
-      return null;
+      }(),
+      'Clipboard.getData' when pasted != null => {'text': pasted},
+      _ => null,
     },
   );
   return copied;

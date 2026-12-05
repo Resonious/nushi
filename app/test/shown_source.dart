@@ -288,23 +288,6 @@ Future<void> cjkFallback() async {
 
 bool _cjkLoaded = false;
 
-/// The clipboard as a source's menu sees it: what it was given, in order;
-/// a paste reads [pasted].
-List<String> menuClipboard(WidgetTester tester, {String pasted = ''}) {
-  final copied = <String>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async => switch (call.method) {
-      'Clipboard.setData' => () {
-        copied.add((call.arguments as Map)['text'] as String);
-      }(),
-      'Clipboard.getData' => {'text': pasted},
-      _ => null,
-    },
-  );
-  return copied;
-}
-
 /// The open menu's row [label].
 Finder menuItem(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(MenuItemButton));

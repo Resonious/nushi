@@ -60,7 +60,7 @@ const _selected = 'type point struct {\n\tx, y\tint    // across\n\tlabel';
 void main() {
   testWidgets('in the editor: Copy copies the selection, which stays, and '
       'Copy path gives its first line', (tester) async {
-    final copied = menuClipboard(tester);
+    final copied = clipboardCopies(tester);
     final d = await _editing(tester);
     final before = selectionOf(editOf(d));
     await _rightClick(tester, _inEditor(tester));
@@ -85,7 +85,7 @@ void main() {
 
   testWidgets('in the editor with nothing selected: Copy, Cut and Quote '
       'in reply are off; Copy path gives the line clicked', (tester) async {
-    final copied = menuClipboard(tester);
+    final copied = clipboardCopies(tester);
     final (d, _) = await openEditor(tester, {'main.go': utf8.encode(tabbed)});
     final editor = tester.getRect(editorText);
     // The first line, at the editor's top inset.
@@ -133,7 +133,7 @@ void main() {
   testWidgets("Cut and Paste edit; Find opens the editor's find", (
     tester,
   ) async {
-    final copied = menuClipboard(tester, pasted: 'X');
+    final copied = clipboardCopies(tester, pasted: 'X');
     final d = await _editing(tester);
     final e = editOf(d);
     await _rightClick(tester, _inEditor(tester));
@@ -155,7 +155,7 @@ void main() {
 
   testWidgets('with the menu open the editor keeps the focus and ⌘C; Esc '
       'closes it', (tester) async {
-    final copied = menuClipboard(tester);
+    final copied = clipboardCopies(tester);
     final d = await _editing(tester);
     await _rightClick(tester, _inEditor(tester));
     expect(menuItem('Copy'), findsOneWidget);
@@ -185,7 +185,7 @@ void main() {
 
   testWidgets('in a read-only source: the selection stays, Copy and Quote '
       'in reply take it; Find, but no Cut or Paste', (tester) async {
-    final copied = menuClipboard(tester);
+    final copied = clipboardCopies(tester);
     final (d, _) = await openEditor(
       tester,
       {'mixed.go': _mixed},
@@ -258,7 +258,7 @@ void main() {
   testWidgets('lines unwrapped: Copy path gives the line clicked, or the '
       'first line of a selection', (tester) async {
     wrapLines.value = false;
-    final copied = menuClipboard(tester);
+    final copied = clipboardCopies(tester);
     final (d, _) = await openEditor(
       tester,
       {'mixed.go': _mixed},
