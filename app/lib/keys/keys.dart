@@ -165,14 +165,7 @@ class Cmd extends ShortcutActivator with MenuSerializableShortcut {
       return false;
     }
     return switch (shiftedTwin(a.trigger)) {
-      final twin? => SingleActivator(
-        twin,
-        control: a.control,
-        shift: true,
-        alt: a.alt,
-        meta: a.meta,
-        includeRepeats: a.includeRepeats,
-      ).accepts(event, state),
+      final twin? => a.withTrigger(twin).accepts(event, state),
       null => false,
     };
   }
@@ -327,6 +320,20 @@ bool terminalPasses(ShortcutActivator key) {
   };
 }
 
+/// A key's modifiers on another key, as a ⇧ symbol's other form is held
+/// (⇧⌘] as ⇧⌘}).
+extension ActivatorTrigger on SingleActivator {
+  /// This held the same, on [key] instead.
+  SingleActivator withTrigger(LogicalKeyboardKey key) => SingleActivator(
+    key,
+    control: control,
+    shift: shift,
+    alt: alt,
+    meta: meta,
+    includeRepeats: includeRepeats,
+  );
+}
+
 /// [key] as the menu bar's item shows it and takes it: none while
 /// Settings › Keyboard shortcuts is taking a key (so the key comes to the
 /// page), nor for a binding with no key now. A chosen key with ⇧ on a
@@ -338,15 +345,7 @@ MenuSerializableShortcut? menuShortcut(ShortcutActivator? key) {
   final a = key.single;
   if (a == null) return null;
   if (a.shift && key.chosen) {
-    if (shiftedTwin(a.trigger) case final twin?) {
-      return SingleActivator(
-        twin,
-        control: a.control,
-        shift: true,
-        alt: a.alt,
-        meta: a.meta,
-      );
-    }
+    if (shiftedTwin(a.trigger) case final twin?) return a.withTrigger(twin);
   }
   return key;
 }

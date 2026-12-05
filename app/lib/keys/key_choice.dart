@@ -285,13 +285,7 @@ bool oneKey(SingleActivator a, SingleActivator b) =>
 /// [a] with a US symbol ⇧ makes as its key (⇧⌘} as ⇧⌘]).
 SingleActivator _unshifted(SingleActivator a) =>
     switch (a.shift ? _toBase[a.trigger.keyId] : null) {
-      final base? => SingleActivator(
-        LogicalKeyboardKey(base),
-        control: a.control,
-        shift: true,
-        alt: a.alt,
-        meta: a.meta,
-      ),
+      final base? => a.withTrigger(LogicalKeyboardKey(base)),
       null => a,
     };
 
