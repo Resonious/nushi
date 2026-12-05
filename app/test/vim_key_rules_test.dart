@@ -1,0 +1,106 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/conventions.dart';
+import 'package:nushi/native.dart';
+import 'package:nushi/settings.dart';
+import 'package:nushi/vim_bindings.dart';
+import 'package:nushi/vim_key_rules.dart';
+
+// Which keys a Vim keys binding may have (vim_key_rules.dart, ADR 0157):
+// the clashes inside a mode refused with their reason, the kinds of key
+// each binding takes, and the keys the app keeps.
+
+void main() {
+  setUp(() => vimKeys.value = true);
+
+  group('clashes inside the mode', () {
+    test('the same keys twice, by mode: Visual and Normal apart', () {
+      expect(vimRefusal('down', ['k']), "k is Up's");
+      expect(vimRefusal('down', ['g', 'g']), "gg is First character's");
+      expect(vimRefusal('reply', ['y']), "y is Copy's");
+      expect(vimRefusal('insert', ['o']), isNull, reason: 'o is Visual’s');
+      expect(vimRefusal('yank', ['Y']), isNull, reason: 'Y is Normal’s');
+      expect(vimRefusal('down', ['j']), isNull, reason: 'its own');
+    });
+
+    test("a one-key binding that is another's first key, and two keys "
+        "that begin with another's one", () {
+      expect(vimRefusal('left', ['g']), "g begins End of the word before's ge");
+      expect(vimRefusal('left', ['z']), "z begins The line to the middle's zz");
+      expect(
+        vimRefusal('first', ['j', 'x']),
+        "j is Down's, so it can't begin two keys",
+      );
+      expect(vimRefusal('first', ['q', 'q']), isNull);
+      expect(vimRefusal('first', ['z', 'g']), isNull);
+    });
+
+    test('they follow the keys chosen: a default taken back once another '
+        'has it is refused too', () {
+      chooseVimKeys('down', ['n']);
+      chooseVimKeys('searchNext', const []);
+      expect(vimRefusal('up', ['n']), "n is Down's");
+      expect(vimRefusal('searchNext', ['n']), "n is Down's");
+      chooseVimKeys('up', ['j']);
+      expect(vimRefusal('down', ['j']), "j is Up's");
+    });
+  });
+
+  group('the kinds of key', () {
+    test('a digit that starts a count, Esc, and the stop key are no '
+        "action's", () {
+      expect(vimRefusal('down', ['5']), '5: 1 to 9 start a count');
+      expect(vimRefusal('first', ['g', '5']), isNull);
+      expect(vimRefusal('down', ['0']), "0 is Line start's");
+      expect(
+        vimRefusal('down', ['Esc']),
+        'Esc lets go of a key pressed before',
+      );
+      expect(vimRefusal('escape', ['Esc']), isNull);
+      expect(vimRefusal('halfDown', ['Ctrl+C']), '⌃C stops the turn');
+      chooseVimKeys('stop', ['Ctrl+X']);
+      expect(vimRefusal('halfDown', ['Ctrl+C']), isNull);
+      expect(vimRefusal('halfDown', ['Ctrl+X']), '⌃X stops the turn');
+    });
+
+    test('the enter key types no character, nor is a key a text field or '
+        'the stop key has', () {
+      expect(vimRefusal('enter', ['j']), 'j would type in the message box');
+      expect(vimRefusal('enter', ['Ctrl+K']), '⌃K: A text field keeps it');
+      expect(vimRefusal('enter', ['Ctrl+C']), '⌃C stops a turn');
+      expect(vimRefusal('enter', ['Ctrl+J']), isNull);
+      expect(vimRefusal('enter', ['Esc']), isNull);
+    });
+
+    test('the stop key is Control with a letter no action and not the '
+        'enter key has', () {
+      expect(vimRefusal('stop', ['x']), 'x: hold Control with a letter');
+      expect(vimRefusal('stop', ['Esc']), 'Esc: hold Control with a letter');
+      expect(vimRefusal('stop', ['Ctrl+U']), "⌃U is Half a view up's");
+      expect(vimRefusal('stop', ['Ctrl+D']), '⌃D: A text field keeps it');
+      expect(vimRefusal('stop', ['Ctrl+G']), "⌃G is Go to line's");
+      expect(vimRefusal('stop', ['Ctrl+X']), isNull);
+      chooseVimKeys('enter', ['Ctrl+J']);
+      expect(vimRefusal('stop', ['Ctrl+J']), '⌃J starts Normal mode');
+    });
+  });
+
+  group('the keys the app keeps', () {
+    test('on the Mac the mode takes Control with any letter it binds', () {
+      expect(vimRefusal('down', ['Ctrl+A']), isNull);
+      expect(vimRefusal('down', ['Ctrl+F']), "⌃F is A view down's");
+    });
+
+    test('where Control is the command key, an action is refused the ones '
+        'the app or a text field keeps, Ctrl+F (Find) among them', () {
+      native.conventions = linuxConventions;
+      expect(vimRefusal('down', ['Ctrl+A']), 'Ctrl+A: A text field keeps it');
+      expect(vimRefusal('down', ['Ctrl+F']), startsWith('Ctrl+F is '));
+      // Ctrl+B means nothing in the transcript there: free to bind.
+      expect(vimRefusal('down', ['Ctrl+B']), isNull);
+      expect(vimRefusal('stop', ['Ctrl+F']), startsWith('Ctrl+F is '));
+      expect(vimRefusal('halfDown', ['Ctrl+D']), isNull, reason: 'its own');
+      expect(vimRefusal('down', ['Ctrl+J']), "Ctrl+J is Jira's");
+      expect(vimRefusal('down', ['Ctrl+E']), isNull);
+    });
+  });
+}
