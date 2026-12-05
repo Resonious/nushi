@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:nushi/controls/menu.dart';
 import 'package:nushi/editor/source_menu.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -135,21 +134,11 @@ class _CodeTextMenuState extends State<CodeTextMenu> {
     _open?.call(box.globalToLocal(tap.global));
   }
 
-  KeyEventResult _key(FocusNode _, KeyEvent e) {
-    if (e is! KeyDownEvent ||
-        e.logicalKey != LogicalKeyboardKey.escape ||
-        !_menu.isOpen) {
-      return KeyEventResult.ignored;
-    }
-    _menu.close();
-    return KeyEventResult.handled;
-  }
-
   @override
   Widget build(BuildContext context) => Focus(
     canRequestFocus: false,
     skipTraversal: true,
-    onKeyEvent: _key,
+    onKeyEvent: (_, e) => closeOnEscape(_menu, e),
     child: Menu(
       controller: _menu,
       entries: _entries,

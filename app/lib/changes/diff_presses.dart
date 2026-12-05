@@ -123,20 +123,10 @@ class _DiffPressesState extends State<DiffPresses> {
     _open?.call(box.globalToLocal(at));
   }
 
-  KeyEventResult _key(FocusNode _, KeyEvent e) {
-    if (e is! KeyDownEvent ||
-        e.logicalKey != LogicalKeyboardKey.escape ||
-        !_menu.isOpen) {
-      return KeyEventResult.ignored;
-    }
-    _menu.close();
-    return KeyEventResult.handled;
-  }
-
   @override
   Widget build(BuildContext context) => Focus(
     focusNode: _keys,
-    onKeyEvent: _key,
+    onKeyEvent: (_, e) => closeOnEscape(_menu, e),
     child: Stack(
       fit: StackFit.expand,
       children: [

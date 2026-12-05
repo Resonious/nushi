@@ -159,6 +159,18 @@ typedef _Pick = void Function(MenuEntry e);
 /// Opens the menu: under (or over) the button, or at [at] in it.
 typedef OpenMenu = void Function([Offset? at]);
 
+/// A context menu's key handler on what it opens over: Escape closes
+/// [menu] while it's open; any other key, or Escape with it shut, goes on.
+KeyEventResult closeOnEscape(MenuController menu, KeyEvent e) {
+  if (e is! KeyDownEvent ||
+      e.logicalKey != LogicalKeyboardKey.escape ||
+      !menu.isOpen) {
+    return KeyEventResult.ignored;
+  }
+  menu.close();
+  return KeyEventResult.handled;
+}
+
 /// Says the [Menu]s below open from a button at the end of a row (a panel
 /// widget's ⋯): under it, ending under its right edge, as macOS and Claude
 /// draw a trailing button's menu. Flutter opens a menu from its opener's

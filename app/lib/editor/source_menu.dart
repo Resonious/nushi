@@ -164,16 +164,6 @@ class _SourceMenuState extends State<SourceMenu> {
     _open?.call(box.globalToLocal(at));
   }
 
-  KeyEventResult _key(FocusNode _, KeyEvent e) {
-    if (e is! KeyDownEvent ||
-        e.logicalKey != LogicalKeyboardKey.escape ||
-        !_menu.isOpen) {
-      return KeyEventResult.ignored;
-    }
-    _menu.close();
-    return KeyEventResult.handled;
-  }
-
   @override
   Widget build(BuildContext context) {
     // The text's selection reaches its child, not the menu's rows, which
@@ -185,7 +175,7 @@ class _SourceMenuState extends State<SourceMenu> {
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
-      onKeyEvent: _key,
+      onKeyEvent: (_, e) => closeOnEscape(_menu, e),
       child: SelectionContainer.disabled(
         child: Menu(
           controller: _menu,
