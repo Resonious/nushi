@@ -274,7 +274,7 @@ FutureOr<List<BlameCell>> blameCells(Blamed blamed, String shown) {
   if (runs.isEmpty) return const [];
   final owners = _owners(runs, textLines(blamed.text).length);
   if (owners == null) return const [];
-  if (_noBom(blamed.text) == _noBom(shown)) return _cells(runs, owners);
+  if (noBom(blamed.text) == noBom(shown)) return _cells(runs, owners);
   final lines = textLines(shown).length;
   return switch (lineMarksSoon(blamed.text, shown)) {
     final List<LineMark> marks => _mapped(runs, owners, marks, lines),
@@ -283,8 +283,6 @@ FutureOr<List<BlameCell>> blameCells(Blamed blamed, String shown) {
     ),
   };
 }
-
-String _noBom(String s) => s.startsWith('﻿') ? s.substring(1) : s;
 
 /// Each of [lines] lines' run, by its index in [runs]; null unless the
 /// runs cover them all, one after another from line 1.

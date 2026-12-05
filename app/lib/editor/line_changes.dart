@@ -41,7 +41,9 @@ class LineMark {
   String toString() => 'LineMark(${kind.name} $first+$count $old)';
 }
 
-String _noBom(String s) => s.startsWith('﻿') ? s.substring(1) : s;
+/// [s] without a leading byte order mark: git's text and the shown text
+/// compare as the same lines whether or not one has it.
+String noBom(String s) => s.startsWith('﻿') ? s.substring(1) : s;
 
 /// [text]'s lines as `TextDiff` splits them: a last line break ends the
 /// last line, and a line's CR is not its text.
@@ -62,8 +64,8 @@ bool tooLongToMark(String base, String shown) =>
 /// they're the same, line endings and a leading BOM aside, or either has
 /// more than [maxDiffLines] lines (as a diff isn't drawn then).
 List<LineMark> lineMarks(String base, String shown) {
-  final old = _noBom(base);
-  final now = _noBom(shown);
+  final old = noBom(base);
+  final now = noBom(shown);
   if (old == now) return const [];
   if (tooLongToMark(old, now)) return const [];
   final oldLines = textLines(old);
