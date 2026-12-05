@@ -5,11 +5,8 @@ enum VimHint {
   /// A key with no meaning, or Esc in Normal.
   write('i to write'),
 
-  /// A digit.
-  noCounts('No counts'),
-
-  /// A digit while a question card waits for its answer: its keys are
-  /// not the transcript's.
+  /// A count started while a question card waits for its answer: its
+  /// keys are not the transcript's.
   question('Click the question to answer'),
 
   /// A motion that couldn't move: the pill's key hints flash.

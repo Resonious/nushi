@@ -133,15 +133,18 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('a key with no meaning, a digit and Esc in Normal flash a '
-      'hint and type nothing; Esc never stops the turn', (tester) async {
+  testWidgets('a key with no meaning and Esc in Normal flash a hint and '
+      'type nothing; a digit starts a count, which Esc lets go; Esc never '
+      'stops the turn', (tester) async {
     final (d, fake, vim) = await _normal(tester, busy: true);
     final was = vim.cursor;
     await vimType(tester, 'x');
     expect(vim.hint, VimHint.write);
+    await tester.pump(const Duration(seconds: 2));
     await vimType(tester, '3');
-    expect(vim.hint, VimHint.noCounts);
+    expect((vim.hint, vim.pending), (null, '3'));
     await vimEsc(tester);
+    expect((vim.hint, vim.pending), (null, ''));
     await vimEsc(tester);
     expect(vim.hint, VimHint.write);
     expect(vim.mode, VimMode.normal);
@@ -153,8 +156,9 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('a digit says to click the question while one waits for its '
-      'answer, and No counts once it is answered', (tester) async {
+  testWidgets('a count started while a question waits for its answer '
+      'says to click the question; once it is answered, a count is only '
+      'a count', (tester) async {
     Item question(String status) => Item(
       id: 'q',
       kind: ItemKind.ITEM_KIND_QUESTION,
@@ -175,7 +179,7 @@ void main() {
     );
     for (final (status, hint) in [
       ('pending', VimHint.question),
-      ('answered', VimHint.noCounts),
+      ('answered', null),
     ]) {
       final (d, _) = await vimApp(
         tester,
@@ -191,8 +195,9 @@ void main() {
       final vim = vimOf(d);
       expect(vim.mode, VimMode.normal);
       await vimType(tester, '2');
-      expect(vim.hint, hint, reason: status);
-      expect(vim.mode, VimMode.normal);
+      expect((vim.hint, vim.pending), (hint, '2'), reason: status);
+      await vimType(tester, 'j');
+      expect((vim.pending, vim.mode), ('', VimMode.normal));
       await closeView(tester, d);
     }
   }, variant: onMac);

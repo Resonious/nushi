@@ -3,99 +3,52 @@ part of 'transcript_vim.dart';
 /// What the mode's keys do: motions, Visual mode's changes, text objects
 /// and leaving to the box.
 extension _Moves on TranscriptVim {
-  /// What [k] does now: after a pending `g`, `i` or `a`, its second key;
-  /// else by the mode. A key with no meaning here flashes a hint.
-  void _press(VimKey k) {
-    final pending = _pending;
-    _pending = null;
-    if (pending == VimKey.g) {
-      return k == VimKey.g ? _go(first) : _flash(VimHint.write);
-    }
-    if (pending != null) {
-      return switch (k) {
-        VimKey.word => _object(pending == VimKey.inner ? innerWord : aWord),
-        VimKey.block => _object(block),
-        _ => _flash(VimHint.write),
-      };
-    }
-    switch (k) {
-      case VimKey.left:
-        _go(left);
-      case VimKey.right:
-        _go(right);
-      case VimKey.down || VimKey.up:
-        _line(down: k == VimKey.down);
-      case VimKey.word:
-        _go(wordForward);
-      case VimKey.wordBack:
-        _go(wordBack);
-      case VimKey.wordEnd:
-        _go(wordEnd);
-      case VimKey.lineStart:
-        _go(lineStart);
-      case VimKey.lineEnd:
-        _go(lineEnd);
-      case VimKey.blockStart:
-        _go(blockStart);
-      case VimKey.blockEnd:
-        _go(blockEnd);
-      case VimKey.halfDown || VimKey.halfUp:
-        _page(down: k == VimKey.halfDown);
-      case VimKey.last:
-        _go(last, bottom: true);
-      case VimKey.g:
-        _pending = k;
-      case VimKey.visual:
-        _toVisual(VimMode.visual);
-      case VimKey.visualLine:
-        _toVisual(VimMode.visualLine);
-      case VimKey.swap when _visual:
-        _swap();
-      case VimKey.inner || VimKey.around when _visual:
-        _pending = k;
-      case VimKey.inner || VimKey.around || VimKey.append || VimKey.insert
-          when !_visual:
-        leave(toBox: true);
-      case VimKey.escape when _visual:
-        _toNormal();
-      case VimKey.yank || VimKey.copy when _visual:
-        _yank();
-      case VimKey.reply when _visual:
-        _reply();
-      case VimKey.side when _visual:
-        _side();
-      case VimKey.count:
-        _flash(_questionWaits ? VimHint.question : VimHint.noCounts);
-      case _:
-        _flash(VimHint.write);
-    }
-  }
-
-  /// Moves the cursor by [motion]; with [bottom] (`G`) the view is held
-  /// at the transcript's bottom.
-  void _go(Spot Function(Texts, Spot) motion, {bool bottom = false}) {
+  /// Moves the cursor by [motion], [count] times or until it stops
+  /// moving; with [bottom] (`G`) the view is held at the transcript's
+  /// bottom.
+  void _go(
+    Spot Function(Texts, Spot) motion, {
+    int count = 1,
+    bool bottom = false,
+  }) {
     final w = _walk();
     final from = w == null ? null : _spot(w);
     if (w == null || from == null) return;
     _x = null;
-    _place(w, motion(w, from), from: from);
+    var to = from;
+    for (var i = 0; i < count; i++) {
+      final next = motion(w, to);
+      if (next == to) break;
+      to = next;
+    }
+    _place(w, to, from: from);
     if (bottom && follower.scroll.hasClients) {
       follower.hold(follower.scroll.position.maxScrollExtent);
     }
   }
 
-  /// `j` and `k`: a screen line, at the column kept while they repeat.
-  void _line({required bool down}) {
+  /// `j` and `k`: [count] screen lines, at the column kept while they
+  /// repeat, or as far as there are lines.
+  void _line({required bool down, int count = 1}) {
     final w = _walk();
     final from = w == null ? null : _spot(w);
     if (w == null || from == null) return;
-    final glyph = glyphAt(w, from);
-    final x = _x ??= glyph.left + 2;
-    _place(
-      w,
-      lineBy(w, from, glyph: glyph, x: x, down: down),
-      from: from,
-    );
+    final x = _x ??= glyphAt(w, from).left + 2;
+    var to = from;
+    for (var i = 0; i < count; i++) {
+      final next = lineBy(w, to, glyph: glyphAt(w, to), x: x, down: down);
+      if (next == to) break;
+      to = next;
+    }
+    _place(w, to, from: from);
+  }
+
+  /// `f`, `t`, `F` and `T` ([find], kept for `;` and `,`), and with
+  /// [again] their repeats: the [count]th character on the line, or no
+  /// move with fewer there.
+  void _find(LineFind find, {int count = 1, bool again = false}) {
+    if (!again) _lastFind = find;
+    _go((t, s) => findOnLine(t, s, find, count: count, again: again) ?? s);
   }
 
   /// ⌃D and ⌃U: half a view, the view moving with the cursor.
@@ -161,12 +114,14 @@ extension _Moves on TranscriptVim {
     if (_cursor?.spotIn(w) case final at?) _place(w, at);
   }
 
-  /// `iw`, `aw`, `ip`, `ap`: Visual on the text object at the cursor.
-  void _object(Span Function(Texts, Spot) of) {
+  /// `i` and `a` ([inner]) then [key] (`iw`, `a(`): Visual on the text
+  /// object at the cursor; none there flashes the hints.
+  void _object(String key, {required bool inner}) {
     final w = _walk();
     final at = w == null ? null : _spot(w);
     if (w == null || at == null) return;
-    final span = of(w, at);
+    final span = textObject(w, at, key, inner: inner);
+    if (span == null) return _flash(VimHint.edge);
     _anchor = TranscriptCursor.at(w, span.from);
     _mode = VimMode.visual;
     _place(w, span.to);
@@ -181,19 +136,3 @@ extension _Moves on TranscriptVim {
     return intoView(w, s, viewOf(l.column), x: _x);
   }
 }
-
-/// Whether [k] acts again while held.
-bool _repeats(VimKey k) => switch (k) {
-  VimKey.left ||
-  VimKey.right ||
-  VimKey.down ||
-  VimKey.up ||
-  VimKey.word ||
-  VimKey.wordBack ||
-  VimKey.wordEnd ||
-  VimKey.blockStart ||
-  VimKey.blockEnd ||
-  VimKey.halfDown ||
-  VimKey.halfUp => true,
-  _ => false,
-};

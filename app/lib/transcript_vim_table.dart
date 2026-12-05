@@ -150,6 +150,9 @@ class VimReader {
   /// Whether nothing is pending.
   bool get idle => _count.isEmpty && _keys.isEmpty;
 
+  /// Whether what is pending is a count alone.
+  bool get counting => _count.isNotEmpty && _keys.isEmpty;
+
   /// What is pending, as typed (`3g`, `2f`), for the mode's pill.
   String get shown => '$_count${_keys.join()}';
 

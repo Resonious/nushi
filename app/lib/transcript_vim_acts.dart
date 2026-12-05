@@ -26,8 +26,9 @@ abstract interface class VimSelection {
   void side(String text);
 }
 
-/// What Visual mode's `y`, ⌘C, `r` and `s` do with the selection, each
-/// showing its effect: a toast, the Reply box, the side chat.
+/// What Visual mode's `y`, ⌘C, `r` and `s` do with the selection, and
+/// Normal's `yy` with the cursor's line, each showing its effect: a
+/// toast, the Reply box, the side chat.
 extension _Acts on TranscriptVim {
   /// `y` and ⌘C: the selection with its lines to the clipboard, the
   /// "Copied" toast, then Normal with the cursor at the selection's
@@ -35,9 +36,7 @@ extension _Acts on TranscriptVim {
   void _yank() {
     final text = _selection?.text ?? '';
     if (text.isEmpty) return _flash(VimHint.edge);
-    unawaited(Clipboard.setData(ClipboardData(text: text)));
-    _say('Copied');
-    _acted('copy', text);
+    _copy(text);
     final w = _walk();
     final a = w == null ? null : _anchor?.spotIn(w);
     final c = w == null ? null : _cursor?.spotIn(w);
@@ -46,6 +45,31 @@ extension _Acts on TranscriptVim {
     }
     _x = null;
     _toNormal();
+  }
+
+  /// `yy` and `Y`: the cursor's logical line, and the [count] less one
+  /// after it, copied with their lines as `V` `y` would, the "Copied"
+  /// toast; the mode and the cursor stay. The lines are selected for the
+  /// copy and let go at once, their first edge on screen.
+  void _yankLines(int count) {
+    final w = _walk();
+    final at = w == null ? null : _spot(w);
+    final root = _root();
+    if (w == null || at == null || root == null) return;
+    final (from, to) = lineEnds(w, at, linesDown(w, at, count - 1));
+    selectSpots(root, w, anchor: from, cursor: to, anchorFirst: true);
+    final text = _selection?.text ?? '';
+    clearSpots(root);
+    if (text.isEmpty) return _flash(VimHint.edge);
+    _copy(text);
+    _changed();
+  }
+
+  /// [text] to the clipboard, the "Copied" toast and the log's line.
+  void _copy(String text) {
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
+    _say('Copied');
+    _acted('copy', text);
   }
 
   /// `r`: the Reply box on the selection, its field focused; the mode

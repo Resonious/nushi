@@ -14,18 +14,22 @@ import 'package:nushi/settings.dart' show vimKeys, vimKeysOn;
 import 'package:nushi/toast.dart';
 import 'package:nushi/transcript_cursor.dart';
 import 'package:nushi/transcript_flat.dart';
+import 'package:nushi/transcript_line_finds.dart';
 import 'package:nushi/transcript_motions.dart';
 import 'package:nushi/transcript_screen_motions.dart';
 import 'package:nushi/transcript_text.dart';
 import 'package:nushi/transcript_text_objects.dart';
+import 'package:nushi/transcript_vim_actions.dart';
 import 'package:nushi/transcript_vim_edges.dart';
 import 'package:nushi/transcript_vim_keys.dart';
 import 'package:nushi/transcript_vim_places.dart';
+import 'package:nushi/transcript_vim_table.dart';
 
 part 'transcript_vim_acts.dart';
 part 'transcript_vim_check.dart';
 part 'transcript_vim_hints.dart';
 part 'transcript_vim_moves.dart';
+part 'transcript_vim_run.dart';
 
 /// The transcript's Vim keys' modes: [off] (the setting off, or on and
 /// not entered), [normal] (a cursor, nothing selected), [visual] (the
@@ -119,7 +123,8 @@ class TranscriptVim extends ChangeNotifier {
   /// A pointer is down on the transcript: the frame check waits for it.
   bool pressing = false;
 
-  VimKey? _pending; // `g`, or `i` and `a` in Visual
+  final _reader = VimReader(); // a count, a first key, `f`'s character
+  LineFind? _lastFind; // what `;` and `,` repeat
   double? _x; // the column `j`, `k`, ⌃D and ⌃U keep
   SentSelection? _sent; // what was last sent to the selection
   bool _watching = false; // a frame check is due
@@ -185,7 +190,7 @@ class TranscriptVim extends ChangeNotifier {
     _kept[chat] = _cursor;
     _mode = VimMode.off;
     _cursor = _anchor = null;
-    _pending = null;
+    _reader.clear();
     _on.value = false;
     _log.info('transcript Vim keys off', {'resent': '$_resent'});
     FocusManager.instance.removeListener(_focusMoved);
@@ -195,8 +200,9 @@ class TranscriptVim extends ChangeNotifier {
   }
 
   /// A key the transcript's focus got. Off, Esc with the setting on
-  /// enters; on, every key is the mode's but those [vimKeyOf] passes on,
-  /// and all pass while a menu is open.
+  /// enters; on, every key is the mode's but those [vimTokenOf] passes
+  /// on, read through the bindings ([vimKeyTable]); all pass while a
+  /// menu is open.
   KeyEventResult key(KeyEvent e) {
     if (_mode == VimMode.off) {
       if (!vimKeysOn ||
@@ -209,14 +215,25 @@ class TranscriptVim extends ChangeNotifier {
       return KeyEventResult.handled;
     }
     if (openMenus.value > 0) return KeyEventResult.ignored;
-    final k = vimKeyOf(e);
+    final table = vimKeyTable;
+    final t = vimTokenOf(e, table);
     // ⌘C copies only a selection; else it passes on.
-    if (k == null || k == VimKey.copy && !_visual) {
+    if (t == null || t.key == vimCopy && !_visual) {
       return KeyEventResult.ignored;
     }
-    if (e is KeyDownEvent || e is KeyRepeatEvent && _repeats(k)) _press(k);
+    if (e is KeyDownEvent) {
+      _read(table, t);
+    } else if (e is KeyRepeatEvent) {
+      if (_reader.held(table, t.key, visual: _visual) case final a?) {
+        _run(VimRun(a));
+      }
+    }
     return KeyEventResult.handled;
   }
+
+  /// What is pending towards an action, as typed (`3g`, `f`): the pill
+  /// shows it.
+  String get pending => _reader.shown;
 
   /// A pointer went up on the transcript at [global]. A selection made
   /// by it (a drag, a double-click, a Shift+click) ends the mode, the

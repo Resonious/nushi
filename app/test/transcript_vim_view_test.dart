@@ -291,8 +291,8 @@ void main() {
     );
     expect(_pill(tester), 'Normal');
     expect(find.text('Select'), findsNothing);
-    await vimType(tester, '3');
-    expect(find.text('No counts'), findsOne);
+    await vimType(tester, 'x');
+    expect(find.text('i to write'), findsOne);
     expect(vim.mode, VimMode.normal);
     await tester.pump(const Duration(milliseconds: 1300));
     await closeView(tester, d);
