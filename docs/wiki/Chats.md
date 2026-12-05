@@ -180,7 +180,7 @@ With **Vim keys** on, you can move a cursor through the transcript and select te
 5. Press `y` to copy it, `r` to reply to it, or `s` to ask a side chat about it. In Normal mode, `yy` copies the cursor's line.
 6. Press `i` (or click the box) to go back to writing.
 
-With Vim keys on, Esc never stops the agent: ⌃C does. Settings › Keyboard shortcuts lists every Vim key while the setting is on.
+With Vim keys on, Esc never stops the agent: ⌃C does. Settings › Keyboard shortcuts lists every Vim key while the setting is on, and you can change any of them there, Esc and ⌃C included: click a row and type the new key, or two keys in turn. A key that clashes with another is refused, with the reason.
 
 ## Get back to the latest
 
