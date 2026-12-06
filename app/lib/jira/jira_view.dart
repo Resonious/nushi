@@ -545,16 +545,17 @@ class _JiraViewState extends State<JiraView> with PickedList<JiraView, Task> {
           needsOk: site.needsOk,
           needsRestart: site.needsRestart,
           problem: site.problem,
-          onAllow: () => tryOrShow(context, () async {
+          // The button shows it busy and its error (ADR 0153).
+          onAllow: () async {
             await widget.daemon.client.allowJiraToken(
               AllowJiraTokenRequest(site: site.id),
             );
             await loadSources();
-          }),
-          onRestart: () => tryOrShow(context, () async {
+          },
+          onRestart: () async {
             await widget.daemon.restartDaemon();
             if (mounted) await loadSources();
-          }),
+          },
         ),
         JiraSources(
           daemon: widget.daemon,

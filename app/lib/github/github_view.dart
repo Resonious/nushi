@@ -442,12 +442,13 @@ class _GitHubViewState extends State<GitHubView>
             needsOk: host.needsOk,
             needsRestart: host.needsRestart,
             problem: host.problem,
-            onAllow: () => tryOrShow(context, () async {
+            // The button shows it busy and its error (ADR 0153).
+            onAllow: () async {
               await widget.daemon.client.allowGitHubToken(
                 AllowGitHubTokenRequest(host: host.host),
               );
               await loadSources();
-            }),
+            },
             onRestart: _restart,
           )
         else if (host.problem.isNotEmpty)
