@@ -75,14 +75,10 @@ class TreeRowView extends StatelessWidget {
     required this.dot,
     required this.onTap,
     super.key,
-    this.large = false,
     this.onSecondaryTapUp,
   });
 
   final TreeRow row;
-
-  /// The phone's: its text and icons larger, as its touch targets are.
-  final bool large;
   final bool selected;
   final bool showing; // the file the preview shows
 
@@ -99,9 +95,9 @@ class TreeRowView extends StatelessWidget {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     final r = row;
-    final indent = (large ? 12.0 : 4.0) + r.depth * (large ? 18 : 14);
-    final text = large ? 15.0 : 12.0;
-    final icon = large ? 18.0 : 14.0;
+    final indent = 4.0 + r.depth * 14;
+    const text = 12.0;
+    const icon = 14.0;
     if (!r.entry) {
       return Padding(
         padding: EdgeInsets.only(left: indent + icon + 4),

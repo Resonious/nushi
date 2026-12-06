@@ -235,8 +235,8 @@ class FolderTree extends ChangeNotifier {
           },
           onError: (Object e) {
             _subs.remove(folder);
-            // Refused: it stays so until it's opened again, saying why as
-            // every refusal does (a phone's older daemon: to update it).
+            // Refused (a link out of the chat's folder, a folder that can't
+            // be read): it stays so until it's opened again, saying why.
             // Anything else (the daemon went away): list again.
             if (e is ConnectException && e.code != Code.unavailable) {
               _refused[folder] = errorText(e);

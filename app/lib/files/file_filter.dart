@@ -123,8 +123,8 @@ class _Dir {
 /// for a folder at the same path.
 final _gitFiles = Expando<Map<String, GitFiles>>('git files');
 
-/// [folder]'s one [GitFiles] on [daemon]: the Files pane's filter, the
-/// phone's, `@` and ⌘P read the same list.
+/// [folder]'s one [GitFiles] on [daemon]: the Files pane's filter, `@`
+/// and ⌘P read the same list.
 GitFiles gitFilesOf(Daemon daemon, String folder) =>
     (_gitFiles[daemon] ??= {})[folder] ??= GitFiles._(daemon, folder);
 
