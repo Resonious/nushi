@@ -191,22 +191,16 @@ class _GitHubLinkChipState extends State<GitHubLinkChip> {
             ],
           ),
         );
-        return Menu(
-          filter: false,
-          entries: githubLinkMenu(scope, a, look, widget.onOpen),
-          builder: (context, open) => HoverCard(
-            onShow: () =>
-                items.want(a, quiet: false, fresh: const Duration(minutes: 1)),
-            card: (_) => ListenableBuilder(
-              listenable: items,
-              builder: (_, _) => GitHubCard(a, items.look(a)),
-            ),
-            child: _ChipTap(
-              onTap: widget.onOpen,
-              onSecondaryTapUp: (d) => open(d.localPosition),
-              fill: widget.typed ? t.userBandCodeBlock : t.raised,
-              child: chip,
-            ),
+        return _cardMenu(
+          scope,
+          a,
+          look,
+          widget.onOpen,
+          (open) => _ChipTap(
+            onTap: widget.onOpen,
+            onSecondaryTapUp: (d) => open(d.localPosition),
+            fill: widget.typed ? t.userBandCodeBlock : t.raised,
+            child: chip,
           ),
         );
       },
@@ -234,30 +228,49 @@ class GitHubLinkWords extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = GitHubLinks.of(context)!;
     final items = GitHubItems.of(scope.daemon);
-    final a = address;
-    return Menu(
-      filter: false,
-      entries: githubLinkMenu(scope, a, items.look(a), onOpen),
-      builder: (context, open) => HoverCard(
-        onShow: () =>
-            items.want(a, quiet: false, fresh: const Duration(minutes: 1)),
-        card: (_) => ListenableBuilder(
-          listenable: items,
-          builder: (_, _) => GitHubCard(a, items.look(a)),
-        ),
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          // A press kept by hand from before Tap: no tint, no focus.
-          // design: to move onto Tap
-          child: GestureDetector(
-            onTap: onOpen,
-            onSecondaryTapUp: (d) => open(d.localPosition),
-            child: Text(text, style: style),
-          ),
+    return _cardMenu(
+      scope,
+      address,
+      items.look(address),
+      onOpen,
+      (open) => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        // A press kept by hand from before Tap: no tint, no focus.
+        // design: to move onto Tap
+        child: GestureDetector(
+          onTap: onOpen,
+          onSecondaryTapUp: (d) => open(d.localPosition),
+          child: Text(text, style: style),
         ),
       ),
     );
   }
+}
+
+/// A link's right-click menu ([githubLinkMenu], [look] as it was built)
+/// and its item's hover card, asked afresh as it shows, around what
+/// [child] draws, given the menu's opener.
+Widget _cardMenu(
+  GitHubLinks scope,
+  GitHubAddress a,
+  GitHubLook look,
+  VoidCallback onOpen,
+  Widget Function(OpenMenu open) child,
+) {
+  final items = GitHubItems.of(scope.daemon);
+  return Menu(
+    filter: false,
+    entries: githubLinkMenu(scope, a, look, onOpen),
+    builder: (context, open) => HoverCard(
+      onShow: () =>
+          items.want(a, quiet: false, fresh: const Duration(minutes: 1)),
+      card: (_) => ListenableBuilder(
+        listenable: items,
+        builder: (_, _) => GitHubCard(a, items.look(a)),
+      ),
+      child: child(open),
+    ),
+  );
 }
 
 /// A chip's press: its fill, the hover tint over it under the pointer.
