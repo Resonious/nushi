@@ -4,10 +4,12 @@
 
 import 'dart:async';
 
+import 'package:connectrpc/connect.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/files/file_filter.dart';
 import 'package:nushi/files/folder_tree.dart';
+import 'package:nushi/files/tree_rows.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/text/clock.dart';
@@ -272,6 +274,88 @@ void main() {
     await tester.pump();
     expect(live, {'', 'build'});
     expect(tree.listedFiles, contains('build/out.js'));
+    tree.detach();
+    await tester.pump();
+    await closeView(tester, d);
+  });
+
+  // The daemon refuses a folder it won't list (a link out of the chat's
+  // folder, one it can't read): the folder's row says why, and it isn't
+  // asked again until it's opened again. A lost daemon isn't a refusal.
+  testWidgets("a folder the daemon refuses says why and isn't asked again "
+      'until reopened; one the daemon dropped is listed again', (tester) async {
+    const why = 'refused: the link leads out of the folder';
+    final asked = <String>[];
+    var dropped = false;
+    final fake = FakeDaemon([])
+      ..streams = (input) {
+        if (input is! WatchChatFolderRequest) return null;
+        asked.add(input.path);
+        if (input.path == 'linked') {
+          return Stream<WatchChatFolderResponse>.error(
+            ConnectException(Code.permissionDenied, why),
+          );
+        }
+        if (input.path == 'cache' && !dropped) {
+          dropped = true;
+          return Stream<WatchChatFolderResponse>.error(
+            ConnectException(Code.unavailable, 'the daemon went away'),
+          );
+        }
+        final s = StreamController<WatchChatFolderResponse>();
+        addTearDown(s.close);
+        s.add(
+          WatchChatFolderResponse(
+            folders: [
+              FolderListing(
+                path: input.path,
+                entries: [
+                  if (input.path.isEmpty) ...[
+                    FolderEntry(name: 'cache', kind: 'folder'),
+                    FolderEntry(name: 'linked', kind: 'folder'),
+                  ],
+                  if (input.path == 'cache')
+                    FolderEntry(name: 'a.bin', kind: 'file'),
+                ],
+              ),
+            ],
+          ),
+        );
+        return s.stream;
+      };
+    final d = await fake.connect(tester);
+    final tree = folderTreeOf(ChatState('c', '/tmp/c'))..attach(d);
+    await tester.pump();
+    tree.setOpen('linked', open: true);
+    // A refused stream reaches a listener that cancels on error only on
+    // the real clock.
+    await untilReal(tester, () => tree.rows().any((r) => r.note == why));
+    final note = tree.rows().singleWhere((r) => r.note == why);
+    expect((note.path, note.kind), ('linked', TreeRowKind.note));
+    expect(asked, ['', 'linked']);
+    // Asked for its rows again, a while on, it isn't listed again.
+    await tester.pump(const Duration(seconds: 3));
+    tree.rows();
+    await tester.pump();
+    expect(asked, ['', 'linked']);
+    // Closed and opened again, it's asked again.
+    tree
+      ..setOpen('linked', open: false)
+      ..setOpen('linked', open: true);
+    await tester.pump();
+    expect(asked, ['', 'linked', 'linked']);
+
+    // Lost, not refused: listed again a moment later.
+    tree.setOpen('cache', open: true);
+    for (var i = 0; asked.where((p) => p == 'cache').length < 2; i++) {
+      if (i > 500) fail('cache was not listed again');
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pump();
+    expect(tree.rows().map((r) => r.path), contains('cache/a.bin'));
     tree.detach();
     await tester.pump();
     await closeView(tester, d);
