@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/github/github_card.dart';
 import 'package:nushi/github/github_items.dart';
-import 'package:nushi/github/github_parts.dart';
 import 'package:nushi/github/pulls/pull_link.dart';
 import 'package:nushi/keys/composing.dart';
 import 'package:nushi/theme/theme.dart';
@@ -179,10 +179,7 @@ class _LinkPullState extends State<_LinkPull> {
         children: [
           Text(
             '#${ref.number}',
-            style: theme.code(
-              it == null ? t.textMuted : itemColor(t, it),
-              size: 12,
-            ),
+            style: theme.code(itemLook(t, it, pull: true).$2, size: 12),
           ),
           const SizedBox(width: 8),
           Expanded(

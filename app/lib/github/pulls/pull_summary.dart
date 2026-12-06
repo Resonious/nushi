@@ -1,9 +1,9 @@
 import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/github/github_card.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/github/pulls/pull_rows.dart' show itemReady;
-import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
@@ -64,7 +64,10 @@ Widget pullSummary(
     switch (it.state) {
       case 'merged' || 'closed':
         parts.add(
-          Text(itemState(it), style: theme.ui(itemColor(t, it), size: size)),
+          Text(
+            stateWord(it),
+            style: theme.ui(itemLook(t, it, pull: it.pull).$2, size: size),
+          ),
         );
       case _ when it.draft:
         parts.add(Text('Draft', style: theme.ui(t.textMuted, size: size)));
@@ -163,7 +166,7 @@ Widget pullSummary(
               ? t.link
               : it.draft && it.state == 'open'
               ? t.textMuted
-              : itemColor(t, it),
+              : itemLook(t, it, pull: it.pull).$2,
           size: size,
         ),
       ),

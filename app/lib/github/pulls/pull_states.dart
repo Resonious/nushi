@@ -20,21 +20,6 @@ extension GitHubLinkRef on GitHubLink {
   GitHubRef get asRef => GitHubRef(host: host, repo: repo, number: number);
 }
 
-/// An item's state's color: open green (gray when a draft), merged
-/// violet, closed red.
-Color itemColor(Tokens t, GitHubItem it) => switch (it.state) {
-  'merged' => t.subagentAccent,
-  'closed' => t.crashed,
-  _ => it.draft ? t.textMuted : t.done,
-};
-
-/// An item's state as a word: "Open", "Draft", "Merged", "Closed".
-String itemState(GitHubItem it) => switch (it.state) {
-  'merged' => 'Merged',
-  'closed' => 'Closed',
-  _ => it.draft ? 'Draft' : 'Open',
-};
-
 /// An item's checks ([itemChecks]) as an icon, its color and its words;
 /// null with no checks. Cancelled ones with none failed are the stop
 /// sign in the secondary ink, not the red of a failure.

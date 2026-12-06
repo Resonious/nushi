@@ -8,6 +8,7 @@ import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/github/github_card.dart';
 import 'package:nushi/github/github_items.dart';
 import 'package:nushi/github/github_view.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
@@ -21,8 +22,7 @@ import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/web/web_page.dart' show openLinkOrSay;
 
-export 'package:nushi/github/pulls/pull_states.dart'
-    show checksIcon, itemColor, itemState;
+export 'package:nushi/github/pulls/pull_states.dart' show checksIcon;
 export 'package:nushi/markdown/markdown.dart' show openWeb;
 
 /// A review decision in words, and its color.
@@ -277,7 +277,7 @@ class GitHubChip extends StatelessWidget {
         ? '${l.repo}#${l.number}'
         : [
             '${l.repo}#${l.number}: ${it.title}',
-            itemState(it),
+            stateWord(it),
             ?checks?.words,
             ?review?.$1,
             if (it.unresolved > 0) unresolvedWords(it.unresolved),
@@ -289,11 +289,7 @@ class GitHubChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.adjust,
-            size: 13,
-            color: it == null ? t.textMuted : itemColor(t, it),
-          ),
+          Icon(Icons.adjust, size: 13, color: itemLook(t, it, pull: l.pull).$2),
           const SizedBox(width: 3),
           Text('#${l.number}', style: theme.code(t.link, size: 12)),
           if (it != null) ...[const SizedBox(width: 6), ItemBadges(it)],

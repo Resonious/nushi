@@ -6,6 +6,7 @@ import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/github/github_card.dart';
 import 'package:nushi/github/github_filters.dart';
 import 'package:nushi/github/github_parts.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
@@ -247,11 +248,11 @@ class ItemRow extends StatelessWidget {
       cells: [
         tooltip(
           context,
-          itemState(it),
+          stateWord(it),
           Icon(
             it.pull ? Icons.merge_type : Icons.adjust,
             size: 14,
-            color: itemColor(t, it),
+            color: itemLook(t, it, pull: it.pull).$2,
           ),
         ),
         const SizedBox(width: 8),
