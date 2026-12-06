@@ -7,11 +7,9 @@ import 'package:nushi/github/github_items.dart';
 import 'package:nushi/github/pulls/pull_link.dart';
 import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/phone/phone_app.dart';
 import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';
-import 'fake_web_views.dart';
 import 'github_fixture.dart' show item, pull;
 import 'harness.dart';
 
@@ -93,88 +91,6 @@ void main() {
     expect(fake.calls.whereType<GetGitHubItemsRequest>().last.quiet, isTrue);
     await closeView(tester, d);
   }, variant: onMac);
-
-  for (final size in const [Size(390, 844), Size(430, 932), Size(844, 390)]) {
-    testWidgets("the phone: the pull request in the chat's bar, a tap opens "
-        'it (${size.width.toInt()}×${size.height.toInt()})', (tester) async {
-      final fake = FakeDaemon(_chats())
-        ..answer = (input) => switch (input) {
-          GetChatRequest() => GetChatResponse(chat: _chats().first),
-          _ => _states(input),
-        };
-      final phone = await startPhone(
-        tester,
-        fake,
-        size: size,
-        brightness: Brightness.dark,
-      );
-      await tester.tap(find.text('Add Sub'));
-      await tester.pumpAndSettle();
-      final chip = find.byType(PullChip);
-      expect(chip, findsOneWidget);
-      expect(
-        find.bySemanticsLabel('Pull request #1, Open, checks failing'),
-        findsOneWidget,
-      );
-      expect(tester.getSize(chip).height, greaterThanOrEqualTo(44));
-      expect(
-        tester.getTopRight(chip).dx,
-        lessThanOrEqualTo(size.width),
-        reason: 'inside the bar',
-      );
-      // Its row has no checks' counts (as an older daemon's state): the
-      // failing checks' mark without a number.
-      await render(
-        tester,
-        find.byType(PhoneApp),
-        'pull_phone_uncounted_${size.width.toInt()}x${size.height.toInt()}',
-      );
-      final opened = <Uri>[];
-      fakeWebViews().open = (url) async => opened.add(url);
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-      expect(opened, [
-        Uri.parse('https://github.com/afrase/nushi-gh-test/pull/1'),
-      ]);
-      await endPhone(tester, phone);
-    });
-  }
-
-  for (final (name, brightness) in [
-    ('dark', Brightness.dark),
-    if (rendering) ('light', Brightness.light),
-  ]) {
-    testWidgets("the phone's bar: the PR widget's one-line summary, $name", (
-      tester,
-    ) async {
-      final fake = FakeDaemon(_chats())
-        ..answer = (input) => switch (input) {
-          GetChatRequest() => GetChatResponse(chat: _chats().first),
-          // Its row: a check failing, two threads open.
-          GetGitHubItemsRequest() => GetGitHubItemsResponse(
-            items: [
-              item(1, 'Add Sub', checks: 'failure', unresolved: 2)
-                ..checkCounts = GitHubCheckCounts(failed: 1, passed: 3),
-              ..._items.skip(1),
-            ],
-          ),
-          _ => _states(input),
-        };
-      final phone = await startPhone(tester, fake, brightness: brightness);
-      await tester.tap(find.text('Add Sub'));
-      await tester.pumpAndSettle();
-      expect(
-        find.bySemanticsLabel(
-          'Pull request #1, Open, checks failing, 2 open threads',
-        ),
-        findsOneWidget,
-      );
-      final chip = find.byType(PullChip);
-      expect(tester.getTopRight(chip).dx, lessThanOrEqualTo(390));
-      await render(tester, find.byType(PhoneApp), 'pull_phone_bar_$name');
-      await endPhone(tester, phone);
-    });
-  }
 
   testWidgets("the chip opens the pull request's page", (tester) async {
     final fake = FakeDaemon(_chats())..answer = _states;

@@ -21,3 +21,6 @@ Since ADR 0138 the app asks for its chats' pull requests' states for its whole l
 - 2026-11-24: the GitHub view's pull request pane, outside a chat, polls the same way (each minute, every 15 once merged or closed, every 5 in the background), in place of its fixed 30 s (ADR 0046).
 - 2026-11-24: the header's chip of a chat's issue reads GitHubItems (asked once when built, as a link's chip is), and the chats' issues ride on the minute's `GetGitHubItems`; its own minute `GetGitHubStates` goes. The daemon answers an older app's `GetGitHubStates` from the items it keeps by number; its states cache and query are gone, and a write made in Nushi makes its host's items old.
 - 2026-12-02: Clean up… reads nothing as it starts: its row's item has the state, the ref and the branch it needs, so its dialog opens in the press's frame (it showed nothing while the read ran). Unless the tab holds it whole, it's read behind the open dialog, and only a fork's branch on GitHub gains its owner when that answers (a failure says nothing); the menu bar's Clean up the worktree… reads first only while the row hasn't loaded.
+
+## Amendment (2026-12-06): the phone asks for none
+The phone's chip went with its pull requests (0117's amendment of 2026-12-06): only the Mac's and Linux's window watches the chats' states, and the phone asks only for the link chips its messages show.

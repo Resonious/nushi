@@ -245,7 +245,6 @@ test/pull_link_test.dart	1.4
 test/pull_live_card_test.dart	8.6
 test/pull_merge_test.dart	20.8
 test/pull_merge_window_test.dart	24.4
-test/pull_phone_test.dart	6.3
 test/pull_read_test.dart	10.0
 test/pull_rows_test.dart	14.8
 test/pull_sections_test.dart	8.8

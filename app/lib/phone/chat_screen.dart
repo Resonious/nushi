@@ -8,8 +8,6 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_link_chip.dart';
-import 'package:nushi/github/pulls/pull_states.dart';
-import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/phone/artifacts_screen.dart';
 import 'package:nushi/phone/chat_sheet.dart';
 import 'package:nushi/phone/chats_screen.dart';
@@ -17,7 +15,6 @@ import 'package:nushi/phone/connection_bar.dart';
 import 'package:nushi/phone/new_chat_screen.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/preview_screen.dart';
-import 'package:nushi/phone/pulls_sheet.dart';
 import 'package:nushi/phone/ui.dart';
 import 'package:nushi/preview/preview.dart';
 import 'package:nushi/theme/theme.dart';
@@ -43,20 +40,6 @@ class ChatScreen extends StatelessWidget {
       builder: (context, _) => PhoneScreen(
         title: chat.shownTitle,
         actions: [
-          if (chat.pull != null)
-            PullChip(
-              daemon,
-              chat,
-              onOpen: (url) => openWeb(context, url),
-              onMore: () => unawaited(
-                showPullsSheet(
-                  context,
-                  daemon,
-                  chat,
-                  onOpen: (url) => openWeb(context, url),
-                ),
-              ),
-            ),
           if (chatFilesOf(chat).isNotEmpty)
             ListenableBuilder(
               listenable: chat.opened,
@@ -94,18 +77,10 @@ class ChatScreen extends StatelessWidget {
                   : Previews(
                       open: (path) =>
                           PreviewScreen.open(context, daemon, chat, path),
-                      // Link chips, a tap their card as a sheet; no linking
-                      // on the phone (ADR 0117).
+                      // Link chips, a tap opens the address as any link
+                      // does; no linking on the phone (ADR 0117).
                       child: GitHubLinks(
                         daemon: daemon,
-                        onTapChip: (context, a) => unawaited(
-                          showItemSheet(
-                            context,
-                            daemon,
-                            a,
-                            onOpen: (url) => openWeb(context, url),
-                          ),
-                        ),
                         child: Transcript(
                           chat: chat,
                           daemon: daemon,
