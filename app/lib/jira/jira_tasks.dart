@@ -2,15 +2,13 @@ import 'package:nushi/agents/agent_mark.dart';
 import 'package:nushi/chats/new_chat.dart';
 import 'package:nushi/controls/card_list.dart';
 import 'package:nushi/controls/folder_button.dart';
-import 'package:nushi/controls/menu.dart';
-import 'package:nushi/controls/widgets.dart';
+import 'package:nushi/controls/start_work_row.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/jira/jira_people.dart';
 import 'package:nushi/jira/jira_view_parts.dart';
 import 'package:nushi/jira/jira_work.dart';
-import 'package:nushi/keys/keys.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
@@ -112,7 +110,7 @@ class TaskList extends StatelessWidget {
 
   /// The selected row's key, to scroll it into view and open its Start
   /// work (⌘⏎).
-  final GlobalKey<TaskRowState>? selectedRow;
+  final GlobalKey<StartWorkRowState>? selectedRow;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -180,9 +178,8 @@ class TaskList extends StatelessWidget {
                   for (final task in shown)
                     if (task.issue.status == status)
                       TaskRow(
-                        key:
-                            (idOf(task) == selected ? selectedRow : null) ??
-                            ValueKey('${task.site} ${task.issue.key}'),
+                        key: ValueKey('${task.site} ${task.issue.key}'),
+                        startKey: idOf(task) == selected ? selectedRow : null,
                         daemon: daemon,
                         task: task,
                         selected: idOf(task) == selected,
@@ -220,7 +217,7 @@ typedef TaskColumns = ({double key, bool priority, bool people});
 /// work (a menu of folders, then the New chat dialog with the issue
 /// picked) shows on hover and on the selected row (⌘⏎ too); a
 /// right-click has it.
-class TaskRow extends StatefulWidget {
+class TaskRow extends StatelessWidget {
   const new({
     required this.daemon,
     required this.task,
@@ -230,6 +227,7 @@ class TaskRow extends StatefulWidget {
     required this.onOpen,
     required this.onMoved,
     super.key,
+    this.startKey,
   });
 
   final Daemon daemon;
@@ -240,159 +238,91 @@ class TaskRow extends StatefulWidget {
   final VoidCallback onOpen;
   final Future<void> Function() onMoved;
 
-  @override
-  State<TaskRow> createState() => TaskRowState();
-}
-
-/// A [TaskRow]'s state: its Start work menu opens from the view's ⌘⏎.
-class TaskRowState extends State<TaskRow> {
-  bool _hover = false;
-
-  /// Start work's menu, opened by its button or [openStart].
-  final _startMenu = MenuController();
-
-  /// Opens Start work's menu by its button (⌘⏎ on the selected row,
-  /// which always shows it).
-  void openStart() {
-    if (mounted && widget.selected) _startMenu.open();
-  }
-
-  /// Whether Start work's menu is open: its button is the menu's anchor,
-  /// so it stays while it is, though the pointer has left the row for it.
-  bool _starting = false;
-
-  List<MenuEntry> _folders(BuildContext context) => folderEntries(
-    widget.daemon,
-    onPick: (f) => startWorkOn(
-      context,
-      widget.daemon,
-      .jira(widget.task.site, widget.task.issue),
-      f,
-    ),
-  );
+  /// Its [StartWorkRow]'s key: the view's selected row's, to scroll it
+  /// into view and open its Start work (⌘⏎).
+  final GlobalKey<StartWorkRowState>? startKey;
 
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
-    final task = widget.task;
     final is_ = task.issue;
-    final cols = widget.columns;
-    final chats = chatsOn(widget.daemon, task.site, task.issue.key);
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: Menu(
-        entries: [MenuEntry('Start work', submenu: _folders(context))],
-        builder: (context, open) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 1),
-          child: Tap(
-            selected: widget.selected,
-            onTap: widget.onOpen,
-            onSecondaryTapUp: (d) => open(d.localPosition),
-            padding: const EdgeInsets.fromLTRB(8, 4, 2, 4),
-            child: Row(
+    final cols = columns;
+    final chats = chatsOn(daemon, task.site, task.issue.key);
+    return StartWorkRow(
+      key: startKey,
+      selected: selected,
+      onOpen: onOpen,
+      start: folderEntries(
+        daemon,
+        onPick: (f) =>
+            startWorkOn(context, daemon, .jira(task.site, task.issue), f),
+      ),
+      buttonPadding: 2,
+      // As tall as the row's avatar: the button coming on hover moves
+      // nothing.
+      slotHeight: 20,
+      cells: [
+        SizedBox(
+          width: cols.key,
+          child: Text(
+            is_.key,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.code(t.textSecondary, size: 11.5),
+          ),
+        ),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
               children: [
-                SizedBox(
-                  width: cols.key,
-                  child: Text(
-                    is_.key,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.code(t.textSecondary, size: 11.5),
+                TextSpan(text: is_.summary),
+                if (site)
+                  TextSpan(
+                    text: '  ${task.site}',
+                    style: theme.ui(t.textMuted, size: 11.5),
                   ),
-                ),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: is_.summary),
-                        if (widget.site)
-                          TextSpan(
-                            text: '  ${task.site}',
-                            style: theme.ui(t.textMuted, size: 11.5),
-                          ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.ui(t.text),
-                  ),
-                ),
-                if (chats.isNotEmpty) ChatMarks(widget.daemon, chats),
-                if (cols.priority)
-                  SizedBox(
-                    width: 76,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 12),
-                      child: Text(
-                        is_.priority,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.ui(t.textMuted, size: 11.5),
-                      ),
-                    ),
-                  ),
-                SizedBox(
-                  width: 128,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: StatusMenu(
-                      is_,
-                      quiet: true,
-                      load: () => issueMoves(
-                        context,
-                        widget.daemon,
-                        task.site,
-                        is_,
-                        onMoved: widget.onMoved,
-                      ),
-                    ),
-                  ),
-                ),
-                if (cols.people)
-                  SizedBox(
-                    width: 26,
-                    child: Center(
-                      child: Avatar(name: is_.assignee, id: is_.assigneeId),
-                    ),
-                  ),
-                // As tall as the row's avatar: the button coming on hover
-                // moves nothing.
-                SizedBox(
-                  width: 30,
-                  height: 20,
-                  child: _hover || _starting || widget.selected
-                      ? Align(
-                          alignment: Alignment.centerRight,
-                          child: _start(context),
-                        )
-                      : null,
-                ),
               ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.ui(t.text),
+          ),
+        ),
+        if (chats.isNotEmpty) ChatMarks(daemon, chats),
+        if (cols.priority)
+          SizedBox(
+            width: 76,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Text(
+                is_.priority,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.ui(t.textMuted, size: 11.5),
+              ),
+            ),
+          ),
+        SizedBox(
+          width: 128,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: StatusMenu(
+              is_,
+              quiet: true,
+              load: () =>
+                  issueMoves(context, daemon, task.site, is_, onMoved: onMoved),
             ),
           ),
         ),
-      ),
+        if (cols.people)
+          SizedBox(
+            width: 26,
+            child: Center(
+              child: Avatar(name: is_.assignee, id: is_.assigneeId),
+            ),
+          ),
+      ],
     );
   }
-
-  Widget _start(BuildContext context) => Menu(
-    digits: true,
-    controller: _startMenu,
-    onOpen: () => setState(() => _starting = true),
-    onClose: () {
-      if (mounted) setState(() => _starting = false);
-    },
-    entries: _folders(context),
-    builder: (context, open) => IconTap(
-      Icons.play_arrow_outlined,
-      size: 15,
-      padding: 2,
-      tooltip: widget.selected
-          ? withKey('Start work', cmdEnterLabel)
-          : 'Start work',
-      onTap: open,
-    ),
-  );
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/controls/loading.dart';
+import 'package:nushi/controls/start_work_row.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -107,7 +108,7 @@ class _GitHubViewState extends State<GitHubView> {
   final _viewFocus = FocusNode(debugLabel: 'github view');
 
   /// The selected row's, to keep it in view.
-  final GlobalKey<ItemRowState> _selectedRow = GlobalKey(
+  final GlobalKey<StartWorkRowState> _selectedRow = GlobalKey(
     debugLabel: 'github selected',
   );
 

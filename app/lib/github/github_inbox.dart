@@ -1,6 +1,7 @@
 import 'package:nushi/agents/agent_mark.dart';
 import 'package:nushi/controls/card_list.dart';
 import 'package:nushi/controls/menu.dart';
+import 'package:nushi/controls/start_work_row.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -8,7 +9,6 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_filters.dart';
 import 'package:nushi/github/github_parts.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
-import 'package:nushi/keys/keys.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
@@ -105,7 +105,7 @@ class InboxCards extends StatelessWidget {
 
   /// The selected row's key, to scroll it into view and open its Start
   /// work (⌘⏎).
-  final GlobalKey<ItemRowState>? selectedRow;
+  final GlobalKey<StartWorkRowState>? selectedRow;
 
   @override
   Widget build(BuildContext context) {
@@ -153,9 +153,8 @@ class InboxCards extends StatelessWidget {
                 children: [
                   for (final it in s.items)
                     ItemRow(
-                      key:
-                          (identical(it, first) ? selectedRow : null) ??
-                          ValueKey('${s.id} ${it.id}'),
+                      key: ValueKey('${s.id} ${it.id}'),
+                      startKey: identical(it, first) ? selectedRow : null,
                       daemon: daemon,
                       item: it,
                       selected: sameRef(it.ref, picked),
@@ -199,7 +198,7 @@ bool sameRef(GitHubRef a, GitHubRef? b) =>
 /// resolved (else comments), when it changed. Start work shows on hover
 /// and on the selected row (⌘⏎ too); a right-click has it, the browser,
 /// and Hide this repository.
-class ItemRow extends StatefulWidget {
+class ItemRow extends StatelessWidget {
   const new({
     required this.daemon,
     required this.item,
@@ -207,6 +206,7 @@ class ItemRow extends StatefulWidget {
     required this.onOpen,
     required this.onHide,
     super.key,
+    this.startKey,
   });
 
   final Daemon daemon;
@@ -215,159 +215,92 @@ class ItemRow extends StatefulWidget {
   final VoidCallback onOpen;
   final VoidCallback onHide;
 
-  @override
-  State<ItemRow> createState() => ItemRowState();
-}
-
-/// An [ItemRow]'s state: its Start work menu opens from the view's ⌘⏎.
-class ItemRowState extends State<ItemRow> {
-  bool _hover = false;
-
-  /// Start work's menu, opened by its button or [openStart].
-  final _startMenu = MenuController();
-
-  /// Opens Start work's menu by its button (⌘⏎ on the selected row,
-  /// which always shows it).
-  void openStart() {
-    if (mounted && widget.selected) _startMenu.open();
-  }
-
-  /// Whether Start work's menu is open: its button is the menu's anchor,
-  /// so it stays while it is, though the pointer has left the row for it.
-  bool _starting = false;
+  /// Its [StartWorkRow]'s key: the view's selected row's, to scroll it
+  /// into view and open its Start work (⌘⏎).
+  final GlobalKey<StartWorkRowState>? startKey;
 
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
-    final it = widget.item;
-    final chats = chatsOnItem(widget.daemon, it.ref);
+    final it = item;
+    final chats = chatsOnItem(daemon, it.ref);
     final review = switch (it.review) {
       'approved' || 'changes_requested' => reviewWords(t, it.review),
       _ => null,
     };
     final checks = checksIcon(t, it);
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: Menu(
-        entries: [
-          MenuEntry(
-            'Start work',
-            submenu: startEntries(context, widget.daemon, it),
-          ),
-          MenuEntry(
-            'Open on GitHub',
-            onPick: () => openWeb(context, it.url),
-            running: '',
-          ),
-          MenuEntry.divider,
-          MenuEntry(
-            'Hide this repository',
-            detail: it.ref.repo,
-            onPick: widget.onHide,
-          ),
-        ],
-        builder: (context, open) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 1),
-          child: Tap(
-            selected: widget.selected,
-            onTap: widget.onOpen,
-            onSecondaryTapUp: (d) => open(d.localPosition),
-            padding: const EdgeInsets.fromLTRB(8, 4, 2, 4),
-            child: Row(
-              children: [
-                tooltip(
-                  context,
-                  itemState(it),
-                  Icon(
-                    it.pull ? Icons.merge_type : Icons.adjust,
-                    size: 14,
-                    color: itemColor(t, it),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        it.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.ui(t.text),
-                      ),
-                      Text(
-                        '${it.ref.repo}#${it.ref.number}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.ui(t.textMuted, size: 11.5),
-                      ),
-                    ],
-                  ),
-                ),
-                if (chats.isNotEmpty) ChatMarks(widget.daemon, chats),
-                _column(
-                  20,
-                  review == null
-                      ? null
-                      : tooltip(
-                          context,
-                          review.$1,
-                          Icon(
-                            Icons.rate_review_outlined,
-                            size: 13,
-                            color: review.$2,
-                          ),
-                        ),
-                ),
-                _column(
-                  20,
-                  checks == null
-                      ? null
-                      : tooltip(
-                          context,
-                          checks.words,
-                          CheckMark(checks.icon, size: 14, color: checks.color),
-                        ),
-                ),
-                _column(40, _talk(context, theme, it)),
-                const SizedBox(width: 6),
-                ItemAge(it.updatedMs.toInt()),
-                SizedBox(
-                  width: 30,
-                  child: _hover || _starting || widget.selected
-                      ? Align(
-                          alignment: Alignment.centerRight,
-                          child: _start(context),
-                        )
-                      : null,
-                ),
-              ],
-            ),
+    return StartWorkRow(
+      key: startKey,
+      selected: selected,
+      onOpen: onOpen,
+      start: startEntries(context, daemon, it),
+      more: [
+        MenuEntry(
+          'Open on GitHub',
+          onPick: () => openWeb(context, it.url),
+          running: '',
+        ),
+        MenuEntry.divider,
+        MenuEntry('Hide this repository', detail: it.ref.repo, onPick: onHide),
+      ],
+      cells: [
+        tooltip(
+          context,
+          itemState(it),
+          Icon(
+            it.pull ? Icons.merge_type : Icons.adjust,
+            size: 14,
+            color: itemColor(t, it),
           ),
         ),
-      ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                it.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.ui(t.text),
+              ),
+              Text(
+                '${it.ref.repo}#${it.ref.number}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.ui(t.textMuted, size: 11.5),
+              ),
+            ],
+          ),
+        ),
+        if (chats.isNotEmpty) ChatMarks(daemon, chats),
+        _column(
+          20,
+          review == null
+              ? null
+              : tooltip(
+                  context,
+                  review.$1,
+                  Icon(Icons.rate_review_outlined, size: 13, color: review.$2),
+                ),
+        ),
+        _column(
+          20,
+          checks == null
+              ? null
+              : tooltip(
+                  context,
+                  checks.words,
+                  CheckMark(checks.icon, size: 14, color: checks.color),
+                ),
+        ),
+        _column(40, _talk(context, theme, it)),
+        const SizedBox(width: 6),
+        ItemAge(it.updatedMs.toInt()),
+      ],
     );
   }
-
-  Widget _start(BuildContext context) => Menu(
-    digits: true,
-    controller: _startMenu,
-    onOpen: () => setState(() => _starting = true),
-    onClose: () {
-      if (mounted) setState(() => _starting = false);
-    },
-    entries: startEntries(context, widget.daemon, widget.item),
-    builder: (context, open) => IconTap(
-      Icons.play_arrow_outlined,
-      size: 15,
-      tooltip: widget.selected
-          ? withKey('Start work', cmdEnterLabel)
-          : 'Start work',
-      onTap: open,
-    ),
-  );
 
   static Widget _column(double width, Widget? child) => SizedBox(
     width: width,
