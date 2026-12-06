@@ -85,27 +85,19 @@ class PullThreadState extends State<PullThread> {
   ).isNotEmpty;
   late bool _open =
       !(widget.thread.resolved || widget.thread.outdated) || _replying;
-  bool _busy = false;
 
   /// Opens it, folded or not.
   void show() {
     if (!_open) setState(() => _open = true);
   }
 
-  Future<void> _resolve(bool resolve) async {
-    setState(() => _busy = true);
-    await tryOrShow(context, () async {
-      await widget.daemon.client.resolveGitHubThread(
-        ResolveGitHubThreadRequest(
-          host: widget.item.ref.host,
-          thread: widget.thread.id,
-          resolve: resolve,
-        ),
-      );
-      await widget.onChanged();
-    });
-    if (mounted) setState(() => _busy = false);
-  }
+  Future<void> _resolve(bool resolve) => resolveThread(
+    widget.daemon,
+    widget.item.ref.host,
+    widget.thread,
+    resolve: resolve,
+    onChanged: widget.onChanged,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -186,12 +178,12 @@ class PullThreadState extends State<PullThread> {
                       if (x.canResolve && !x.resolved)
                         Button(
                           label: 'Resolve conversation',
-                          onPressed: _busy ? null : () => _resolve(true),
+                          onPressed: () => _resolve(true),
                         ),
                       if (x.canUnresolve && x.resolved)
                         Button(
                           label: 'Unresolve conversation',
-                          onPressed: _busy ? null : () => _resolve(false),
+                          onPressed: () => _resolve(false),
                         ),
                       const Spacer(),
                       quietSend(

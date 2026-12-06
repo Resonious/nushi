@@ -72,6 +72,22 @@ class Inlay extends StatelessWidget {
   }
 }
 
+/// Resolves [thread], on [host], or opens it again, then waits on
+/// [onChanged]: a review thread's Resolve and Unresolve, whose button
+/// shows it busy and its error (ADR 0153).
+Future<void> resolveThread(
+  Daemon daemon,
+  String host,
+  GitHubThread thread, {
+  required bool resolve,
+  required Future<void> Function() onChanged,
+}) async {
+  await daemon.client.resolveGitHubThread(
+    ResolveGitHubThreadRequest(host: host, thread: thread.id, resolve: resolve),
+  );
+  await onChanged();
+}
+
 /// A review thread under its lines: its comments (an author outside the
 /// repository marked), whether it's outdated (and where it was) or
 /// resolved (folded, a click opens it), Reply, Resolve or Unresolve.
@@ -100,22 +116,14 @@ class _ThreadCardState extends State<ThreadCard> {
   late bool _replying = commentDraft(threadDraft(widget.ref, widget.thread))
       .isNotEmpty;
   late bool _open = !widget.thread.resolved || _replying;
-  bool _busy = false;
 
-  Future<void> _resolve(bool resolve) async {
-    setState(() => _busy = true);
-    await tryOrShow(context, () async {
-      await widget.daemon.client.resolveGitHubThread(
-        ResolveGitHubThreadRequest(
-          host: widget.ref.host,
-          thread: widget.thread.id,
-          resolve: resolve,
-        ),
-      );
-      await widget.onChanged();
-    });
-    if (mounted) setState(() => _busy = false);
-  }
+  Future<void> _resolve(bool resolve) => resolveThread(
+    widget.daemon,
+    widget.ref.host,
+    widget.thread,
+    resolve: resolve,
+    onChanged: widget.onChanged,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -189,14 +197,11 @@ class _ThreadCardState extends State<ThreadCard> {
                       onPressed: () => setState(() => _replying = true),
                     ),
                   if (x.canResolve && !x.resolved)
-                    Button(
-                      label: 'Resolve',
-                      onPressed: _busy ? null : () => _resolve(true),
-                    ),
+                    Button(label: 'Resolve', onPressed: () => _resolve(true)),
                   if (x.canUnresolve && x.resolved)
                     Button(
                       label: 'Unresolve',
-                      onPressed: _busy ? null : () => _resolve(false),
+                      onPressed: () => _resolve(false),
                     ),
                   if (SendToAgent.maybeOf(context) case final to?)
                     sendSplit(
