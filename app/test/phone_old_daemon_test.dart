@@ -10,6 +10,7 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/phone/connection_bar.dart';
+import 'package:nushi/phone/link.dart';
 import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/phone_app.dart';
 
@@ -69,6 +70,28 @@ void main() {
     await tester.tap(find.text('Fix the flaky relay test'));
     await tester.pumpAndSettle();
     expect(find.text(_words), findsOne); // in the chat too
+    await endPhone(tester, p);
+  }, variant: onPhone);
+
+  testWidgets('the bar stays through a missed ping and goes once the daemon '
+      'comes back newer', (tester) async {
+    var api = apiFloor - 1;
+    final fake = _daemon(api)
+      ..on(
+        (input) => input is PingRequest ? PingResponse(apiVersion: api) : null,
+      );
+    final p = await _app(tester, fake);
+    expect(find.text(_words), findsOne);
+    // The daemon restarts newer, and one of the phone's pings misses it.
+    api = apiVersion;
+    fake.down = true;
+    await tester.pump(Link.every + const Duration(seconds: 1));
+    expect(find.text(_words), findsOne);
+    fake.down = false;
+    await tester.pump(Link.every);
+    await tester.pumpAndSettle();
+    expect(find.text(_words), findsNothing);
+    expect(find.text('Fix the flaky relay test'), findsOne);
     await endPhone(tester, p);
   }, variant: onPhone);
 
