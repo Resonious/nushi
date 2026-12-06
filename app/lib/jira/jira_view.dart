@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:nushi/controls/loading.dart';
-import 'package:nushi/controls/start_work_row.dart';
+import 'package:nushi/controls/picked_list.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -15,9 +15,7 @@ import 'package:nushi/jira/jira_place.dart';
 import 'package:nushi/jira/jira_sources.dart';
 import 'package:nushi/jira/jira_tasks.dart';
 import 'package:nushi/jira/jira_view_parts.dart';
-import 'package:nushi/keys/composing.dart';
 import 'package:nushi/keys/keys.dart';
-import 'package:nushi/motion/motion.dart';
 import 'package:nushi/native/back_swipe.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/text/clock.dart';
@@ -77,38 +75,32 @@ class JiraView extends StatefulWidget {
   State<JiraView> createState() => _JiraViewState();
 }
 
-class _JiraViewState extends State<JiraView> {
+class _JiraViewState extends State<JiraView> with PickedList<JiraView, Task> {
   List<JiraSite>? _sites;
   List<Task> _tasks = const [];
   String _sprint = '';
   String? _error;
-  bool _loading = false;
-  int _asked = 0;
   ViewPoll? _poll;
-
-  /// Which list [_tasks] are ([_listKey]), and when Jira said so if they
-  /// are what the daemon kept from last time (shown while it's asked).
-  String? _shown;
-  DateTime? _cachedAt;
-
-  /// When the last answer came, and whether the quiet poll after it
-  /// failed: what shows is then that answer, "as of" its time.
-  DateTime? _okAt;
-  bool _failed = false;
-
-  /// A load has gone on a while (150 ms) with nothing to show: the
-  /// skeleton shows.
-  bool _slow = false;
-  Timer? _slowTimer;
-  final _listFocus = FocusNode(debugLabel: 'jira list');
-  final _viewFocus = FocusNode(debugLabel: 'jira view');
   final _jqlFocus = FocusNode(debugLabel: 'jql');
   final _jqlText = TextEditingController(text: _jql);
 
-  /// The selected row's, to keep it in view.
-  final GlobalKey<StartWorkRowState> _selectedRow = GlobalKey(
-    debugLabel: 'jira selected',
-  );
+  @override
+  Daemon get daemon => widget.daemon;
+
+  @override
+  String get listName => 'jira';
+
+  @override
+  List<Task> get keyRows => _visible;
+
+  @override
+  bool isPicked(Task row) => idOf(row) == _picked;
+
+  @override
+  void pick(Task row) => _picked = idOf(row);
+
+  @override
+  bool get detailsOpen => _details != null;
 
   JiraSite? get _siteNow {
     final sites = _sites ?? const <JiraSite>[];
@@ -155,14 +147,12 @@ class _JiraViewState extends State<JiraView> {
       _picked = kept.picked;
       _details = kept.page;
     }
-    unawaited(_loadSites());
+    unawaited(loadSources());
     _poll = viewPoll(
       () => jiraPoll,
       () => unawaited(_load(quiet: true)),
       hidden: () => _details != null, // the issue's pane polls instead
     );
-    _underSettings = widget.daemon.settingsOpen != null;
-    widget.daemon.addListener(_settingsShut);
     jiraCollapsed.addListener(_keepVisible);
     jiraAssignee.addListener(_keepVisible);
   }
@@ -186,39 +176,21 @@ class _JiraViewState extends State<JiraView> {
     });
   }
 
-  // Settings opens over the view (ADR 0087), where a site can be added or
-  // its token allowed: the sites are read again when it shuts.
-  bool _underSettings = false;
-
-  void _settingsShut() {
-    final under = widget.daemon.settingsOpen != null;
-    if (_underSettings && !under && mounted) unawaited(_loadSites());
-    _underSettings = under;
-  }
-
   @override
   void dispose() {
-    widget.daemon.removeListener(_settingsShut);
-    _sitesAgain.cancel();
     _poll?.cancel();
-    _slowTimer?.cancel();
     jiraCollapsed.removeListener(_keepVisible);
     jiraAssignee.removeListener(_keepVisible);
-    _listFocus.dispose();
-    _viewFocus.dispose();
     _jqlFocus.dispose();
     _jqlText.dispose();
     super.dispose();
   }
 
-  // The sites asked for while the daemon was gone: without them the view
-  // would say there are none.
-  late final _sitesAgain = LoadAgain(widget.daemon, () {
-    if (mounted) unawaited(_loadSites());
-  });
-
-  Future<void> _loadSites() async {
-    _sitesAgain.cancel();
+  // Settings opens over the view (ADR 0087), where a site can be added or
+  // its token allowed: the sites are read again when it shuts.
+  @override
+  Future<void> loadSources() async {
+    sourcesAgain.cancel();
     try {
       final r = await widget.daemon.client.listJiraSites(
         ListJiraSitesRequest(),
@@ -233,7 +205,7 @@ class _JiraViewState extends State<JiraView> {
           _sites = const [];
           _error = errorText(e);
         });
-        _sitesAgain.failed(e);
+        sourcesAgain.failed(e);
       }
     }
   }
@@ -251,16 +223,16 @@ class _JiraViewState extends State<JiraView> {
     if (site == null ||
         _list is Jql && _jql.isEmpty ||
         _list is Sprint && site.board == 0) {
-      _asked++; // a list still asked for is no longer wanted
+      asked++; // a list still asked for is no longer wanted
       setState(() {
         _tasks = const [];
         _error = null;
-        _shown = _cachedAt = null;
-        _loading = _slow = _failed = false;
+        shown = cachedAt = null;
+        loading = failed = false;
       });
       return;
     }
-    final n = ++_asked;
+    final n = ++asked;
     ListJiraIssuesRequest ask(String id) => switch (_list) {
       MyIssues() => ListJiraIssuesRequest(site: id, list: 'mine'),
       Sprint() => ListJiraIssuesRequest(site: id, list: 'sprint'),
@@ -271,30 +243,23 @@ class _JiraViewState extends State<JiraView> {
     final on = _every ? [for (final s in _sites!) s.id] : [site.id];
     final key = _listKey(on, ask(on.first));
     if (!quiet) {
-      setState(() {
-        _loading = true;
-        _slow = false;
-      });
-      _slowTimer?.cancel();
-      _slowTimer = Timer(Waits.loading, () {
-        if (mounted && n == _asked && _loading) setState(() => _slow = true);
-      });
-      if (_shown != key) unawaited(_showKept(n, key, on, ask));
+      beginLoad(n);
+      if (shown != key) unawaited(_showKept(n, key, on, ask));
     }
     final got = await _askEach(on, ask);
-    if (n != _asked || !mounted) return;
-    final failed = {
+    if (n != asked || !mounted) return;
+    final failing = {
       for (final (i, r) in got.indexed)
         if (r is! ListJiraIssuesResponse) on[i]: r,
     };
-    if (failed.length < on.length) {
+    if (failing.length < on.length) {
       // The sites that answered show; one that didn't keeps its rows when
       // this list is the one shown, and the line names it. A quiet poll
       // adds no line, as one site's doesn't, but the bar says the list
       // couldn't all be refreshed (ADR 0046), and a line already up
       // names the sites failing now.
-      final kept = _shown == key ? _tasks : const <Task>[];
-      final stale = quiet && failed.isNotEmpty;
+      final kept = shown == key ? _tasks : const <Task>[];
+      final stale = quiet && failing.isNotEmpty;
       setState(() {
         _show(key, on, [
           for (final (i, r) in got.indexed)
@@ -309,16 +274,15 @@ class _JiraViewState extends State<JiraView> {
               ),
         ]);
         if (stale) {
-          _cachedAt ??= _okAt;
-          _failed = _cachedAt != null;
-          if (_error != null) _error = _whyFailed(failed);
+          keepLastAnswer();
+          if (_error != null) _error = _whyFailed(failing);
         } else {
-          _cachedAt = null;
-          _okAt = clock();
-          _failed = false;
-          _error = _whyFailed(failed);
+          cachedAt = null;
+          okAt = clock();
+          failed = false;
+          _error = _whyFailed(failing);
         }
-        _loading = false;
+        loading = false;
       });
       return;
     }
@@ -326,23 +290,18 @@ class _JiraViewState extends State<JiraView> {
     if (quiet) {
       // The last answer stays, saying it's from then (ADR 0046): only
       // when what shows is this list's (another's time isn't its).
-      if (_shown == key) {
-        setState(() {
-          _cachedAt ??= _okAt;
-          _failed = _cachedAt != null;
-        });
-      }
+      if (shown == key) setState(keepLastAnswer);
     } else {
       setState(() {
-        if (_shown != key) {
+        if (shown != key) {
           _tasks = const [];
-          _shown = _cachedAt = null;
+          shown = cachedAt = null;
         }
-        _failed = false;
-        _error = on.length == 1 ? errorText(e) : _whyFailed(failed);
+        failed = false;
+        _error = on.length == 1 ? errorText(e) : _whyFailed(failing);
       });
     }
-    setState(() => _loading = false);
+    setState(() => loading = false);
   }
 
   /// Asks each of [on] for its list on its own: each site's answer, or
@@ -393,15 +352,15 @@ class _JiraViewState extends State<JiraView> {
         if (r.atMs > 0) r.atMs.toInt(),
     ];
     // Jira answered first, or nothing was kept.
-    if (n != _asked || !mounted || !_loading || at.isEmpty) return;
+    if (n != asked || !mounted || !loading || at.isEmpty) return;
     setState(() {
       _show(key, on, got);
-      _cachedAt = DateTime.fromMillisecondsSinceEpoch(at.reduce(min));
+      cachedAt = DateTime.fromMillisecondsSinceEpoch(at.reduce(min));
     });
   }
 
   void _show(String key, List<String> on, List<ListJiraIssuesResponse> got) {
-    _shown = key;
+    shown = key;
     _tasks = ordered([
       for (final (i, r) in got.indexed)
         for (final is_ in r.issues) (site: on[i], issue: is_),
@@ -422,47 +381,22 @@ class _JiraViewState extends State<JiraView> {
     if (list is Jql) _jqlFocus.requestFocus();
   }
 
-  void _move(int by) {
-    final visible = _visible;
-    if (visible.isEmpty) return;
-    final i = visible.indexWhere((x) => idOf(x) == _picked);
-    final next = (i + by).clamp(0, visible.length - 1);
-    setState(() => _picked = idOf(visible[next]));
-    revealRow(_selectedRow, down: by > 0);
-  }
-
-  /// ⌘⏎: the selected row's Start work, once it's in view (its menu opens
-  /// by it).
-  void _startWork() => revealRow(
-    _selectedRow,
-    down: true,
-    then: () => _selectedRow.currentState?.openStart(),
-  );
-
-  void _open(Task task) {
+  @override
+  void open(Task task) {
     setState(() => _details = _picked = idOf(task));
-    _viewFocus.requestFocus(); // the list, which had it, goes
+    viewFocus.requestFocus(); // the list, which had it, goes
   }
 
-  void _back() {
+  @override
+  void back() {
     setState(() {
       // The issue last shown is picked, when the list has it.
-      if (_details case final shown?
-          when _visible.any((t) => idOf(t) == shown)) {
-        _picked = shown;
+      if (_details case final last? when _visible.any((t) => idOf(t) == last)) {
+        _picked = last;
       }
       _details = null;
     });
-    // Once the list is back, where it was scrolled (CardList.keepScrollAs),
-    // the picked row in view.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _listFocus.requestFocus(),
-    );
-    revealRow(
-      _selectedRow,
-      down: true,
-      then: () => revealRow(_selectedRow, down: false),
-    );
+    showList();
   }
 
   Future<void> _pickBoard(JiraSite site) => tryOrShow(context, () async {
@@ -475,7 +409,7 @@ class _JiraViewState extends State<JiraView> {
     await widget.daemon.client.setJiraBoard(
       SetJiraBoardRequest(site: site.id, board: board),
     );
-    await _loadSites();
+    await loadSources();
   });
 
   Future<void> _saveSearch(JiraSite site) async {
@@ -502,32 +436,17 @@ class _JiraViewState extends State<JiraView> {
         await widget.daemon.client.setJiraSearches(
           SetJiraSearchesRequest(site: site.id, searches: searches),
         );
-        await _loadSites();
+        await loadSources();
       });
 
-  KeyEventResult _onKey(FocusNode _, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
+  /// / the JQL.
+  @override
+  bool listKey(LogicalKeyboardKey k) {
+    if (k != LogicalKeyboardKey.slash || !barePressed(shift: true)) {
+      return false;
     }
-    final k = e.logicalKey;
-    final meta = cmdPressed();
-    final at = _visible.where((x) => idOf(x) == _picked).firstOrNull;
-    if (k == LogicalKeyboardKey.enter && at != null) {
-      meta ? _startWork() : _open(at);
-    } else if ((k == LogicalKeyboardKey.arrowDown ||
-            k == LogicalKeyboardKey.keyJ) &&
-        barePressed()) {
-      _move(1);
-    } else if ((k == LogicalKeyboardKey.arrowUp ||
-            k == LogicalKeyboardKey.keyK) &&
-        barePressed()) {
-      _move(-1);
-    } else if (k == LogicalKeyboardKey.slash && barePressed(shift: true)) {
-      _pickList(const Jql());
-    } else {
-      return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
+    _pickList(const Jql());
+    return true;
   }
 
   /// What shows, as `jira_place.dart` keeps it.
@@ -549,88 +468,71 @@ class _JiraViewState extends State<JiraView> {
         const Jql(),
       ],
     ];
-    return CallbackShortcuts(
-      bindings: {
-        const Cmd(LogicalKeyboardKey.keyR): _load,
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            details != null ? _back() : widget.daemon.back(),
+    return listView(
+      refresh: _load,
+      more: {
         // ⌥⌘ (Alt on Linux): ⌘1–9 switch chats.
         for (var i = 0; i < lists.length && i < 9; i++)
           altDigitKey(i + 1): () => _pickList(lists[i]),
       },
-      child: Focus(
-        focusNode: _viewFocus,
-        onKeyEvent: leaveComposingKeys, // not Esc's Back while composing
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            JiraBar(
-              sites: sites ?? const [],
-              site: _every ? null : site,
-              loading: _loading,
-              updated: _cachedAt,
-              failed: _failed,
-              onSite: (id) {
-                setState(() {
-                  _all = id == null;
-                  if (id != null) _site = id;
-                  _details = null; // its list shows
-                });
-                unawaited(_load());
-              },
-              onRefresh: _load,
-              onClose: widget.daemon.back,
-            ),
-            const BarsRow(),
-            Expanded(
-              child: sites == null
-                  ? const SizedBox()
-                  : site == null
-                  // With an error, listing the sites failed.
-                  ? NoSite(widget.daemon, error: _error, onRetry: _loadSites)
-                  : details != null
-                  ? BackSwipe(
-                      onBack: _back,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-                            child: Row(
-                              children: [
-                                IconTap(
-                                  Icons.arrow_back,
-                                  tooltip: withKey('The list', 'Esc'),
-                                  onTap: _back,
-                                ),
-                              ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          JiraBar(
+            sites: sites ?? const [],
+            site: _every ? null : site,
+            loading: loading,
+            updated: cachedAt,
+            failed: failed,
+            onSite: (id) {
+              setState(() {
+                _all = id == null;
+                if (id != null) _site = id;
+                _details = null; // its list shows
+              });
+              unawaited(_load());
+            },
+            onRefresh: _load,
+            onClose: widget.daemon.back,
+          ),
+          const BarsRow(),
+          Expanded(
+            child: sites == null
+                ? const SizedBox()
+                : site == null
+                // With an error, listing the sites failed.
+                ? NoSite(widget.daemon, error: _error, onRetry: loadSources)
+                : details != null
+                ? BackSwipe(
+                    onBack: back,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        backBar('The list'),
+                        Expanded(
+                          child: JiraIssuePane(
+                            key: ValueKey('${details.site} ${details.key}'),
+                            daemon: widget.daemon,
+                            site: details.site,
+                            issueKey: details.key,
+                            // A subtask or link: of the same site.
+                            onOpen: (key) => setState(
+                              () => _details = (site: details.site, key: key),
                             ),
                           ),
-                          Expanded(
-                            child: JiraIssuePane(
-                              key: ValueKey('${details.site} ${details.key}'),
-                              daemon: widget.daemon,
-                              site: details.site,
-                              issueKey: details.key,
-                              // A subtask or link: of the same site.
-                              onOpen: (key) => setState(
-                                () => _details = (site: details.site, key: key),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : _lists(theme, site, lists),
-            ),
-          ],
-        ),
+                        ),
+                      ],
+                    ),
+                  )
+                : _lists(theme, site, lists),
+          ),
+        ],
       ),
     );
   }
 
   String _sprintLine() =>
-      _sprint.isEmpty && !_loading ? 'no active sprint' : _sprint;
+      _sprint.isEmpty && !loading ? 'no active sprint' : _sprint;
 
   Widget _lists(NushiTheme theme, JiraSite site, List<JiraList> lists) {
     final t = theme.t;
@@ -647,11 +549,11 @@ class _JiraViewState extends State<JiraView> {
             await widget.daemon.client.allowJiraToken(
               AllowJiraTokenRequest(site: site.id),
             );
-            await _loadSites();
+            await loadSources();
           }),
           onRestart: () => tryOrShow(context, () async {
             await widget.daemon.restartDaemon();
-            if (mounted) await _loadSites();
+            if (mounted) await loadSources();
           }),
         ),
         JiraSources(
@@ -672,7 +574,7 @@ class _JiraViewState extends State<JiraView> {
           onRunJql: (jql) {
             _jql = jql;
             unawaited(_load());
-            _listFocus.requestFocus();
+            listFocus.requestFocus();
           },
           onSave: () => _saveSearch(site),
           filter: _list is MyIssues || _every || _tasks.isEmpty && who.everyone
@@ -696,10 +598,10 @@ class _JiraViewState extends State<JiraView> {
           ),
         Expanded(
           child: Focus(
-            focusNode: _listFocus,
+            focusNode: listFocus,
             autofocus: true,
-            onKeyEvent: _onKey,
-            child: _tasks.isEmpty && _loading && _slow
+            onKeyEvent: onListKey,
+            child: _tasks.isEmpty && loading && slow
                 ? const RowsLoading()
                 : TaskList(
                     daemon: widget.daemon,
@@ -709,15 +611,15 @@ class _JiraViewState extends State<JiraView> {
                     sites: _every,
                     people: _list is! MyIssues,
                     onOpen: (task) {
-                      _listFocus.requestFocus();
-                      _open(task);
+                      listFocus.requestFocus();
+                      open(task);
                     },
                     onMoved: _load,
-                    selectedRow: _selectedRow,
+                    selectedRow: selectedRow,
                   ),
           ),
         ),
-        if (rows.isEmpty && _error == null && !_loading)
+        if (rows.isEmpty && _error == null && !loading)
           Padding(
             padding: const EdgeInsets.all(14),
             child: Text(
