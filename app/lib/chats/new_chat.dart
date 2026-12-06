@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/agents/agent_mark.dart';
 import 'package:nushi/agents/agents.dart';
@@ -56,6 +57,21 @@ Future<void> newChat(
       () => daemon.openSession(folder, agent, session),
     );
   }
+}
+
+/// Starts work on [issue] in [folder] (one to choose, when null): the New
+/// chat dialog with it picked, a worktree on its branch (a GitHub pull
+/// request's head, which the daemon fetches). Start work on a Jira issue
+/// or a GitHub item comes through here.
+Future<void> startWorkOn(
+  BuildContext context,
+  Daemon daemon,
+  IssueChat issue,
+  String? folder,
+) async {
+  final f = folder ?? await getDirectoryPath(confirmButtonText: 'Choose');
+  if (f == null || !context.mounted) return;
+  await newChat(context, daemon, f, issue: issue);
 }
 
 /// The agents installed, the last one used selected (one that isn't

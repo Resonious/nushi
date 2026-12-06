@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/new_chat.dart';
 import 'package:nushi/controls/folder_button.dart';
@@ -162,11 +161,14 @@ List<MenuEntry> startEntries(
       MenuEntry(
         folderParts(f).$1,
         detail: folderParts(f).$2,
-        onPick: () => startOn(context, daemon, item, f),
+        onPick: () => startWorkOn(context, daemon, .github(item), f),
         running: 'Starting the chat…',
       ),
     if (clones.isNotEmpty) MenuEntry.divider,
-    ...folderEntries(daemon, onPick: (f) => startOn(context, daemon, item, f)),
+    ...folderEntries(
+      daemon,
+      onPick: (f) => startWorkOn(context, daemon, .github(item), f),
+    ),
   ];
 }
 
@@ -194,20 +196,6 @@ Future<List<GitHubRepo>> loadRepos(Daemon daemon) async {
     for (final repo in r.repos) repoKey(repo.host, repo.repo): repo.folders,
   };
   return r.repos;
-}
-
-/// Starts work on [item] in [folder] (one to choose, when null): the New
-/// chat dialog with it picked, a worktree on its branch (a pull request's
-/// head, which the daemon fetches).
-Future<void> startOn(
-  BuildContext context,
-  Daemon daemon,
-  GitHubItem item,
-  String? folder,
-) async {
-  final f = folder ?? await getDirectoryPath(confirmButtonText: 'Choose');
-  if (f == null || !context.mounted) return;
-  await newChat(context, daemon, f, issue: IssueChat.github(item));
 }
 
 /// What an image in GitHub's text shows as: a link to it, opened in the

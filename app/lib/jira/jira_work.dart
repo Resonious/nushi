@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:nushi/chats/chat.dart';
-import 'package:nushi/chats/new_chat.dart';
 import 'package:nushi/controls/menu.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -18,21 +16,6 @@ List<ChatState> chatsOn(Daemon daemon, String site, String key) =>
         .where((c) => c.jiraSite == site && c.jiraKey == key)
         .toList()
       ..sort((a, b) => b.created.compareTo(a.created));
-
-/// Starts work on [issue] of [site] in [folder] (one to choose, when
-/// null): the New chat dialog with the issue picked, a worktree on its
-/// branch.
-Future<void> startWork(
-  BuildContext context,
-  Daemon daemon,
-  String site,
-  JiraIssue issue,
-  String? folder,
-) async {
-  final f = folder ?? await getDirectoryPath(confirmButtonText: 'Choose');
-  if (f == null || !context.mounted) return;
-  await newChat(context, daemon, f, issue: IssueChat.jira(site, issue));
-}
 
 /// The moves [issue]'s workflow allows now, asked of Jira, each moving it
 /// (asking a screen's fields first), then [onMoved].

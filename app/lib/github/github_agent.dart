@@ -1,5 +1,6 @@
 import 'package:nushi/agents/agent_mark.dart';
 import 'package:nushi/chats/chat.dart';
+import 'package:nushi/chats/new_chat.dart';
 import 'package:nushi/composer/replies.dart';
 import 'package:nushi/controls/folder_button.dart';
 import 'package:nushi/controls/widgets.dart';
@@ -64,10 +65,10 @@ Future<void> toAgent(
   if (!context.mounted) return;
   if (picked == null) {
     final clones = clonesOf(item.ref);
-    await startOn(
+    await startWorkOn(
       context,
       daemon,
-      item,
+      .github(item),
       clones.length == 1 ? clones.first : null,
     );
     chats = chatsOnItem(daemon, item.ref);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:nushi/agents/agent_mark.dart';
 import 'package:nushi/agents/agents.dart';
+import 'package:nushi/chats/new_chat.dart';
 import 'package:nushi/controls/folder_button.dart';
 import 'package:nushi/controls/loading.dart';
 import 'package:nushi/controls/widgets.dart';
@@ -413,7 +414,8 @@ class _JiraIssuePaneState extends State<JiraIssuePane> {
           label: 'Start work',
           entries: folderEntries(
             widget.daemon,
-            onPick: (f) => startWork(context, widget.daemon, widget.site, i, f),
+            onPick: (f) =>
+                startWorkOn(context, widget.daemon, .jira(widget.site, i), f),
           ),
         ),
         const SizedBox(width: 6),

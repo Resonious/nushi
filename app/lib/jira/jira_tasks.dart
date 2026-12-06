@@ -1,4 +1,5 @@
 import 'package:nushi/agents/agent_mark.dart';
+import 'package:nushi/chats/new_chat.dart';
 import 'package:nushi/controls/card_list.dart';
 import 'package:nushi/controls/folder_button.dart';
 import 'package:nushi/controls/menu.dart';
@@ -262,11 +263,10 @@ class TaskRowState extends State<TaskRow> {
 
   List<MenuEntry> _folders(BuildContext context) => folderEntries(
     widget.daemon,
-    onPick: (f) => startWork(
+    onPick: (f) => startWorkOn(
       context,
       widget.daemon,
-      widget.task.site,
-      widget.task.issue,
+      .jira(widget.task.site, widget.task.issue),
       f,
     ),
   );
