@@ -46,6 +46,9 @@ A read-only file's source folds (sumi's code view, ADR 0156), and a change insid
 - **A click on it unfolds the fold, then opens its card** from the header's row, telling what was folded away; once the card closes, each line shows its own mark again.
 - The marks are found by binary search over counts per line built once per answer, so a fold of any size costs a paint nothing more.
 
+## Amendment, 2026-12-06: no dots on the phone
+The phone has no tree ([ADR 0090](0090-a-files-pane-beside-the-chat.md)'s amendment), so "The phone's tree has the same dots" above is undone: the dots are the desktop Files pane's only.
+
 ## Consequences
 - A detached HEAD counts from where it left the base, as Branch does.
 - A commit made outside Nushi shows on the next file change, turn end, commit in the app or tab opened, not at once.
