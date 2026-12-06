@@ -2,8 +2,8 @@
 // data: the main window mid-turn (the transcript with its diffs, a
 // subagent's pane, the details panel), the chat alone on what a theme is
 // known by (a code block and a permission card after the plan and the
-// diffs), Changes with a diff, a narrow window with the terminal, the
-// phone's chat, and Settings › Appearance. Renders to look at
+// diffs), Changes with a diff, a narrow window with the terminal, and
+// Settings › Appearance. Renders to look at
 // (`make renders TEST=test/theme_renders_test.dart`); here each must draw
 // without an error or text past the window's edge. A theme is colours,
 // and its code's italic and bold (the chat with code): without renders,
@@ -18,9 +18,6 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/phone/phone.dart';
-import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/phone/platform.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/collapsible.dart';
@@ -216,29 +213,6 @@ void main() {
           await render(tester, find.byType(NushiApp), 'theme_${name}_settings');
           await closeView(tester, d);
         }, variant: onMac);
-      }
-
-      if (!sameLayout) {
-        testWidgets('${theme.name}, ${b.name}: the phone’s chat', (
-          tester,
-        ) async {
-          viewport(tester, const Size(390, 844), ratio: 2, brightness: b);
-          final fake = FakeDaemon(demoChats())..answer = _demo;
-          final phone = Phone(
-            PhonePlatform()
-              ..saved = pairedRecord()
-              ..theme = theme.id,
-            connectTo: (_) => Daemon(transport: fake, remote: true),
-          );
-          await tester.pumpWidget(PhoneApp(phone));
-          await phone.start();
-          await _pump(tester);
-          await tester.tap(find.text(heroChat.title));
-          await _pump(tester, 10);
-          expect(tester.takeException(), isNull);
-          await render(tester, find.byType(PhoneApp), 'theme_${name}_phone');
-          await endPhone(tester, phone);
-        });
       }
     }
   }

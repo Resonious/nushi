@@ -7,12 +7,11 @@ import 'package:nushi/phone/phone.dart';
 import 'package:nushi/phone/subscription.dart';
 import 'package:nushi/phone/ui.dart';
 import 'package:nushi/settings/remote.dart' show keyFingerprint;
-import 'package:nushi/settings/theme_preview.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
-/// The phone's settings: the relay, this device's name, notifications, the
-/// theme, and Forget this Mac.
+/// The phone's settings: the relay, this device's name, notifications, and
+/// Forget this Mac.
 class SettingsScreen extends StatelessWidget {
   const new(this.phone, {super.key});
 
@@ -71,8 +70,6 @@ class SettingsScreen extends StatelessWidget {
               _Line('Connection', connected ? 'Connected' : 'Not connected'),
               const PhoneHeading('Notifications'),
               _PushRow(phone, note: note, canFlip: canFlip),
-              const PhoneHeading('Theme'),
-              _Themes(phone),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
                 child: PhoneButton(
@@ -171,98 +168,6 @@ class _Line extends StatelessWidget {
                 style: phoneText(context, color: t.textSecondary),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The built-in themes (ADR 0086), two across, each a picture of Nushi in
-/// it (in the phone's brightness) over its name, the one picked ringed and
-/// checked; a tap picks one at once.
-class _Themes extends StatelessWidget {
-  const new(this.phone);
-
-  final Phone phone;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = NushiTheme.of(context).t;
-    Widget card(ColorTheme c, {required bool picked}) => Semantics(
-      selected: picked,
-      label: c.name,
-      child: Pressable(
-        onTap: () => phone.pickTheme(c),
-        builder: (context, look) => Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            // A card on the screen (ADR 0111), no outline; the picked one
-            // keeps its ring, always as wide, so nothing inside moves.
-            color: look.hover ? Color.alphaBlend(t.hover, t.raised) : t.raised,
-            border: Border.all(
-              color: picked ? t.accentInk : Colors.transparent,
-              width: 2,
-            ),
-            borderRadius: BorderRadius.circular(NushiTheme.card),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 6,
-            children: [
-              framed(
-                // A hairline where the picture meets the card: another
-                // theme's window can be the card's own color.
-                border: t.line,
-                // Inside its card's padding (6) and ring.
-                radius: NushiTheme.inner(NushiTheme.card, 8),
-                child: ThemePreview(c.of(t.brightness), dark: c.dark),
-              ),
-              SizedBox(
-                height: 24,
-                child: Row(
-                  children: [
-                    const SizedBox(width: 2),
-                    Expanded(
-                      child: Text(
-                        c.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: phoneText(context),
-                      ),
-                    ),
-                    if (picked) Icon(Icons.check, size: 20, color: t.accentInk),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    return ValueListenableBuilder(
-      valueListenable: phone.theme,
-      builder: (context, picked, _) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-        child: Column(
-          spacing: 12,
-          children: [
-            for (var i = 0; i < builtInThemes.length; i += 2)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  for (var j = i; j < i + 2; j++)
-                    Expanded(
-                      child: j < builtInThemes.length
-                          ? card(
-                              builtInThemes[j],
-                              picked: builtInThemes[j].id == picked.id,
-                            )
-                          : const SizedBox(),
-                    ),
-                ],
-              ),
           ],
         ),
       ),

@@ -83,3 +83,6 @@ The app's look was found dated and a mock of a fresh one approved (2026-11-11), 
 
 ## Amendment (2026-11-26): no dot in the plan's line
 The plan's line reads "Plan 2 of 4 done", the count muted after "Plan" (issue 119; ADR 0135's amendment).
+
+## Amendment (2026-12-06): no theme card on the phone
+- The phone has no theme picker any more ([0086](0086-color-themes.md)'s amendment of 2026-12-06), so the `raised` theme card with its ring named under The phone is gone; the rest of the phone's surfaces stay as written.

@@ -113,8 +113,7 @@ Future<(Phone, PhonePlatform)> _app(
   return (phone, phone.platform);
 }
 
-/// Scrolls Settings down to Forget this Mac (or [machine]), under the
-/// themes.
+/// Scrolls Settings down to Forget this Mac (or [machine]), at its end.
 Future<void> _toForget(WidgetTester tester, [String machine = 'Mac']) =>
     tester.scrollUntilVisible(
       find.text('Forget this $machine'),
@@ -230,7 +229,7 @@ void main() {
           expect(find.text(words), findsWidgets);
         }
         await render(tester, find.byType(PhoneApp), 'phone_settings_$name');
-        // The themes and Forget this Mac, under them.
+        // Forget this Mac, at the end.
         await _toForget(tester);
         await tester.pumpAndSettle();
         await render(

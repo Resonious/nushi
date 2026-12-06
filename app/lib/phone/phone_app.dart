@@ -18,7 +18,7 @@ import 'package:nushi/phone/ui.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The phone's app (ADR 0054): pairing until paired, then the chats.
-/// Light or dark as the system is, in the theme picked (ADR 0086).
+/// Nushi's theme, light or dark as the system is.
 class PhoneApp extends StatefulWidget {
   const new(this.phone, {super.key});
 
@@ -106,20 +106,14 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: widget.phone.theme,
-    builder: (context, theme, _) => _app(theme),
-  );
-
-  Widget _app(ColorTheme theme) => MaterialApp(
+  Widget build(BuildContext context) => MaterialApp(
     navigatorKey: _navigator,
     navigatorObservers: [_history, RouteMoves()],
     title: 'Nushi',
     debugShowCheckedModeBanner: false,
-    theme: _phone(NushiTheme.forTheme(theme, Brightness.light)),
-    darkTheme: _phone(NushiTheme.forTheme(theme, Brightness.dark)),
-    // The theme kept is read with the pairing, as the chats first show:
-    // no fade from Nushi's into it.
+    theme: _phone(NushiTheme.forTheme(nushiTheme, Brightness.light)),
+    darkTheme: _phone(NushiTheme.forTheme(nushiTheme, Brightness.dark)),
+    // The system's light or dark shows at once, with no fade between them.
     themeAnimationDuration: Duration.zero,
     // The Mac's transcript and controls are drawn for a desk: larger text,
     // and targets for a finger, on a phone. Every screen, dialog and sheet

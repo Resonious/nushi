@@ -213,7 +213,6 @@ test/phone_push_test.dart	2.7
 test/phone_reply_test.dart	6.8
 test/phone_states_test.dart	15.6
 test/phone_test.dart	13.6
-test/phone_theme_test.dart	3.8
 test/phone_view_prefs_test.dart	4.7
 test/pickers_test.dart	3.5
 test/plain_tabs_test.dart	2.9

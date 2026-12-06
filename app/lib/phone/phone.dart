@@ -17,7 +17,6 @@ import 'package:nushi/phone/phone_drafts.dart';
 import 'package:nushi/phone/platform.dart';
 import 'package:nushi/phone/subscription.dart';
 import 'package:nushi/settings/remote.dart';
-import 'package:nushi/theme/themes.dart';
 
 /// The phone (ADR 0054): its key and the Mac it's paired with, kept in the
 /// browser's storage, and while paired, the [Daemon] it reaches through
@@ -89,20 +88,6 @@ class Phone extends ChangeNotifier {
   /// Whether notifications are on here, as the browser says.
   PushState push = PushState.off;
 
-  /// The color theme, one of the built-ins (ADR 0086): this device's own,
-  /// kept in the browser's storage, read before anything shows.
-  final theme = ValueNotifier<ColorTheme>(nushiTheme);
-
-  /// Picks [t] and keeps it.
-  Future<void> pickTheme(ColorTheme t) async {
-    theme.value = t;
-    try {
-      await platform.saveTheme(t.id);
-    } on Object {
-      // Not kept; it still shows until the page reloads.
-    }
-  }
-
   /// Reads the stored pairing and, if there's one, connects.
   Future<void> start() async {
     platform
@@ -142,13 +127,6 @@ class Phone extends ChangeNotifier {
       }
     } on Object {
       // Read, but nothing usable kept: pair again.
-    }
-    try {
-      if (await platform.loadTheme() case final id?) {
-        theme.value = builtInTheme(id) ?? nushiTheme;
-      }
-    } on Object {
-      // Nushi's, then.
     }
     loaded = true;
     if (paired != null) _connect(rt.RelayTransport(paired!, _key!));

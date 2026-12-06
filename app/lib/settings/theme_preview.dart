@@ -3,14 +3,14 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A small picture of Nushi in one set of a theme (ADR 0086), for its
-/// picker (Settings › Appearance, the phone's Settings): the window's
-/// background with the sidebar on it and the main pane beside it (ADR
-/// 0111), a few chats (the open one, status dots, a chat's color), a
-/// message of yours in its bubble, the agent's text with inline code, a
-/// tool call's row, a subagent's line, a review's findings, and a code
-/// block in the set's syntax colors. Drawn at [size] under a theme of
-/// [tokens], then scaled to the width it's given, so every part takes its
-/// colors and fonts as the app does, and a theme file's changes show.
+/// picker (Settings › Appearance): the window's background with the
+/// sidebar on it and the main pane beside it (ADR 0111), a few chats (the
+/// open one, status dots, a chat's color), a message of yours in its
+/// bubble, the agent's text with inline code, a tool call's row, a
+/// subagent's line, a review's findings, and a code block in the set's
+/// syntax colors. Drawn at [size] under a theme of [tokens], then scaled
+/// to the width it's given, so every part takes its colors and fonts as
+/// the app does, and a theme file's changes show.
 class ThemePreview extends StatelessWidget {
   const new(this.tokens, {required this.dark, super.key});
 
@@ -29,9 +29,10 @@ class ThemePreview extends StatelessWidget {
     child: FittedBox(
       child: SizedBox.fromSize(
         size: size,
-        // Its own text size whatever the phone's: it's a picture. And the
-        // bundled fonts whatever the app's (ADR 0114): its rows are laid
-        // out to their measures, and what it shows is a theme's colors.
+        // Its own text size whatever the app's text scaling: it's a
+        // picture. And the bundled fonts whatever the app's (ADR 0114): its
+        // rows are laid out to their measures, and what it shows is a
+        // theme's colors.
         child: MediaQuery.withNoTextScaling(
           child: Theme(
             data: NushiTheme(tokens, dark: dark).toThemeData(),
