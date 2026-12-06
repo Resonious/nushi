@@ -2,7 +2,7 @@ import 'package:nushi/controls/line_icons.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_items.dart';
-import 'package:nushi/jira/jira_people.dart' show Avatar;
+import 'package:nushi/github/pulls/pull_side.dart' show PersonMark;
 import 'package:nushi/text/clock.dart';
 import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/text/plain_text.dart';
@@ -176,13 +176,7 @@ class _GitHubCardBody extends StatelessWidget {
         Row(
           spacing: 6,
           children: [
-            Avatar(
-              name: it.author,
-              id: it.author,
-              size: 16,
-              letters: 1,
-              tip: false,
-            ),
+            PersonMark(it.author, size: 16),
             Expanded(
               child: Text(
                 it.author,
