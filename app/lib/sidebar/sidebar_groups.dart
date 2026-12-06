@@ -253,7 +253,7 @@ List<MenuEntry> projectEntries({
 /// the Sort button always while the project sorts its own way. Dragged, it
 /// moves the group. Its menu (a right-click) is the project's
 /// ([projectEntries]). [lead], the project's tile, comes before its name.
-class _Header extends StatefulWidget {
+class _Header extends StatelessWidget {
   const new(
     this.folder, {
     required this.twin,
@@ -278,79 +278,48 @@ class _Header extends StatefulWidget {
   final VoidCallback? onChangeTile;
   final ItemDrag<_Moving> drag;
 
-  @override
-  State<_Header> createState() => _HeaderState();
-}
-
-class _HeaderState extends State<_Header> {
-  bool _hover = false;
-  bool _focus = false; // the + has keyboard focus
-
-  void _toggle() => sidebarCollapsed.toggle(widget.folder);
+  void _toggle() => sidebarCollapsed.toggle(folder);
 
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
-    final folder = widget.folder;
     final name = folder.isEmpty ? 'No folder' : folderParts(folder).$1;
-    return Menu(
-      entries: projectEntries(
+    return GroupHeader(
+      title: name,
+      chats: chats,
+      collapsed: collapsed,
+      onToggle: _toggle,
+      lead: lead,
+      titleWidget: folder.isEmpty
+          ? _name(theme, name)
+          : tooltip(context, tildePath(folder), _name(theme, name)),
+      menu: projectEntries(
         folder: folder,
-        onNew: widget.onNew,
-        onTerminal: widget.onTerminal,
-        onRemove: widget.onRemove,
-        onChangeTile: widget.onChangeTile,
+        onNew: onNew,
+        onTerminal: onTerminal,
+        onRemove: onRemove,
+        onChangeTile: onChangeTile,
       ),
-      builder: (context, open) => LayoutBuilder(
-        builder: (context, box) => widget.drag.draggable(
-          data: const _Moving(),
-          feedback: Lifted(name, width: box.maxWidth),
-          child: MouseRegion(
-            cursor: SystemMouseCursors.grab,
-            onEnter: (_) => setState(() => _hover = true),
-            onExit: (_) => setState(() => _hover = false),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onSecondaryTapUp: (d) => open(d.localPosition),
-              child: GroupHeader(
-                title: name,
-                chats: widget.chats,
-                collapsed: widget.collapsed,
-                onToggle: _toggle,
-                lead: widget.lead,
-                titleWidget: folder.isEmpty
-                    ? _name(theme, name)
-                    : tooltip(context, tildePath(folder), _name(theme, name)),
-                trailing: Focus(
-                  canRequestFocus: false,
-                  skipTraversal: true,
-                  onFocusChange: (f) => setState(() => _focus = f),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ProjectSortButton(folder, shown: _hover || _focus),
-                      Opacity(
-                        opacity: _hover || _focus ? 1 : 0,
-                        child: IconTap(
-                          Icons.add,
-                          tooltip: 'New chat here',
-                          size: 14,
-                          onTap: widget.onNew,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+      drag: HeaderDrag<_Moving>(drag, const _Moving()),
+      trailing: (shown) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ProjectSortButton(folder, shown: shown),
+          Opacity(
+            opacity: shown ? 1 : 0,
+            child: IconTap(
+              Icons.add,
+              tooltip: 'New chat here',
+              size: 14,
+              onTap: onNew,
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _name(NushiTheme theme, String name) {
-    final twin = widget.twin;
     // A twin's parent as the path it is, before the name: "me/cubby",
     // "~/kiln", "/kiln" (issue 119), regular weight so the name still
     // reads first; the path gives way before the name does (PathName).

@@ -254,7 +254,7 @@ class _SectionView extends StatelessWidget {
 /// chevron that collapses it, and a ⋯ under the pointer or with the focus
 /// (Rename, Delete section; a right-click opens the same). Dragged, it
 /// moves the section.
-class _SectionHeader extends StatefulWidget {
+class _SectionHeader extends StatelessWidget {
   const new({required this.section, required this.chats, required this.drag});
 
   final Section section;
@@ -262,18 +262,9 @@ class _SectionHeader extends StatefulWidget {
   final ItemDrag<_MovingSection> drag;
 
   @override
-  State<_SectionHeader> createState() => _SectionHeaderState();
-}
-
-class _SectionHeaderState extends State<_SectionHeader> {
-  bool _hover = false;
-  bool _focus = false;
-
-  @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
-    final section = widget.section;
     final entries = [
       MenuEntry(
         'Rename',
@@ -295,9 +286,9 @@ class _SectionHeaderState extends State<_SectionHeader> {
       valueListenable: renamingSection,
       builder: (context, renaming, _) {
         final editing = renaming == section.id;
-        final header = GroupHeader(
+        return GroupHeader(
           title: section.name,
-          chats: widget.chats,
+          chats: chats,
           collapsed: section.collapsed,
           onToggle: () =>
               _change(section.id, (s) => s.copyWith(collapsed: !s.collapsed)),
@@ -316,39 +307,20 @@ class _SectionHeaderState extends State<_SectionHeader> {
                   ),
                 )
               : null,
-          trailing: Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onFocusChange: (f) => setState(() => _focus = f),
-            child: Opacity(
-              opacity: _hover || _focus ? 1 : 0,
-              child: MenuIcon.line(
-                LineIcon.more,
-                tooltip: 'Section menu',
-                entries: entries,
-                filter: false,
-              ),
-            ),
+          menu: entries,
+          filterMenu: false,
+          drag: HeaderDrag<_MovingSection>(
+            drag,
+            const _MovingSection(),
+            enabled: !editing,
           ),
-        );
-        return Menu(
-          filter: false,
-          entries: entries,
-          builder: (context, open) => LayoutBuilder(
-            builder: (context, box) => widget.drag.draggable(
-              data: const _MovingSection(),
-              enabled: !editing,
-              feedback: Lifted(section.name, width: box.maxWidth),
-              child: MouseRegion(
-                cursor: editing ? MouseCursor.defer : SystemMouseCursors.grab,
-                onEnter: (_) => setState(() => _hover = true),
-                onExit: (_) => setState(() => _hover = false),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onSecondaryTapUp: (d) => open(d.localPosition),
-                  child: header,
-                ),
-              ),
+          trailing: (shown) => Opacity(
+            opacity: shown ? 1 : 0,
+            child: MenuIcon.line(
+              LineIcon.more,
+              tooltip: 'Section menu',
+              entries: entries,
+              filter: false,
             ),
           ),
         );
