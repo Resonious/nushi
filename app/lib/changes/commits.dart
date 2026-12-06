@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:nushi/changes/file_tree.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A branch's commits, newest first: subject, short hash, how long ago,
@@ -64,7 +64,7 @@ class CommitList extends StatelessWidget {
                       style: theme.ui(t.textMuted, size: 11.5),
                     ),
                   ),
-                  LineCounts(c.added, c.removed),
+                  LineCounts(c.added, c.removed, zeros: false, lead: ' '),
                 ],
               ),
             ],

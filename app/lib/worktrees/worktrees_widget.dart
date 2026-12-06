@@ -8,6 +8,7 @@ import 'package:nushi/motion/drawn.dart';
 import 'package:nushi/tasks/background_tasks_widget.dart';
 import 'package:nushi/tasks/subagents.dart';
 import 'package:nushi/tasks/workflows.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/worktrees/related_worktrees.dart';
@@ -241,16 +242,10 @@ class _Work extends StatelessWidget {
     final s = stats;
     if (s == null) return Text('…', style: muted);
     if (s.commitsGone) return Text('Commits gone', style: muted);
-    final t = theme.t;
-    final code = theme.code(gone ? t.textMuted : t.done, size: 11);
     return Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: '+${s.added}', style: code),
-          TextSpan(
-            text: ' −${s.removed}',
-            style: code.copyWith(color: gone ? t.textMuted : t.crashed),
-          ),
+          ...lineCountSpans(theme, s.added, s.removed, muted: gone),
           TextSpan(
             text: [
               '',

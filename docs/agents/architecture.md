@@ -42,7 +42,7 @@ Read this to find your way in the code, and before you add a package or a file, 
 | `theme` | tokens and palettes only (`tools/design-check` exempts `theme/`) |
 | `controls` | `controls` and its parts, menus, tabs, toasts, `widgets.dart`, `folder_button`, the shared `Find` and `FindBar` (`transcript_find`), `card_list`, `kept_scrolls`, what the Jira and GitHub lists share (`picked_list`, `start_work_row`) |
 | `motion` | motion, the spinner, slides, `paced`, `drawn` |
-| `text` | `plain_text`, `clock`, `fnv`, `text_width`, `path_name`, `live_text` |
+| `text` | `plain_text`, `clock`, `fnv`, `text_width`, `path_name`, `live_text`, `line_counts` |
 | `keys` | `keys`, `key_choice`, `key_rules`, `chat_keys`, `composing`, the `vim_*` bindings |
 | `actions` | `acts`, `app_actions`, `palette` (⌘K), `run_action` |
 | `native` | `Native` and its sets, `conventions`, desktop, window drag, back swipe, file mode |

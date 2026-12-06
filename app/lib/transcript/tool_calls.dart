@@ -11,6 +11,7 @@ import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/preview/preview.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/call_times.dart';
@@ -112,7 +113,7 @@ final _counted = Expando<(int, int)>();
 /// long to diff on the UI thread (DiffBox diffs it in an isolate) counts
 /// lines by how often each occurs on either side: the same numbers but
 /// for lines that moved, in a few milliseconds, not seconds.
-(int, int) lineCounts(FileChange d) => _counted[d] ??= _count(d);
+(int, int) diffLineCounts(FileChange d) => _counted[d] ??= _count(d);
 
 (int, int) _count(FileChange d) {
   List<String> lines(String s) => s.isEmpty ? [] : s.split('\n');
@@ -313,47 +314,17 @@ const double _spinnerRoom = 24;
 /// past the row's end.
 const double _openRoom = 88;
 
-/// A row's `+n −m`, in code type: the lines its diffs added and removed.
-class LineCounts extends StatelessWidget {
-  const new(this.added, this.removed, {super.key});
-
-  final int added;
-  final int removed;
-
-  /// The lines [calls] added and removed, all their diffs together.
-  static (int, int) of(Iterable<Item> calls) {
-    var (added, removed) = (0, 0);
-    for (final c in calls) {
-      for (final d in c.diffs) {
-        final (a, r) = lineCounts(d);
-        added += a;
-        removed += r;
-      }
+/// The lines [calls] added and removed, all their diffs together.
+(int, int) callLineCounts(Iterable<Item> calls) {
+  var (added, removed) = (0, 0);
+  for (final c in calls) {
+    for (final d in c.diffs) {
+      final (a, r) = diffLineCounts(d);
+      added += a;
+      removed += r;
     }
-    return (added, removed);
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = NushiTheme.of(context);
-    final t = theme.t;
-    final code = theme.code(t.text, size: 12);
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '+$added',
-            style: code.copyWith(color: t.done),
-          ),
-          TextSpan(
-            text: ' −$removed',
-            style: code.copyWith(color: t.crashed),
-          ),
-        ],
-      ),
-      maxLines: 1,
-    );
-  }
+  return (added, removed);
 }
 
 /// One tool call: a one-line summary by kind (the file read or edited, the
@@ -415,7 +386,7 @@ class ToolCallView extends StatelessWidget {
         : mcpOf(it) == null
         ? null
         : it.title;
-    final (added, removed) = LineCounts.of([it]);
+    final (added, removed) = callLineCounts([it]);
     final command = isCommand(it);
     final preview = previewPath(it);
     final page = show && it.status == 'completed' ? showUrl(it) : null;
@@ -476,7 +447,7 @@ class ToolCallView extends StatelessWidget {
                       room: room,
                       children: [
                         if (it.diffs.isNotEmpty && counts)
-                          Flexible(child: LineCounts(added, removed)),
+                          Flexible(child: LineCounts(added, removed, size: 12)),
                         if (preview != null && previewAbove) ...[
                           const SizedBox(width: 8),
                           PreviewButton(preview),
@@ -606,7 +577,7 @@ class RunView extends StatelessWidget {
     // The last file it wrote that previews, so a folded run offers it too.
     final preview = calls.map(previewPath).nonNulls.lastOrNull;
     final edits = calls.any((c) => c.diffs.isNotEmpty);
-    final (added, removed) = LineCounts.of(calls);
+    final (added, removed) = callLineCounts(calls);
     return _withImages(
       [for (final c in calls) ...c.images],
       refs,
@@ -626,7 +597,7 @@ class RunView extends StatelessWidget {
                   room: _AfterTitle.roomIn(row.maxWidth),
                   children: [
                     if (edits && box.maxWidth >= RowRoom.runCounts)
-                      Flexible(child: LineCounts(added, removed)),
+                      Flexible(child: LineCounts(added, removed, size: 12)),
                     if (preview != null &&
                         box.maxWidth >= RowRoom.runPreview) ...[
                       const SizedBox(width: 8),

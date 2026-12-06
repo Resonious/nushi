@@ -7,6 +7,7 @@ import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
@@ -331,7 +332,7 @@ TextSpan _label(
         TextSpan(text: ' $comments', style: theme.ui(t.accentInk, size: 11)),
       ],
       const TextSpan(text: ' '),
-      ...lineCounts(theme, row.added, row.removed),
+      ...lineCountSpans(theme, row.added, row.removed, zeros: false, lead: ' '),
     ],
   );
 }
@@ -413,28 +414,4 @@ class _Row extends StatelessWidget {
       ),
     );
   }
-}
-
-/// `+3 −1` in green and red, each left out when zero.
-List<TextSpan> lineCounts(NushiTheme theme, int added, int removed) => [
-  if (added > 0)
-    TextSpan(text: ' +$added', style: theme.code(theme.t.done, size: 11)),
-  if (removed > 0)
-    TextSpan(text: ' −$removed', style: theme.code(theme.t.crashed, size: 11)),
-];
-
-/// [lineCounts] as a widget, on one line: cut off where there's no room
-/// (a narrow Changes bar with Send to agent), never a digit a line.
-class LineCounts extends StatelessWidget {
-  const new(this.added, this.removed, {super.key});
-
-  final int added;
-  final int removed;
-
-  @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(children: lineCounts(NushiTheme.of(context), added, removed)),
-    softWrap: false,
-    overflow: TextOverflow.clip,
-  );
 }

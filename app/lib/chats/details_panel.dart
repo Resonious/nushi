@@ -19,6 +19,7 @@ import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/tasks/background_tasks_widget.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/usage/usage.dart';
 import 'package:nushi/worktrees/worktree.dart';
@@ -401,17 +402,7 @@ class _ChatDetailsState extends State<_ChatDetails> {
         : (status?.added ?? 0, status?.removed ?? 0);
     final lines = status == null || !status.git
         ? null
-        : Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: '+$added', style: theme.code(t.done, size: 12)),
-                TextSpan(
-                  text: '  −$removed',
-                  style: theme.code(t.crashed, size: 12),
-                ),
-              ],
-            ),
-          );
+        : LineCounts(added, removed, size: 12);
     // The cards lie on the pane's own fill (ADR 0111), which hides the
     // last chat's rows once these show.
     return ColoredBox(

@@ -3,6 +3,7 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion/motion.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// Which of a pull request's files the user marked viewed, as GitHub keeps
@@ -181,8 +182,7 @@ class FileHead extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text('+${f.added}', style: theme.ui(t.done, size: 11.5)),
-                Text(' −${f.removed}', style: theme.ui(t.crashed, size: 11.5)),
+                LineCounts(f.added, f.removed, size: 11.5),
                 if (changed) ...[
                   const SizedBox(width: 8),
                   Container(

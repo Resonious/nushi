@@ -11,6 +11,7 @@ import 'package:nushi/github/github_link_chip.dart';
 import 'package:nushi/github/pulls/pull_link.dart';
 import 'package:nushi/github/pulls/pull_rows.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
@@ -227,7 +228,7 @@ class _LivePullCardState extends State<LivePullCard> {
                     const SizedBox(width: 12),
                     _Tag(Text(filesWords(it.changedFiles), style: muted)),
                     const SizedBox(width: 6),
-                    _Tag(diffSize(theme, it, size: 12)),
+                    _Tag(LineCounts(it.additions, it.deletions, size: 12)),
                   ],
                 ],
               ),

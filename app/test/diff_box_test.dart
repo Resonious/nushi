@@ -79,7 +79,7 @@ void main() {
     );
     await tester.pumpWidget(box(change));
     expect(find.textContaining('Too long to diff'), findsOneWidget);
-    expect(lineCounts(change), (1, 0));
+    expect(diffLineCounts(change), (1, 0));
   });
 
   testWidgets("the same file in another view shows that view's comments", (

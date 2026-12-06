@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:nushi/changes/changes_span.dart';
 import 'package:nushi/changes/diff_box.dart' show oneColumnBelow;
-import 'package:nushi/changes/file_tree.dart';
 import 'package:nushi/changes/review.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/controls/menu.dart';
@@ -12,6 +11,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/send_where.dart';
 import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
@@ -115,6 +115,8 @@ class ChangesBar extends StatelessWidget {
           final counts = LineCounts(
             files.fold(0, (n, f) => n + f.added),
             files.fold(0, (n, f) => n + f.removed),
+            zeros: false,
+            lead: ' ',
           );
           // No line under it: the diff's block and the list start under
           // it (ADR 0111). Its ends are the header's, 12 from the pane's

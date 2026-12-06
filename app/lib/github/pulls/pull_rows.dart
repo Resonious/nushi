@@ -14,6 +14,7 @@ import 'package:nushi/github/pulls/pull_merge_dialog.dart';
 import 'package:nushi/github/pulls/pull_merge_state.dart';
 import 'package:nushi/github/send_where.dart';
 import 'package:nushi/markdown/markdown.dart' show openWeb;
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
@@ -523,15 +524,8 @@ class _PullRowState extends State<PullRow> {
         ? const <MenuEntry>[]
         : pullRowMenu(context, cp, l, it, onShow: widget.onShow);
     final changes = <InlineSpan>[
-      if (it != null && (it.additions > 0 || it.deletions > 0)) ...[
-        const TextSpan(text: ' '),
-        TextSpan(text: '+${it.additions}', style: theme.code(t.done, size: 11)),
-        const TextSpan(text: ' '),
-        TextSpan(
-          text: '−${it.deletions}',
-          style: theme.code(t.crashed, size: 11),
-        ),
-      ],
+      if (it != null && (it.additions > 0 || it.deletions > 0))
+        ...lineCountSpans(theme, it.additions, it.deletions, lead: ' '),
     ];
     final badge = it == null ? null : badgeCounts(it);
     // The title line's end: Clean up… on a merged row that offers it, as

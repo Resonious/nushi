@@ -4,6 +4,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_items.dart';
 import 'package:nushi/jira/jira_people.dart' show Avatar;
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
@@ -56,28 +57,6 @@ String stateWord(GitHubItem it) => switch (it.state) {
   'closed' => 'Closed',
   _ => it.draft ? 'Draft' : 'Open',
 };
-
-/// What the hover card, a row and the transcript's card show of a pull
-/// request's size: `+adds −dels`.
-Widget diffSize(NushiTheme theme, GitHubItem it, {double size = 11.5}) {
-  final t = theme.t;
-  return Text.rich(
-    TextSpan(
-      children: [
-        TextSpan(
-          text: '+${it.additions}',
-          style: theme.code(t.done, size: size),
-        ),
-        const TextSpan(text: ' '),
-        TextSpan(
-          text: '−${it.deletions}',
-          style: theme.code(t.crashed, size: size),
-        ),
-      ],
-    ),
-    maxLines: 1,
-  );
-}
 
 /// "3 files", "1 file".
 String filesWords(int n) => counted(n, 'file');
@@ -213,7 +192,7 @@ class _GitHubCardBody extends StatelessWidget {
               ),
             ),
             if (it.pull) ...[
-              diffSize(theme, it),
+              LineCounts(it.additions, it.deletions, size: 11.5),
               const SizedBox(width: 2),
               Text(filesWords(it.changedFiles), style: muted),
             ] else

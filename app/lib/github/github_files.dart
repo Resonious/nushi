@@ -17,6 +17,7 @@ import 'package:nushi/github/pulls/pull_tabs_kept.dart';
 import 'package:nushi/github/pulls/pull_viewed.dart';
 import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/run_state.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A pull request's files, from its merge base to its head (GitHub's Files
@@ -332,8 +333,7 @@ class _GitHubFilesState extends State<GitHubFiles> {
             ],
             if (drafts > 0)
               Text('✎$drafts ', style: theme.ui(t.link, size: 11.5)),
-            Text('+${f.added}', style: theme.ui(t.done, size: 11.5)),
-            Text(' −${f.removed}', style: theme.ui(t.crashed, size: 11.5)),
+            LineCounts(f.added, f.removed, size: 11.5),
           ],
         ),
       ),

@@ -14,6 +14,7 @@ import 'package:nushi/github/pulls/pull_side.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/motion/slides.dart';
 import 'package:nushi/text/clock.dart';
+import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/theme/theme.dart';
 
 export 'package:nushi/github/pulls/pull_lights.dart';
@@ -318,21 +319,7 @@ class PullHeader extends StatelessWidget {
                 branch(p.crossRepo ? '${p.headRepo}:${p.head}' : p.head),
               ],
             ),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '+${p.additions}',
-                    style: theme.code(t.done, size: 12),
-                  ),
-                  const TextSpan(text: ' '),
-                  TextSpan(
-                    text: '−${p.deletions}',
-                    style: theme.code(t.crashed, size: 12),
-                  ),
-                ],
-              ),
-            ),
+            LineCounts(p.additions, p.deletions, size: 12),
           ],
         ),
       ],
