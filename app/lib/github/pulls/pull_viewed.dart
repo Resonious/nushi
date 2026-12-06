@@ -2,7 +2,7 @@ import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
-import 'package:nushi/motion/motion.dart';
+import 'package:nushi/motion/disclosure.dart';
 import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/theme/theme.dart';
 
@@ -161,11 +161,7 @@ class FileHead extends StatelessWidget {
       child: Row(
         children: [
           IconTap.drawn(
-            (size, color) => AnimatedRotation(
-              turns: open ? 0 : -0.25,
-              duration: Motion.quick,
-              child: Icon(Icons.expand_more, size: size, color: color),
-            ),
+            (size, color) => TurnChevron(open: open, size: size, color: color),
             tooltip: open ? 'Fold' : 'Show the diff',
             onTap: onFold,
           ),
