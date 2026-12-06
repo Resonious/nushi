@@ -234,44 +234,35 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = NushiTheme.of(context).t;
-    return Tap(
+    return PhoneRow(
       onTap: onTap,
-      radius: 0, // full-bleed
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: touch + 4),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(
-            children: [
-              if (mark case final m?) ...[m, const SizedBox(width: 10)],
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(text: label, style: phoneText(context)),
-                      if (detail.isNotEmpty)
-                        TextSpan(
-                          text: '  $detail',
-                          style: phoneText(
-                            context,
-                            color: t.textMuted,
-                            size: 13,
-                          ),
-                        ),
-                    ],
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+      minHeight: touch + 4,
+      vertical: 6,
+      child: Row(
+        children: [
+          if (mark case final m?) ...[m, const SizedBox(width: 10)],
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: label, style: phoneText(context)),
+                  if (detail.isNotEmpty)
+                    TextSpan(
+                      text: '  $detail',
+                      style: phoneText(context, color: t.textMuted, size: 13),
+                    ),
+                ],
               ),
-              Icon(
-                picked ? Icons.check_circle : Icons.circle_outlined,
-                size: 22,
-                color: picked ? t.accentInk : t.fieldBorderHover,
-              ),
-            ],
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
+          Icon(
+            picked ? Icons.check_circle : Icons.circle_outlined,
+            size: 22,
+            color: picked ? t.accentInk : t.fieldBorderHover,
+          ),
+        ],
       ),
     );
   }

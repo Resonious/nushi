@@ -49,32 +49,25 @@ class _ArtifactsScreenState extends State<ArtifactsScreen> {
             children: [
               for (final f in a.recent) _row(context, f),
               if (a.older.isNotEmpty)
-                Tap(
+                PhoneRow(
                   onTap: () => setState(() => _older = !_older),
-                  radius: 0, // full-bleed
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: touch),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      spacing: 4,
-                      children: [
-                        Text(
-                          'Older (${a.older.length})',
-                          style: phoneText(
-                            context,
-                            size: 15,
-                            color: t.textMuted,
-                          ),
-                        ),
-                        Icon(
-                          _older
-                              ? Icons.keyboard_arrow_down
-                              : Icons.keyboard_arrow_right,
-                          size: 18,
-                          color: t.textMuted,
-                        ),
-                      ],
-                    ),
+                  minHeight: touch,
+                  vertical: 0,
+                  child: Row(
+                    spacing: 4,
+                    children: [
+                      Text(
+                        'Older (${a.older.length})',
+                        style: phoneText(context, size: 15, color: t.textMuted),
+                      ),
+                      Icon(
+                        _older
+                            ? Icons.keyboard_arrow_down
+                            : Icons.keyboard_arrow_right,
+                        size: 18,
+                        color: t.textMuted,
+                      ),
+                    ],
                   ),
                 ),
               if (_older)
@@ -86,35 +79,30 @@ class _ArtifactsScreenState extends State<ArtifactsScreen> {
     );
   }
 
-  Widget _row(BuildContext context, String f) => Tap(
+  Widget _row(BuildContext context, String f) => PhoneRow(
     onTap: () => PreviewScreen.open(context, widget.daemon, widget.chat, f),
-    radius: 0, // full-bleed
-    child: Container(
-      constraints: const BoxConstraints(minHeight: touch + 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          plainName(baseName(f)),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: phoneText(context),
+        ),
+        if (folderOf(f) case final dir when dir.isNotEmpty)
           Text(
-            plainName(baseName(f)),
+            plainName(dir),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: phoneText(context),
-          ),
-          if (folderOf(f) case final dir when dir.isNotEmpty)
-            Text(
-              plainName(dir),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: phoneText(
-                context,
-                size: 13,
-                color: NushiTheme.of(context).t.textMuted,
-              ),
+            style: phoneText(
+              context,
+              size: 13,
+              color: NushiTheme.of(context).t.textMuted,
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }

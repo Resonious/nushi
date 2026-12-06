@@ -5,7 +5,6 @@ import 'package:nushi/agents/agent_mark.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/chat_colors.dart';
 import 'package:nushi/chats/status.dart';
-import 'package:nushi/controls/controls.dart';
 import 'package:nushi/controls/folder_button.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -277,43 +276,35 @@ class ChatRow extends StatelessWidget {
       listenable: chat.look, // not at each streamed chunk
       builder: (context, _) {
         final (word, color) = phaseWord(chat.phase, t);
-        // Full-bleed, so square: a finger on it tints it at once.
-        return Tap(
+        return PhoneRow(
           onTap: onTap,
-          radius: 0,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: touch + 8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  ChatDot(chat: chat, sparks: true),
-                  const SizedBox(width: 10),
-                  AgentMark(
-                    chat.agent,
-                    color: recedes(chat) ? recededColor(t) : null,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      chat.shownTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      // Asleep, it recedes, as on the Mac.
-                      style: recedes(chat)
-                          ? recededTitle(phoneText(context), t)
-                          : phoneText(context),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (chat.color case final c?) ...[
-                    ColorChip(c),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(word, style: phoneText(context, color: color, size: 13)),
-                ],
+          child: Row(
+            children: [
+              ChatDot(chat: chat, sparks: true),
+              const SizedBox(width: 10),
+              AgentMark(
+                chat.agent,
+                color: recedes(chat) ? recededColor(t) : null,
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  chat.shownTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  // Asleep, it recedes, as on the Mac.
+                  style: recedes(chat)
+                      ? recededTitle(phoneText(context), t)
+                      : phoneText(context),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (chat.color case final c?) ...[
+                ColorChip(c),
+                const SizedBox(width: 8),
+              ],
+              Text(word, style: phoneText(context, color: color, size: 13)),
+            ],
           ),
         );
       },

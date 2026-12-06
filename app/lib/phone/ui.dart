@@ -231,6 +231,38 @@ class PhoneButton extends StatelessWidget {
   );
 }
 
+/// A list's row, the list's whole width and at least [minHeight] tall,
+/// its [child] inset 16 at the sides and [vertical] above and below.
+/// Full-bleed, so square: a finger on it tints it at once ([Tap]).
+class PhoneRow extends StatelessWidget {
+  const new({
+    required this.onTap,
+    required this.child,
+    super.key,
+    this.minHeight = touch + 8,
+    this.vertical = 8,
+  });
+
+  /// What a press does; a Future it returns is waited on ([Tap]).
+  final FutureOr<void> Function()? onTap;
+  final Widget child;
+  final double minHeight;
+  final double vertical;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+    onTap: onTap,
+    radius: 0,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: minHeight),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: vertical),
+        child: child,
+      ),
+    ),
+  );
+}
+
 /// A section's heading in a list.
 class PhoneHeading extends StatelessWidget {
   const new(this.text, {super.key, this.detail = ''});
