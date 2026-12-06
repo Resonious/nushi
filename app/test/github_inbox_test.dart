@@ -10,6 +10,7 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_inbox.dart';
+import 'package:nushi/github/github_items.dart';
 import 'package:nushi/github/github_parts.dart';
 import 'package:nushi/github/github_view.dart';
 import 'package:nushi/settings/settings.dart';
@@ -209,6 +210,85 @@ void main() {
       tester.renderObject<RenderParagraph>(login).didExceedMaxLines,
       isFalse,
     );
+    await closeView(tester, d);
+  });
+
+  testWidgets("a closed item's row and chat chip take its card's colour and "
+      'word: an issue completed violet, not planned grey; a pull request '
+      'red', (tester) async {
+    GitHubItem closed(int n, {bool pull = false, String reason = ''}) =>
+        item(n, 'Closed item $n', pull: pull, state: 'closed')
+          ..stateReason = reason;
+    final items = [
+      closed(4, reason: 'completed'),
+      closed(5, reason: 'not_planned'),
+      closed(6, pull: true),
+    ];
+    final fake = FakeDaemon([])
+      ..answer = (input) => switch (input) {
+        GetGitHubItemsRequest() => GetGitHubItemsResponse(items: items),
+        ListGitHubHostsRequest() => ListGitHubHostsResponse(
+          hosts: [GitHubHost(host: 'github.com', login: 'me', source: 'gh')],
+        ),
+        _ => null,
+      };
+    final d = await fake.connect(tester);
+    await tester.pumpWidget(
+      themed(
+        Column(
+          children: [
+            for (final it in items) ...[
+              ItemRow(
+                daemon: d,
+                item: it,
+                selected: false,
+                onOpen: () {},
+                onHide: () {},
+              ),
+              GitHubChip(
+                daemon: d,
+                link: GitHubLink(
+                  host: it.ref.host,
+                  id: it.id,
+                  repo: it.ref.repo,
+                  number: it.ref.number,
+                  pull: it.pull,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    await tester.pump(GitHubItems.gather); // the chips of a moment gathered
+    await tester.pumpAndSettle();
+    const t = Tokens.dark;
+    final want = {
+      4: (t.subagentAccent, 'Closed'),
+      5: (t.textMuted, 'Not planned'),
+      6: (t.crashed, 'Closed'),
+    };
+    final stateIcon = find.byWidgetPredicate(
+      (w) =>
+          w is Icon && (w.icon == Icons.adjust || w.icon == Icons.merge_type),
+    );
+    Icon iconIn(Finder of) =>
+        tester.widget<Icon>(find.descendant(of: of, matching: stateIcon));
+    for (final it in items) {
+      final n = it.ref.number;
+      final (color, word) = want[n]!;
+      final row = find.widgetWithText(ItemRow, it.title);
+      final chip = find.widgetWithText(GitHubChip, '#$n');
+      expect(iconIn(row).color, color, reason: 'row #$n');
+      expect(iconIn(chip).color, color, reason: 'chip #$n');
+      final tip = tester.widget<Tooltip>(
+        find.ancestor(
+          of: find.descendant(of: row, matching: stateIcon),
+          matching: find.byType(Tooltip),
+        ),
+      );
+      expect(tip.message, word, reason: 'row #$n');
+    }
     await closeView(tester, d);
   });
 
