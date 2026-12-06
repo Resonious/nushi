@@ -52,12 +52,6 @@ Future<(Daemon, FakeDaemon)> _open(
   ];
   final fake = FakeDaemon(list)
     ..answer = (input) => switch (input) {
-      GetGitHubStatesRequest(:final items) => GetGitHubStatesResponse(
-        items: [
-          for (final l in items)
-            _item(int.parse(l.id.substring(3)), state: state),
-        ],
-      ),
       GetGitHubItemsRequest(:final refs) => GetGitHubItemsResponse(
         items: items(refs),
       ),
@@ -98,7 +92,6 @@ Future<Map<String, int>> _idle(
   final out = <String, int>{};
   for (final c in fake.calls) {
     final kind = switch (c) {
-      GetGitHubStatesRequest() => 'states',
       GetGitHubItemsRequest() => 'items',
       FindChatPullRequest() => 'find',
       GetGitHubPullRequest() => 'whole',

@@ -108,12 +108,11 @@ const answersEmpty = <Type>{
   TransitionJiraIssueRequest,
   // Nothing to say: a list with no entries, or nothing found.
   // No GitHub host signed in, Jira site set up, repository known, pull
-  // request row or state known, file viewed, value to suggest.
+  // request row known, file viewed, value to suggest.
   ListGitHubHostsRequest,
   ListJiraSitesRequest,
   ListGitHubReposRequest,
   GetGitHubItemsRequest,
-  GetGitHubStatesRequest,
   GetGitHubViewedRequest,
   SuggestJiraJqlRequest,
   // No terminal, MCP server, commit or file; no path found.

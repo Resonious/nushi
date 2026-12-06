@@ -74,8 +74,7 @@ class _Summary extends StatelessWidget {
     if (links.length >= 2) {
       return pullsFolded(theme, [for (final l in links) cp.itemOf(l)]);
     }
-    // From its row's item (ADR 0140); the whole one only from a daemon
-    // before them.
+    // From its row's item (ADR 0140).
     final l = links.single;
     final it = cp.itemOf(l);
     final offer = it != null && it.state == 'merged' && offersCleanUp(cp);

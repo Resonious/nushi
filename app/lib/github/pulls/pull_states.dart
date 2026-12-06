@@ -58,15 +58,13 @@ String itemState(GitHubItem it) => switch (it.state) {
 /// asked of the daemon in one call while something watches, at once, when
 /// a chat gets a pull request, and on a timer quietly ([every]: each
 /// minute, every 15 once all are merged or closed, every 5 at least while
-/// the window isn't in front; ADR 0140). From API 133 that call is the
-/// rows' items (GetGitHubItems: one query a host for every chat, whose
-/// rows then need no ask of their own; the chats' linked issues ride on
-/// it, for the header's chip), before it GetGitHubStates (one query a
-/// host, kept 30 s there, its answers put over the rows there); a chat's
-/// widget puts what it read whole. What it knows is GitHubItems' (one
-/// store of the rows): it tells its listeners only when one of the chats'
-/// pull requests changed there. Archived chats and chats without a pull
-/// request aren't asked for.
+/// the window isn't in front; ADR 0140). That call is the rows' items
+/// (GetGitHubItems: one query a host for every chat, whose rows then need
+/// no ask of their own; the chats' linked issues ride on it, for the
+/// header's chip); a chat's widget puts what it read whole. What it knows
+/// is GitHubItems' (one store of the rows): it tells its listeners only
+/// when one of the chats' pull requests changed there. Archived chats and
+/// chats without a pull request aren't asked for.
 class PullStates extends ChangeNotifier {
   /// The one of [daemon].
   factory of(Daemon daemon) => _all[daemon] ??= PullStates._(daemon);
@@ -145,7 +143,7 @@ class PullStates extends ChangeNotifier {
     int? some(int c) => c == 0 ? null : c;
     _take(
       whole.item,
-      counts: GitHubCheckCounts(
+      GitHubCheckCounts(
         // Failed counts the cancelled too, as the daemon's rows do.
         failed: some(n.failing + n.cancelled),
         cancelled: some(n.cancelled),
@@ -156,19 +154,19 @@ class PullStates extends ChangeNotifier {
     );
   }
 
-  /// Takes [said] (a whole read's item, or an older daemon's state) over
-  /// the row GitHubItems keeps of it: what both say from [said], what only
-  /// a row says (merge state, size, branches, when made) kept; its
-  /// checks' [counts] when known, else the kept ones while its checks are
-  /// the same. Its title on one line, as a row's is, so the two don't take
-  /// turns.
-  void _take(GitHubItem said, {GitHubCheckCounts? counts}) {
+  /// Takes [said] (a whole read's item) over the row GitHubItems keeps of
+  /// it: what both say from [said], what only a row says (merge state,
+  /// size, branches, when made) kept; its checks' [counts]. Its title on
+  /// one line, as a row's is, so the two don't take turns.
+  void _take(GitHubItem said, GitHubCheckCounts counts) {
     final title = said.title.trim().split(_spaces).join(' ');
     final kept = _items.look(GitHubAddress.of(said.ref, pull: said.pull)).item;
     if (kept == null) {
-      final it = said.deepCopy()..title = title;
-      if (counts != null) it.checkCounts = counts;
-      return _items.put(it);
+      return _items.put(
+        said.deepCopy()
+          ..title = title
+          ..checkCounts = counts,
+      );
     }
     final it = kept.deepCopy()
       ..title = title
@@ -179,14 +177,10 @@ class PullStates extends ChangeNotifier {
       ..updatedMs = said.updatedMs
       ..review = said.review
       ..unresolved = said.unresolved
-      ..comments = said.comments;
-    if (said.checks != kept.checks || said.checksOid != kept.checksOid) {
-      it
-        ..checks = said.checks
-        ..checksOid = said.checksOid
-        ..clearCheckCounts();
-    }
-    if (counts != null) it.checkCounts = counts;
+      ..comments = said.comments
+      ..checks = said.checks
+      ..checksOid = said.checksOid
+      ..checkCounts = counts;
     if (it != kept) _items.put(it);
   }
 
@@ -272,28 +266,10 @@ class PullStates extends ChangeNotifier {
     // Asked again once a chat gets one.
     if (links.isEmpty && issues.isEmpty) return;
     try {
-      // The items say their checks' commit from API 133. The phone, never
-      // blocked below the floor (ADR 0004), may still meet a daemon before
-      // it, so the API the items came at, not the floor: the Mac's daemon
-      // is always past it.
-      if (daemon.daemonApi >= 133) {
-        await _items.ask([
-          for (final l in links) addressOf(l),
-          ...issues.map(addressOf),
-        ], quiet: quiet);
-      } else {
-        final all = [...links, ...issues];
-        final r = await daemon.client.getGitHubStates(
-          GetGitHubStatesRequest(items: all, quiet: quiet),
-        );
-        // By node id: each its link's item, as GitHubItems keeps it.
-        for (final it in r.items) {
-          final l = all.where((l) => l.id == it.id).firstOrNull;
-          if (l == null) continue;
-          if (!it.hasRef()) it.ref = l.asRef;
-          _take(it..pull = l.pull); // over the row ChatPull asked for
-        }
-      }
+      await _items.ask([
+        for (final l in links) addressOf(l),
+        ...issues.map(addressOf),
+      ], quiet: quiet);
       _seenFirst();
     } on Object {
       // The last known states stay.

@@ -15,7 +15,7 @@ import 'package:nushi/theme/theme.dart';
 /// it can merge; "Draft", "Merged", "Closed" else. From the pull request
 /// whole, else from its row's [item] (ADR 0140: the widget doesn't read it
 /// whole), where a reviewer waited on is a review still required, and
-/// checks with no counts (an older daemon's state) show without a number.
+/// checks with no counts (a host that refuses them) show without a number.
 Widget pullSummary(
   BuildContext context,
   NushiTheme theme, {
@@ -47,8 +47,9 @@ Widget pullSummary(
     final failing = tally?.failing ?? it.checkCounts.failing;
     final cancelled = tally?.cancelled ?? it.checkCounts.cancelled;
     final running = tally?.running ?? it.checkCounts.running;
-    // A state with no counts (an older daemon's, before API 133): its
-    // checks' state alone, with no number.
+    // A host that refuses checks' counts (an older Enterprise server:
+    // githubapi's noCounts) sends checks without counts: their state
+    // alone, with no number.
     final uncounted = tally == null && !it.hasCheckCounts();
     final open = p == null
         ? it.unresolved

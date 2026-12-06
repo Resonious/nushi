@@ -72,8 +72,9 @@ Widget _summary(GitHubPull p, {Tokens tokens = Tokens.dark}) => themed(
 void main() {
   setUpAll(loadFonts);
 
-  // An older daemon's state (before API 133) has no checks' counts: the
-  // summary still says its checks fail or run, without a number.
+  // A host that refuses checks' counts (an older Enterprise server) sends
+  // checks without counts: the summary still says they fail or run,
+  // without a number.
   for (final (checks, icon, tip) in [
     ('failure', Icons.cancel_outlined, 'Checks failing'),
     ('pending', Icons.schedule, 'Checks running'),

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/status.dart';
-import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_items.dart';
@@ -30,7 +29,7 @@ List<Chat> _chats() => [
   chat('d', 'claude', 'No pull request', age: 15),
 ];
 
-/// The chats' pull requests' rows (from API 133 the chats' states).
+/// The chats' pull requests' rows (the chats' states).
 final List<GitHubItem> _items = [
   item(1, 'Add Sub', checks: 'failure'),
   item(2, 'Add Neg', checks: 'pending', draft: true),
@@ -142,103 +141,28 @@ void main() {
   });
 
   testWidgets("a chat's linked issue is asked for with no chat on a pull "
-      'request, and from an older daemon too', (tester) async {
+      'request', (tester) async {
     final issue = GitHubLink(
       host: 'github.com',
       repo: 'afrase/nushi-gh-test',
       number: 7,
       id: 'I_7',
     );
-    var api = apiVersion;
     final fake =
         FakeDaemon([
             chat('e', 'claude', 'From an issue', age: 20)..github = issue,
           ])
           ..answer = (input) => switch (input) {
-            PingRequest() => PingResponse(apiVersion: api),
             GetGitHubItemsRequest() => GetGitHubItemsResponse(
               items: [item(7, 'Crash on start', pull: false)],
             ),
-            GetGitHubStatesRequest() => GetGitHubStatesResponse(
-              items: [item(7, 'Crash on start', pull: false, state: 'closed')],
-            ),
             _ => null,
           };
-    var d = await fake.connect(tester);
+    final d = await fake.connect(tester);
     fake.calls.clear();
     await PullStates.of(d).refresh();
     final asked = fake.calls.whereType<GetGitHubItemsRequest>().single;
     expect(asked.refs.map((r) => r.number), [7]);
-    d.dispose();
-    // Before API 133 (a phone's daemon, below its floor: ADR 0004) the
-    // issue rides on GetGitHubStates, kept as an issue.
-    api = 132;
-    d = await fake.connect(tester);
-    fake.calls.clear();
-    await PullStates.of(d).refresh();
-    final states = fake.calls.whereType<GetGitHubStatesRequest>().single;
-    expect(states.items.map((l) => l.number), [7]);
-    final it = GitHubItems.of(d).look(addressOf(issue)).item;
-    expect((it?.state, it?.pull), ('closed', false));
-    d.dispose();
-  });
-
-  // The phone, never blocked below the floor (ADR 0004), keeps the states'
-  // own gate: before the rows said their checks' commit (API 133), the
-  // chats' states come from GetGitHubStates.
-  testWidgets("a daemon older than the rows' checks commit is asked for the "
-      'states whole', (tester) async {
-    final fake = FakeDaemon(_chats())
-      ..answer = (input) => switch (input) {
-        PingRequest() => PingResponse(apiVersion: 132),
-        GetGitHubStatesRequest() => GetGitHubStatesResponse(items: _items),
-        _ => null,
-      };
-    final d = await fake.connect(tester);
-    final states = PullStates.of(d);
-    fake.calls.clear();
-    await states.refresh();
-    final asked = fake.calls.whereType<GetGitHubStatesRequest>().single;
-    expect(asked.items.map((l) => l.number), [1, 2, 3]);
-    expect(fake.calls.whereType<GetGitHubItemsRequest>(), isEmpty);
-    // Its answers kept where every reader looks: GitHubItems.
-    final look = GitHubItems.of(d).look(addressOf(_link(1)));
-    expect(
-      (look.item?.checks, states.item(_link(1))?.checks),
-      ('failure', 'failure'),
-    );
-    d.dispose();
-  });
-
-  // Below API 133 (a phone's daemon) the states come from GetGitHubStates:
-  // a state is put over its row, never in its place.
-  testWidgets("an older daemon's state keeps what only its row says", (
-    tester,
-  ) async {
-    final fake = FakeDaemon(_chats())
-      ..answer = (input) => switch (input) {
-        PingRequest() => PingResponse(apiVersion: 132),
-        GetGitHubStatesRequest() => GetGitHubStatesResponse(
-          items: [item(1, 'Add  Sub ', checks: 'pending', unresolved: 1)],
-        ),
-        _ => null,
-      };
-    final d = await fake.connect(tester);
-    final items = GitHubItems.of(d)
-      ..put(
-        item(1, 'Add Sub', checks: 'pending')
-          ..additions = 12
-          ..mergeState = 'blocked'
-          ..head = 'feature'
-          ..checkCounts = GitHubCheckCounts(running: 2),
-      );
-    await PullStates.of(d).refresh();
-    final it = items.look(addressOf(_link(1))).item!;
-    expect(
-      (it.title, it.unresolved, it.additions, it.mergeState, it.head),
-      ('Add Sub', 1, 12, 'blocked', 'feature'),
-    );
-    expect(it.checkCounts.running, 2);
     d.dispose();
   });
 
