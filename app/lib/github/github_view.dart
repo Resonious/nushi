@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/controls/loading.dart';
-import 'package:nushi/controls/start_work_row.dart';
+import 'package:nushi/controls/picked_list.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -17,9 +17,7 @@ import 'package:nushi/github/github_place.dart';
 import 'package:nushi/github/pulls/github_pull.dart';
 import 'package:nushi/github/pulls/pull_polls.dart';
 import 'package:nushi/github/send_to_agent.dart';
-import 'package:nushi/keys/composing.dart';
 import 'package:nushi/keys/keys.dart';
-import 'package:nushi/motion/motion.dart';
 import 'package:nushi/native/back_swipe.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings/settings.dart';
@@ -82,35 +80,31 @@ class GitHubView extends StatefulWidget {
   State<GitHubView> createState() => _GitHubViewState();
 }
 
-class _GitHubViewState extends State<GitHubView> {
+class _GitHubViewState extends State<GitHubView>
+    with PickedList<GitHubView, GitHubItem> {
   List<GitHubHost>? _hosts;
   List<GitHubRepo> _repos = const [];
   ListGitHubInboxResponse? _inbox;
   String? _error;
-  bool _loading = false;
-  int _asked = 0;
   ViewPoll? _poll;
 
-  /// Which inbox [_inbox] is (host, repositories, teams), and when GitHub
-  /// said so if it's what the daemon kept from last time.
-  String? _shown;
-  DateTime? _cachedAt;
+  @override
+  Daemon get daemon => widget.daemon;
 
-  /// When the last answer came, and whether the quiet poll after it
-  /// failed: what shows is then that answer, "as of" its time (ADR 0046).
-  DateTime? _okAt;
-  bool _failed = false;
+  @override
+  String get listName => 'github';
 
-  /// A load has gone on 150 ms with nothing to show: the skeleton shows.
-  bool _slow = false;
-  Timer? _slowTimer;
-  final _listFocus = FocusNode(debugLabel: 'github list');
-  final _viewFocus = FocusNode(debugLabel: 'github view');
+  @override
+  List<GitHubItem> get keyRows => _items;
 
-  /// The selected row's, to keep it in view.
-  final GlobalKey<StartWorkRowState> _selectedRow = GlobalKey(
-    debugLabel: 'github selected',
-  );
+  @override
+  bool isPicked(GitHubItem row) => sameRef(row.ref, _picked);
+
+  @override
+  void pick(GitHubItem row) => _picked = row.ref;
+
+  @override
+  bool get detailsOpen => _details != null;
 
   GitHubHost? get _hostNow {
     final hosts = _hosts ?? const <GitHubHost>[];
@@ -141,45 +135,26 @@ class _GitHubViewState extends State<GitHubView> {
       _picked = kept.picked;
       _details = kept.page;
     }
-    unawaited(_loadHosts());
+    unawaited(loadSources());
     _poll = viewPoll(
       () => githubPoll,
       () => unawaited(_load(quiet: true)),
       hidden: () => _details != null, // the details' pane polls instead
     );
-    _underSettings = widget.daemon.settingsOpen != null;
-    widget.daemon.addListener(_settingsShut);
-  }
-
-  // Settings opens over the view (ADR 0087), where a token can be added or
-  // allowed: the hosts are read again when it shuts.
-  bool _underSettings = false;
-
-  void _settingsShut() {
-    final under = widget.daemon.settingsOpen != null;
-    if (_underSettings && !under && mounted) unawaited(_loadHosts());
-    _underSettings = under;
   }
 
   @override
   void dispose() {
-    widget.daemon.removeListener(_settingsShut);
-    _hostsAgain.cancel();
     _poll?.cancel();
-    _slowTimer?.cancel();
-    _listFocus.dispose();
-    _viewFocus.dispose();
     _pageRefresh.dispose();
     super.dispose();
   }
 
-  // The hosts asked for while the daemon was gone: the inbox needs one.
-  late final _hostsAgain = LoadAgain(widget.daemon, () {
-    if (mounted) unawaited(_loadHosts());
-  });
-
-  Future<void> _loadHosts() async {
-    _hostsAgain.cancel();
+  // Settings opens over the view (ADR 0087), where a token can be added or
+  // allowed: the hosts are read again when it shuts.
+  @override
+  Future<void> loadSources() async {
+    sourcesAgain.cancel();
     try {
       final r = await widget.daemon.client.listGitHubHosts(
         ListGitHubHostsRequest(),
@@ -200,7 +175,7 @@ class _GitHubViewState extends State<GitHubView> {
           _hosts = const [];
           _error = errorText(e);
         });
-        _hostsAgain.failed(e);
+        sourcesAgain.failed(e);
       }
     }
   }
@@ -213,11 +188,11 @@ class _GitHubViewState extends State<GitHubView> {
     if (host == null || host.needsOk || host.needsRestart) {
       // Its token can't be read yet (the notice says why), and an inbox
       // still asked for is another host's.
-      _asked++;
-      if (_loading) setState(() => _loading = _slow = false);
+      asked++;
+      if (loading) setState(() => loading = false);
       return;
     }
-    final n = ++_asked;
+    final n = ++asked;
     final req = ListGitHubInboxRequest(
       host: host.host,
       repos: _known ? _knownRepos : const [],
@@ -239,48 +214,36 @@ class _GitHubViewState extends State<GitHubView> {
       req.owners.join(' '),
     ].join('\n');
     if (!quiet) {
-      setState(() {
-        _loading = true;
-        _slow = false;
-      });
-      _slowTimer?.cancel();
-      _slowTimer = Timer(Waits.loading, () {
-        if (mounted && n == _asked && _loading) setState(() => _slow = true);
-      });
-      if (_shown != key) unawaited(_showKept(n, key, req));
+      beginLoad(n);
+      if (shown != key) unawaited(_showKept(n, key, req));
     }
     try {
       final r = await widget.daemon.client.listGitHubInbox(req);
-      if (n != _asked || !mounted) return;
+      if (n != asked || !mounted) return;
       setState(() {
         _show(key, r);
-        _cachedAt = null;
-        _okAt = r.atMs == 0
+        cachedAt = null;
+        okAt = r.atMs == 0
             ? clock()
             : DateTime.fromMillisecondsSinceEpoch(r.atMs.toInt());
-        _failed = false;
+        failed = false;
         _error = r.stale.isEmpty ? null : r.stale;
       });
     } on Object catch (e) {
-      if (n == _asked && mounted && quiet) {
+      if (n == asked && mounted && quiet) {
         // The last answer stays, saying it's from then: only when what
         // shows is this filter's (another's time isn't its).
-        if (_shown == key) {
-          setState(() {
-            _cachedAt ??= _okAt;
-            _failed = _cachedAt != null;
-          });
-        }
-      } else if (n == _asked && mounted) {
+        if (shown == key) setState(keepLastAnswer);
+      } else if (n == asked && mounted) {
         setState(() {
           // Another filter's rows aren't what this one asked for.
-          if (_shown != key) _inbox = _shown = null;
-          _failed = false;
+          if (shown != key) _inbox = shown = null;
+          failed = false;
           _error = errorText(e);
         });
       }
     } finally {
-      if (n == _asked && mounted) setState(() => _loading = false);
+      if (n == asked && mounted) setState(() => loading = false);
     }
   }
 
@@ -291,10 +254,10 @@ class _GitHubViewState extends State<GitHubView> {
         req.deepCopy()..cached = true,
       );
       // GitHub answered first, or nothing was kept.
-      if (n != _asked || !mounted || !_loading || r.atMs == 0) return;
+      if (n != asked || !mounted || !loading || r.atMs == 0) return;
       setState(() {
         _show(key, r);
-        _cachedAt = DateTime.fromMillisecondsSinceEpoch(r.atMs.toInt());
+        cachedAt = DateTime.fromMillisecondsSinceEpoch(r.atMs.toInt());
       });
     } on Object {
       // Nothing kept: GitHub's answer decides.
@@ -302,77 +265,28 @@ class _GitHubViewState extends State<GitHubView> {
   }
 
   void _show(String key, ListGitHubInboxResponse r) {
-    _shown = key;
+    shown = key;
     _inbox = r;
     if (_details == null && !_items.any((x) => sameRef(x.ref, _picked))) {
       _picked = _items.firstOrNull?.ref;
     }
   }
 
-  int get _at => _items.indexWhere((x) => sameRef(x.ref, _picked));
-
-  void _move(int by) {
-    final items = _items;
-    if (items.isEmpty) return;
-    final next = (_at + by).clamp(0, items.length - 1);
-    setState(() => _picked = items[next].ref);
-    revealRow(_selectedRow, down: by > 0);
-  }
-
-  /// ⌘⏎: the selected row's Start work, once it's in view (its menu opens
-  /// by it).
-  void _startWork() => revealRow(
-    _selectedRow,
-    down: true,
-    then: () => _selectedRow.currentState?.openStart(),
-  );
-
-  void _open(GitHubItem it) {
+  @override
+  void open(GitHubItem it) {
     setState(() {
       _picked = it.ref;
       _details = (ref: it.ref, pull: it.pull);
     });
-    _viewFocus.requestFocus(); // the list, which had it, goes
+    viewFocus.requestFocus(); // the list, which had it, goes
   }
 
-  void _back() {
+  /// Back to the inbox, asked again quietly.
+  @override
+  void back() {
     setState(() => _details = null);
     unawaited(_load(quiet: true));
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _listFocus.requestFocus(),
-    );
-    _revealPicked();
-  }
-
-  /// Brings the picked row into view once the list is back, where it was
-  /// scrolled (CardList.keepScrollAs): above or below it, whichever it is.
-  void _revealPicked() => revealRow(
-    _selectedRow,
-    down: true,
-    then: () => revealRow(_selectedRow, down: false),
-  );
-
-  KeyEventResult _onKey(FocusNode _, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    final k = e.logicalKey;
-    final meta = cmdPressed();
-    final items = _items;
-    if (k == LogicalKeyboardKey.enter && items.isNotEmpty && _at >= 0) {
-      meta ? _startWork() : _open(items[_at]);
-    } else if ((k == LogicalKeyboardKey.arrowDown ||
-            k == LogicalKeyboardKey.keyJ) &&
-        barePressed()) {
-      _move(1);
-    } else if ((k == LogicalKeyboardKey.arrowUp ||
-            k == LogicalKeyboardKey.keyK) &&
-        barePressed()) {
-      _move(-1);
-    } else {
-      return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
+    showList();
   }
 
   List<String> get _hidden => githubHidden.value[_hostNow?.host] ?? const [];
@@ -414,7 +328,7 @@ class _GitHubViewState extends State<GitHubView> {
   void _restart() => unawaited(
     tryOrShow(context, () async {
       await widget.daemon.restartDaemon();
-      if (mounted) await _loadHosts();
+      if (mounted) await loadSources();
     }),
   );
 
@@ -444,63 +358,55 @@ class _GitHubViewState extends State<GitHubView> {
     final hosts = _hosts;
     final host = _hostNow;
     final details = _details;
-    return CallbackShortcuts(
-      bindings: {
-        const Cmd(LogicalKeyboardKey.keyR): _refresh,
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            details != null ? _back() : widget.daemon.back(),
-      },
-      child: Focus(
-        focusNode: _viewFocus,
-        onKeyEvent: leaveComposingKeys, // not Esc's Back while composing
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            GitHubBar(
-              hosts: hosts ?? const [],
-              host: host,
-              known: _known,
-              knownRepos: _knownRepos.length,
-              owners: _owners,
-              hidden: _hidden,
-              seen: reposIn(_inbox),
-              onOwners: _setOwners,
-              onHidden: _setHidden,
-              onDays: _setDays,
-              // A pull request's page says its own (one line a screen);
-              // this one is the list's behind it.
-              loading: !_pageOpen && _loading,
-              updated: _pageOpen ? null : _cachedAt,
-              failed: !_pageOpen && _failed,
-              onHost: (h) {
-                setState(() {
-                  _host = h;
-                  _inbox = null;
-                  _details = null;
-                  _wide.clear();
-                });
-                unawaited(_load());
-              },
-              onKnown: (known) {
-                if (known == _known) return;
-                setState(() => githubKnownRepos.value = known);
-                unawaited(_load());
-              },
-              onRefresh: _refresh,
-              onClose: widget.daemon.back,
-            ),
-            const BarsRow(),
-            Expanded(
-              child: hosts == null
-                  ? const SizedBox()
-                  : host == null
-                  ? NoHost(onSettings: _settings, error: _error)
-                  : details != null
-                  ? BackSwipe(onBack: _back, child: _detailsPane(details))
-                  : _list(host),
-            ),
-          ],
-        ),
+    return listView(
+      refresh: _refresh,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GitHubBar(
+            hosts: hosts ?? const [],
+            host: host,
+            known: _known,
+            knownRepos: _knownRepos.length,
+            owners: _owners,
+            hidden: _hidden,
+            seen: reposIn(_inbox),
+            onOwners: _setOwners,
+            onHidden: _setHidden,
+            onDays: _setDays,
+            // A pull request's page says its own (one line a screen);
+            // this one is the list's behind it.
+            loading: !_pageOpen && loading,
+            updated: _pageOpen ? null : cachedAt,
+            failed: !_pageOpen && failed,
+            onHost: (h) {
+              setState(() {
+                _host = h;
+                _inbox = null;
+                _details = null;
+                _wide.clear();
+              });
+              unawaited(_load());
+            },
+            onKnown: (known) {
+              if (known == _known) return;
+              setState(() => githubKnownRepos.value = known);
+              unawaited(_load());
+            },
+            onRefresh: _refresh,
+            onClose: widget.daemon.back,
+          ),
+          const BarsRow(),
+          Expanded(
+            child: hosts == null
+                ? const SizedBox()
+                : host == null
+                ? NoHost(onSettings: _settings, error: _error)
+                : details != null
+                ? BackSwipe(onBack: back, child: _detailsPane(details))
+                : _list(host),
+          ),
+        ],
       ),
     );
   }
@@ -510,18 +416,7 @@ class _GitHubViewState extends State<GitHubView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-          child: Row(
-            children: [
-              IconTap(
-                Icons.arrow_back,
-                tooltip: withKey('The inbox', 'Esc'),
-                onTap: _back,
-              ),
-            ],
-          ),
-        ),
+        backBar('The inbox'),
         Expanded(
           child: pull
               ? GitHubPullPane(
@@ -553,7 +448,7 @@ class _GitHubViewState extends State<GitHubView> {
               await widget.daemon.client.allowGitHubToken(
                 AllowGitHubTokenRequest(host: host.host),
               );
-              await _loadHosts();
+              await loadSources();
             }),
             onRestart: _restart,
           )
@@ -568,11 +463,11 @@ class _GitHubViewState extends State<GitHubView> {
           ),
         Expanded(
           child: Focus(
-            focusNode: _listFocus,
+            focusNode: listFocus,
             autofocus: true,
-            onKeyEvent: _onKey,
+            onKeyEvent: onListKey,
             child: _inbox == null
-                ? _loading && _slow
+                ? loading && slow
                       ? const RowsLoading()
                       : const SizedBox()
                 : ListenableBuilder(
@@ -587,15 +482,15 @@ class _GitHubViewState extends State<GitHubView> {
                       days: githubDays.value,
                       whose: Whose(onPick: _whose),
                       onOpen: (it) {
-                        _listFocus.requestFocus();
-                        _open(it);
+                        listFocus.requestFocus();
+                        open(it);
                       },
                       onOlder: (id) {
                         setState(() => _wide.add(id));
                         unawaited(_load());
                       },
                       onHide: (repo) => _setHidden({..._hidden, repo}.toList()),
-                      selectedRow: _selectedRow,
+                      selectedRow: selectedRow,
                     ),
                   ),
           ),
