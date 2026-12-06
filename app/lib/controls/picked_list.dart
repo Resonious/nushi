@@ -77,8 +77,8 @@ mixin PickedList<W extends StatefulWidget, T> on State<W> {
     debugLabel: '$listName selected',
   );
 
-  // The sources asked for while the daemon was gone: without them the
-  // view would say there are none.
+  /// Reads the sources again once the daemon is back, when they were asked
+  /// for while it was gone: without them the view would say there are none.
   late final sourcesAgain = LoadAgain(daemon, () {
     if (mounted) unawaited(loadSources());
   });
