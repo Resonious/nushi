@@ -193,7 +193,7 @@ class _JiraPageState extends State<JiraPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           error,
-          RunButton(label: 'Try again', run: () => _load(check: true)),
+          Button(label: 'Try again', onPressed: () => _load(check: true)),
         ],
       );
     }

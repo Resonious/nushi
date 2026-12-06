@@ -274,11 +274,11 @@ class ChecksFailedBar extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             if (failed.isNotEmpty) ...[
-              RunButton(
+              Button(
                 label: 'Ask to fix',
                 kind: ButtonKind.primary,
                 tooltip: "Each failed check's log as a card in the chat's box",
-                run: () => askToFix(context, daemon, chat),
+                onPressed: () => askToFix(context, daemon, chat),
               ),
               const SizedBox(width: 2),
             ],

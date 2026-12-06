@@ -80,7 +80,7 @@ class NoSite extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.ui(theme.t.crashed),
             ),
-            RunButton(label: 'Try again', run: onRetry),
+            Button(label: 'Try again', onPressed: onRetry),
           ],
         ),
       );

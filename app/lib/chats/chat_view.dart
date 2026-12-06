@@ -208,10 +208,10 @@ class _Archived extends StatelessWidget {
         ? 'Archived. Unarchive it to see its history and go on.'
         : 'Archived. Unarchive it to go on.',
     actions: [
-      RunButton(
+      Button(
         label: 'Unarchive',
         kind: ButtonKind.primary,
-        run: () =>
+        onPressed: () =>
             daemon.client.archiveChat(ArchiveChatRequest(chatId: chat.id)),
       ),
     ],
@@ -298,9 +298,9 @@ class ReloadButton extends StatelessWidget {
   Widget build(BuildContext context) => tooltip(
     context,
     chat.busy ? 'Once ${chat.agentName} is done' : '',
-    RunButton(
+    Button(
       label: 'Reload',
-      run: chat.busy ? null : () => reloadChat(context, chat, daemon),
+      onPressed: chat.busy ? null : () => reloadChat(context, chat, daemon),
     ),
   );
 }

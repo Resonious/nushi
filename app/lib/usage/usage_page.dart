@@ -114,7 +114,7 @@ class _UsageSectionState extends State<UsageSection> {
                 "Couldn't read usage",
                 description: e,
                 descriptionColor: theme.t.crashed,
-                control: RunButton(label: 'Try again', run: _load),
+                control: Button(label: 'Try again', onPressed: _load),
               ),
             ],
           ),

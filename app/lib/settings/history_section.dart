@@ -274,7 +274,7 @@ class _HistorySectionState extends State<HistorySection> {
                         "Couldn't list the copies",
                         description: e,
                         descriptionColor: NushiTheme.of(context).t.crashed,
-                        control: RunButton(label: 'Try again', run: _load),
+                        control: Button(label: 'Try again', onPressed: _load),
                       ),
                     ],
                   ),
