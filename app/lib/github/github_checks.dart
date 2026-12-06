@@ -44,17 +44,16 @@ class _GitHubChecksState extends State<GitHubChecks> {
 
   Future<void> _rerun(List<GitHubCheck> jobs) async {
     setState(() => _rerunning = true);
-    await tryOrShow(context, () async {
-      final r = await widget.daemon.client.rerunGitHubChecks(
-        RerunGitHubChecksRequest(
-          ref: widget.pull.item.ref,
-          jobs: [for (final c in jobs) c.id],
-        ),
-      );
-      if (!mounted) return;
-      showToast(Toasts.maybeOf(context), rerunWords(jobs, r.runs));
-      await widget.onChanged?.call();
-    });
+    await tryOrShow(
+      context,
+      () => rerunChecks(
+        context,
+        widget.daemon,
+        widget.pull.item.ref,
+        jobs,
+        onChanged: widget.onChanged,
+      ),
+    );
     if (mounted) setState(() => _rerunning = false);
   }
 

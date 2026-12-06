@@ -51,6 +51,24 @@ String rerunWords(List<GitHubCheck> picked, int runs) =>
     'Re-running the ${rerunWhat(picked)} jobs of '
     '${counted(runs, 'workflow run')}';
 
+/// Asks GitHub to run [jobs] of the pull request [ref] again, says so in
+/// a toast ([rerunWords]) and waits on [onChanged]; neither once the
+/// widget that asked is gone.
+Future<void> rerunChecks(
+  BuildContext context,
+  Daemon daemon,
+  GitHubRef ref,
+  List<GitHubCheck> jobs, {
+  Future<void> Function()? onChanged,
+}) async {
+  final r = await daemon.client.rerunGitHubChecks(
+    RerunGitHubChecksRequest(ref: ref, jobs: [for (final c in jobs) c.id]),
+  );
+  if (!context.mounted) return;
+  showToast(Toasts.maybeOf(context), rerunWords(jobs, r.runs));
+  await onChanged?.call();
+}
+
 /// The Checks segment's list: every check, failing first, then the
 /// cancelled, each its state, name and how it went; a failing one's Send
 /// to agent (a cancelled one isn't a failure to fix); a ⋯ of its log,
@@ -127,17 +145,12 @@ class _CheckLine extends StatefulWidget {
 class _CheckLineState extends State<_CheckLine> {
   bool _log = false;
 
-  Future<void> _rerun() => tryOrShow(context, () async {
-    final r = await widget.daemon.client.rerunGitHubChecks(
-      RerunGitHubChecksRequest(
-        ref: widget.pull.item.ref,
-        jobs: [widget.check.id],
-      ),
-    );
-    if (!mounted) return;
-    showToast(Toasts.maybeOf(context), rerunWords([widget.check], r.runs));
-    await widget.onChanged();
-  });
+  Future<void> _rerun() => tryOrShow(
+    context,
+    () => rerunChecks(context, widget.daemon, widget.pull.item.ref, [
+      widget.check,
+    ], onChanged: widget.onChanged),
+  );
 
   @override
   Widget build(BuildContext context) {
