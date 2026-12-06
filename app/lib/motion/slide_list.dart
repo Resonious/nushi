@@ -23,6 +23,8 @@ const Duration _slideFor = Motion.standard;
 /// and dropped there [onMove] says it moved from one place to another (its
 /// place once it's out). Dragged elsewhere, or onto a list that refuses
 /// it, everything slides back. Reduce Motion: the gap opens at once.
+/// Without [accepts], nothing drags here and the list only slides its
+/// items in and out.
 ///
 /// An item that comes grows in, one that goes fades and folds, and one
 /// that moved here from another list of the same [ListMotion] glides from
@@ -38,9 +40,9 @@ class SlideList<T extends Object> extends StatefulWidget {
   const new({
     required this.count,
     required this.item,
-    required this.accepts,
-    required this.onMove,
     super.key,
+    this.accepts = _refuses,
+    this.onMove = _stays,
     this.standIn,
     this.before,
     this.after,
@@ -60,6 +62,10 @@ class SlideList<T extends Object> extends StatefulWidget {
   @override
   State<SlideList<T>> createState() => _SlideListState<T>();
 }
+
+bool _refuses(Object _) => false;
+
+void _stays(int _, int _) {}
 
 /// What makes a [SlideList]'s item draggable.
 class ItemDrag<T extends Object> {

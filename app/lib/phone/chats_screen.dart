@@ -233,8 +233,6 @@ class _Sections extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SlideList<Object>(
     count: sections.length,
-    accepts: (_) => false, // nothing drags here
-    onMove: (_, _) {},
     item: (i, _) {
       final (key, heading, chats) = sections[i];
       return Column(
@@ -242,12 +240,7 @@ class _Sections extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           heading,
-          SlideList<Object>(
-            count: chats.length,
-            accepts: (_) => false,
-            onMove: (_, _) {},
-            item: (j, _) => row(chats[j]),
-          ),
+          SlideList<Object>(count: chats.length, item: (j, _) => row(chats[j])),
         ],
       );
     },
