@@ -5,6 +5,7 @@ import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/chat_menu.dart';
 import 'package:nushi/chats/fork_chat.dart';
 import 'package:nushi/composer/pickers.dart' show ConfigNames;
+import 'package:nushi/controls/ask_text.dart';
 import 'package:nushi/controls/folder_button.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -102,16 +103,23 @@ class _ChatSheetState extends State<ChatSheet> {
         : 'Stop Workflow: ${wf.workflow.name}';
   }
 
+  /// Rename takes any text, the title unchanged too; an empty one is
+  /// dropped here.
   Future<void> _rename() async {
-    final title = await showDialog<String>(
-      context: context,
-      builder: (_) => _RenameDialog(widget.chat.title),
+    final title = await askText(
+      context,
+      title: 'Rename',
+      action: 'Rename',
+      initial: widget.chat.title,
+      pickInitial: false,
+      style: phoneText(context),
+      allowEmpty: true,
     );
-    if (title == null || title.trim().isEmpty || !mounted) return;
+    if (title == null || title.isEmpty || !mounted) return;
     await tryOrShow(
       context,
       () => widget.daemon.client.renameChat(
-        RenameChatRequest(chatId: widget.chat.id, title: title.trim()),
+        RenameChatRequest(chatId: widget.chat.id, title: title),
       ),
     );
   }
@@ -219,44 +227,4 @@ class _ChatSheetState extends State<ChatSheet> {
       ),
     );
   }
-}
-
-/// Rename's box, which owns its text (the dialog outlives the pick while
-/// it animates away).
-class _RenameDialog extends StatefulWidget {
-  const new(this.title);
-
-  final String title;
-
-  @override
-  State<_RenameDialog> createState() => _RenameDialogState();
-}
-
-class _RenameDialogState extends State<_RenameDialog> {
-  late final _text = TextEditingController(text: widget.title);
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => nushiDialog(
-    'Rename',
-    TextField(
-      controller: _text,
-      autofocus: true,
-      style: phoneText(context),
-      onSubmitted: (v) => Navigator.pop(context, v),
-    ),
-    [
-      Button(label: 'Cancel', onPressed: () => Navigator.pop(context)),
-      Button(
-        label: 'Rename',
-        kind: ButtonKind.primary,
-        onPressed: () => Navigator.pop(context, _text.text),
-      ),
-    ],
-  );
 }
