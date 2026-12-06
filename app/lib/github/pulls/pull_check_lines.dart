@@ -145,7 +145,7 @@ class _CheckLineState extends State<_CheckLine> {
     final t = theme.t;
     final c = widget.check;
     final (icon, ink) = checkIcon(t, c);
-    final name = c.workflow.isEmpty ? c.name : '${c.workflow} / ${c.name}';
+    final name = c.fullName;
     final failed = c.kind == CheckKind.failed;
     final cancelled = c.kind == CheckKind.cancelled;
     // A cancelled one holds the merge back until it runs again.

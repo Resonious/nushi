@@ -28,8 +28,7 @@ sealed class TodoItem {
   /// What it is, in a few words, as the toast names it: "CI / ruff",
   /// "@mona's review", "the thread on a.rb:12", "a finding on a.rb:3".
   String get what => switch (this) {
-    CheckTodo(check: final c) =>
-      c.workflow.isEmpty ? c.name : '${c.workflow} / ${c.name}',
+    CheckTodo(check: final c) => c.fullName,
     ReviewTodo(review: final r) => "${possessive('@${r.author}')} review",
     ThreadTodo(thread: final x) => 'the thread on ${threadPlace(x)}',
     FindingTodo(finding: final f) => switch (findingPlace(f)) {

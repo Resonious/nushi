@@ -233,7 +233,7 @@ class _Mini extends StatelessWidget {
           const SizedBox(width: 7),
           Expanded(
             child: Text(
-              c.workflow.isEmpty ? c.name : '${c.workflow} / ${c.name}',
+              c.fullName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.ui(

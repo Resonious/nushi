@@ -140,9 +140,7 @@ class _CheckRowState extends State<CheckRow> {
               if (failed)
                 SendIcon(
                   () => checkReply(widget.daemon, widget.ref, c),
-                  what: c.workflow.isEmpty
-                      ? c.name
-                      : '${c.workflow} / ${c.name}',
+                  what: c.fullName,
                 ),
               IconTap(
                 Icons.open_in_new,

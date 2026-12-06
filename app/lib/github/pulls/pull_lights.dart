@@ -56,6 +56,9 @@ CheckKind checkKind(String state) => switch (state) {
 extension CheckKindOf on GitHubCheck {
   /// What this check's state counts as.
   CheckKind get kind => checkKind(state);
+
+  /// Its name after its workflow's, as GitHub lists it: "CI / ruff".
+  String get fullName => workflow.isEmpty ? name : '$workflow / $name';
 }
 
 /// A row's counts (GitHubItem.checkCounts) by kind: the daemon's failed

@@ -5,6 +5,7 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_items.dart';
+import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/github/pulls/pull_todo_items.dart';
 import 'package:nushi/github/review_findings.dart';
 import 'package:nushi/github/send_where.dart';
@@ -297,10 +298,9 @@ Future<Reply> checkReply(Daemon daemon, GitHubRef ref, GitHubCheck c) async {
       log = "(Its log couldn't be read: ${errorText(e)})";
     }
   }
-  final name = c.workflow.isEmpty ? c.name : '${c.workflow} / ${c.name}';
   return (
     quote: [
-      'Check $name: ${c.state}${c.url.isEmpty ? '' : '  ${c.url}'}',
+      'Check ${c.fullName}: ${c.state}${c.url.isEmpty ? '' : '  ${c.url}'}',
       if (c.title.isNotEmpty) c.title,
       for (final a in c.annotations.take(20))
         '${a.path}:${a.line} (${a.level}) ${a.message}',
