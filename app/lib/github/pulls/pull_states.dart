@@ -10,10 +10,8 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_items.dart';
 import 'package:nushi/github/pulls/pull_lights.dart';
 import 'package:nushi/github/pulls/pull_link.dart';
-import 'package:nushi/github/pulls/pull_summary.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/text/clock.dart';
-import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// A chat's GitHub link as the ref GitHub's calls take.
@@ -430,111 +428,4 @@ class _PullDotState extends State<PullDot>
       ),
     );
   }
-}
-
-/// A chat's pull request on the phone, in its bar: the PR widget's
-/// one-line summary (`pullSummary`: its number in its state's color, then
-/// failing or running checks, changes requested or a review still
-/// required, threads not resolved; or Ready, Draft, Merged, Closed), from
-/// its row's item as the chats' states have it (GitHubItems; ADR 0140:
-/// no read of its own); its number alone until then. A tap opens it on
-/// GitHub; with several (ADR 0117) it says `+2` for the others and a tap
-/// shows them all ([onMore]).
-class PullChip extends StatefulWidget {
-  const new(
-    this.daemon,
-    this.chat, {
-    required this.onOpen,
-    super.key,
-    this.onMore,
-  });
-
-  /// Shows the chat's pull requests, when it has several.
-  final VoidCallback? onMore;
-
-  final Daemon daemon;
-  final ChatState chat;
-
-  /// Opens the pull request's page (its link, http or https).
-  final ValueChanged<String> onOpen;
-
-  @override
-  State<PullChip> createState() => _PullChipState();
-}
-
-class _PullChipState extends State<PullChip> {
-  late final PullStates _states;
-
-  @override
-  void initState() {
-    super.initState();
-    _states = PullStates.of(widget.daemon)..watch();
-  }
-
-  @override
-  void dispose() {
-    _states.unwatch();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _states,
-    builder: (context, _) {
-      final theme = NushiTheme.of(context);
-      final t = theme.t;
-      final l = widget.chat.pull;
-      if (l == null) return const SizedBox.shrink();
-      final it = _states.item(l);
-      final checks = it == null ? null : checksIcon(t, it);
-      final open = it?.unresolved ?? 0;
-      final more = widget.chat.pulls.length - 1;
-      final words = [
-        'Pull request #${l.number}',
-        if (more > 0) 'and $more more',
-        if (it != null) itemState(it),
-        ?checks?.words.toLowerCase(),
-        if (open > 0) counted(open, 'open thread'),
-      ].join(', ');
-      // A finger's height outside the Tap, so on the phone its press is
-      // a pill that high, not the bar's whole height.
-      return SizedBox(
-        height: 44,
-        child: Tap(
-          onTap: more > 0 && widget.onMore != null
-              ? widget.onMore
-              : it == null || it.url.isEmpty
-              ? null
-              : () => widget.onOpen(it.url),
-          radius: NushiTheme.pill,
-          child: Semantics(
-            label: words,
-            excludeSemantics: true,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Center(
-                widthFactor: 1,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    pullSummary(
-                      context,
-                      theme,
-                      number: l.number,
-                      pull: null,
-                      item: it,
-                      size: 13,
-                    ),
-                    if (more > 0)
-                      Text('+$more', style: theme.code(t.textMuted)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
 }

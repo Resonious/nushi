@@ -92,21 +92,8 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets("the chip opens the pull request's page", (tester) async {
-    final fake = FakeDaemon(_chats())..answer = _states;
-    final d = await fake.connect(tester);
-    final opened = <String>[];
-    await tester.pumpWidget(
-      themed(PullChip(d, d.chats['a']!, onOpen: opened.add)),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(PullChip));
-    expect(opened, ['https://github.com/afrase/nushi-gh-test/pull/1']);
-    await closeView(tester, d);
-  });
-
-  testWidgets('the chip reads no pull request of its own: its row, as the '
-      "chats' minute ask keeps it", (tester) async {
+  testWidgets("the chats' minute ask keeps their rows: no pull request "
+      'read of its own', (tester) async {
     var state = 'open';
     final fake = FakeDaemon(_chats())
       ..answer = (input) => switch (input) {
@@ -116,15 +103,17 @@ void main() {
         _ => _states(input),
       };
     final d = await fake.connect(tester);
-    await tester.pumpWidget(themed(PullChip(d, d.chats['a']!, onOpen: (_) {})));
+    final states = PullStates.of(d)..watch();
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(RegExp('#1, Open,')), findsOneWidget);
+    final link = d.chats['a']!.pull;
+    expect(states.item(link)?.state, 'open');
     state = 'merged';
     await tester.pump(pullWidgetPoll);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(RegExp('#1, Merged')), findsOneWidget);
+    expect(states.item(link)?.state, 'merged');
     await tester.pump(pullDonePoll);
     expect(fake.calls.whereType<GetGitHubPullRequest>(), isEmpty);
+    states.unwatch();
     await closeView(tester, d);
   });
 
