@@ -69,10 +69,7 @@ class _ChatViewState extends State<ChatView> {
     setState(() => _dragging = false);
     final locked = widget.chat.rewinding.value; // nothing joins the box
     if (d.files.isEmpty || widget.chat.archived || locked) return;
-    await attached(
-      context,
-      attachFiles(widget.chat, d.files, api: widget.daemon.daemonApi),
-    );
+    await attached(context, attachFiles(widget.chat, d.files));
   }
 
   @override

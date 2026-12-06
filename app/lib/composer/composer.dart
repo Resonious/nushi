@@ -159,7 +159,7 @@ class _ComposerState extends State<Composer> {
   /// Files pasted into the phone's page go to the box being typed in.
   void _paste(List<XFile> files) {
     if (!_focus.hasFocus || _locked) return;
-    unawaited(attached(context, attachFiles(widget.chat, files, api: _api)));
+    unawaited(attached(context, attachFiles(widget.chat, files)));
   }
 
   /// Builds again for what the box shows but doesn't hold: completions,
@@ -247,7 +247,7 @@ class _ComposerState extends State<Composer> {
     }
     if (key == LogicalKeyboardKey.keyV && meta && !kIsWeb) {
       // Text, if any, pastes as usual.
-      unawaited(attached(context, pasteFiles(widget.chat, api: _api)));
+      unawaited(attached(context, pasteFiles(widget.chat)));
     }
     // Up alone: Up held with any modifier is another key's (⌥⌘↑ is
     // Previous chat's), and goes on.
@@ -263,8 +263,6 @@ class _ComposerState extends State<Composer> {
     }
     return KeyEventResult.ignored;
   }
-
-  int get _api => widget.daemon.daemonApi;
 
   /// Up in an empty box: your last message back in it, with its files and
   /// the saved uploads. A long last turn can start above a long chat's
@@ -288,7 +286,7 @@ class _ComposerState extends State<Composer> {
     try {
       final picked = await pickFiles();
       if (picked.isEmpty || !mounted) return;
-      await attached(context, attachFiles(widget.chat, picked, api: _api));
+      await attached(context, attachFiles(widget.chat, picked));
       if (mounted) _focus.requestFocus();
     } on Object catch (e) {
       if (mounted) showError(context, e);
@@ -370,20 +368,13 @@ class _ComposerState extends State<Composer> {
       });
 
   /// Sends a queued message now, in place of the running turn (Stop and
-  /// send), in one call: should the send fail, it stays in the queue. A
-  /// daemon before API 147 would drop the call's send_now unsaid and only
-  /// take the message out of the queue, so the phone, never blocked below
-  /// the floor (ADR 0004), says to update it instead. The API send_now
-  /// came at, not the floor: the Mac's daemon is always past it.
-  Future<void> _sendNow(QueuedMessage m) async {
-    if (widget.daemon.daemonApi < 147) return showError(context, updateOnMac);
-    await tryOrShow(
-      context,
-      () => widget.daemon.client.unqueue(
-        UnqueueRequest(chatId: widget.chat.id, id: m.id, sendNow: true),
-      ),
-    );
-  }
+  /// send), in one call: should the send fail, it stays in the queue.
+  Future<void> _sendNow(QueuedMessage m) => tryOrShow(
+    context,
+    () => widget.daemon.client.unqueue(
+      UnqueueRequest(chatId: widget.chat.id, id: m.id, sendNow: true),
+    ),
+  );
 
   /// Sends the box's message; while the agent works it waits in the
   /// chat's queue, or with [now] stops the turn and goes at once.

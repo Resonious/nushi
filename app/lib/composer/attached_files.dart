@@ -89,26 +89,23 @@ Future<List<XFile>> Function() pickFiles = () =>
 /// its image when the agent takes images ([Native.clipboard]; an asleep
 /// chat's daemon says what its agent took when it last ran). Returns what
 /// wasn't attached, or '': an image the agent doesn't take is said so.
-Future<String> pasteFiles(ChatState chat, {required int api}) =>
-    chat.draft.images.track(() async {
-      final paths = await native.clipboard.files();
-      if (paths.isNotEmpty) {
-        return await attachFiles(chat, [
-          for (final p in paths) XFile(p),
-        ], api: api);
-      }
-      if (await native.clipboard.image() case final image?) {
-        if (!chat.canImages) {
-          return "the picture pasted: ${agentTitle(chat.agent)} doesn't "
-              'take images';
-        }
-        if (_sent(chat.draft) + maxImageBytes > maxUploadTotal) {
-          return 'the picture pasted: $_tooMuch';
-        }
-        await chat.draft.images.add(image);
-      }
-      return '';
-    });
+Future<String> pasteFiles(ChatState chat) => chat.draft.images.track(() async {
+  final paths = await native.clipboard.files();
+  if (paths.isNotEmpty) {
+    return await attachFiles(chat, [for (final p in paths) XFile(p)]);
+  }
+  if (await native.clipboard.image() case final image?) {
+    if (!chat.canImages) {
+      return "the picture pasted: ${agentTitle(chat.agent)} doesn't "
+          'take images';
+    }
+    if (_sent(chat.draft) + maxImageBytes > maxUploadTotal) {
+      return 'the picture pasted: $_tooMuch';
+    }
+    await chat.draft.images.add(image);
+  }
+  return '';
+});
 
 /// What a message sends of [files]: the paths (relative to [folder] for a
 /// file inside it, as mentions are, else absolute) and the uploads.
@@ -148,11 +145,7 @@ final _goesOn = RegExp(r'[A-Za-z0-9_\-/]|\.[A-Za-z0-9_\-]');
 /// as an image when the agent takes images ([Attachments]), anything else,
 /// or an image it doesn't take, as a file card. The draft's [Attachments.ready]
 /// waits for all of it. Returns what wasn't attached and why, or ''.
-Future<String> attachFiles(
-  ChatState chat,
-  List<XFile> files, {
-  required int api,
-}) {
+Future<String> attachFiles(ChatState chat, List<XFile> files) {
   final draft = chat.draft;
   return draft.images.track(() async {
     final refused = <String>[];
@@ -178,7 +171,7 @@ Future<String> attachFiles(
         break;
       }
       final file = sendWhole
-          ? await _upload(f, name, draft, api: api, refused: refused)
+          ? await _upload(f, name, draft, refused: refused)
           : _onMac(f.path, refused: refused);
       if (file != null && !draft.files.value.contains(file)) {
         draft.files.value = [...draft.files.value, file];
@@ -211,21 +204,13 @@ int _sent(Draft draft) =>
 
 /// A file of the phone's, its bytes read; null, with why in [refused],
 /// when the daemon can't take it, or it or the [draft]'s files and photos
-/// with it are too large. A daemon older than a device's files (API 106,
-/// ADR 0091) would drop them unsaid, so the phone, never blocked below
-/// the floor, says to update it instead. The API the files came at, not
-/// the floor: a daemon past it takes them, wherever the floor stands.
+/// with it are too large.
 Future<AttachedFile?> _upload(
   XFile f,
   String name,
   Draft draft, {
-  required int api,
   required List<String> refused,
 }) async {
-  if (api < 106) {
-    refused.add(updateOnMac);
-    return null;
-  }
   final size = await f.length();
   if (size > maxUploadBytes) {
     refused.add('${plainPath(name)} is over ${maxUploadBytes >> 20} MB');

@@ -19,7 +19,6 @@ import 'package:nushi/composer/composer_plus.dart';
 import 'package:nushi/composer/file_cards.dart';
 import 'package:nushi/composer/pasted_files.dart';
 import 'package:nushi/daemon/daemon.dart';
-import 'package:nushi/daemon/errors.dart' show updateOnMac;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/images/images.dart' show Thumbnails, maxImageBytes;
@@ -359,10 +358,10 @@ void main() {
     ];
     Directory('${chat.folder}/src').createSync();
     expect(
-      await attachFiles(chat, [XFile('${chat.folder}/src')], api: apiVersion),
+      await attachFiles(chat, [XFile('${chat.folder}/src')]),
       contains('src is a folder'),
     );
-    final refused = await attachFiles(chat, eleven, api: apiVersion);
+    final refused = await attachFiles(chat, eleven);
     expect(refused, contains('10 files at most'));
     expect(chat.draft.files.value, hasLength(maxAttachedFiles));
 
@@ -378,23 +377,14 @@ void main() {
       name: 'notes.txt',
       path: 'notes.txt',
     );
-    expect(
-      await attachFiles(chat, [big, small], api: apiVersion),
-      'big.mov is over 8 MB',
-    );
-    expect([for (final f in chat.draft.files.value) f.name], ['notes.txt']);
-    // A device's files came at API 106 (ADR 0091): a daemon below the
-    // floor but past it takes them; one older would drop them unsaid.
-    expect(await attachFiles(chat, [small], api: 105), updateOnMac);
-    chat.draft.files.value = [];
-    expect(await attachFiles(chat, [small], api: apiFloor - 1), '');
+    expect(await attachFiles(chat, [big, small]), 'big.mov is over 8 MB');
     expect([for (final f in chat.draft.files.value) f.name], ['notes.txt']);
     final seven = [
       for (final n in ['a', 'b', 'c'])
         XFile.fromData(Uint8List(7 << 20), name: '$n.mov', path: '$n.mov'),
     ];
     expect(
-      await attachFiles(chat, seven, api: apiVersion),
+      await attachFiles(chat, seven),
       'c.mov: a message sends 20 MB at most',
     );
     _end();
@@ -408,10 +398,7 @@ void main() {
       _file(chat.folder, 'huge.png', bytes: maxImageFileBytes + 1),
     );
     // Its length is real IO, outside the test's fake time.
-    expect(
-      await tester.runAsync(() => attachFiles(chat, [big], api: apiVersion)),
-      '',
-    );
+    expect(await tester.runAsync(() => attachFiles(chat, [big])), '');
     expect(big.reads, 0);
     expect([for (final f in chat.draft.files.value) f.name], ['huge.png']);
     expect(chat.draft.images.value, isEmpty);
@@ -429,13 +416,13 @@ void main() {
       path: 'notes.pdf',
     );
     expect(
-      await attachFiles(chat, [notes], api: apiVersion),
+      await attachFiles(chat, [notes]),
       'notes.pdf: a message sends 20 MB at most',
     );
     final photo = _ReadCount('${chat.folder}/one more.jpg');
     File(photo.path).writeAsBytesSync(Uint8List(10));
     expect(
-      await tester.runAsync(() => attachFiles(chat, [photo], api: apiVersion)),
+      await tester.runAsync(() => attachFiles(chat, [photo])),
       'one more.jpg: a message sends 20 MB at most',
     );
     expect(photo.reads, 0);
@@ -452,7 +439,7 @@ void main() {
     ];
     final photo = _ReadCount(_file(chat.folder, 'one more.jpg', bytes: 10));
     expect(
-      await tester.runAsync(() => attachFiles(chat, [photo], api: apiVersion)),
+      await tester.runAsync(() => attachFiles(chat, [photo])),
       'one more.jpg: a message sends 20 MB at most',
     );
     expect(photo.reads, 0);
@@ -461,7 +448,7 @@ void main() {
       onImage: () async => Uint8List(10),
     );
     expect(
-      await pasteFiles(chat, api: apiVersion),
+      await pasteFiles(chat),
       'the picture pasted: a message sends 20 MB at most',
     );
     expect(chat.draft.images.value, hasLength(5));
@@ -507,7 +494,7 @@ void main() {
     );
     // Nothing on the clipboard but text: nothing to say.
     native.clipboard = _Clipboard(onFiles: () async => const []);
-    expect(await pasteFiles(chat, api: apiVersion), '');
+    expect(await pasteFiles(chat), '');
     _end();
   }, variant: onMac);
 
@@ -597,7 +584,7 @@ void main() {
           name: 'x\u2066.mov',
           path: 'x\u2066.mov',
         ),
-      ], api: apiVersion),
+      ]),
       'x\ufffd.mov is over 8 MB',
     );
     await tester.pump();

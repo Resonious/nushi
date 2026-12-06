@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/composer/composer.dart';
 import 'package:nushi/daemon/daemon.dart';
-import 'package:nushi/daemon/errors.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion/motion.dart';
@@ -125,23 +124,6 @@ void main() {
     held.complete(UnqueueResponse(message: QueuedMessage(id: 'q1')));
     await tester.pumpAndSettle();
     expect(fake.calls.whereType<UnqueueRequest>(), hasLength(1));
-    d.dispose();
-  }, variant: onMac);
-
-  testWidgets('a queued message sent now on a daemon before send_now (API '
-      '147) says to update it, and stays queued', (tester) async {
-    // The phone, never blocked below the floor, may meet one; past 147
-    // the floor's daemons send it as the app's own.
-    final (fake, d, _) = await _box(tester);
-    d.daemonApi = 146;
-    await tester.tap(find.byTooltip('Send now: stop the turn and send it'));
-    await tester.pumpAndSettle();
-    expect(fake.calls.whereType<UnqueueRequest>(), isEmpty);
-    expect(find.text(updateOnMac), findsOne);
-    d.daemonApi = apiFloor - 1;
-    await tester.tap(find.byTooltip('Send now: stop the turn and send it'));
-    await tester.pumpAndSettle();
-    expect(fake.calls.whereType<UnqueueRequest>().single.sendNow, isTrue);
     d.dispose();
   }, variant: onMac);
 }
