@@ -38,8 +38,8 @@ class UsageSection extends StatefulWidget {
 class _UsageSectionState extends State<UsageSection> {
   GetUsageResponse? _got; // the last answer, kept while another is asked
   String? _error; // why the last ask failed, until one doesn't
-  bool _slow = false; // and has been for a moment: it says so
-  Timer? _slowTimer;
+  // An ask under way for a moment: it says so.
+  late final _slow = SlowFlag(() => setState(() {}));
   int _asks = 0; // which ask is the latest: an older answer is dropped
 
   // The usage asked for while the daemon was gone.
@@ -58,17 +58,14 @@ class _UsageSectionState extends State<UsageSection> {
   @override
   void dispose() {
     _again.cancel();
-    _slowTimer?.cancel();
+    _slow.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
     _again.cancel();
     final ask = ++_asks;
-    _slowTimer?.cancel();
-    _slowTimer = Timer(Waits.loading, () {
-      if (mounted && ask == _asks) setState(() => _slow = true);
-    });
+    _slow.start();
     try {
       final got = await daemon.client.getUsage(
         usageRange.value.request(clock()),
@@ -83,10 +80,7 @@ class _UsageSectionState extends State<UsageSection> {
       setState(() => _error = errorText(e));
       _again.failed(e);
     } finally {
-      if (mounted && ask == _asks) {
-        _slowTimer?.cancel();
-        setState(() => _slow = false);
-      }
+      if (mounted && ask == _asks) setState(_slow.stop);
     }
   }
 
@@ -104,7 +98,7 @@ class _UsageSectionState extends State<UsageSection> {
     return SettingsPage(
       title: 'Usage',
       actions: [
-        if (_slow && got != null) Text('Reading…', style: muted),
+        if (_slow.slow && got != null) Text('Reading…', style: muted),
         Segmented(
           key: const ValueKey('usage-range'),
           value: usageRange.value,
@@ -125,7 +119,7 @@ class _UsageSectionState extends State<UsageSection> {
             ],
           ),
         if (got == null)
-          if (_slow && _error == null)
+          if (_slow.slow && _error == null)
             Text('Reading…', key: const ValueKey('usage-reading'), style: muted)
           else
             const SizedBox()

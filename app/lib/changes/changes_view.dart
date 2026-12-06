@@ -84,8 +84,8 @@ class _ChangesViewState extends State<ChangesView> {
   String? _wanted; // the related worktree whose stats this view follows
   // What's shown is of the scope or commits before the ones asked for, and
   // has been for a moment: it's dimmed under a spinner.
-  bool _stale = false;
-  Timer? _slow;
+  late final _slow = SlowFlag(() => setState(() {}));
+  bool get _stale => _slow.slow;
 
   // Staging asked for and not yet done, in order; the clicks that asked,
   // and how many of them are in.
@@ -136,7 +136,7 @@ class _ChangesViewState extends State<ChangesView> {
     chat.changesFind
       ..roll = null
       ..removeListener(_findChanged);
-    _slow?.cancel();
+    _slow.dispose();
     super.dispose();
   }
 
@@ -181,21 +181,6 @@ class _ChangesViewState extends State<ChangesView> {
     _files = read.files;
     _path = read.path;
     _readStamp = read.stamp;
-  }
-
-  /// A load was asked for: if it takes a while, what's shown dims (fast
-  /// ones don't flicker).
-  void _waiting() {
-    _slow?.cancel();
-    _slow = Timer(Waits.loading, () {
-      if (mounted) setState(() => _stale = true);
-    });
-  }
-
-  /// The last load answered (or failed); call in setState.
-  void _settled() {
-    _slow?.cancel();
-    _stale = false;
   }
 
   /// Takes the file the chat asks to show (see ChatState.showFile), or
@@ -318,7 +303,7 @@ class _ChangesViewState extends State<ChangesView> {
       _goneOf = null;
     });
     _repick = false;
-    _waiting();
+    _slow.start(); // what's shown dims if it takes a while
     try {
       final span = worktree == null
           ? await (fresh ? _changes.reload() : _changes.read())
@@ -370,7 +355,7 @@ class _ChangesViewState extends State<ChangesView> {
         setState(() {
           _answered = asked;
           _reloading = false;
-          _settled();
+          _slow.stop();
         });
       }
     }
@@ -461,7 +446,7 @@ class _ChangesViewState extends State<ChangesView> {
   /// Reads the files of the commits picked.
   Future<void> _diff() async {
     final asked = ++_asked;
-    _waiting();
+    _slow.start(); // what's shown dims if it takes a while
     try {
       final files = await _span!.files(daemon, _first, _last);
       if (!mounted || asked != _asked) return; // a newer one is coming
@@ -470,7 +455,7 @@ class _ChangesViewState extends State<ChangesView> {
       if (mounted && asked == _asked) {
         setState(() {
           _answered = asked;
-          _settled();
+          _slow.stop();
         });
       }
     }

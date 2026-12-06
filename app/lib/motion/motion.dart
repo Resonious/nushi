@@ -84,6 +84,46 @@ abstract final class Waits {
   static const coalesce = Duration(milliseconds: 100);
 }
 
+/// A load's slow look, for what shows one only past [Waits.loading] (a
+/// skeleton, "Reading…", a dimmed list), so a quick load goes straight to
+/// what it loaded: [start] as a load begins, [stop] (in a setState) as it
+/// ends, [dispose] with the view.
+class SlowFlag {
+  /// [changed] draws [slow] as it comes on (a setState).
+  new(this.changed);
+
+  /// Called once [slow] has come on.
+  final VoidCallback changed;
+
+  Timer? _timer;
+
+  /// Whether the load has gone on past [Waits.loading].
+  bool get slow => _slow;
+  bool _slow = false;
+
+  /// Turns [slow] on past [Waits.loading] from now, if [still] (when
+  /// given) says the load is still the one waited on; a wait already
+  /// running starts again. [slow] stays as it is meanwhile.
+  void start({bool Function()? still}) {
+    _timer?.cancel();
+    _timer = Timer(Waits.loading, () {
+      if (still?.call() ?? true) {
+        _slow = true;
+        changed();
+      }
+    });
+  }
+
+  /// The load is over: no slow look, and none to come.
+  void stop() {
+    _timer?.cancel();
+    _slow = false;
+  }
+
+  /// Ends the wait with its view.
+  void dispose() => _timer?.cancel();
+}
+
 /// How many times a second [pulseClock] ticks while Nushi is in front:
 /// about the fewest at which a shine still sweeps rather than steps across
 /// a title (its band moves two text widths in two seconds), and plenty for

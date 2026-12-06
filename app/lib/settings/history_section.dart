@@ -40,8 +40,8 @@ class HistorySection extends StatefulWidget {
 class _HistorySectionState extends State<HistorySection> {
   ListTranscriptsResponse? _list; // once the daemon said
   String? _error; // why it didn't, until it does
-  bool _slow = false; // no answer after 150 ms: rows that are coming
-  late final Timer _slowTimer;
+  // No answer after a moment: rows that are coming.
+  late final _slow = SlowFlag(() => setState(() {}));
   HistoryFilter _filter = HistoryFilter.all;
   HistorySort _sort = HistorySort.size;
   bool _up = false;
@@ -65,9 +65,7 @@ class _HistorySectionState extends State<HistorySection> {
   @override
   void initState() {
     super.initState();
-    _slowTimer = Timer(Waits.loading, () {
-      if (mounted) setState(() => _slow = true);
-    });
+    _slow.start();
     unawaited(_load());
     _search.addListener(() => setState(() {}));
     widget.daemon.addListener(_daemonChanged);
@@ -77,7 +75,7 @@ class _HistorySectionState extends State<HistorySection> {
   void dispose() {
     widget.daemon.removeListener(_daemonChanged);
     _again.cancel();
-    _slowTimer.cancel();
+    _slow.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -280,7 +278,7 @@ class _HistorySectionState extends State<HistorySection> {
                       ),
                     ],
                   ),
-                  null when _slow => const HistoryLoading(),
+                  null when _slow.slow => const HistoryLoading(),
                   null => const SizedBox(),
                 },
               );
