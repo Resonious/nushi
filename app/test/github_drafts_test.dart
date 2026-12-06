@@ -9,10 +9,10 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/comment_box.dart';
+import 'package:nushi/github/github_items.dart';
 import 'package:nushi/github/github_review.dart';
 import 'package:nushi/github/github_thread.dart';
 import 'package:nushi/github/github_view.dart';
-import 'package:nushi/github/send_to_agent.dart';
 
 import 'fake_daemon.dart';
 import 'github_fixture.dart' show openView, pull;
@@ -302,7 +302,7 @@ void main() {
 
   testWidgets('who I am is asked as Review… opens: a token changed while '
       'the pull request shows is another account', (tester) async {
-    final (_, d) = await _files(
+    final (fake, d) = await _files(
       tester,
       more: (input) => input is GetGitHubPullRequest
           ? GetGitHubPullResponse(pull: pull()..item.author = 'afrase')
@@ -312,8 +312,15 @@ void main() {
     expect(find.text('Approve'), findsNothing, reason: 'my own');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    // What Settings' listing of the hosts keeps after the token changed.
-    keepGitHubLogins([GitHubHost(host: 'github.com', login: 'other')]);
+    // Settings lists the hosts again after the token changed.
+    fake.on(
+      (input) => input is ListGitHubHostsRequest
+          ? ListGitHubHostsResponse(
+              hosts: [GitHubHost(host: 'github.com', login: 'other')],
+            )
+          : null,
+    );
+    await GitHubHosts.of(d).load();
     await _openReview(tester);
     expect(find.text('Approve'), findsOneWidget);
     expect(find.text('Request changes'), findsOneWidget);

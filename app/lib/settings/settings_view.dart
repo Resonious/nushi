@@ -57,7 +57,7 @@ class _SettingsViewState extends State<SettingsView> {
   /// anything: a GitHub listing that found a host signed in, a Jira check
   /// that said who. Each page then marks its own as it finds it.
   void _knownConnected() {
-    if (githubSignedInKnown) _connected.add(.github);
+    if (githubSignedInKnown(daemon)) _connected.add(.github);
     if (jiraConnectedKnown) _connected.add(.jira);
   }
 

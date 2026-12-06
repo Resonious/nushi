@@ -4,10 +4,10 @@ import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/github/github_items.dart';
 import 'package:nushi/github/pulls/pull_todo_items.dart';
 import 'package:nushi/github/review_findings.dart';
 import 'package:nushi/github/send_where.dart';
-import 'package:nushi/run_state.dart';
 import 'package:nushi/settings/settings.dart';
 
 /// Where the pull request's parts send what's picked to the agent: a chat's
@@ -163,47 +163,29 @@ Reply onPull(
   );
 }
 
-/// Who the user is on GitHub [host] ('' when not known), asked of the
-/// daemon once a launch and kept as each listing of the hosts says.
+/// Who the user is on GitHub [host] ('' when not known), as [daemon]'s
+/// hosts were last listed (GitHubHosts; a token changed in Settings can
+/// be another account's), listed again when that has no login for it.
 Future<String> githubLogin(Daemon daemon, String host) async {
-  if (_logins[host] case final l?) return l;
-  try {
-    keepGitHubLogins(
-      (await daemon.client.listGitHubHosts(ListGitHubHostsRequest())).hosts,
-    );
-  } on Object {
-    return '';
-  }
-  return _logins[host] ?? '';
+  final hosts = GitHubHosts.of(daemon);
+  String? login() => hosts.hosts
+      ?.where((h) => h.host == host && h.login.isNotEmpty)
+      .firstOrNull
+      ?.login;
+  if (login() case final l?) return l;
+  await hosts.load();
+  return login() ?? '';
 }
-
-/// Keeps who the user is on each host as [hosts], a listing of them, says:
-/// a token changed in Settings can be another account's.
-void keepGitHubLogins(Iterable<GitHubHost> hosts) {
-  _logins
-    ..clear()
-    ..addAll({
-      for (final h in hosts)
-        if (h.login.isNotEmpty) h.host: h.login,
-    });
-  _working
-    ..clear()
-    ..addAll(hosts.where(githubHostWorks).map((h) => h.host));
-}
-
-final Map<String, String> _logins = runMap();
-
-/// The hosts the last listing found signed in and working.
-final Set<String> _working = runSet();
 
 /// Whether [h] is signed in (GitHub said who) and works.
 bool githubHostWorks(GitHubHost h) =>
     h.login.isNotEmpty && h.problem.isEmpty && !h.needsOk;
 
-/// Whether a listing of the hosts this launch (by any GitHub view, or
-/// Settings › GitHub) found one that works: Settings' nav dot, known
-/// without asking GitHub again.
-bool get githubSignedInKnown => _working.isNotEmpty;
+/// Whether a listing of [daemon]'s hosts this launch (GitHubHosts: by a
+/// GitHub view, a chip or Settings › GitHub) found one that works:
+/// Settings' nav dot, known without asking GitHub again.
+bool githubSignedInKnown(Daemon daemon) =>
+    GitHubHosts.of(daemon).hosts?.any(githubHostWorks) ?? false;
 
 /// A comment in the pull request's conversation, for the agent.
 Reply commentReply(GitHubComment c) => (

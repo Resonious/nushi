@@ -126,11 +126,13 @@ class GitHubLook {
   );
 }
 
-/// The hosts Nushi gives a token to (ListGitHubHosts), one owner a daemon:
-/// GitHubItems reads it for which links get chips and asks, and Settings ›
-/// GitHub lists again after it adds, removes or allows a token, so a host
-/// changed there shows in the GitHub views at once. It lists only when
-/// asked: a listing asks GitHub for each host's limits.
+/// The hosts Nushi gives a token to (ListGitHubHosts), the one list of them
+/// a daemon has: GitHubItems reads it for which links get chips and asks,
+/// the GitHub view for its hosts, githubLogin for who I am on each, and
+/// Settings' nav dot for whether one works; Settings › GitHub lists again
+/// after it adds, removes or allows a token, so a host changed there shows
+/// in the GitHub views at once. It lists only when asked: a listing asks
+/// GitHub for each host's limits.
 class GitHubHosts extends ChangeNotifier {
   /// The one of [daemon].
   factory of(Daemon daemon) => _all[daemon] ??= GitHubHosts._(daemon);

@@ -108,7 +108,6 @@ class _GitHubPageState extends State<GitHubPage> {
     final owner = GitHubHosts.of(widget.daemon);
     await owner.load();
     final failed = owner.error;
-    if (failed == null) keepGitHubLogins(owner.hosts ?? const []);
     if (!mounted) return;
     if (failed case final e?) {
       setState(() {

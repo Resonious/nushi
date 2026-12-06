@@ -12,11 +12,11 @@ import 'package:nushi/github/github_bar.dart';
 import 'package:nushi/github/github_filters.dart';
 import 'package:nushi/github/github_inbox.dart';
 import 'package:nushi/github/github_issue.dart';
+import 'package:nushi/github/github_items.dart';
 import 'package:nushi/github/github_parts.dart';
 import 'package:nushi/github/github_place.dart';
 import 'package:nushi/github/pulls/github_pull.dart';
 import 'package:nushi/github/pulls/pull_polls.dart';
-import 'package:nushi/github/send_to_agent.dart';
 import 'package:nushi/keys/keys.dart';
 import 'package:nushi/native/back_swipe.dart';
 import 'package:nushi/run_state.dart';
@@ -155,29 +155,27 @@ class _GitHubViewState extends State<GitHubView>
   @override
   Future<void> loadSources() async {
     sourcesAgain.cancel();
-    try {
-      final r = await widget.daemon.client.listGitHubHosts(
-        ListGitHubHostsRequest(),
-      );
-      keepGitHubLogins(r.hosts);
-      if (!mounted) return;
-      setState(() => _hosts = r.hosts);
-      _host = _hostNow?.host;
-      try {
-        _repos = await loadRepos(widget.daemon);
-      } on Object {
-        _repos = const []; // the filter then has nothing to offer
-      }
-      await _load();
-    } on Object catch (e) {
-      if (mounted) {
-        setState(() {
-          _hosts = const [];
-          _error = errorText(e);
-        });
-        sourcesAgain.failed(e);
-      }
+    // Through the daemon's one list of them, which the chips and Settings ›
+    // GitHub read too.
+    final owner = GitHubHosts.of(widget.daemon);
+    await owner.load();
+    if (!mounted) return;
+    if (owner.error case final e?) {
+      setState(() {
+        _hosts = const [];
+        _error = errorText(e);
+      });
+      sourcesAgain.failed(e);
+      return;
     }
+    setState(() => _hosts = owner.hosts);
+    _host = _hostNow?.host;
+    try {
+      _repos = await loadRepos(widget.daemon);
+    } on Object {
+      _repos = const []; // the filter then has nothing to offer
+    }
+    await _load();
   }
 
   /// Asks for the inbox again; [quiet] (the timer) keeps what shows until
