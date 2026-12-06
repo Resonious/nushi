@@ -3,11 +3,11 @@ import 'dart:math';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nushi/chats/chat.dart';
-import 'package:nushi/chats/chat_looks.dart' show lastOf;
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/editor/editor_floor.dart';
 import 'package:nushi/editor/source_editor.dart';
 import 'package:nushi/files/file_view.dart';
+import 'package:nushi/files/kept_by_file.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:re_editor/re_editor.dart';
@@ -104,16 +104,11 @@ Map<String, FilePlace> _places(Map<Object?, Object?> saved) => {
 
 /// One chat's places as its views tell them: read from a view while it
 /// shows, kept as it goes, dropped as its tab closes.
-final class _Places {
-  new(this.chat) {
-    chat.files.tabs.addListener(_closed);
-  }
+final class _Places extends ChatKept<FilePlace> {
+  new(super.chat);
 
-  final ChatState chat;
   final kept = <String, FilePlace>{};
   final live = <String, FilePlace? Function()>{};
-
-  String name(String path) => relativeIn(chat.folder, path);
 
   /// [path]'s place now: its view's, else kept here or from the last
   /// launch.
@@ -138,28 +133,30 @@ final class _Places {
     if (place != null) kept[n] = place;
   }
 
-  /// A tab closed: its place goes, here and from what's saved.
-  void _closed() {
-    final open = {for (final f in chat.files.tabs.value) name(f.path)};
+  @override
+  FilePlace? saving(String n) => switch (this[n]) {
+    final p? when !p.isStart => p,
+    _ => null,
+  };
+
+  @override
+  void closed(Set<String> open) {
     kept.removeWhere((n, _) => !open.contains(n));
     live.removeWhere((n, _) => !open.contains(n));
-    final saved = filePlacesKept.value[chat.id];
-    final wasKept = fileTabsKept.value[chat.id]?.tabs ?? const <String>[];
-    if (saved == null) return;
-    final gone = [
-      for (final n in saved.keys)
-        if (!open.contains(n) && !wasKept.contains(n)) n,
-    ];
-    if (gone.isEmpty) return;
-    final rest = {...saved}..removeWhere((n, _) => gone.contains(n));
-    filePlacesKept.value = {...filePlacesKept.value, chat.id: rest}
-      ..removeWhere((_, places) => places.isEmpty);
   }
 }
 
-final _byChat = Expando<_Places>('file places');
+final _kept = KeptByFile<FilePlace, _Places>(
+  filePlacesKept,
+  _Places.new,
+  name: 'file places',
+  mostFiles: mostPlaces,
+  mostChats: mostPlaceChats,
+  bytes: mostPlaceBytes,
+  json: (m) => {for (final e in m.entries) e.key: e.value.json},
+);
 
-_Places _placesOf(ChatState chat) => _byChat[chat] ??= _Places(chat);
+_Places _placesOf(ChatState chat) => _kept.of(chat);
 
 /// Where [chat]'s file [path] stands now, if anywhere but its start.
 FilePlace? placeOf(ChatState chat, String path) => _placesOf(chat)[path];
@@ -167,40 +164,7 @@ FilePlace? placeOf(ChatState chat, String path) => _placesOf(chat)[path];
 /// Saves where every chat's files stand (the app going to the back or
 /// quitting): the places of its open tabs, and of those kept but not yet
 /// back; one save, and none when nothing changed.
-void keepFilePlaces(Daemon d) {
-  if (d.remote) return;
-  final was = filePlacesKept.value;
-  final changed = <String, Map<String, FilePlace>?>{};
-  for (final chat in d.chats.values) {
-    final places = _byChat[chat];
-    if (places == null) continue;
-    final names = {
-      for (final f in chat.files.tabs.value) places.name(f.path),
-      ...?fileTabsKept.value[chat.id]?.tabs,
-    }.take(mostPlaces);
-    final now = {
-      for (final n in names)
-        if (places[n] case final p? when !p.isStart) n: p,
-    };
-    if (!_same(now, was[chat.id] ?? const {})) {
-      changed[chat.id] = now.isEmpty ? null : now;
-    }
-  }
-  if (changed.isEmpty) return;
-  filePlacesKept.value = lastOf(
-    {
-      for (final MapEntry(:key, :value) in was.entries)
-        if (!changed.containsKey(key)) key: value,
-      for (final MapEntry(:key, :value) in changed.entries) key: ?value,
-    },
-    most: mostPlaceChats,
-    bytes: mostPlaceBytes,
-    json: (m) => {for (final e in m.entries) e.key: e.value.json},
-  );
-}
-
-bool _same(Map<String, FilePlace> a, Map<String, FilePlace> b) =>
-    a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
+void keepFilePlaces(Daemon d) => _kept.keep(d);
 
 /// The Files pane's file shown above [context], if it's there.
 ShownFile? _shownAt(BuildContext context) =>

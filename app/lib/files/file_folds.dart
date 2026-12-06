@@ -1,8 +1,9 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:nushi/chats/chat.dart';
-import 'package:nushi/chats/chat_looks.dart' show lastOf;
 import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/kept_by_file.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:sumi/sumi.dart' show CodeTextController, FoldState, KeptFold;
 
@@ -77,17 +78,11 @@ KeptFold? _fold(Object? saved) {
 
 /// One chat's folds as its views tell them: each file's view's folds as
 /// they last changed, kept after it goes, dropped as its tab closes.
-final class _Folds {
-  new(this.chat) {
-    chat.files.tabs.addListener(_closed);
-  }
-
-  final ChatState chat;
+final class _Folds extends ChatKept<List<KeptFold>> {
+  new(super.chat);
 
   /// By the file's name, its last view's folds as they last changed.
   final told = <String, FoldState>{};
-
-  String name(String path) => relativeIn(chat.folder, path);
 
   /// The file named [n]'s folds now: its last view's, else the last
   /// launch's; the first [mostFolds], outermost first.
@@ -96,27 +91,29 @@ final class _Folds {
     return folds == null ? const [] : folds.take(mostFolds).toList();
   }
 
-  /// A tab closed: its folds go, here and from what's saved.
-  void _closed() {
-    final open = {for (final f in chat.files.tabs.value) name(f.path)};
-    told.removeWhere((n, _) => !open.contains(n));
-    final saved = fileFoldsKept.value[chat.id];
-    final wasKept = fileTabsKept.value[chat.id]?.tabs ?? const <String>[];
-    if (saved == null) return;
-    final gone = [
-      for (final n in saved.keys)
-        if (!open.contains(n) && !wasKept.contains(n)) n,
-    ];
-    if (gone.isEmpty) return;
-    final rest = {...saved}..removeWhere((n, _) => gone.contains(n));
-    fileFoldsKept.value = {...fileFoldsKept.value, chat.id: rest}
-      ..removeWhere((_, files) => files.isEmpty);
+  @override
+  List<KeptFold>? saving(String n) {
+    final folds = this[n];
+    return folds.isEmpty ? null : folds;
   }
+
+  @override
+  void closed(Set<String> open) =>
+      told.removeWhere((n, _) => !open.contains(n));
 }
 
-final _byChat = Expando<_Folds>('file folds');
+final _kept = KeptByFile<List<KeptFold>, _Folds>(
+  fileFoldsKept,
+  _Folds.new,
+  name: 'file folds',
+  mostChats: mostFoldChats,
+  bytes: mostFoldBytes,
+  json: _json,
+  fit: _fit,
+  same: listEquals,
+);
 
-_Folds _foldsOf(ChatState chat) => _byChat[chat] ??= _Folds(chat);
+_Folds _foldsOf(ChatState chat) => _kept.of(chat);
 
 /// The folds [chat]'s file [path] opens with in a code view: kept since
 /// its view went, else the last launch's; none outside the Files pane
@@ -159,37 +156,7 @@ List<KeptFold>? foldsOf(ChatState chat, String path) {
 /// Saves the folds of every chat's open and kept tabs (the app going to
 /// the back or quitting), within the bounds above; one save, and none
 /// when nothing changed. `main.dart` calls it beside `keepFilePlaces`.
-void keepFileFolds(Daemon d) {
-  if (d.remote) return;
-  final was = fileFoldsKept.value;
-  final changed = <String, Map<String, List<KeptFold>>?>{};
-  for (final chat in d.chats.values) {
-    final folds = _byChat[chat];
-    if (folds == null) continue;
-    final names = {
-      for (final f in chat.files.tabs.value) folds.name(f.path),
-      ...?fileTabsKept.value[chat.id]?.tabs,
-    };
-    final now = _fit({
-      for (final n in names)
-        if (folds[n] case final f when f.isNotEmpty) n: f,
-    });
-    if (!_same(now, was[chat.id] ?? const {})) {
-      changed[chat.id] = now.isEmpty ? null : now;
-    }
-  }
-  if (changed.isEmpty) return;
-  fileFoldsKept.value = lastOf(
-    {
-      for (final MapEntry(:key, :value) in was.entries)
-        if (!changed.containsKey(key)) key: value,
-      for (final MapEntry(:key, :value) in changed.entries) key: ?value,
-    },
-    most: mostFoldChats,
-    bytes: mostFoldBytes,
-    json: _json,
-  );
-}
+void keepFileFolds(Daemon d) => _kept.keep(d);
 
 /// [files] in their order, less each that would take the chat past
 /// [mostChatFoldBytes].
@@ -203,16 +170,4 @@ Map<String, List<KeptFold>> _fit(Map<String, List<KeptFold>> files) {
     out[key] = value;
   }
   return out;
-}
-
-bool _same(Map<String, List<KeptFold>> a, Map<String, List<KeptFold>> b) =>
-    a.length == b.length &&
-    a.entries.every((e) => _sameList(e.value, b[e.key]));
-
-bool _sameList(List<KeptFold> a, List<KeptFold>? b) {
-  if (b == null || a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
-  }
-  return true;
 }
