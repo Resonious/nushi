@@ -3,11 +3,9 @@ import 'package:nushi/chats/chat_looks.dart' show lastOf;
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/settings/settings.dart';
 
-// What the Files pane's kept state of each file (`file_places.dart`'s
-// places, `file_folds.dart`'s folds) shares: each chat's tracker, made as
-// first asked for; what a tab closing drops; and the one save, as the app
-// goes to the back or quits, of every chat's open and kept tabs' state.
-// How each kind reads, writes and tells its state stays in its own file.
+// What `file_places.dart`'s places and `file_folds.dart`'s folds share,
+// saved as the app goes to the back or quits; how each kind reads, writes
+// and tells its state stays in its own file.
 
 /// One chat's tracker of a kind of state kept for each file in its Files
 /// pane, by the file's name in the chat's folder.
