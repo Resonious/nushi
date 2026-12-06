@@ -46,7 +46,7 @@ Forget this Mac (Settings) forgets the pairing and the device's key on the phone
 - A chat's ⋯ shows its folder, branch and model, with Rename, Sleep (Wake while it sleeps), Archive and Stop for what runs in the background. Pin, Sleep and Archive close it at once, their question (if any) asked on the chat's screen; Wake and Stop show a spinner until they're done. Moving a chat into a folder whose code needs approving can't be done from the phone: it says so, to do it from the computer.
 - An expired chat is read-only, with New chat here.
 - After the first visit the app starts from its own cache. A new version shows "Nushi was updated", with Reload.
-- A daemon below the app's API floor (ADR 0004; the phone's floor is the one built into the relay's web app, so it moves when the relay is updated) gets a bar, "Open Nushi on your Mac to update its daemon"; the phone keeps working, and a call the older daemon lacks fails with those words. Only the Mac's app updates the daemon.
+- A daemon below the app's API floor (ADR 0004; the phone's floor is the one built into the relay's web app, so it moves when the relay is updated) gets a bar, "Open Nushi on your Mac to update its daemon"; the phone keeps working, and a call the older daemon lacks fails with those words. The phone assumes the floor as the Mac does: what came after the older daemon's API may not work until it's updated. Only the Mac's app updates the daemon.
 
 ### If a phone is lost or stolen
 

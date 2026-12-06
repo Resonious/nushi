@@ -19,3 +19,8 @@ The app needs typed calls and a stream of events from the daemon. The daemon kee
 ## Alternatives considered
 - gRPC: heavier on the Dart side, no gain.
 - JSON over WebSocket: untyped.
+
+## Amendment (2026-12-06): the phone assumes the floor too
+The phone kept its own checks of the daemon's API below the floor (a device's files before API 106, the chats' states before 133, Send now before 147), written as numbers rather than `const …Api` gates, so `api_floor_test.dart` never expired them.
+- The phone's code assumes the floor, as the Mac's does: no gate and no fallback for a daemon below it.
+- Below the floor the phone is still never blocked: it shows its bar, "Open Nushi on your Mac to update its daemon", and a call the daemon lacks still fails with those words. What a call sends that the older daemon doesn't know may go unheeded (a phone's files, Send now taking a message out of the queue without sending it); that is the accepted cost, since the bar already says to update it.
