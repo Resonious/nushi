@@ -23,7 +23,6 @@ class GitHubLinks extends InheritedWidget {
     this.chat,
     this.onShow,
     this.onLink,
-    this.onTapChip,
     this.onPull,
   });
 
@@ -38,10 +37,6 @@ class GitHubLinks extends InheritedWidget {
 
   /// Links a pull request to the chat (Link to this chat).
   final Future<void> Function(GitHubAddress a, GitHubItem it)? onLink;
-
-  /// What a tap does in the place of opening the address (the phone: the
-  /// card as a sheet).
-  final void Function(BuildContext context, GitHubAddress a)? onTapChip;
 
   static GitHubLinks? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<GitHubLinks>();
@@ -207,9 +202,7 @@ class _GitHubLinkChipState extends State<GitHubLinkChip> {
               builder: (_, _) => GitHubCard(a, items.look(a)),
             ),
             child: _ChipTap(
-              onTap: scope.onTapChip == null
-                  ? widget.onOpen
-                  : () => scope.onTapChip!(context, a),
+              onTap: widget.onOpen,
               onSecondaryTapUp: (d) => open(d.localPosition),
               fill: widget.typed ? t.userBandCodeBlock : t.raised,
               child: chip,
@@ -257,9 +250,7 @@ class GitHubLinkWords extends StatelessWidget {
           // A press kept by hand from before Tap: no tint, no focus.
           // design: to move onto Tap
           child: GestureDetector(
-            onTap: scope.onTapChip == null
-                ? onOpen
-                : () => scope.onTapChip!(context, a),
+            onTap: onOpen,
             onSecondaryTapUp: (d) => open(d.localPosition),
             child: Text(text, style: style),
           ),

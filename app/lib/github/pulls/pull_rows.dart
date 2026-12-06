@@ -59,21 +59,15 @@ Color badgeColor(Tokens t, BadgeCounts n) => n.failed > 0
     ? t.needs
     : t.done;
 
-/// The badge's face: its dot, [dot] across, and passed/total in code
-/// type of [size] (the phone's sheet draws it a size up).
-Widget badgeFace(
-  NushiTheme theme,
-  BadgeCounts n, {
-  double dot = 7,
-  double size = 11.5,
-}) => Row(
+/// The badge's face: its dot and passed/total in code type.
+Widget badgeFace(NushiTheme theme, BadgeCounts n) => Row(
   mainAxisSize: MainAxisSize.min,
   spacing: 5,
   children: [
-    CheckDot(badgeColor(theme.t, n), size: dot),
+    CheckDot(badgeColor(theme.t, n), size: 7),
     Text(
       '${n.passed}/${n.total}',
-      style: theme.code(theme.t.textSecondary, size: size),
+      style: theme.code(theme.t.textSecondary, size: 11.5),
     ),
   ],
 );

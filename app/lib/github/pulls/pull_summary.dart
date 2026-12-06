@@ -7,16 +7,15 @@ import 'package:nushi/github/pulls/pull_states.dart';
 import 'package:nushi/text/plain_text.dart';
 import 'package:nushi/theme/theme.dart';
 
-/// A pull request on one line, as the collapsed PR widget (and the
-/// phone's chat bar) shows it: its number in its state's color, then for
-/// an open one what's going on (failing, cancelled or running checks, the
-/// cancelled in the secondary ink as they hold it back without failing;
-/// changes requested or a reviewer waiting, threads not resolved, new
-/// comments), or "Ready" once it can merge; "Draft", "Merged", "Closed"
-/// else. From the pull request whole, else from its row's [item] (ADR
-/// 0140: the widget doesn't read it whole), where a reviewer waited on is
-/// a review still required, and checks with no counts (an older daemon's
-/// state) show without a number.
+/// A pull request on one line, as the collapsed PR widget shows it: its
+/// number in its state's color, then for an open one what's going on
+/// (failing, cancelled or running checks, the cancelled in the secondary
+/// ink as they hold it back without failing; changes requested or a
+/// reviewer waiting, threads not resolved, new comments), or "Ready" once
+/// it can merge; "Draft", "Merged", "Closed" else. From the pull request
+/// whole, else from its row's [item] (ADR 0140: the widget doesn't read it
+/// whole), where a reviewer waited on is a review still required, and
+/// checks with no counts (an older daemon's state) show without a number.
 Widget pullSummary(
   BuildContext context,
   NushiTheme theme, {
@@ -24,10 +23,10 @@ Widget pullSummary(
   required GitHubPull? pull,
   GitHubItem? item,
   int unread = 0,
-  double size = 12,
   VoidCallback? onCleanUp,
 }) {
   final t = theme.t;
+  const size = 12.0;
   final p = pull;
   Widget count(IconData icon, Color color, String words, String tip) => tooltip(
     context,

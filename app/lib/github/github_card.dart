@@ -104,14 +104,14 @@ class GitHubCard extends StatelessWidget {
       width: _width,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: floatBox(t, radius: NushiTheme.card),
-      child: GitHubCardBody(address, look),
+      child: _GitHubCardBody(address, look),
     );
   }
 }
 
-/// [GitHubCard]'s inside, for a card or a sheet.
-class GitHubCardBody extends StatelessWidget {
-  const new(this.address, this.look, {super.key});
+/// [GitHubCard]'s inside.
+class _GitHubCardBody extends StatelessWidget {
+  const new(this.address, this.look);
 
   final GitHubAddress address;
   final GitHubLook look;
