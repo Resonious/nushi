@@ -6,12 +6,9 @@ import 'package:nushi/phone/platform.dart';
 /// iOS's slide between screens without Flutter's own edge swipe: the
 /// swipe is the browser's ([PhoneHistory]), and a drag of Flutter's own
 /// that the browser takes over never ends, leaving the app deaf to taps.
+/// The phone's theme is always iOS's, so only iOS needs it.
 const browserBackTransitions = PageTransitionsTheme(
-  builders: {
-    TargetPlatform.iOS: _Slide(),
-    TargetPlatform.android: _Slide(),
-    TargetPlatform.macOS: _Slide(),
-  },
+  builders: {TargetPlatform.iOS: _Slide()},
 );
 
 class _Slide extends PageTransitionsBuilder {
