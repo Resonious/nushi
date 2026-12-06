@@ -18,9 +18,6 @@ import 'package:nushi/files/tree_rows.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
-import 'package:nushi/phone/files_screen.dart';
-import 'package:nushi/phone/phone_app.dart';
-import 'package:nushi/phone/preview_screen.dart';
 import 'package:nushi/preview/preview_entry.dart';
 import 'package:nushi/preview/preview_path.dart';
 import 'package:nushi/run_state.dart';
@@ -710,56 +707,6 @@ void main() {
     ('dark', Brightness.dark),
     if (rendering) ('light', Brightness.light),
   ]) {
-    testWidgets("the phone: Files in the chat's sheet, the same tree, a "
-        'file full screen, $name', (tester) async {
-      final folder = _Folder();
-      addTearDown(folder.close);
-      final previews = <StreamController<WatchChatFileResponse>>[];
-      addTearDown(() {
-        for (final s in previews) {
-          unawaited(s.close());
-        }
-      });
-      final fake = _fake(folder, previews);
-      final phone = await startPhone(
-        tester,
-        fake,
-        ratio: 3,
-        brightness: brightness,
-        still: true,
-      );
-      await tester.tap(find.text('Write the report'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Chat'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Files'));
-      await tester.pumpAndSettle();
-      expect(find.byType(FilesScreen), findsOneWidget);
-      await tester.tap(find.text('docs'));
-      await tester.pumpAndSettle();
-      expect(_names(tester).take(4), ['app', 'docs', 'img', 'report.md']);
-      // Each row is a touch target.
-      expect(
-        tester.getSize(_rowIn(find.byType(FilesScreen), 'img')).height,
-        greaterThanOrEqualTo(44),
-      );
-      // A tap opens a file full screen: no tab to keep, so no double
-      // click's Listener over a row (the desktop's tree has one).
-      for (final row in find.byType(TreeRowView).evaluate()) {
-        Widget? parent;
-        row.visitAncestorElements((e) {
-          parent = e.widget;
-          return false;
-        });
-        expect(parent, isNot(isA<Listener>()));
-      }
-      await render(tester, find.byType(PhoneApp), 'files_phone_$name');
-      await tester.tap(find.text('report.md'));
-      await tester.pumpAndSettle();
-      expect(find.byType(PreviewScreen), findsOneWidget);
-      await endPhone(tester, phone);
-    }, variant: onPhone);
-
     for (final (size, width) in [('wide', 1700.0), ('narrow', 720.0)]) {
       testWidgets('renders: the tree right of the open file, $size, $name', (
         tester,

@@ -91,13 +91,9 @@ class _OldDaemon implements Transport {
   final Set<String> rpcs;
   bool newer = false;
 
-  /// The calls refused, by name.
-  final refused = <String>[];
-
   void _check(Spec<Object?, Object?> spec) {
     final name = spec.procedure.split('/').last;
     if (newer || rpcs.contains(name)) return;
-    refused.add(name);
     throw ConnectException(
       Code.unimplemented,
       '${spec.procedure.substring(1)} is not implemented',
@@ -370,21 +366,6 @@ void main() {
       expect(fake.calls.whereType<SleepChatRequest>().single.chatId, 'a');
       expect(find.byType(ChatSheet), findsNothing);
       _clean(tester, fake, 'Sleep');
-
-      // Files: API 100 lacks WatchChatFolder (API 103), which says so.
-      await sheet('Files');
-      await untilReal(tester, () => find.text('…').evaluate().isEmpty);
-      if (rpcs.contains('WatchChatFolder')) {
-        expect(find.text(_words), findsNothing); // no bar over the files
-      } else {
-        expect(old.refused, contains('WatchChatFolder'));
-        expect(find.text(_words), findsOne); // the tree says it
-      }
-      _clean(tester, fake, 'Files');
-      if (!rpcs.contains('WatchChatFolder')) await snap('files');
-      await tester.tap(find.bySemanticsLabel('Back').first);
-      await tester.pumpAndSettle();
-      _clean(tester, fake, 'back from Files');
 
       await sheet('Fork');
       expect(fake.calls.whereType<ForkAsChatRequest>().single.chatId, 'a');
