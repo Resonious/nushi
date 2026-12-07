@@ -10862,6 +10862,10 @@ type GetFolderStatusResponse struct {
 	// are zero when PushBranch would refuse. (API 164)
 	Unpushed    int32 `protobuf:"varint,9,opt,name=unpushed,proto3" json:"unpushed,omitempty"`
 	Unpublished bool  `protobuf:"varint,10,opt,name=unpublished,proto3" json:"unpublished,omitempty"`
+	// There is something to push and the branch is the remote's default
+	// one (its HEAD as fetched, else main or master): PushBranch sends it
+	// only with to_default, the user's confirm. (API 164)
+	PushDefault bool `protobuf:"varint,11,opt,name=push_default,json=pushDefault,proto3" json:"push_default,omitempty"`
 	// Why PushBranch would refuse (HEAD detached, no remote to pick, an
 	// upstream of another name), in words for the user; "" when it would
 	// push. (API 164)
@@ -10966,6 +10970,13 @@ func (x *GetFolderStatusResponse) GetUnpushed() int32 {
 func (x *GetFolderStatusResponse) GetUnpublished() bool {
 	if x != nil {
 		return x.Unpublished
+	}
+	return false
+}
+
+func (x *GetFolderStatusResponse) GetPushDefault() bool {
+	if x != nil {
+		return x.PushDefault
 	}
 	return false
 }
@@ -11963,7 +11974,14 @@ type PushBranchRequest struct {
 	Folder string `protobuf:"bytes,1,opt,name=folder,proto3" json:"folder,omitempty"`
 	// The chat whose Changes pushed, if one did: the branch becomes the
 	// chat's own, as when its agent pushes, so its pull request is found.
-	ChatId        string `protobuf:"bytes,2,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	ChatId string `protobuf:"bytes,2,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	// The user confirmed pushing the remote's default branch; without it
+	// such a push is refused (FailedPrecondition, reason "default_branch").
+	// (API 164)
+	ToDefault bool `protobuf:"varint,3,opt,name=to_default,json=toDefault,proto3" json:"to_default,omitempty"`
+	// The branch the user saw: refused when the folder has another checked
+	// out now; "" (an older app) skips the check. (API 164)
+	Branch        string `protobuf:"bytes,4,opt,name=branch,proto3" json:"branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -12008,6 +12026,20 @@ func (x *PushBranchRequest) GetFolder() string {
 func (x *PushBranchRequest) GetChatId() string {
 	if x != nil {
 		return x.ChatId
+	}
+	return ""
+}
+
+func (x *PushBranchRequest) GetToDefault() bool {
+	if x != nil {
+		return x.ToDefault
+	}
+	return false
+}
+
+func (x *PushBranchRequest) GetBranch() string {
+	if x != nil {
+		return x.Branch
 	}
 	return ""
 }
@@ -30023,7 +30055,7 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"\x04data\x18\x02 \x01(\fR\x04dataJ\x04\b\x01\x10\x02R\tmime_type\"D\n" +
 	"\x16GetFolderStatusRequest\x12\x16\n" +
 	"\x06folder\x18\x01 \x01(\tR\x06folder\x12\x12\n" +
-	"\x04base\x18\x02 \x01(\tR\x04base\"\xb7\x02\n" +
+	"\x04base\x18\x02 \x01(\tR\x04base\"\xda\x02\n" +
 	"\x17GetFolderStatusResponse\x12\x10\n" +
 	"\x03git\x18\x01 \x01(\bR\x03git\x12\x16\n" +
 	"\x06branch\x18\x02 \x01(\tR\x06branch\x12\x14\n" +
@@ -30036,6 +30068,7 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"\bunpushed\x18\t \x01(\x05R\bunpushed\x12 \n" +
 	"\vunpublished\x18\n" +
 	" \x01(\bR\vunpublished\x12!\n" +
+	"\fpush_default\x18\v \x01(\bR\vpushDefault\x12!\n" +
 	"\fpush_refused\x18\f \x01(\tR\vpushRefused\"-\n" +
 	"\x13ListBranchesRequest\x12\x16\n" +
 	"\x06folder\x18\x01 \x01(\tR\x06folder\"|\n" +
@@ -30097,10 +30130,13 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"\apressed\x18\x05 \x03(\x05R\apressed\x12\x16\n" +
 	"\x06staged\x18\x06 \x01(\bR\x06staged\",\n" +
 	"\x12StageHunksResponse\x12\x16\n" +
-	"\x06staged\x18\x01 \x03(\bR\x06staged\"D\n" +
+	"\x06staged\x18\x01 \x03(\bR\x06staged\"{\n" +
 	"\x11PushBranchRequest\x12\x16\n" +
 	"\x06folder\x18\x01 \x01(\tR\x06folder\x12\x17\n" +
-	"\achat_id\x18\x02 \x01(\tR\x06chatId\"D\n" +
+	"\achat_id\x18\x02 \x01(\tR\x06chatId\x12\x1d\n" +
+	"\n" +
+	"to_default\x18\x03 \x01(\bR\ttoDefault\x12\x16\n" +
+	"\x06branch\x18\x04 \x01(\tR\x06branch\"D\n" +
 	"\x12PushBranchResponse\x12\x16\n" +
 	"\x06branch\x18\x01 \x01(\tR\x06branch\x12\x16\n" +
 	"\x06remote\x18\x02 \x01(\tR\x06remote\"<\n" +

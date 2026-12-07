@@ -28,12 +28,20 @@ const pushTimeout = 15 * time.Minute
 // branch has that the remote's copy lacks, or that the remote has no copy
 // of it yet. Refused says why Push won't (HEAD detached, no remote to
 // pick, an upstream that is another branch or a local one), with both
-// zero.
+// zero. Default says the branch is the remote's default one, which Push
+// sends only when asked to by name (ErrDefaultBranch).
 type PushState struct {
 	Unpushed    int
 	Unpublished bool
+	Default     bool
 	Refused     string
 }
+
+// ErrDefaultBranch is a push of the remote's default branch (main, say)
+// that wasn't confirmed: the app asks first, since that branch is the one
+// a team usually protects, and a click meant for a feature branch
+// shouldn't land there unseen.
+var ErrDefaultBranch = errors.New("this is the remote's default branch: confirm to push it")
 
 // PushRefusedError is a push Nushi won't make, and why: the app's to show, the
 // log's only that it was refused, as Why can name a branch or a remote.
@@ -54,7 +62,7 @@ func refuse(format string, args ...any) error {
 // branch has none.
 type pushTarget struct {
 	branch, remote, tracked string
-	setUpstream             bool
+	setUpstream, isDefault  bool
 }
 
 // target finds where Push sends folder's branch, or why it won't (a
@@ -125,6 +133,7 @@ func target(ctx context.Context, folder string) (pushTarget, error) {
 	if _, err := verify(ctx, folder, tracked); err == nil {
 		t.tracked = tracked
 	}
+	t.isDefault = defaultBranch(ctx, folder, t.remote, branch)
 	return t, nil
 }
 
@@ -159,6 +168,16 @@ func pushConfig(ctx context.Context, folder, branch string) (pushRemote string, 
 	return cmp.Or(byBranch, byDefault), ownRefspec, nil
 }
 
+// defaultBranch says whether branch is remote's default one: the branch
+// its HEAD names as last fetched, or, when git doesn't know that (a remote
+// added by hand, never cloned), main or master.
+func defaultBranch(ctx context.Context, folder, remote, branch string) bool {
+	if out, err := run(ctx, folder, "symbolic-ref", "-q", "refs/remotes/"+remote+"/HEAD"); err == nil {
+		return strings.TrimSpace(string(out)) == "refs/remotes/"+remote+"/"+branch
+	}
+	return branch == "main" || branch == "master"
+}
+
 // PushStatus says what Push would send from folder, or why it won't. It
 // reads git's own refs (no network): the remote's copy is as last fetched.
 func PushStatus(ctx context.Context, folder string) (PushState, error) {
@@ -170,14 +189,14 @@ func PushStatus(ctx context.Context, folder string) (PushState, error) {
 		return PushState{}, err
 	}
 	if t.tracked == "" {
-		return PushState{Unpublished: true}, nil
+		return PushState{Unpublished: true, Default: t.isDefault}, nil
 	}
 	out, err := run(ctx, folder, "rev-list", "--count", "HEAD", "--not", t.tracked, "--")
 	if err != nil {
 		return PushState{}, err
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(string(out)))
-	return PushState{Unpushed: n}, err
+	return PushState{Unpushed: n, Default: t.isDefault && n > 0}, err
 }
 
 // Push pushes folder's branch, and nothing else, as the user's own git
@@ -185,12 +204,20 @@ func PushStatus(ctx context.Context, folder string) (PushState, error) {
 // their credential helper answers. It goes where target says, setting the
 // upstream when there is none. Never a force, never tags or another
 // branch or a submodule's, never a detached HEAD; a push the remote
-// refuses (not a fast-forward) fails with git's words. It returns the
-// branch and the remote.
-func Push(ctx context.Context, folder string, environ []string) (branch, remote string, err error) {
+// refuses (not a fast-forward) fails with git's words. With shown, the
+// branch the user saw, it refuses when another is checked out now. The
+// remote's default branch goes only with toDefault, the user's confirm,
+// else ErrDefaultBranch. It returns the branch and the remote.
+func Push(ctx context.Context, folder string, environ []string, shown string, toDefault bool) (branch, remote string, err error) {
 	t, err := target(ctx, folder)
 	if err != nil {
 		return "", "", err
+	}
+	if shown != "" && t.branch != shown {
+		return "", "", refuse("the folder has %s checked out now, not %s: look again", t.branch, shown)
+	}
+	if t.isDefault && !toDefault {
+		return "", "", ErrDefaultBranch
 	}
 	asked := ctx
 	ctx, cancel := context.WithTimeout(ctx, pushTimeout)

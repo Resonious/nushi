@@ -115,10 +115,17 @@ func TestPushThroughTheAPI(t *testing.T) {
 	c := client(t, New(Services{Agents: agents.New(nil, nil, shellenv.Off(os.Environ()))}))
 	ctx := t.Context()
 	st, err := c.GetFolderStatus(ctx, connect.NewRequest(&nushiv1.GetFolderStatusRequest{Folder: repo}))
-	if err != nil || !st.Msg.Unpublished || st.Msg.Unpushed != 0 {
+	if err != nil || !st.Msg.Unpublished || st.Msg.Unpushed != 0 || !st.Msg.PushDefault {
 		t.Fatalf("before: %v %v", st, err)
 	}
-	done, err := c.PushBranch(ctx, connect.NewRequest(&nushiv1.PushBranchRequest{Folder: repo}))
+	_, err = c.PushBranch(ctx, connect.NewRequest(&nushiv1.PushBranchRequest{Folder: repo}))
+	if ce, ok := errors.AsType[*connect.Error](err); !ok || ce.Code() != connect.CodeFailedPrecondition || ce.Meta().Get(ReasonHeader) != ReasonDefaultBranch {
+		t.Fatalf("main unconfirmed: %v", err)
+	}
+	if _, err := c.PushBranch(ctx, connect.NewRequest(&nushiv1.PushBranchRequest{Folder: repo, ToDefault: true, Branch: "feat"})); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("a branch other than the one shown: %v", err)
+	}
+	done, err := c.PushBranch(ctx, connect.NewRequest(&nushiv1.PushBranchRequest{Folder: repo, ToDefault: true, Branch: "main"}))
 	if err != nil || done.Msg.Branch != "main" || done.Msg.Remote != "origin" {
 		t.Fatalf("push: %v %v", done, err)
 	}
@@ -128,6 +135,7 @@ func TestPushThroughTheAPI(t *testing.T) {
 	if err != nil || st.Msg.Unpublished || st.Msg.Unpushed != 1 {
 		t.Fatalf("after: %v %v", st, err)
 	}
+
 	testcheck.Git(t, repo, "switch", "-q", "--detach")
 	st, err = c.GetFolderStatus(ctx, connect.NewRequest(&nushiv1.GetFolderStatusRequest{Folder: repo}))
 	if err != nil || st.Msg.Unpushed != 0 || !strings.Contains(st.Msg.PushRefused, "detached") {

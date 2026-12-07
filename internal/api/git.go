@@ -125,7 +125,10 @@ func (s *server) PushBranch(ctx context.Context, req *connect.Request[nushiv1.Pu
 	if err := absolute(req.Msg.Folder); err != nil {
 		return nil, err
 	}
-	branch, remote, err := git.Push(ctx, req.Msg.Folder, s.Agents.Environ())
+	branch, remote, err := git.Push(ctx, req.Msg.Folder, s.Agents.Environ(), req.Msg.Branch, req.Msg.ToDefault)
+	if errors.Is(err, git.ErrDefaultBranch) {
+		return nil, because(connect.NewError(connect.CodeFailedPrecondition, err), ReasonDefaultBranch)
+	}
 	if err != nil {
 		return nil, waitErr(ctx, err)
 	}
@@ -313,7 +316,7 @@ func (s *server) GetFolderStatus(ctx context.Context, req *connect.Request[nushi
 		resp.Ahead = int32(ahead)
 	}
 	if push, err := git.PushStatus(ctx, req.Msg.Folder); err == nil { // a count that fails shows nothing to push
-		resp.Unpushed, resp.Unpublished, resp.PushRefused = int32(push.Unpushed), push.Unpublished, push.Refused
+		resp.Unpushed, resp.Unpublished, resp.PushDefault, resp.PushRefused = int32(push.Unpushed), push.Unpublished, push.Default, push.Refused
 	}
 	return connect.NewResponse(resp), nil
 }

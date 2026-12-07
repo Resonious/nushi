@@ -13660,6 +13660,7 @@ class GetFolderStatusResponse extends $pb.GeneratedMessage {
     $core.int? ahead,
     $core.int? unpushed,
     $core.bool? unpublished,
+    $core.bool? pushDefault,
     $core.String? pushRefused,
   }) {
     final result = GetFolderStatusResponse._();
@@ -13673,6 +13674,7 @@ class GetFolderStatusResponse extends $pb.GeneratedMessage {
     if (ahead != null) result.ahead = ahead;
     if (unpushed != null) result.unpushed = unpushed;
     if (unpublished != null) result.unpublished = unpublished;
+    if (pushDefault != null) result.pushDefault = pushDefault;
     if (pushRefused != null) result.pushRefused = pushRefused;
     return result;
   }
@@ -13700,6 +13702,7 @@ class GetFolderStatusResponse extends $pb.GeneratedMessage {
     ..aI(8, _omitFieldNames ? '' : 'ahead')
     ..aI(9, _omitFieldNames ? '' : 'unpushed')
     ..aOB(10, _omitFieldNames ? '' : 'unpublished')
+    ..aOB(11, _omitFieldNames ? '' : 'pushDefault')
     ..aOS(12, _omitFieldNames ? '' : 'pushRefused')
     ..hasRequiredFields = false;
 
@@ -13829,15 +13832,27 @@ class GetFolderStatusResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   void clearUnpublished() => $_clearField(10);
 
+  /// There is something to push and the branch is the remote's default
+  /// one (its HEAD as fetched, else main or master): PushBranch sends it
+  /// only with to_default, the user's confirm. (API 164)
+  @$pb.TagNumber(11)
+  $core.bool get pushDefault => $_getBF(10);
+  @$pb.TagNumber(11)
+  set pushDefault($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasPushDefault() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearPushDefault() => $_clearField(11);
+
   /// Why PushBranch would refuse (HEAD detached, no remote to pick, an
   /// upstream of another name), in words for the user; "" when it would
   /// push. (API 164)
   @$pb.TagNumber(12)
-  $core.String get pushRefused => $_getSZ(10);
+  $core.String get pushRefused => $_getSZ(11);
   @$pb.TagNumber(12)
-  set pushRefused($core.String value) => $_setString(10, value);
+  set pushRefused($core.String value) => $_setString(11, value);
   @$pb.TagNumber(12)
-  $core.bool hasPushRefused() => $_has(10);
+  $core.bool hasPushRefused() => $_has(11);
   @$pb.TagNumber(12)
   void clearPushRefused() => $_clearField(12);
 }
@@ -15109,10 +15124,14 @@ class PushBranchRequest extends $pb.GeneratedMessage {
   factory PushBranchRequest({
     $core.String? folder,
     $core.String? chatId,
+    $core.bool? toDefault,
+    $core.String? branch,
   }) {
     final result = PushBranchRequest._();
     if (folder != null) result.folder = folder;
     if (chatId != null) result.chatId = chatId;
+    if (toDefault != null) result.toDefault = toDefault;
+    if (branch != null) result.branch = branch;
     return result;
   }
 
@@ -15131,6 +15150,8 @@ class PushBranchRequest extends $pb.GeneratedMessage {
       createEmptyInstance: PushBranchRequest.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'folder')
     ..aOS(2, _omitFieldNames ? '' : 'chatId')
+    ..aOB(3, _omitFieldNames ? '' : 'toDefault')
+    ..aOS(4, _omitFieldNames ? '' : 'branch')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -15175,6 +15196,29 @@ class PushBranchRequest extends $pb.GeneratedMessage {
   $core.bool hasChatId() => $_has(1);
   @$pb.TagNumber(2)
   void clearChatId() => $_clearField(2);
+
+  /// The user confirmed pushing the remote's default branch; without it
+  /// such a push is refused (FailedPrecondition, reason "default_branch").
+  /// (API 164)
+  @$pb.TagNumber(3)
+  $core.bool get toDefault => $_getBF(2);
+  @$pb.TagNumber(3)
+  set toDefault($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasToDefault() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearToDefault() => $_clearField(3);
+
+  /// The branch the user saw: refused when the folder has another checked
+  /// out now; "" (an older app) skips the check. (API 164)
+  @$pb.TagNumber(4)
+  $core.String get branch => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set branch($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasBranch() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearBranch() => $_clearField(4);
 }
 
 class PushBranchResponse extends $pb.GeneratedMessage {

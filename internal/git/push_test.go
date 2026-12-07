@@ -54,7 +54,7 @@ func TestPush(t *testing.T) {
 	if st := pushState(ctx, t, repo); st != (PushState{Unpublished: true}) {
 		t.Fatalf("before the first push: %+v", st)
 	}
-	branch, to, err := Push(ctx, repo, ownConfig())
+	branch, to, err := Push(ctx, repo, ownConfig(), "", false)
 	if err != nil || branch != "feature/x" || to != "origin" {
 		t.Fatalf("push: %q %q %v", branch, to, err)
 	}
@@ -73,7 +73,7 @@ func TestPush(t *testing.T) {
 	if st := pushState(ctx, t, repo); st != (PushState{Unpushed: 2}) {
 		t.Fatalf("two to push: %+v", st)
 	}
-	if _, _, err := Push(ctx, repo, ownConfig()); err != nil {
+	if _, _, err := Push(ctx, repo, ownConfig(), "", false); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := testcheck.Git(t, remote, "rev-parse", "feature/x"), testcheck.Git(t, repo, "rev-parse", "HEAD"); got != want {
@@ -86,7 +86,7 @@ func TestPush(t *testing.T) {
 func TestPushNeverForces(t *testing.T) {
 	ctx := context.Background()
 	repo, remote := pushRepo(t)
-	_, _, err := Push(ctx, repo, ownConfig())
+	_, _, err := Push(ctx, repo, ownConfig(), "", true)
 	testcheck.NoErr(t, err)
 	other := t.TempDir()
 	testcheck.Git(t, other, "clone", "-q", remote, ".")
@@ -98,7 +98,7 @@ func TestPushNeverForces(t *testing.T) {
 
 	testcheck.Git(t, repo, "config", "push.default", "matching")
 	commitIn(t, repo, "mine\n")
-	_, _, err = Push(ctx, repo, ownConfig())
+	_, _, err = Push(ctx, repo, ownConfig(), "", true)
 	if pe, ok := errors.AsType[*PushError](err); !ok || !strings.Contains(pe.Said, "rejected") {
 		t.Fatalf("a diverged push: %v", err)
 	}
@@ -126,7 +126,7 @@ func TestPushRefuses(t *testing.T) {
 		},
 		"an upstream of another name": func(t *testing.T, repo string) {
 			t.Helper()
-			_, _, err := Push(ctx, repo, ownConfig())
+			_, _, err := Push(ctx, repo, ownConfig(), "", true)
 			testcheck.NoErr(t, err)
 			testcheck.Git(t, repo, "switch", "-q", "-c", "feat", "--track", "origin/main")
 			commitIn(t, repo, "feat\n")
@@ -154,7 +154,7 @@ func TestPushRefuses(t *testing.T) {
 			if st.Refused == "" || st != (PushState{Refused: st.Refused}) {
 				t.Errorf("state %+v", st)
 			}
-			_, _, err := Push(ctx, repo, ownConfig())
+			_, _, err := Push(ctx, repo, ownConfig(), "", true)
 			if r, ok := errors.AsType[*PushRefusedError](err); !ok || r.Why != st.Refused {
 				t.Errorf("pushed, or refused otherwise than the state said: %v", err)
 			}
@@ -172,7 +172,7 @@ func TestPushRunsHooks(t *testing.T) {
 	repo, remote := pushRepo(t)
 	hook := filepath.Join(repo, ".git", "hooks", "pre-push")
 	testcheck.NoErr(t, os.WriteFile(hook, []byte("#!/bin/sh\necho 'lint: bad file' >&2\nexit 1\n"), 0o700))
-	_, _, err := Push(ctx, repo, ownConfig())
+	_, _, err := Push(ctx, repo, ownConfig(), "", true)
 	if pe, ok := errors.AsType[*PushError](err); !ok || !strings.Contains(pe.Said, "lint: bad file") {
 		t.Fatalf("a failing hook: %v", err)
 	}
@@ -180,7 +180,7 @@ func TestPushRunsHooks(t *testing.T) {
 		t.Fatalf("pushed past the hook: %q", got)
 	}
 	testcheck.NoErr(t, os.WriteFile(hook, []byte("#!/bin/sh\ntouch .git/hook-ran\n"), 0o700))
-	if _, _, err := Push(ctx, repo, ownConfig()); err != nil {
+	if _, _, err := Push(ctx, repo, ownConfig(), "", true); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(repo, ".git", "hook-ran")); err != nil {
@@ -196,7 +196,7 @@ func TestPushEndsWithItsRequest(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	_, _, err := Push(ctx, repo, ownConfig())
+	_, _, err := Push(ctx, repo, ownConfig(), "", true)
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("err %v", err)
 	}
@@ -208,6 +208,40 @@ func TestPushEndsWithItsRequest(t *testing.T) {
 	}
 }
 
+// The remote's default branch goes only when confirmed: by its HEAD as
+// fetched, or with none known, main or master.
+func TestPushDefaultBranch(t *testing.T) {
+	ctx := context.Background()
+	repo, remote := pushRepo(t)
+	if st := pushState(ctx, t, repo); st != (PushState{Unpublished: true, Default: true}) {
+		t.Fatalf("main, no HEAD known: %+v", st)
+	}
+	if _, _, err := Push(ctx, repo, ownConfig(), "", false); !errors.Is(err, ErrDefaultBranch) {
+		t.Fatalf("unconfirmed: %v", err)
+	}
+	if got := testcheck.Git(t, remote, "for-each-ref"); got != "" {
+		t.Fatalf("pushed unconfirmed: %q", got)
+	}
+	_, _, err := Push(ctx, repo, ownConfig(), "", true)
+	testcheck.NoErr(t, err)
+
+	testcheck.Git(t, repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/develop")
+	commitIn(t, repo, "two\n")
+	if st := pushState(ctx, t, repo); st != (PushState{Unpushed: 1}) {
+		t.Fatalf("main, the remote's HEAD another: %+v", st)
+	}
+	if _, _, err := Push(ctx, repo, ownConfig(), "", false); err != nil {
+		t.Fatalf("main, not the default: %v", err)
+	}
+	testcheck.Git(t, repo, "switch", "-q", "-c", "develop")
+	if st := pushState(ctx, t, repo); st != (PushState{Unpublished: true, Default: true}) {
+		t.Fatalf("develop: %+v", st)
+	}
+	if _, _, err := Push(ctx, repo, ownConfig(), "", false); !errors.Is(err, ErrDefaultBranch) {
+		t.Fatalf("develop unconfirmed: %v", err)
+	}
+}
+
 // A push remote set apart from the upstream's (a fork's workflow) is where
 // Push sends the branch, as git push would; the upstream stays.
 func TestPushToThePushRemote(t *testing.T) {
@@ -215,7 +249,7 @@ func TestPushToThePushRemote(t *testing.T) {
 	for _, key := range []string{"remote.pushDefault", "branch.feat.pushRemote"} {
 		t.Run(key, func(t *testing.T) {
 			repo, origin := pushRepo(t)
-			_, _, err := Push(ctx, repo, ownConfig())
+			_, _, err := Push(ctx, repo, ownConfig(), "", true)
 			testcheck.NoErr(t, err)
 			fork := filepath.Join(t.TempDir(), "fork.git")
 			testcheck.Git(t, repo, "init", "-q", "--bare", fork)
@@ -227,7 +261,7 @@ func TestPushToThePushRemote(t *testing.T) {
 			if st := pushState(ctx, t, repo); st != (PushState{Unpublished: true}) {
 				t.Fatalf("before: %+v", st)
 			}
-			branch, to, err := Push(ctx, repo, ownConfig())
+			branch, to, err := Push(ctx, repo, ownConfig(), "feat", false)
 			if err != nil || branch != "feat" || to != "fork" {
 				t.Fatalf("push: %q %q %v", branch, to, err)
 			}
@@ -245,5 +279,22 @@ func TestPushToThePushRemote(t *testing.T) {
 				t.Fatalf("after: %+v", st)
 			}
 		})
+	}
+}
+
+// A push of a branch other than the one the user saw is refused.
+func TestPushRefusesAnotherBranch(t *testing.T) {
+	ctx := context.Background()
+	repo, remote := pushRepo(t)
+	testcheck.Git(t, repo, "switch", "-q", "-c", "feat")
+	_, _, err := Push(ctx, repo, ownConfig(), "main", true)
+	if r, ok := errors.AsType[*PushRefusedError](err); !ok || !strings.Contains(r.Why, "feat checked out now, not main") {
+		t.Fatalf("err %v", err)
+	}
+	if r := (&PushRefusedError{Why: "feat"}); strings.Contains(r.Logged(), "feat") {
+		t.Fatal("a refusal's log line names the branch")
+	}
+	if got := testcheck.Git(t, remote, "for-each-ref"); got != "" {
+		t.Fatalf("pushed: %q", got)
 	}
 }

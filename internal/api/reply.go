@@ -64,6 +64,10 @@ const (
 	// the file or its index entry isn't what the user was shown
 	// (git.ErrFileMoved): the app reads the changes again.
 	ReasonFileMoved = "file_moved"
+	// ReasonDefaultBranch is a push of the remote's default branch the
+	// user didn't confirm (git.ErrDefaultBranch): the app asks, then sends
+	// it again with to_default.
+	ReasonDefaultBranch = "default_branch"
 )
 
 // because is err carrying reason (ReasonHeader).

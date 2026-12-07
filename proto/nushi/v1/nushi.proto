@@ -2196,6 +2196,10 @@ message GetFolderStatusResponse {
   // are zero when PushBranch would refuse. (API 164)
   int32 unpushed = 9;
   bool unpublished = 10;
+  // There is something to push and the branch is the remote's default
+  // one (its HEAD as fetched, else main or master): PushBranch sends it
+  // only with to_default, the user's confirm. (API 164)
+  bool push_default = 11;
   // Why PushBranch would refuse (HEAD detached, no remote to pick, an
   // upstream of another name), in words for the user; "" when it would
   // push. (API 164)
@@ -2351,6 +2355,13 @@ message PushBranchRequest {
   // The chat whose Changes pushed, if one did: the branch becomes the
   // chat's own, as when its agent pushes, so its pull request is found.
   string chat_id = 2;
+  // The user confirmed pushing the remote's default branch; without it
+  // such a push is refused (FailedPrecondition, reason "default_branch").
+  // (API 164)
+  bool to_default = 3;
+  // The branch the user saw: refused when the folder has another checked
+  // out now; "" (an older app) skips the check. (API 164)
+  string branch = 4;
 }
 
 message PushBranchResponse {
