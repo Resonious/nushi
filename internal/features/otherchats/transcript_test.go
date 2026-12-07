@@ -119,21 +119,3 @@ func TestTextPageCutsALongMessage(t *testing.T) {
 		t.Errorf("alone: %+v", p)
 	}
 }
-
-// What looks secret in a message or a call's title is masked as a tool
-// call's command is, a title before it is cut: a token the cut falls in
-// doesn't show its start.
-func TestTextPageMasks(t *testing.T) {
-	token := "ghp_" + "FAKEfakeFAKEfakeFAKEfakeFAKEfake1234"
-	call := " && curl -H 'Authorization: token " + token + "' https://api.example.com"
-	long := "Run echo " + strings.Repeat("x", maxTitle-15-len("Run echo  && curl -H 'Authorization: token ")) + call // the cut keeps 15 of the token
-	p := textPage(newest([]model.Item{
-		{ID: "item-1", Kind: model.UserMessage, Text: "use " + token},
-		{ID: "item-2", Kind: model.ToolCall, Title: "Run API_TOKEN=FAKEsecret99 make deploy"},
-		{ID: "item-3", Kind: model.ToolCall, Title: long},
-	}, ""), "Claude", maxText)
-	if strings.Contains(p.text, token[:8]) || strings.Contains(p.text, "FAKEsecret99") || !strings.Contains(p.text, "make deploy") ||
-		!strings.Contains(p.text, "Authorization") {
-		t.Errorf("masked:\n%s", p.text)
-	}
-}

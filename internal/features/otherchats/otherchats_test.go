@@ -158,25 +158,6 @@ func TestChatReadOlderText(t *testing.T) {
 	}
 }
 
-// A chat's title, its first prompt's first line, is masked in the list
-// and in a read's heading as its messages are.
-func TestTitlesMasked(t *testing.T) {
-	f := someChats()
-	token := "ghp_" + "FAKEfakeFAKEfakeFAKEfakeFAKEfake1234"
-	f.records[2].Title = "export GITHUB_TOKEN=" + token + " then deploy"
-	s := &Set{}
-	s.Use(f)
-	listedText, err := call(t, s, listTool, `{}`)
-	testcheck.NoErr(t, err)
-	read, err := call(t, s, readTool, `{"id":"old"}`)
-	testcheck.NoErr(t, err)
-	for _, text := range []string{listedText, read} {
-		if strings.Contains(text, token[:8]) || !strings.Contains(text, "then deploy") {
-			t.Errorf("not masked:\n%s", text)
-		}
-	}
-}
-
 // The two tools, listed with their schemas: no annotations, chat_read's id
 // required, and neither takes a path a harness or the app could read as a
 // file.

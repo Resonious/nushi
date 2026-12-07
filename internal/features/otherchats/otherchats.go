@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/afrase/nushi/internal/model"
-	"github.com/afrase/nushi/internal/secrets"
 	"github.com/afrase/nushi/internal/tools"
 )
 
@@ -139,10 +138,9 @@ func (s *Set) list(self string) (string, error) {
 	return string(b), nil
 }
 
-// title is a chat's name or title, masked as its messages are: a title is
-// its first prompt's first line, which can hold a secret.
+// title is a chat's name, or its title when it has none.
 func title(r model.ChatRecord) string {
-	return secrets.MaskText(cmp.Or(r.Name, r.Title))
+	return cmp.Or(r.Name, r.Title)
 }
 
 // changed is when a chat last changed: a message or a turn's end, else

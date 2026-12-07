@@ -15,7 +15,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/afrase/nushi/internal/model"
-	"github.com/afrase/nushi/internal/secrets"
 )
 
 // maxText is how many characters of a transcript chat_read returns at
@@ -39,7 +38,7 @@ var errBefore = errors.New("nothing in that chat comes before that: it changed s
 
 // page is the end of a transcript as text.
 type page struct {
-	text  string // the entries, oldest first, masked
+	text  string // the entries, oldest first
 	older string // the id to pass as before for the text before it; "" at the chat's start
 	cut   bool   // the last entry here was too long and its start is left out
 }
@@ -70,14 +69,13 @@ func textPage(newest iter.Seq[model.Item], agent string, limit int) page {
 	return p
 }
 
-// entry is an item as text, masked as a tool call's command is
-// (secrets.MaskText): a message under a heading that says whose it is and
-// when it was sent; a tool call as one line, its title alone.
+// entry is an item as text, as the chat shows it (nothing masked: the
+// reading agent could read the transcript's file anyway): a message under
+// a heading that says whose it is and when it was sent; a tool call as
+// one line, its title alone.
 func entry(it model.Item, agent string) string {
 	if it.Kind == model.ToolCall {
-		// Masked whole, then cut: a secret the cut fell in would no
-		// longer have its shape.
-		title := secrets.MaskText(oneLine(cmpOr(it.Title, it.Tool, "a tool")))
+		title := oneLine(cmpOr(it.Title, it.Tool, "a tool"))
 		if utf8.RuneCountInString(title) > maxTitle {
 			title = string([]rune(title)[:maxTitle]) + "…"
 		}
@@ -95,7 +93,7 @@ func entry(it model.Item, agent string) string {
 	if !it.Sent.IsZero() {
 		head += " (" + it.Sent.Local().Format(time.DateOnly+" 15:04") + ")" //nolint:gosmopolitan // the Mac's clock, as the app shows a message's time
 	}
-	return head + "\n" + secrets.MaskText(strings.TrimSpace(it.Text)) + "\n"
+	return head + "\n" + strings.TrimSpace(it.Text) + "\n"
 }
 
 // tail is the end of an entry too long for limit: its heading, a line
