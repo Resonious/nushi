@@ -78,6 +78,9 @@ You can commit from the Changes tab, in **Uncommitted**:
 
 Commits use your own git setup: your name, signing and hooks. Nushi never pushes. To push, use a terminal or ask the agent.
 
+To stage only part of a file, hover over a change in its diff and click **Stage** at its top right. A staged change wears a green **Staged** mark; hover over it and click **Unstage** to take it out. Tab reaches the buttons from the keyboard too. The file's checkbox shows a dash while only part of it is staged. A new, deleted or renamed file, and a few others (binary, a link, one whose staged change is only a line ending), stage only whole.
+
+
 ## Work in a worktree
 
 A worktree is a separate copy of your repository on its own branch. The agent's work in it doesn't mix with yours.

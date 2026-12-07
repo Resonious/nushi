@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:connectrpc/connect.dart' show ConnectException;
 import 'package:find/find.dart' show Query;
 import 'package:nushi/changes/changes_bar.dart';
 import 'package:nushi/changes/changes_place.dart';
@@ -12,6 +13,7 @@ import 'package:nushi/changes/diff_box.dart';
 import 'package:nushi/changes/diff_find.dart';
 import 'package:nushi/changes/diff_places.dart';
 import 'package:nushi/changes/file_tree.dart';
+import 'package:nushi/changes/hunk_stage.dart';
 import 'package:nushi/changes/review.dart';
 import 'package:nushi/changes/review_elsewhere.dart';
 import 'package:nushi/chats/chat.dart';
@@ -736,6 +738,14 @@ class _ChangesViewState extends State<ChangesView> {
                     sunk: true,
                     line: _line,
                     find: chat.changesFind,
+                    // Its blocks stage one at a time where the file's
+                    // checkbox stages it (ADR 0079).
+                    staging:
+                        _plain == null &&
+                            _span?.scope == Scope.uncommitted &&
+                            !_readOnly
+                        ? _blocks
+                        : null,
                     // Comments go with changes, not with a
                     // file shown as it is. A related worktree's go
                     // to the chat's agent too (ADR 0081).
@@ -836,6 +846,85 @@ class _ChangesViewState extends State<ChangesView> {
       }
       if (++_clicksIn == _clicks && mounted) await reload();
     });
+  }
+
+  /// Staging a block at a time, for the diff (ADR 0079's block amendment).
+  late final _blocks = BlockStaging(states: _blockStates, press: _pressBlock);
+
+  /// Which of [f]'s [blocks] are staged; null when only the whole file
+  /// stages, or the file moved since the list was read (the next reload
+  /// brings it).
+  Future<List<bool>?> _blockStates(
+    FileChange f,
+    List<ChangeBlock> blocks,
+  ) async {
+    final got = await daemon.client.getHunks(
+      GetHunksRequest(
+        folder: chat.folder,
+        path: f.path,
+        hunks: f.hunks,
+        blocks: blocks,
+      ),
+    );
+    return got.wholeOnly ? null : got.staged;
+  }
+
+  /// The file listed now that is [shown] with the same texts: its token
+  /// may be newer (a reload since), its blocks the same.
+  FileChange? _sameAs(FileChange shown) => _files
+      .where(
+        (f) =>
+            f.path == shown.path &&
+            f.oldText == shown.oldText &&
+            f.newText == shown.newText &&
+            f.hunks.isNotEmpty,
+      )
+      .firstOrNull;
+
+  /// Stages block [block] of [shown], or takes it out, in order with any
+  /// other staging asked for, and gives every block's state after. A
+  /// refusal because the index moved since (an earlier press, a file's
+  /// checkbox, the agent's own git add) is read again and sent once more
+  /// while the file's texts, so its blocks, are the ones shown; otherwise
+  /// git's words show and the view reads the file again.
+  Future<List<bool>> _pressBlock(
+    FileChange shown,
+    List<ChangeBlock> blocks,
+    int block, {
+    required bool on,
+  }) {
+    setState(() {
+      _clicks++;
+      _seenIndex = null;
+    });
+    final client = daemon.client;
+    Future<List<bool>> send(FileChange f) async => (await client.stageHunks(
+      StageHunksRequest(
+        folder: chat.folder,
+        path: f.path,
+        hunks: f.hunks,
+        blocks: blocks,
+        pressed: [block],
+        staged: on,
+      ),
+    )).staged;
+    final done = _staging.then((_) async {
+      try {
+        try {
+          return await send(_sameAs(shown) ?? shown);
+        } on ConnectException catch (e) {
+          if (!refusedFor(e, 'file_moved') || !mounted) rethrow;
+          await reload();
+          final now = _sameAs(shown);
+          if (now == null || now.hunks == shown.hunks) rethrow;
+          return await send(now);
+        }
+      } finally {
+        if (++_clicksIn == _clicks && mounted) await reload();
+      }
+    });
+    _staging = done.then((_) {}, onError: (Object _) {});
+    return done;
   }
 
   /// The chat's agent's message for what's staged, once staging under way
