@@ -33,6 +33,10 @@ type Row struct {
 	Flagged []string
 	URL     string
 	Port    int
+	// PortGuessed says Port is the 3000 Nushi falls back on, no port being
+	// written: nothing answering there needn't be wrong. NoPort is an
+	// entry that listens on none; NoTab one whose start opens no tab.
+	PortGuessed, NoPort, NoTab bool
 	// Attach is an entry with a url alone: a server already running,
 	// nothing to run.
 	Attach  bool
@@ -145,6 +149,7 @@ var lookPath = shellenv.LookPath
 func entryRow(e launchfile.Entry, index int) Row {
 	r := Row{Name: e.Name, NameOK: launchfile.ValidName(e.Name), Index: index, Source: e.Source, Command: e.Command,
 		Args: e.Args, Cwd: e.Cwd, Env: e.Env, Flagged: flagged(e.Env), URL: e.URL, Port: e.Port,
+		PortGuessed: e.PortGuessed, NoPort: e.NoPort, NoTab: e.NoTab,
 		Attach: e.Problem == "" && e.Command == "", Problem: e.Problem, Hash: e.Hash, State: Stopped}
 	if r.URL == "" && e.Command != "" && e.Port > 0 {
 		r.URL = "http://localhost:" + strconv.Itoa(e.Port)

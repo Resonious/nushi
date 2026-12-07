@@ -246,7 +246,8 @@ func (s *Service) Start(ctx context.Context, chatID string, pick Pick) (Row, err
 		return Row{}, refuse("the entry runs nothing", errors.New("this entry opens a server already running: it has nothing to run"))
 	}
 	sv := &server{id: rand.Text()[:12], folder: folder, key: key(folder, e), entry: e, chatID: chatID, state: Starting, ended: make(chan struct{})}
-	if pick.Agent {
+	shows := pick.Agent && !e.NoTab // the agent's start opens its page, unless the entry says no tab
+	if shows {
 		sv.showTo = chatID
 	}
 	for {
@@ -260,7 +261,7 @@ func (s *Service) Start(ctx context.Context, chatID string, pick Pick) (Row, err
 		case slices.ContainsFunc(live, same):
 			o := live[slices.IndexFunc(live, same)]
 			row := o.row()
-			if pick.Agent && o.showTo == "" {
+			if shows && o.showTo == "" {
 				o.showTo = chatID // shown once it answers, if it hasn't yet
 			}
 			s.mu.Unlock()
@@ -268,7 +269,7 @@ func (s *Service) Start(ctx context.Context, chatID string, pick Pick) (Row, err
 				program(&row, o.entry, s.Env.Environ())
 			}
 			row.Index = i
-			if pick.Agent && row.State == Running {
+			if shows && row.State == Running {
 				s.showAsked(chatID, row.URL)
 			}
 			return row, nil // a start of one that runs: the same server
