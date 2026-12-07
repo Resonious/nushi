@@ -107,6 +107,11 @@ final Pref<bool> indentGuides = _plain('indentGuides', true);
 /// past end.
 final Pref<bool> scrollPastEnd = _plain('scrollPastEnd', false);
 
+/// Whether the Files pane shows Blame (issue #78; off at first): the
+/// path row's button and the source's right-click menu turn it on or off
+/// for every file shown there, in every chat, until it's turned off.
+final Pref<bool> filesBlame = _plain('filesBlame', false);
+
 /// The columns between tab stops in the Files pane's source and editor
 /// (ADR 0096): 2, 4 (at first) or 8, Claude desktop's Tab size. Anything
 /// else saved reads as 4.
@@ -714,6 +719,7 @@ List<Pref<Object?>> get allPrefs => [
   previewTabs,
   indentGuides,
   scrollPastEnd,
+  filesBlame,
   tabSize,
   filesTreeSide,
   lastJiraSite,

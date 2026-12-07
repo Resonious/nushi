@@ -1,7 +1,6 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/editor/blame.dart';
-import 'package:nushi/files/file_tabs.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 
 import 'change_marks_test.dart' show changeShown;
@@ -133,21 +132,5 @@ void main() {
       expect(NoBlame.of('too many lines').label, 'Over 10,000 lines: no blame');
       expect(NoBlame.of('anything else'), NoBlame.failed);
     });
-  });
-
-  test("Blame is a tab's: off as it opens, gone as it closes or a "
-      'provisional tab gives way', () {
-    final tabs = FileTabs()..open('a.go', folder: '/f');
-    final a = tabs.shown.value!;
-    tabs.blame('a.go', on: true);
-    expect(tabs.blamed.value, {'a.go'});
-    tabs.close(a);
-    expect(tabs.blamed.value, isEmpty);
-    tabs
-      ..open('b.go', folder: '/f', keep: false)
-      ..blame('b.go', on: true)
-      ..open('c.go', folder: '/f', keep: false);
-    expect(tabs.blamed.value, isEmpty);
-    expect(tabs.kept('/f')!.json.containsKey('blamed'), isFalse);
   });
 }

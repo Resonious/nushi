@@ -20,6 +20,7 @@ import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/editor/file_edit.dart';
 import 'package:nushi/files/file_tabs.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/preview/preview.dart' show previewKind;
 import 'package:nushi/preview/preview_entry.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/tasks/workflows.dart';
@@ -593,10 +594,16 @@ class ChatState extends ChangeNotifier {
   }
 
   /// Opens [path] in its Files pane with Blame on (Changes' file menu,
-  /// issue #78): in the tab of the same file, if it has one.
+  /// issue #78), which stays on for the files opened after it: in the tab
+  /// of the same file, if it has one; a file that renders shows its
+  /// Source, where the lines are.
   void blameInFiles(String path) {
     openInFiles(path);
-    if (files.shown.value case final tab?) files.blame(tab.path, on: true);
+    if (files.shown.value case final tab?
+        when previewKind(tab.path)?.rendered ?? false) {
+      files.showSource(tab.path, on: true);
+    }
+    filesBlame.value = true;
   }
 
   /// Shows [entry], one of its file or browser tabs: a click on its tab,
