@@ -127,6 +127,7 @@ type Service struct {
 	reserved map[int]string
 	closed   bool  // the daemon stops: no more starts
 	asks     []ask // the asks to run an agent's preview_start, oldest first (asks.go)
+	kept     *kept // where the servers are kept across a restart (kept.go)
 }
 
 // New returns the service, with no server running.

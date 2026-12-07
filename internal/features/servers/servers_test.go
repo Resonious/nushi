@@ -77,6 +77,13 @@ func (plainEnv) Environ() []string {
 	return []string{"PATH=/usr/bin:/bin", "HOME=" + os.Getenv("HOME")}
 }
 
+// busy says whether a server is alive: starting, running or ending.
+func busy(s *Service) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.alive) > 0
+}
+
 // setup is a service whose chat "c" runs in a folder of its own, its
 // launch file's configurations as given (each a JSON object, the fake
 // server's path for its runtimeExecutable as $SERVER).
