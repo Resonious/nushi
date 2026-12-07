@@ -30,11 +30,7 @@ const maxTitle = 200
 // the agent's messages and the agent's own tool calls, not a subagent's
 // steps (Parent), thoughts, plans, prompts, questions or notices.
 func readable(it model.Item) bool {
-	switch it.Kind {
-	case model.UserMessage, model.AgentMessage, model.ToolCall:
-		return it.Parent == ""
-	}
-	return false
+	return it.Parent == "" && (it.Kind == model.UserMessage || it.Kind == model.AgentMessage || it.Kind == model.ToolCall)
 }
 
 // errBefore is a before that gives nothing: it names no message or tool
@@ -97,7 +93,7 @@ func entry(it model.Item, agent string) string {
 	}
 	head := "## " + who
 	if !it.Sent.IsZero() {
-		head += " (" + it.Sent.Local().Format(time.DateOnly+" 15:04") + ")"
+		head += " (" + it.Sent.Local().Format(time.DateOnly+" 15:04") + ")" //nolint:gosmopolitan // the Mac's clock, as the app shows a message's time
 	}
 	return head + "\n" + secrets.MaskText(strings.TrimSpace(it.Text)) + "\n"
 }

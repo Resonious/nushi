@@ -211,16 +211,16 @@ func TestCloseOrder(t *testing.T) {
 }
 
 // An agent can never merge through Nushi (ADR 0069): the only tool sets a
-// chat's MCP server serves are Jira's, the preview's and the dev servers'
-// (ADR 0100). A new set is a change to this test, and it must not reach
-// a merge.
+// chat's MCP server serves are Jira's, the preview's, the dev servers'
+// (ADR 0100) and the read of other chats (ADR 0158), which only reads. A
+// new set is a change to this test, and it must not reach a merge.
 func TestAgentsGetNoGitHubTools(t *testing.T) {
 	d := started(t, &steps{})
 	var sets []string
 	for _, set := range d.Tools.Sets() {
 		sets = append(sets, fmt.Sprintf("%T", set))
 	}
-	if want := []string{"jira.toolSet", "*preview.Set", "*servers.AgentTools"}; !slices.Equal(sets, want) {
+	if want := []string{"jira.toolSet", "*preview.Set", "*servers.AgentTools", "*otherchats.Set"}; !slices.Equal(sets, want) {
 		t.Errorf("a chat's tool sets are %q, want %q", sets, want)
 	}
 }
