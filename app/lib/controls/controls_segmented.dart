@@ -35,6 +35,29 @@ class Segmented<T> extends StatelessWidget {
   /// The track's padding around its segments.
   static const pad = 3.0;
 
+  /// How wide one of [labels], without badges, sets where [context] is, at
+  /// [size] (its place's without one): each label as wide as it sets
+  /// semibold, as [build] keeps it.
+  static double widthOf(
+    BuildContext context,
+    List<String> labels, {
+    ControlSize? size,
+    bool roomy = false,
+  }) {
+    final theme = NushiTheme.of(context);
+    final scale = roomy ? ControlSize.large : size ?? ControlSize.of(context);
+    final style = theme.ui(
+      theme.t.text,
+      size: scale.text - 1,
+      weight: FontWeight.w600,
+    );
+    var width = 2 * pad + (roomy ? 2 : 0) * max(0, labels.length - 1);
+    for (final l in labels) {
+      width += 2 * (roomy ? 14 : 10) + textWidth(context, l, style);
+    }
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);

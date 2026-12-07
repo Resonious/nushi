@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:nushi/changes/changes_span.dart';
 import 'package:nushi/changes/diff_box.dart' show oneColumnBelow;
 import 'package:nushi/changes/review.dart';
+import 'package:nushi/changes/worktree_menu.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/controls/menu.dart';
 import 'package:nushi/controls/widgets.dart';
@@ -13,9 +14,7 @@ import 'package:nushi/motion/spinner.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/text/line_counts.dart';
 import 'package:nushi/text/plain_text.dart';
-import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
-import 'package:nushi/worktrees/related_worktrees.dart';
 
 /// From this wide the Changes bar has the bar's gaps and gutters.
 const double _roomyFrom = 560;
@@ -59,15 +58,40 @@ const double _roomyFrom = 560;
   ),
 );
 
+/// How wide a short bar must be for Push's label ([_needs]' short labels):
+/// its narrow ends, the scopes' control as wide as it sets ([scopes]), the
+/// worktrees' menu at its least ([menu]), Changed ([changed], about 50),
+/// Send to agent's short label ([send], about 80, its ▾ 20 more when
+/// [split]), Push's widest short label (Push (123), Publish, Failed: about
+/// 90) and the bar's [buttons] (25 each), each with a narrow bar's gap.
+/// Narrower, Push is its icon alone.
+double _labelNeeds({
+  required double scopes,
+  required bool menu,
+  required bool changed,
+  required bool send,
+  required bool split,
+  required int buttons,
+}) =>
+    14 +
+    scopes +
+    (menu ? _menuLeast + 10 : 0) +
+    (changed ? 60 : 0) +
+    (send ? 90 : 0) +
+    (split ? 20 : 0) +
+    90 +
+    10 +
+    10 +
+    buttons * 25 +
+    (buttons - 1) * 6;
+
+/// The least of the worktrees' menu a short bar keeps beside the scopes'
+/// control: some of a name and its ▾. Under it, the scopes fold into a
+/// menu field too.
+const double _menuLeast = 90;
+
 /// The file list's least width, beside the diff.
 const double changesFilesLeast = 180;
-
-/// The least of a gone worktree's name the menu's label keeps beside how
-/// it went.
-const double _nameLeast = 60;
-
-/// The switcher's name for what the chat itself runs in.
-const _ownFolder = "Chat's folder";
 
 /// The Changes view's bar: the related worktrees' menu, the [scopes] as a
 /// filled control ([scope] picked; ADR 0111), the [files]' count and
@@ -99,8 +123,9 @@ class ChangesBar extends StatelessWidget {
   final bool reloading;
   final VoidCallback onAgain;
 
-  /// The chat's own branch's Push, given whether the bar is short.
-  final Widget Function({required bool short})? push;
+  /// The chat's own branch's Push, given whether the bar is short and
+  /// whether it's too short for Push's label (bare: its icon alone).
+  final Widget Function({required bool short, required bool bare})? push;
 
   /// The bar's height.
   static const height = 44.0;
@@ -139,6 +164,35 @@ class ChangesBar extends StatelessWidget {
               : split
               ? 8.0
               : 10.0;
+          // Side by side or unified is offered where it changes something.
+          final layouts = box.maxWidth >= changesFilesLeast + oneColumnBelow;
+          final labels = [for (final s in scopes) s.label];
+          // Too short for Push's label, Push is its icon alone; too short
+          // for the scopes' control too, it folds into a menu field (as the
+          // header's tabs do; below), so the row never runs past the bar.
+          final bare =
+              short &&
+              push != null &&
+              box.maxWidth <
+                  _labelNeeds(
+                    scopes: scopes.length > 1
+                        ? Segmented.widthOf(
+                            context,
+                            labels,
+                            size: roomy
+                                ? ControlSize.regular
+                                : ControlSize.compact,
+                          )
+                        : 0,
+                    menu: menu,
+                    changed: behind,
+                    send: unsent > 0,
+                    split: split,
+                    buttons: layouts ? 3 : 2,
+                  );
+          void pickScope(Scope s) => worktree == null
+              ? chat.scope = s.name
+              : related.pickScope(s.name);
           final counts = LineCounts(
             files.fold(0, (n, f) => n + f.added),
             files.fold(0, (n, f) => n + f.removed),
@@ -160,40 +214,85 @@ class ChangesBar extends StatelessWidget {
                 spacing: gap,
                 children: [
                   Expanded(
-                    child: Row(
-                      spacing: gap,
-                      children: [
-                        // Flexible in a row of its own
-                        // (docs/agents/testing.md's Renders): it takes
-                        // what the rest leaves, its name cut short, so the
-                        // bar's buttons stay at its edge.
-                        if (menu)
-                          Flexible(child: _worktreeMenu(roomy ? 220 : 120)),
-                        if (scopes.length > 1)
-                          Segmented(
-                            value: scope,
-                            segments: [for (final s in scopes) (s, s.label)],
-                            onChanged: (s) => worktree == null
-                                ? chat.scope = s.name
-                                : related.pickScope(s.name),
-                          ),
-                        if (stale)
-                          const SizedBox.square(
-                            dimension: 12,
-                            child: Spinner(),
-                          ),
-                        if (n > 0 && !short)
-                          Text(
-                            counted(n, 'file'),
-                            style: theme.ui(t.textSecondary, size: 12),
-                          ),
-                        // Whole beside the menu, which gives way first; cut
-                        // short without one.
-                        if (!short && menu)
-                          counts
-                        else if (!short)
-                          Flexible(child: counts),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (context, row) {
+                        // Short, the scopes fold where they'd leave the
+                        // menu less than its least.
+                        final fold =
+                            short &&
+                            scopes.length > 1 &&
+                            row.maxWidth <
+                                Segmented.widthOf(context, labels) +
+                                    (menu ? _menuLeast + gap : 0) +
+                                    (stale ? 12 + gap : 0);
+                        return Row(
+                          spacing: gap,
+                          children: [
+                            // Flexible in a row of its own
+                            // (docs/agents/testing.md's Renders): it takes
+                            // what the rest leaves, its name cut short, so
+                            // the bar's buttons stay at its edge.
+                            if (menu)
+                              Flexible(
+                                child: WorktreeMenu(
+                                  chat,
+                                  width: roomy ? 220 : 120,
+                                ),
+                              ),
+                            // Whole while it fits, the worktrees' menu
+                            // giving way first down to its ▾ and a letter
+                            // or two; cut short past that, never past the
+                            // row's end.
+                            if (scopes.length > 1 && fold)
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: max(
+                                    0,
+                                    row.maxWidth -
+                                        (menu ? 40 + gap : 0) -
+                                        (stale ? 12 + gap : 0),
+                                  ),
+                                ),
+                                child: MenuField(
+                                  compact: true,
+                                  label: Text(scope.label),
+                                  entries: [
+                                    for (final s in scopes)
+                                      MenuEntry(
+                                        s.label,
+                                        checked: s == scope,
+                                        onPick: () => pickScope(s),
+                                      ),
+                                  ],
+                                ),
+                              )
+                            else if (scopes.length > 1)
+                              Segmented(
+                                value: scope,
+                                segments: [
+                                  for (final s in scopes) (s, s.label),
+                                ],
+                                onChanged: pickScope,
+                              ),
+                            if (stale)
+                              const SizedBox.square(
+                                dimension: 12,
+                                child: Spinner(),
+                              ),
+                            if (n > 0 && !short)
+                              Text(
+                                counted(n, 'file'),
+                                style: theme.ui(t.textSecondary, size: 12),
+                              ),
+                            // Whole beside the menu, which gives way first;
+                            // cut short without one.
+                            if (!short && menu)
+                              counts
+                            else if (!short)
+                              Flexible(child: counts),
+                          ],
+                        );
+                      },
                     ),
                   ),
                   if (behind)
@@ -217,7 +316,7 @@ class ChangesBar extends StatelessWidget {
                       // Beside the menu, its ▾ takes the count's room.
                       bare: short && split && menu,
                     ),
-                  ?push?.call(short: short),
+                  ?push?.call(short: short, bare: bare),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     // Closer in a narrow bar: the scopes' control is a few
@@ -237,7 +336,7 @@ class ChangesBar extends StatelessWidget {
                       // a view too narrow for a diff of two panes beside the
                       // list at its least width it would change nothing here;
                       // a wider list may still leave the diff one column.
-                      if (box.maxWidth >= changesFilesLeast + oneColumnBelow)
+                      if (layouts)
                         ValueListenableBuilder(
                           valueListenable: diffUnified,
                           builder: (context, unified, _) => IconTap(
@@ -298,84 +397,6 @@ class ChangesBar extends StatelessWidget {
         kind: ButtonKind.primary,
         tooltip: tip,
         onPressed: off ? null : () => send(SendTo.chat),
-      ),
-    );
-  }
-
-  /// Picks what the view shows: the chat's folder or a related worktree.
-  /// A menu, not tabs (ADR 0071): there can be many, and long-named.
-  Widget _worktreeMenu(double width) {
-    final related = chat.related;
-    final picked = related.picked;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: width),
-      child: MenuField(
-        compact: true,
-        tooltip: picked == null
-            ? 'Show a related worktree'
-            : "Nushi doesn't stage or commit here; comments go to the "
-                  "chat's agent",
-        label: switch (picked) {
-          null => const Text(_ownFolder),
-          // Gone, it's muted as its widget row is, and says how it went
-          // after its name, as the pull request's picker sets its parts.
-          // The word is never cut: the name is, and in a narrow bar's
-          // menu the word is the short one, so some of the name shows.
-          final w when w.state != 'present' => LayoutBuilder(
-            builder: (context, box) {
-              final theme = NushiTheme.of(context);
-              final muted = theme.ui(theme.t.textMuted, size: 12);
-              double widthOf(String s) =>
-                  textWidth(context, s, muted, merge: false);
-
-              var end = worktreeEnd(w);
-              if (box.maxWidth - widthOf(end) < _nameLeast) end = 'Removed';
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 6,
-                children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: max(0, box.maxWidth - widthOf(end) - 6),
-                    ),
-                    child: Text(
-                      worktreeName(w),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
-                    ),
-                  ),
-                  Flexible(
-                    child: Text(
-                      end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          final w => Text(worktreeName(w)),
-        },
-        entries: [
-          MenuEntry(
-            _ownFolder,
-            checked: picked == null,
-            onPick: () => related.pick(null),
-          ),
-          const MenuEntry.heading('Related worktrees'),
-          for (final w in related.ordered)
-            if (related.keyOf(w) case final key?) // each is: of the list
-              MenuEntry(
-                worktreeName(w),
-                detail: worktreeEnd(w),
-                muted: w.state != 'present',
-                checked: key == related.shown,
-                onPick: () => related.pick(key),
-              ),
-        ],
       ),
     );
   }

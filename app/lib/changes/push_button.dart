@@ -57,6 +57,7 @@ class PushButton extends StatefulWidget {
     required this.status,
     required this.onPush,
     this.short = false,
+    this.bare = false,
     super.key,
   });
 
@@ -65,6 +66,11 @@ class PushButton extends StatefulWidget {
 
   /// In a short bar: no icon, and Failed for Push failed.
   final bool short;
+
+  /// In a bar too short for its label: its icon alone, in red after a
+  /// failure, one width in every state, its label and state under the
+  /// pointer.
+  final bool bare;
 
   @override
   State<PushButton> createState() => _PushButtonState();
@@ -108,20 +114,27 @@ class _PushButtonState extends State<PushButton> {
     final look = pushLook(widget.status);
     final failed = _failed;
     final short = widget.short;
+    final bare = widget.bare;
     final failedLabel = short ? 'Failed' : 'Push failed';
+    final label = failed == null ? look.label : failedLabel;
+    final tip = failed != null ? '$failed\n\nPress to try again.' : look.tip;
     return Button(
       key: const ValueKey('push'),
-      label: failed == null ? look.label : failedLabel,
-      icon: short
+      label: bare ? '' : label,
+      icon: short && !bare
           ? null
           : failed != null
           ? Icons.error_outline
           : Icons.arrow_upward,
       kind: failed != null ? ButtonKind.danger : ButtonKind.secondary,
-      tooltip: failed != null ? '$failed\n\nPress to try again.' : look.tip,
+      // Bare, what the label would say goes first.
+      tooltip: bare
+          ? '${failed == null ? look.label : 'Push failed'}\n\n$tip'
+          : tip,
       // As wide as the label at the press and the failure's, so neither a
-      // failure nor a push that lands moves anything beside it.
-      roomFor: [look.label, failedLabel, ?_pressed],
+      // failure nor a push that lands moves anything beside it; bare, a
+      // square in every state.
+      roomFor: bare ? const [] : [look.label, failedLabel, ?_pressed],
       onPressed: look.sends || failed != null ? _push : null,
     );
   }

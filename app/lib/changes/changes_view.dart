@@ -1055,8 +1055,12 @@ class _ChangesViewState extends State<ChangesView> {
       reloading: _reloading,
       onAgain: _again,
       push: status != null && status.git && !_readOnly
-          ? ({required short}) =>
-                PushButton(status: status, onPush: _push, short: short)
+          ? ({required short, required bare}) => PushButton(
+              status: status,
+              onPush: _push,
+              short: short,
+              bare: bare,
+            )
           : null,
     );
   }

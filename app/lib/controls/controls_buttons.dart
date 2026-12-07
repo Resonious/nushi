@@ -88,7 +88,9 @@ Decoration? _ring(
 /// allows). [roomFor]: labels it keeps room for, so it is as wide as the
 /// widest of them and its own. A press whose call runs past a moment
 /// shows the app's spinner in its content's place, its size kept
-/// ([Pressable], ADR 0153).
+/// ([Pressable], ADR 0153). With an [icon] and an empty [label], it's a
+/// square of its height holding the icon alone, its words in its
+/// [tooltip].
 class Button extends StatelessWidget {
   const new({
     required this.label,
@@ -144,6 +146,7 @@ class Button extends StatelessWidget {
     final touch = TouchTargets.of(context);
     final lines = wrap && touch ? 3 : 1;
     final corners = BorderRadius.circular(size.radius);
+    final bare = label.isEmpty && icon != null;
     final shown = Text(
       label,
       style: style,
@@ -188,12 +191,13 @@ class Button extends StatelessWidget {
         look,
         Container(
           height: lines > 1 ? null : size.height,
+          width: bare ? size.height : null,
           constraints: BoxConstraints(
             minHeight: lines > 1 ? size.height : 0,
-            minWidth: size.minWidth,
+            minWidth: bare ? 0 : size.minWidth,
           ),
           padding: EdgeInsets.symmetric(
-            horizontal: size.pad,
+            horizontal: bare ? 0 : size.pad,
             vertical: lines > 1 ? 5 : 0,
           ),
           decoration: _buttonBox(t, kind, look, corners),
@@ -208,24 +212,24 @@ class Button extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (icon != null) ...[
-                  Icon(icon, size: size.icon, color: fg),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: switch (hint) {
-                    // Its key gives way to its label.
-                    final hint? when !touch => GivesWay(
-                      lead: text,
-                      extra: keyHint(
-                        context,
-                        hint,
-                        color: primary ? t.onAccent : t.textMuted,
+                if (icon != null) Icon(icon, size: size.icon, color: fg),
+                if (!bare) ...[
+                  if (icon != null) const SizedBox(width: 6),
+                  Flexible(
+                    child: switch (hint) {
+                      // Its key gives way to its label.
+                      final hint? when !touch => GivesWay(
+                        lead: text,
+                        extra: keyHint(
+                          context,
+                          hint,
+                          color: primary ? t.onAccent : t.textMuted,
+                        ),
                       ),
-                    ),
-                    _ => text,
-                  },
-                ),
+                      _ => text,
+                    },
+                  ),
+                ],
                 if (menu) ...[
                   const SizedBox(width: 3),
                   Icon(Icons.keyboard_arrow_down, size: 15, color: fg),
