@@ -51,7 +51,7 @@ MACOS_CGO := -O2 -g -mmacosx-version-min=$(MACOS_MIN)
 # start the daemon and the app on the real data folder. make run does.
 .DEFAULT_GOAL := help
 
-.PHONY: help run daemon stop app package sign package-linux install gen gen-tools test-go test-packages test-app test-timings test-web lint lint-go lint-dart lint-linux lint-windows check golden-diff renders lines relay relay-web icons adapters web web-fonts web-cut mermaid screenshots gallery claude-record
+.PHONY: help run daemon stop app package sign package-linux install gen gen-tools test-go test-packages test-app test-timings test-web lint lint-go lint-dart lint-linux lint-windows check golden-diff renders lines relay relay-web icons web web-fonts web-cut mermaid screenshots gallery claude-record
 
 help:
 	@echo "make run starts the daemon and the app; make check runs every check. Targets:"
@@ -172,11 +172,6 @@ web-fonts: mermaid
 # icons) and the mark.
 icons:
 	go run ./tools/icongen
-
-# After an adapter's version changed in internal/<agent>/adapter/package.json:
-# its lockfile again, and the sizes for its AdapterDownload and AdapterDisk.
-adapters:
-	tools/adapters.sh
 
 # Records the Claude parity scenarios (SCENARIOS=all, or names with commas)
 # into internal/features/chats/testdata/claude-parity (its README): Nushi's

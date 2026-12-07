@@ -177,7 +177,7 @@ class ItemView extends StatelessWidget {
         final again = failedTurnRetry(chat, item);
         final fix = switch (item.status) {
           'not_ready' => (
-            'Set up…',
+            'Agents…',
             () => daemon.openSettings(
               section: SettingsSection.agents,
               agent: chat.agent,

@@ -27,13 +27,12 @@ Nushi runs your `claude` through its own ACP agent, `nushid claude-acp` ([ADR 00
 
 ### Codex
 
-Nushi runs your `codex` through `@agentclientprotocol/codex-acp` 2.12.1, set up the same way (about 2.5 MB).
+Nushi runs your `codex` through its own ACP agent, `nushid codex-acp` (the library [codex-acp-go](https://github.com/afrase/codex-acp-go), [ADR 0142](adr/0142-codex-through-nushis-go-agent.md)), which talks to Codex's app-server directly: no Node and nothing to set up once `codex` is on your login shell's `PATH`. When npm installed your `codex`, it runs the native program inside it, not npm's Node launcher. Until 2026-12-07 Codex ran through the Node adapter, `@agentclientprotocol/codex-acp`, unless **Run Codex without Node** was on; chats from then reopen on the Go agent by the same Codex thread id, which both use (read in the code, not yet tried on a real chat codex-acp ran). The folder Set up installed codex-acp in is left in Nushi's data folder for now (about 18 MB) and removed in a later release. What the Go agent doesn't do yet, or hasn't been seen to do on a real Codex, is in [Codex facts](facts/codex.md#the-go-agent-codex-acp-gos-codexacp).
 
 - It uses Codex's own login or config (`$CODEX_HOME`, else `~/.codex`): sign in with `codex login`, or name a provider in `config.toml`. [Codex config](user/codex-config.md) has one for Fireworks.
 - **Sign in from Nushi.** When Codex isn't signed in, starting or reopening a chat shows **Codex isn't signed in** with **Sign in with ChatGPT**: Codex opens your browser for its own ChatGPT login, and once you've finished there the chat starts. **Cancel** stops the login. Nushi offers only the ways an agent signs itself in, never an API key, and never sees your password ([ADR 0145](adr/0145-agents-sign-in-through-their-own-login.md)). Any ACP agent that lists such a way gets the same.
 - A provider's key comes from the environment, which agents get from your login shell (above).
 - A Codex chat resumes in a terminal with `codex resume <session id>`.
-- **Preview: Codex without Node.** A Go agent for Codex ([codex-acp-go](https://github.com/afrase/codex-acp-go), run as `nushid codex-acp`) talks to Codex's app-server directly, so Codex needs no Node and no Set up: when npm installed your `codex`, it runs the native program inside it, not npm's Node launcher (about 14 MB less a chat) ([ADR 0142](adr/0142-codex-through-nushis-go-agent.md)). It is off by default: turn on **Run Codex without Node** under Codex in **Settings › Agents** to try it. Chats use it from their next start (a new chat, or one reopened or woken); a chat already running keeps its agent, and nothing needs a restart. Chats move between the two agents while asleep, as both use Codex's own sessions. What it doesn't do yet is in [Codex facts](facts/codex.md#the-go-agent-codex-acp-gos-codexacp).
 
 ### Ante
 
@@ -96,15 +95,6 @@ Nushi runs your `opencode acp`. Nothing to set up once `opencode` is on your log
 - A folder's `.pig` settings, extensions and MCP servers load only once you've trusted the folder in PiG (`/trust` in a terminal `pig`).
 - Settings › MCP servers lists and changes PiG's servers, yours and the folder's ([MCP servers and skills](mcp-and-skills.md)).
 - A PiG chat resumes in a terminal with `pig --session <session id>`. Delete moves its session file to the Trash, as PiG does.
-
-## Setting up adapters
-
-Codex needs an adapter; Settings › Agents' **Set up** installs it.
-
-- It needs Node and npm on the login shell's `PATH`; Nushi doesn't install them.
-- It runs `npm ci` from Nushi's lockfile: every package's version and hash pinned, no install scripts, and no optional packages (such as the adapters' own Claude Code or Codex). npm's cache goes in the folder and is removed after.
-- **Update** installs a newer adapter when Nushi pins one. **Remove** deletes it.
-- `make adapters` writes the lockfiles again after a version changes ([Development](development.md)).
 
 What each agent can do (fork, rewind, steering, questions, the context breakdown, MCP) follows what it reports. A control it lacks isn't shown.
 

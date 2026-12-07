@@ -2958,11 +2958,8 @@ class Agent extends $pb.GeneratedMessage {
     $core.String? version,
     $core.String? problem,
     $core.String? signedIn,
-    Adapter? adapter,
     $core.bool? ready,
-    $core.int? awake,
     $core.bool? mcpUserOnly,
-    $core.bool? goAgentSwitch,
     $core.String? signIn,
     $core.String? expires,
     McpShape? mcpShape,
@@ -2977,11 +2974,8 @@ class Agent extends $pb.GeneratedMessage {
     if (version != null) result.version = version;
     if (problem != null) result.problem = problem;
     if (signedIn != null) result.signedIn = signedIn;
-    if (adapter != null) result.adapter = adapter;
     if (ready != null) result.ready = ready;
-    if (awake != null) result.awake = awake;
     if (mcpUserOnly != null) result.mcpUserOnly = mcpUserOnly;
-    if (goAgentSwitch != null) result.goAgentSwitch = goAgentSwitch;
     if (signIn != null) result.signIn = signIn;
     if (expires != null) result.expires = expires;
     if (mcpShape != null) result.mcpShape = mcpShape;
@@ -3010,12 +3004,8 @@ class Agent extends $pb.GeneratedMessage {
     ..aOS(7, _omitFieldNames ? '' : 'version')
     ..aOS(9, _omitFieldNames ? '' : 'problem')
     ..aOS(10, _omitFieldNames ? '' : 'signedIn')
-    ..aOM<Adapter>(11, _omitFieldNames ? '' : 'adapter',
-        subBuilder: Adapter.$_createMessage)
     ..aOB(12, _omitFieldNames ? '' : 'ready')
-    ..aI(13, _omitFieldNames ? '' : 'awake')
     ..aOB(15, _omitFieldNames ? '' : 'mcpUserOnly')
-    ..aOB(16, _omitFieldNames ? '' : 'goAgentSwitch')
     ..aOS(17, _omitFieldNames ? '' : 'signIn')
     ..aOS(18, _omitFieldNames ? '' : 'expires')
     ..aOM<McpShape>(19, _omitFieldNames ? '' : 'mcpShape',
@@ -3116,8 +3106,8 @@ class Agent extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearVersion() => $_clearField(7);
 
-  /// Why it can't run, in a few words ("Not installed", "Needs Node");
-  /// empty when it can.
+  /// Why it can't run, in a few words ("Not installed", "Needs 0.2.14 or
+  /// newer"); empty when it can.
   @$pb.TagNumber(9)
   $core.String get problem => $_getSZ(7);
   @$pb.TagNumber(9)
@@ -3138,72 +3128,36 @@ class Agent extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   void clearSignedIn() => $_clearField(10);
 
-  /// The npm package its ACP side comes in, when it needs one.
-  @$pb.TagNumber(11)
-  Adapter get adapter => $_getN(9);
-  @$pb.TagNumber(11)
-  set adapter(Adapter value) => $_setField(11, value);
-  @$pb.TagNumber(11)
-  $core.bool hasAdapter() => $_has(9);
-  @$pb.TagNumber(11)
-  void clearAdapter() => $_clearField(11);
-  @$pb.TagNumber(11)
-  Adapter ensureAdapter() => $_ensure(9);
-
-  /// A chat can start: it's installed, has what it needs, and its adapter
-  /// (if any) is set up.
+  /// A chat can start: it's installed and has what it needs.
   @$pb.TagNumber(12)
-  $core.bool get ready => $_getBF(10);
+  $core.bool get ready => $_getBF(9);
   @$pb.TagNumber(12)
-  set ready($core.bool value) => $_setBool(10, value);
+  set ready($core.bool value) => $_setBool(9, value);
   @$pb.TagNumber(12)
-  $core.bool hasReady() => $_has(10);
+  $core.bool hasReady() => $_has(9);
   @$pb.TagNumber(12)
   void clearReady() => $_clearField(12);
-
-  /// Its chats whose agent runs (they sleep when the adapter changes).
-  @$pb.TagNumber(13)
-  $core.int get awake => $_getIZ(11);
-  @$pb.TagNumber(13)
-  set awake($core.int value) => $_setSignedInt32(11, value);
-  @$pb.TagNumber(13)
-  $core.bool hasAwake() => $_has(11);
-  @$pb.TagNumber(13)
-  void clearAwake() => $_clearField(13);
 
   /// Its MCP servers are only yours, the user scope, with no off switch or
   /// legacy SSE; the others have more scopes (Claude: user, project,
   /// local, plugins', claude.ai's) and those (API 97).
   @$pb.TagNumber(15)
-  $core.bool get mcpUserOnly => $_getBF(12);
+  $core.bool get mcpUserOnly => $_getBF(10);
   @$pb.TagNumber(15)
-  set mcpUserOnly($core.bool value) => $_setBool(12, value);
+  set mcpUserOnly($core.bool value) => $_setBool(10, value);
   @$pb.TagNumber(15)
-  $core.bool hasMcpUserOnly() => $_has(12);
+  $core.bool hasMcpUserOnly() => $_has(10);
   @$pb.TagNumber(15)
   void clearMcpUserOnly() => $_clearField(15);
-
-  /// Nushi's Go agent can run it in place of its adapter, as
-  /// Settings.go_agents picks by its name (Settings.codex_go_agent before
-  /// API 142): Settings › Agents shows that switch under it (API 138, ADR
-  /// 0142).
-  @$pb.TagNumber(16)
-  $core.bool get goAgentSwitch => $_getBF(13);
-  @$pb.TagNumber(16)
-  set goAgentSwitch($core.bool value) => $_setBool(13, value);
-  @$pb.TagNumber(16)
-  $core.bool hasGoAgentSwitch() => $_has(13);
-  @$pb.TagNumber(16)
-  void clearGoAgentSwitch() => $_clearField(16);
 
   /// What the user runs in a terminal to sign it in ("codex login"); empty
   /// when Nushi doesn't know (API 139).
   @$pb.TagNumber(17)
-  $core.String get signIn => $_getSZ(14);
+  $core.String get signIn => $_getSZ(11);
   @$pb.TagNumber(17)
-  set signIn($core.String value) => $_setString(14, value);
+  set signIn($core.String value) => $_setString(11, value);
   @$pb.TagNumber(17)
-  $core.bool hasSignIn() => $_has(14);
+  $core.bool hasSignIn() => $_has(11);
   @$pb.TagNumber(17)
   void clearSignIn() => $_clearField(17);
 
@@ -3211,257 +3165,26 @@ class Agent extends $pb.GeneratedMessage {
   /// deletes sessions after 30 days by default"); empty when nothing does
   /// (API 142).
   @$pb.TagNumber(18)
-  $core.String get expires => $_getSZ(15);
+  $core.String get expires => $_getSZ(12);
   @$pb.TagNumber(18)
-  set expires($core.String value) => $_setString(15, value);
+  set expires($core.String value) => $_setString(12, value);
   @$pb.TagNumber(18)
-  $core.bool hasExpires() => $_has(15);
+  $core.bool hasExpires() => $_has(12);
   @$pb.TagNumber(18)
   void clearExpires() => $_clearField(18);
 
   /// What its MCP config has, which Settings › MCP servers offers by (API
   /// 157); unset from an older daemon, where mcp_user_only says it.
   @$pb.TagNumber(19)
-  McpShape get mcpShape => $_getN(16);
+  McpShape get mcpShape => $_getN(13);
   @$pb.TagNumber(19)
   set mcpShape(McpShape value) => $_setField(19, value);
   @$pb.TagNumber(19)
-  $core.bool hasMcpShape() => $_has(16);
+  $core.bool hasMcpShape() => $_has(13);
   @$pb.TagNumber(19)
   void clearMcpShape() => $_clearField(19);
   @$pb.TagNumber(19)
-  McpShape ensureMcpShape() => $_ensure(16);
-}
-
-/// An agent's adapter.
-class Adapter extends $pb.GeneratedMessage {
-  factory Adapter({
-    $core.String? package,
-    $core.String? pinned,
-    $core.String? installed,
-    $core.int? packages,
-    $fixnum.Int64? downloadBytes,
-    $fixnum.Int64? diskBytes,
-    $core.String? folder,
-  }) {
-    final result = Adapter._();
-    if (package != null) result.package = package;
-    if (pinned != null) result.pinned = pinned;
-    if (installed != null) result.installed = installed;
-    if (packages != null) result.packages = packages;
-    if (downloadBytes != null) result.downloadBytes = downloadBytes;
-    if (diskBytes != null) result.diskBytes = diskBytes;
-    if (folder != null) result.folder = folder;
-    return result;
-  }
-
-  Adapter._();
-
-  factory Adapter.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      Adapter()..mergeFromBuffer(data, registry);
-  factory Adapter.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      Adapter()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'Adapter',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: Adapter.$_createMessage)
-    ..aOS(1, _omitFieldNames ? '' : 'package')
-    ..aOS(2, _omitFieldNames ? '' : 'pinned')
-    ..aOS(3, _omitFieldNames ? '' : 'installed')
-    ..aI(4, _omitFieldNames ? '' : 'packages')
-    ..aInt64(5, _omitFieldNames ? '' : 'downloadBytes')
-    ..aInt64(6, _omitFieldNames ? '' : 'diskBytes')
-    ..aOS(7, _omitFieldNames ? '' : 'folder')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  Adapter clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  Adapter copyWith(void Function(Adapter) updates) =>
-      super.copyWith((message) => updates(message as Adapter)) as Adapter;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use Adapter() / Adapter.new instead')
-  static Adapter create() => Adapter._();
-  static $pb.GeneratedMessage $_createMessage() => Adapter._();
-  @$core.override
-  Adapter createEmptyInstance() => Adapter._();
-  @$core.pragma('dart2js:noInline')
-  static Adapter getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<Adapter>(Adapter.$_createMessage);
-  static Adapter? _defaultInstance;
-
-  /// "@agentclientprotocol/claude-agent-acp".
-  @$pb.TagNumber(1)
-  $core.String get package => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set package($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasPackage() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearPackage() => $_clearField(1);
-
-  /// The version Nushi pins, and the one set up (empty when it isn't).
-  @$pb.TagNumber(2)
-  $core.String get pinned => $_getSZ(1);
-  @$pb.TagNumber(2)
-  set pinned($core.String value) => $_setString(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasPinned() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearPinned() => $_clearField(2);
-
-  @$pb.TagNumber(3)
-  $core.String get installed => $_getSZ(2);
-  @$pb.TagNumber(3)
-  set installed($core.String value) => $_setString(2, value);
-  @$pb.TagNumber(3)
-  $core.bool hasInstalled() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearInstalled() => $_clearField(3);
-
-  /// How many packages it installs, the adapter's included.
-  @$pb.TagNumber(4)
-  $core.int get packages => $_getIZ(3);
-  @$pb.TagNumber(4)
-  set packages($core.int value) => $_setSignedInt32(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasPackages() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearPackages() => $_clearField(4);
-
-  /// About how much it downloads, and takes on disk, in bytes.
-  @$pb.TagNumber(5)
-  $fixnum.Int64 get downloadBytes => $_getI64(4);
-  @$pb.TagNumber(5)
-  set downloadBytes($fixnum.Int64 value) => $_setInt64(4, value);
-  @$pb.TagNumber(5)
-  $core.bool hasDownloadBytes() => $_has(4);
-  @$pb.TagNumber(5)
-  void clearDownloadBytes() => $_clearField(5);
-
-  @$pb.TagNumber(6)
-  $fixnum.Int64 get diskBytes => $_getI64(5);
-  @$pb.TagNumber(6)
-  set diskBytes($fixnum.Int64 value) => $_setInt64(5, value);
-  @$pb.TagNumber(6)
-  $core.bool hasDiskBytes() => $_has(5);
-  @$pb.TagNumber(6)
-  void clearDiskBytes() => $_clearField(6);
-
-  /// Where it goes.
-  @$pb.TagNumber(7)
-  $core.String get folder => $_getSZ(6);
-  @$pb.TagNumber(7)
-  set folder($core.String value) => $_setString(6, value);
-  @$pb.TagNumber(7)
-  $core.bool hasFolder() => $_has(6);
-  @$pb.TagNumber(7)
-  void clearFolder() => $_clearField(7);
-}
-
-class SetUpAgentRequest extends $pb.GeneratedMessage {
-  factory SetUpAgentRequest({
-    $core.String? agent,
-  }) {
-    final result = SetUpAgentRequest._();
-    if (agent != null) result.agent = agent;
-    return result;
-  }
-
-  SetUpAgentRequest._();
-
-  factory SetUpAgentRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      SetUpAgentRequest()..mergeFromBuffer(data, registry);
-  factory SetUpAgentRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      SetUpAgentRequest()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'SetUpAgentRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: SetUpAgentRequest.$_createMessage)
-    ..aOS(1, _omitFieldNames ? '' : 'agent')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetUpAgentRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetUpAgentRequest copyWith(void Function(SetUpAgentRequest) updates) =>
-      super.copyWith((message) => updates(message as SetUpAgentRequest))
-          as SetUpAgentRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use SetUpAgentRequest() / SetUpAgentRequest.new instead')
-  static SetUpAgentRequest create() => SetUpAgentRequest._();
-  static $pb.GeneratedMessage $_createMessage() => SetUpAgentRequest._();
-  @$core.override
-  SetUpAgentRequest createEmptyInstance() => SetUpAgentRequest._();
-  @$core.pragma('dart2js:noInline')
-  static SetUpAgentRequest getDefault() =>
-      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<SetUpAgentRequest>(
-          SetUpAgentRequest.$_createMessage);
-  static SetUpAgentRequest? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get agent => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set agent($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasAgent() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearAgent() => $_clearField(1);
-}
-
-class SetUpAgentResponse extends $pb.GeneratedMessage {
-  factory SetUpAgentResponse() => SetUpAgentResponse._();
-
-  SetUpAgentResponse._();
-
-  factory SetUpAgentResponse.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      SetUpAgentResponse()..mergeFromBuffer(data, registry);
-  factory SetUpAgentResponse.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      SetUpAgentResponse()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'SetUpAgentResponse',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: SetUpAgentResponse.$_createMessage)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetUpAgentResponse clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetUpAgentResponse copyWith(void Function(SetUpAgentResponse) updates) =>
-      super.copyWith((message) => updates(message as SetUpAgentResponse))
-          as SetUpAgentResponse;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use SetUpAgentResponse() / SetUpAgentResponse.new instead')
-  static SetUpAgentResponse create() => SetUpAgentResponse._();
-  static $pb.GeneratedMessage $_createMessage() => SetUpAgentResponse._();
-  @$core.override
-  SetUpAgentResponse createEmptyInstance() => SetUpAgentResponse._();
-  @$core.pragma('dart2js:noInline')
-  static SetUpAgentResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<SetUpAgentResponse>(
-          SetUpAgentResponse.$_createMessage);
-  static SetUpAgentResponse? _defaultInstance;
+  McpShape ensureMcpShape() => $_ensure(13);
 }
 
 class SignInAgentRequest extends $pb.GeneratedMessage {
@@ -3710,105 +3433,6 @@ class AgentStartError extends $pb.GeneratedMessage {
   $core.bool hasWhy() => $_has(0);
   @$pb.TagNumber(1)
   void clearWhy() => $_clearField(1);
-}
-
-class RemoveAgentRequest extends $pb.GeneratedMessage {
-  factory RemoveAgentRequest({
-    $core.String? agent,
-  }) {
-    final result = RemoveAgentRequest._();
-    if (agent != null) result.agent = agent;
-    return result;
-  }
-
-  RemoveAgentRequest._();
-
-  factory RemoveAgentRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      RemoveAgentRequest()..mergeFromBuffer(data, registry);
-  factory RemoveAgentRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      RemoveAgentRequest()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'RemoveAgentRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: RemoveAgentRequest.$_createMessage)
-    ..aOS(1, _omitFieldNames ? '' : 'agent')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  RemoveAgentRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  RemoveAgentRequest copyWith(void Function(RemoveAgentRequest) updates) =>
-      super.copyWith((message) => updates(message as RemoveAgentRequest))
-          as RemoveAgentRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use RemoveAgentRequest() / RemoveAgentRequest.new instead')
-  static RemoveAgentRequest create() => RemoveAgentRequest._();
-  static $pb.GeneratedMessage $_createMessage() => RemoveAgentRequest._();
-  @$core.override
-  RemoveAgentRequest createEmptyInstance() => RemoveAgentRequest._();
-  @$core.pragma('dart2js:noInline')
-  static RemoveAgentRequest getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<RemoveAgentRequest>(
-          RemoveAgentRequest.$_createMessage);
-  static RemoveAgentRequest? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get agent => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set agent($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasAgent() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearAgent() => $_clearField(1);
-}
-
-class RemoveAgentResponse extends $pb.GeneratedMessage {
-  factory RemoveAgentResponse() => RemoveAgentResponse._();
-
-  RemoveAgentResponse._();
-
-  factory RemoveAgentResponse.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      RemoveAgentResponse()..mergeFromBuffer(data, registry);
-  factory RemoveAgentResponse.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      RemoveAgentResponse()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'RemoveAgentResponse',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: RemoveAgentResponse.$_createMessage)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  RemoveAgentResponse clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  RemoveAgentResponse copyWith(void Function(RemoveAgentResponse) updates) =>
-      super.copyWith((message) => updates(message as RemoveAgentResponse))
-          as RemoveAgentResponse;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core
-      .Deprecated('Use RemoveAgentResponse() / RemoveAgentResponse.new instead')
-  static RemoveAgentResponse create() => RemoveAgentResponse._();
-  static $pb.GeneratedMessage $_createMessage() => RemoveAgentResponse._();
-  @$core.override
-  RemoveAgentResponse createEmptyInstance() => RemoveAgentResponse._();
-  @$core.pragma('dart2js:noInline')
-  static RemoveAgentResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<RemoveAgentResponse>(
-          RemoveAgentResponse.$_createMessage);
-  static RemoveAgentResponse? _defaultInstance;
 }
 
 class StartChatRequest extends $pb.GeneratedMessage {
@@ -8233,8 +7857,6 @@ class Settings extends $pb.GeneratedMessage {
     $core.bool? keepTranscripts,
     $core.int? transcriptDays,
     $core.bool? checkUpdates,
-    $core.bool? codexGoAgent,
-    $core.Iterable<$core.MapEntry<$core.String, $core.bool>>? goAgents,
   }) {
     final result = Settings._();
     if (sleepAfterMinutes != null) result.sleepAfterMinutes = sleepAfterMinutes;
@@ -8242,8 +7864,6 @@ class Settings extends $pb.GeneratedMessage {
     if (keepTranscripts != null) result.keepTranscripts = keepTranscripts;
     if (transcriptDays != null) result.transcriptDays = transcriptDays;
     if (checkUpdates != null) result.checkUpdates = checkUpdates;
-    if (codexGoAgent != null) result.codexGoAgent = codexGoAgent;
-    if (goAgents != null) result.goAgents.addEntries(goAgents);
     return result;
   }
 
@@ -8265,12 +7885,6 @@ class Settings extends $pb.GeneratedMessage {
     ..aOB(3, _omitFieldNames ? '' : 'keepTranscripts')
     ..aI(4, _omitFieldNames ? '' : 'transcriptDays')
     ..aOB(5, _omitFieldNames ? '' : 'checkUpdates')
-    ..aOB(7, _omitFieldNames ? '' : 'codexGoAgent')
-    ..m<$core.String, $core.bool>(8, _omitFieldNames ? '' : 'goAgents',
-        entryClassName: 'Settings.GoAgentsEntry',
-        keyFieldType: $pb.PbFieldType.OS,
-        valueFieldType: $pb.PbFieldType.OB,
-        packageName: const $pb.PackageName('nushi.v1'))
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8348,31 +7962,6 @@ class Settings extends $pb.GeneratedMessage {
   $core.bool hasCheckUpdates() => $_has(4);
   @$pb.TagNumber(5)
   void clearCheckUpdates() => $_clearField(5);
-
-  /// Codex's chats run through Nushi's Go agent (codex-acp-go's codexacp,
-  /// ADR 0142), which needs no Node and nothing set up, instead of the
-  /// codex-acp adapter; off by default. A Codex chat's agent reads it each
-  /// time it starts (a new chat, a reopened or woken one), so chats already
-  /// running keep theirs until then. SetSettings leaves it as it is when not
-  /// given (API 138). Since API 142 it is go_agents["codex"], kept for an
-  /// older app: SetSettings takes whichever of the two differs from what
-  /// is set, as an older app sends go_agents back as it got it.
-  @$pb.TagNumber(7)
-  $core.bool get codexGoAgent => $_getBF(5);
-  @$pb.TagNumber(7)
-  set codexGoAgent($core.bool value) => $_setBool(5, value);
-  @$pb.TagNumber(7)
-  $core.bool hasCodexGoAgent() => $_has(5);
-  @$pb.TagNumber(7)
-  void clearCodexGoAgent() => $_clearField(7);
-
-  /// The agents whose chats run through Nushi's Go agent instead of their
-  /// adapter, by Agent.name: one entry for each agent with a
-  /// go_agent_switch, off by default. An agent's chats read it each time
-  /// their agent starts. SetSettings changes only the agents it names, and
-  /// refuses one without the switch (API 142, ADR 0142).
-  @$pb.TagNumber(8)
-  $pb.PbMap<$core.String, $core.bool> get goAgents => $_getMap(6);
 }
 
 class ListTranscriptsRequest extends $pb.GeneratedMessage {
@@ -37873,21 +37462,6 @@ class NushiServiceApi {
           $pb.ClientContext? ctx, ListAgentsRequest request) =>
       _client.invoke<ListAgentsResponse>(
           ctx, 'NushiService', 'ListAgents', request, ListAgentsResponse());
-
-  /// Sets up an agent's adapter (Agent.adapter): installs it into Nushi's
-  /// data folder from the lockfile Nushi pins, or updates it to the pinned
-  /// version. The agent's awake chats sleep just before the new one
-  /// replaces the old. Returns once it's done (5 minutes at most).
-  $async.Future<SetUpAgentResponse> setUpAgent(
-          $pb.ClientContext? ctx, SetUpAgentRequest request) =>
-      _client.invoke<SetUpAgentResponse>(
-          ctx, 'NushiService', 'SetUpAgent', request, SetUpAgentResponse());
-
-  /// Removes an agent's adapter; its awake chats sleep first.
-  $async.Future<RemoveAgentResponse> removeAgent(
-          $pb.ClientContext? ctx, RemoveAgentRequest request) =>
-      _client.invoke<RemoveAgentResponse>(
-          ctx, 'NushiService', 'RemoveAgent', request, RemoveAgentResponse());
 
   /// Signs an agent in through its own login (ACP authenticate), one of
   /// the ways an AgentSignIn offers: a short-lived process of the agent,

@@ -19,20 +19,16 @@
       ],
       "projectSwitchShared": false
     },
-    "goAgentSwitch": false,
     "signIn": "",
-    "expires": "Claude Code deletes sessions after 30 days by default",
-    "adapter": ""
+    "expires": "Claude Code deletes sessions after 30 days by default"
   },
   {
     "name": "codex",
     "title": "Codex",
     "mcpUserOnly": false,
     "mcpShape": null,
-    "goAgentSwitch": true,
     "signIn": "codex login",
-    "expires": "",
-    "adapter": "@agentclientprotocol/codex-acp"
+    "expires": ""
   },
   {
     "name": "ante",
@@ -49,40 +45,32 @@
       "checkedScopes": [],
       "projectSwitchShared": false
     },
-    "goAgentSwitch": false,
     "signIn": "",
-    "expires": "",
-    "adapter": ""
+    "expires": ""
   },
   {
     "name": "omp",
     "title": "oh-my-pi",
     "mcpUserOnly": false,
     "mcpShape": null,
-    "goAgentSwitch": false,
     "signIn": "",
-    "expires": "",
-    "adapter": ""
+    "expires": ""
   },
   {
     "name": "opencode",
     "title": "OpenCode",
     "mcpUserOnly": false,
     "mcpShape": null,
-    "goAgentSwitch": false,
     "signIn": "",
-    "expires": "",
-    "adapter": ""
+    "expires": ""
   },
   {
     "name": "pi",
     "title": "Pi",
     "mcpUserOnly": false,
     "mcpShape": null,
-    "goAgentSwitch": false,
     "signIn": "",
-    "expires": "",
-    "adapter": ""
+    "expires": ""
   },
   {
     "name": "pig",
@@ -100,9 +88,7 @@
       "checkedScopes": [],
       "projectSwitchShared": true
     },
-    "goAgentSwitch": false,
     "signIn": "",
-    "expires": "",
-    "adapter": ""
+    "expires": ""
   }
 ]

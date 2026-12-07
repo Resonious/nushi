@@ -83,8 +83,8 @@ class ItemKind extends $pb.ProtobufEnum {
   ///   else Try again, which sends the last user message again) or "error"
   ///   (anything else that went wrong).
   /// - A reopen that failed has one notice, which goes once the chat runs
-  ///   again: "not_ready" (its agent isn't set up or installed: Settings ›
-  ///   Agents), "folder_gone" (MoveChat), "session_gone" (its agent no
+  ///   again: "not_ready" (its agent isn't installed, or is too old:
+  ///   Settings › Agents), "folder_gone" (MoveChat), "session_gone" (its agent no
   ///   longer has the session, and the chat is kept only for its
   ///   worktree's or scratch folder's work: DeleteChat), or "reopen_failed"
   ///   (ReopenChat tries again; with options, the ways its agent signs in,

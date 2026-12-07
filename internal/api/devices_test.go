@@ -99,7 +99,7 @@ func TestADevicesCallsAreItsOwn(t *testing.T) {
 // either here or in macOnly, so what a phone may do is a decision, not a
 // default.
 var deviceMay = []string{
-	"Ping", "ListChats", "GetChat", "GetChatItems", "GetChatImage", "StartChat", "ListAgents", "SetUpAgent", "RemoveAgent",
+	"Ping", "ListChats", "GetChat", "GetChatItems", "GetChatImage", "StartChat", "ListAgents",
 	"ListAgentSessions", "OpenAgentSession", "SearchAgentSessions", "MoveChat", "SendPrompt", "RewindChat", "Unqueue",
 	"CancelTurn", "StopTask", "ForkChat", "CloseSideChat", "ForkAsChat", "KeepSideChat", "ArchiveSideChat",
 	"RestoreSideChat", "RenameChat", "PinChats", "SetChatColor", "PinMessage", "RenameBranch", "SwitchBranch",

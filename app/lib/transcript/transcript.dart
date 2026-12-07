@@ -419,7 +419,7 @@ class _TranscriptState extends State<Transcript> {
         canPinMessage(widget.daemon, widget.chat, e, live: live);
     final flash = e is Item && e.id == _flash;
     final moveHere = e is Item && e.id == _offer;
-    // A notice's fix button (Try again, Set up…) and the sign-in card
+    // A notice's fix button (Try again, Agents…) and the sign-in card
     // under it are off while the chat is busy.
     final busy =
         e is Item && e.kind == ItemKind.ITEM_KIND_NOTICE && widget.chat.busy;

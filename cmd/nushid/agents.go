@@ -4,7 +4,6 @@ import (
 	"errors"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -13,7 +12,6 @@ import (
 	"github.com/afrase/nushi/internal/features/agents"
 	"github.com/afrase/nushi/internal/features/chats"
 	"github.com/afrase/nushi/internal/knownagents"
-	"github.com/afrase/nushi/internal/npm"
 	"github.com/afrase/nushi/internal/shellenv"
 )
 
@@ -70,14 +68,17 @@ func setEnviron(base []string) func(environ []string) {
 }
 
 // newAgents is the agents feature: the agents Nushi knows, found on the
-// PATH of shellEnv, the environment they start with (ADR 0048), their
-// adapters set up in dir/agents.
-func newAgents(dir string, known []knownagents.Agent, shellEnv *shellenv.Env) *agents.Service {
+// PATH of shellEnv, the environment they start with (ADR 0048). None has
+// anything to set up. The folder the adapters were set up in,
+// <data>/agents, is left as it is: v0.66.0 runs codex-acp from there, and
+// a beta's user may go back to it (ADR 0108). Remove it after the v0.67.0
+// tag.
+func newAgents(known []knownagents.Agent, shellEnv *shellenv.Env) *agents.Service {
 	var list []agents.Agent
 	for _, a := range known {
 		list = append(list, a.Agent)
 	}
-	return agents.New(list, agents.Run(shellEnv.Environ), shellEnv, filepath.Join(dir, "agents"), npm.Installer{Environ: shellEnv.Environ})
+	return agents.New(list, agents.Run(shellEnv.Environ), shellEnv)
 }
 
 // chatKinds are the agents as chats run them, from dir (the daemon's

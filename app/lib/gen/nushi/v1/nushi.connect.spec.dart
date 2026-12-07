@@ -125,25 +125,6 @@ abstract final class NushiService {
     nushiv1nushi.ListAgentsResponse.new,
   );
 
-  /// Sets up an agent's adapter (Agent.adapter): installs it into Nushi's
-  /// data folder from the lockfile Nushi pins, or updates it to the pinned
-  /// version. The agent's awake chats sleep just before the new one
-  /// replaces the old. Returns once it's done (5 minutes at most).
-  static const setUpAgent = connect.Spec(
-    '/$name/SetUpAgent',
-    connect.StreamType.unary,
-    nushiv1nushi.SetUpAgentRequest.new,
-    nushiv1nushi.SetUpAgentResponse.new,
-  );
-
-  /// Removes an agent's adapter; its awake chats sleep first.
-  static const removeAgent = connect.Spec(
-    '/$name/RemoveAgent',
-    connect.StreamType.unary,
-    nushiv1nushi.RemoveAgentRequest.new,
-    nushiv1nushi.RemoveAgentResponse.new,
-  );
-
   /// Signs an agent in through its own login (ACP authenticate), one of
   /// the ways an AgentSignIn offers: a short-lived process of the agent,
   /// started as a chat's would be, runs it (Codex opens the browser and

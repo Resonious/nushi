@@ -353,7 +353,7 @@ func TestAgentReadyWhileLetGo(t *testing.T) {
 	turn(t, svc, c, "one")
 	testcheck.NoErr(t, svc.Archive(c.id, true)) // its agent stops
 	agent.mu.Lock()
-	agent.launchErr, agent.notReady = errors.New("claude: not found"), errors.New("Claude isn't set up")
+	agent.launchErr, agent.notReady = errors.New("claude: not found"), errors.New("Claude isn't installed")
 	agent.mu.Unlock()
 	testcheck.NoErr(t, svc.Archive(c.id, false)) // and its reopen fails
 	idle(t, c)

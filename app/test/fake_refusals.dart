@@ -77,11 +77,9 @@ const answersEmpty = <Type>{
   // Agents, MCP servers, skills and trust.
   AddMcpServerRequest,
   LogoutMcpServerRequest,
-  RemoveAgentRequest,
   SetMcpServerOnRequest,
   SetPluginOnRequest,
   SetSkillOnRequest,
-  SetUpAgentRequest,
   LinkSkillRequest,
   TrashSkillRequest,
   TrustFolderRequest,

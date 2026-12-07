@@ -181,24 +181,6 @@ func TestAutoSleep(t *testing.T) {
 	})
 }
 
-// SleepAgent puts an agent's awake chats to sleep, before its adapter
-// changes; Awake counts them.
-func TestSleepAgent(t *testing.T) {
-	svc, _, c := newChat(t, claudeSession, &memModes{})
-	turn(t, svc, c, "one")
-	if n := svc.Awake("claude"); n != 1 || svc.Awake("codex") != 0 {
-		t.Fatalf("awake: %d", n)
-	}
-	svc.SleepAgent("codex")
-	if c.agent == nil {
-		t.Fatal("another agent's chat slept")
-	}
-	svc.SleepAgent("claude")
-	if c.agent != nil || !svc.Status(c.record).Asleep || svc.Awake("claude") != 0 {
-		t.Errorf("after SleepAgent: %+v", svc.Status(c.record))
-	}
-}
-
 // A chat woken while the agent it fell asleep from is still stopping
 // waits for that process to end before another opens its session: two
 // processes writing one session corrupt the agent's own history (ADR

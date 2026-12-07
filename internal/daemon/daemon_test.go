@@ -61,9 +61,9 @@ type recorder struct {
 	steps *steps
 }
 
-func (r recorder) Agents(st *store.Store) ([]knownagents.Agent, *agents.Service) {
+func (r recorder) Agents() ([]knownagents.Agent, *agents.Service) {
 	r.steps.add("agents")
-	return r.Leaves.Agents(st)
+	return r.Leaves.Agents()
 }
 
 func (r recorder) Jira(st *store.Store) *jira.Service {

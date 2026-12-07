@@ -53,8 +53,8 @@ type Harness interface {
 
 // Agent is one agent Nushi runs.
 type Agent struct {
-	// Agent is how it is found and set up (features/agents); its Name and
-	// Title are its harness's.
+	// Agent is how it is found (features/agents); its Name and Title are
+	// its harness's.
 	Agent agents.Agent
 	// Harness is what its chats do, as far as that is the agent's own:
 	// nothing that reads the agent's files or processes on this Mac. It's
@@ -75,18 +75,9 @@ type Agent struct {
 // All is every agent, in the order they're listed, the default (Claude)
 // first. projects is the Claude projects folder its Local reads; ""
 // reads Claude's own (in claude.ConfigDir) each time, as the daemon's
-// environment has it then. Claude runs through Nushi's Go agent (ADR 0066):
-// no adapter, Node, set-up or pinned versions. goAgent is the user's
-// setting, by agent name, that runs an agent with a Go agent of Nushi's
-// (Codex's, ADR 0142) through it instead of its adapter, asked each time
-// one of its chats starts it; nil: never.
-func All(projects string, goAgent func(name string) bool) []Agent {
-	own := func(name string) func() bool {
-		if goAgent == nil {
-			return nil
-		}
-		return func() bool { return goAgent(name) }
-	}
+// environment has it then. Claude and Codex run through Nushi's Go agents
+// (ADR 0066, 0142): no adapter, Node or set-up.
+func All(projects string) []Agent {
 	all := []Agent{
 		{
 			Harness: claude.Harness{}, Local: claudehistory.Local{Projects: projects, Workflows: claudehistory.NewRuns()},
@@ -96,10 +87,7 @@ func All(projects string, goAgent func(name string) bool) []Agent {
 		},
 		{
 			Harness: codex.Harness{}, Local: codex.Local{},
-			Agent: agents.Agent{CLI: codex.CLI, Tested: codex.Tested, SignIn: "codex login", NoSignIn: codex.NoSignIn,
-				Adapter: &agents.Adapter{Lock: codex.Adapter, Package: codex.AdapterPackage, Bin: codex.AdapterBin, Download: codex.AdapterDownload, Disk: codex.AdapterDisk},
-				// The Go agent needs no Node and nothing set up.
-				Own: own(codex.Harness{}.Info().Name)},
+			Agent:  agents.Agent{CLI: codex.CLI, Tested: codex.Tested, SignIn: "codex login", NoSignIn: codex.NoSignIn},
 			Skills: codexskills.Codex{}, Trust: codextrust.Trust{},
 		},
 		{

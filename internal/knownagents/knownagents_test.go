@@ -6,7 +6,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -50,7 +49,7 @@ var nushisCalls = map[string][]struct {
 // tool the agent's harness reads (chats.ToolReader). So every agent with
 // ClientMCP proves here that it reads them, in each shape.
 func TestAnAgentGivenNushisToolsReadsItsCalls(t *testing.T) {
-	for _, a := range All(t.TempDir(), nil) {
+	for _, a := range All(t.TempDir()) {
 		n := a.Agent.Name
 		if !a.Harness.Info().ClientMCP {
 			continue
@@ -86,7 +85,7 @@ func TestAnAgentGivenNushisToolsReadsItsCalls(t *testing.T) {
 // (which would count as the chat having written it, ADR 0068), no edit,
 // and no show or dev server start.
 func TestAnAgentsReadOfAChatIsNoShowOrWrite(t *testing.T) {
-	for _, a := range All(t.TempDir(), nil) {
+	for _, a := range All(t.TempDir()) {
 		reader, ok := a.Harness.(chats.ToolReader)
 		if !a.Harness.Info().ClientMCP || !ok {
 			continue
@@ -118,7 +117,7 @@ func sprintf(format, tool string) string { return strings.ReplaceAll(format, "%s
 // Each agent is whole: named once, its setup named and titled as its
 // harness, with its skills and trust; Claude first.
 func TestEveryAgentIsWhole(t *testing.T) {
-	all := All(t.TempDir(), nil)
+	all := All(t.TempDir())
 	var names []string
 	for _, a := range all {
 		info, n := a.Harness.Info(), a.Agent.Name
@@ -209,7 +208,7 @@ func TestEachHarnessHasWhatItHasAndNoMore(t *testing.T) {
 		"pi":       {[]string{"ContextAsker", "Forker", "GoneReader"}, nil},
 		"pig":      {[]string{"ContextAsker", "Forker", "GoneReader"}, nil},
 	}
-	for _, a := range All("", nil) {
+	for _, a := range All("") {
 		w := want[a.Agent.Name]
 		if got := listed(a.Harness); !slices.Equal(got, w.harness) {
 			t.Errorf("%s has %v, want %v", a.Agent.Name, got, w.harness)
@@ -233,7 +232,7 @@ var mcpShapes = map[string]model.MCPShape{
 // Claude's built-in skills, plugins and links, and each agent's MCP
 // config's shape.
 func TestWhatTheAppShowsIsOneAgentsAlone(t *testing.T) {
-	for _, a := range All("", nil) {
+	for _, a := range All("") {
 		claudes := a.Agent.Name == "claude"
 		_, builtIn := a.Skills.(skills.BuiltIn)
 		_, plugins := a.Skills.(skills.Plugins)
@@ -252,59 +251,37 @@ func TestWhatTheAppShowsIsOneAgentsAlone(t *testing.T) {
 	}
 }
 
-// Claude runs through Nushi's Go agent: no adapter to set up, so no Node,
-// and no CLI version pinned (ADR 0066).
-func TestClaudeHasNoAdapter(t *testing.T) {
-	c := All(t.TempDir(), nil)[0]
-	if c.Agent.Name != "claude" || c.Agent.Adapter != nil || len(c.Agent.Tested) != 0 {
-		t.Errorf("Claude: %+v", c.Agent)
-	}
-}
-
-// Codex runs through codex-acp, set up, until the user's setting says the
-// Go agent (ADR 0142): then a start has no adapter program, which
-// codex.Harness takes for the Go agent, and needs no Node or Set up. The
-// setting is asked at each start, so flipping it needs no restart.
-func TestCodexFollowsItsGoAgentSetting(t *testing.T) {
+// Claude and Codex run through Nushi's Go agents (ADR 0066, 0142): a
+// start needs only their CLI on PATH, no Node and nothing set up; Claude
+// pins no version, while Codex keeps the ones it was run with.
+func TestClaudeAndCodexNeedOnlyTheirCLIs(t *testing.T) {
 	bin := t.TempDir()
-	for _, p := range []string{"codex", "node"} {
+	for _, p := range []string{"claude", "codex"} {
 		testcheck.Write(t, filepath.Join(bin, p), "#!/bin/sh\n")
 		testcheck.NoErr(t, os.Chmod(filepath.Join(bin, p), 0o700))
 	}
 	t.Setenv("PATH", bin)
-	on := false
 	var found []agents.Agent
-	for _, a := range All("", func(name string) bool { return on && name == "codex" }) {
+	for _, a := range All("") {
 		found = append(found, a.Agent)
 	}
-	svc := agents.New(found, func(context.Context, string, []string, string, ...string) ([]byte, error) { return nil, nil }, shellenv.Off(os.Environ()), t.TempDir(), setUp{})
-	if r, err := svc.Run("codex"); err != nil || r.Program != "/adapter/codex-acp" || r.Node != filepath.Join(bin, "node") {
-		t.Errorf("off: %+v, %v", r, err)
+	if c := found[0]; c.Name != "claude" || len(c.Tested) != 0 {
+		t.Errorf("Claude: %+v", c)
 	}
-	on = true
-	if r, err := svc.Run("codex"); err != nil || r.Program != "" || r.Node != "" || r.CLI != filepath.Join(bin, "codex") {
-		t.Errorf("on: %+v, %v", r, err)
-	}
-	if err := svc.SetUp(context.Background(), "codex"); err == nil {
-		t.Error("on: Codex had something to set up")
+	svc := agents.New(found, func(context.Context, string, []string, string, ...string) ([]byte, error) { return nil, nil }, shellenv.Off(os.Environ()))
+	for _, name := range []string{"claude", "codex"} {
+		if r, err := svc.Run(name); err != nil || r.CLI != filepath.Join(bin, name) {
+			t.Errorf("%s: %+v, %v", name, r, err)
+		}
 	}
 }
-
-// setUp is an installer whose every adapter is set up, at /adapter.
-type setUp struct{}
-
-func (setUp) Install(context.Context, fs.FS, string, func()) error { return nil }
-func (setUp) Installed(_, _, bin string) (version, program string) {
-	return "1.0.0", "/adapter/" + bin
-}
-func (setUp) Remove(string) error { return nil }
 
 // PiG's version on the Agents page is its own, read as its bridge reads
 // it (`pig version` when --version names only the Pi it ports); plain
 // Pi's is its --version, as for the other agents.
 func TestPiGReadsItsOwnVersion(t *testing.T) {
 	var pig, plain Agent
-	for _, a := range All(t.TempDir(), nil) {
+	for _, a := range All(t.TempDir()) {
 		switch a.Agent.Name {
 		case "pig":
 			pig = a

@@ -31,7 +31,6 @@ Nushi runs on x86_64 and arm64 Linux ([ADR 0104](adr/0104-the-app-runs-on-linux.
 - glibc 2.34 or later (Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9 and later);
 - GTK 3, which every desktop has;
 - a Secret Service keyring (GNOME Keyring, KWallet, KeePassXC) for a Jira or GitHub token;
-- bubblewrap (`bwrap`) to set up an agent's adapter (Codex's), whose install runs in its sandbox; on Ubuntu, AppArmor must allow unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns=0`);
 - an emoji font (Noto Color Emoji) for emoji, and enchant 2 with a Hunspell dictionary for spelling.
 
 From [Releases](https://github.com/afrase/nushi/releases), download `nushi-X.Y.Z-linux-amd64.tar.gz` (or `-arm64`) and its `.sha256`, then:
@@ -100,7 +99,7 @@ Chats' data stays in `~/Library/Application Support/Nushi`. **`--zap` deletes it
 
 - Nushi's copies of every chat's transcript;
 - settings, trust answers, remote access keys and paired devices;
-- the adapters and the logs;
+- the logs;
 - the app's preferences.
 
 It doesn't touch the agents' own history (`~/.claude`, `~/.codex`, `~/.ante`, `~/.omp`, `~/.local/share/opencode`, `~/.pi`, `~/.pig`), so those chats still resume in a terminal. The keychain's "Nushi Jira" and "Nushi GitHub" items stay too. To remove them, remove the sites in Settings first, or delete the items in Keychain Access.

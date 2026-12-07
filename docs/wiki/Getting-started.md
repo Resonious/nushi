@@ -71,7 +71,7 @@ Codex can also sign in from Nushi. If it isn't signed in when a chat starts, you
 2. Sign in there. Nushi shows **Waiting for you to finish in the browser…** meanwhile; **Cancel** stops it.
 3. Once you're done, the chat starts on its own.
 
-Codex needs one extra piece: click **Set up** next to it. That needs Node and npm. (Or try **Run Codex without Node**, under Codex in the same page: it needs no Node and no Set up. It's new, so it's off unless you turn it on.)
+Nothing else needs setting up: Nushi runs Claude and Codex through agents built into it, with no Node.
 
 ## Your first chat
 

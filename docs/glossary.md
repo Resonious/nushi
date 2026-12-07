@@ -8,9 +8,9 @@ Nushi's words, defined once. The UI, the code and the docs use them; a new user-
 |---|---|---|---|
 | **Agent** | A coding agent Nushi runs: Claude, Codex, Ante, Pi, PiG, oh-my-pi or OpenCode, each your own CLI with its own login, settings and history. | `features/agents`, proto `Agent` | 0037 |
 | **Harness** | The agent's own program and rules (Claude Code, Codex…). Not in the UI, which says agent. It owns permissions and history. | `chats.Harness`, `claude.Harness`… | 0007, 0008, 0077 |
-| **Adapter** | The ACP program Nushi sets up for an agent that needs one (Codex's; Claude's until 2026-11-04), from Nushi's own lockfile, into the data folder. Set up, Update, Remove. | `Adapter`, `SetUpAgent`, `internal/codex/adapter` | 0037 |
+| **Adapter** | An npm ACP program Nushi once set up for an agent (Claude's until 2026-11-04, Codex's codex-acp until 2026-12-07); none is left, the Go agents took their place. Settings › Agents had Set up, Update and Remove for them. | proto `Agent.adapter` (reserved) | 0037, 0066, 0142 |
 | **Bridge** | Nushi's own ACP translator for an agent without ACP: `nushid ante-acp`, `nushid pi-acp`, `nushid pig-acp`. | `internal/ante`, `internal/pi` | 0030, 0039, 0078 |
-| **Go agent** | Nushi's own ACP agent for Claude, run on your `claude` for every Claude chat, with no Node and nothing to set up. | `claudeacp`, `nushid claude-acp` | 0066 |
+| **Go agent** | Nushi's own ACP agent for Claude or Codex, run on your `claude` or `codex` for every chat of it, with no Node and nothing to set up. | `claudeacp`, `nushid claude-acp`; `codexacp`, `nushid codex-acp` | 0066, 0142 |
 | **ACP** | The Agent Client Protocol, how the daemon talks to agents. | `github.com/afrase/acp-go` | 0041 |
 | **Chat** | A conversation with an agent as Nushi shows it: the agent's session plus what Nushi keeps (title, folder, worktree, picks). | `model.ChatRecord` (the record), `model.Chat` (a snapshot), proto `Chat` | 0008 |
 | **Session** | The agent's own record of a conversation, which it keeps and resumes. A chat is on one at a time; a move or a rewind starts another. | `SessionID`, `AgentSession`, ACP `session/*` | 0008 |
@@ -197,7 +197,7 @@ Nushi's words, defined once. The UI, the code and the docs use them; a new user-
 
 | Term | Meaning | Code | ADR |
 |---|---|---|---|
-| **Data folder** | `~/Library/Application Support/Nushi` (on Linux `$XDG_DATA_HOME/nushi`, else `~/.local/share/nushi`): socket, token, state, copies, logs, adapters. | `NUSHI_DATA`, `AppInstall.dataFolder` | 0101, 0104 |
+| **Data folder** | `~/Library/Application Support/Nushi` (on Linux `$XDG_DATA_HOME/nushi`, else `~/.local/share/nushi`): socket, token, state, copies, logs. | `NUSHI_DATA`, `AppInstall.dataFolder` | 0101, 0104 |
 | **Start at login** | A launch agent that opens the daemon at login. | `login_item.dart` | 0036 |
 | **Logs** | `nushid.log` and `app.log`; Settings › Logs & advanced. | `internal/logs` | 0038 |
 | **Usage** | What the agents' turns used: spend (what the agent reports; on a subscription what the API would charge), tokens in and out, cached tokens (what the agent read back from its cache, counted apart from the tokens) and turns, by day, agent, model and project, the costliest chats, and the account limits an agent reports (Claude's 5-hour and weekly ones, as last seen). Settings › Usage, the Mac's only; counted from the first turn kept. | `features/usage`, `internal/database`, `GetUsage`, `usage_page.dart`, `usageRange` | 0136 |

@@ -40,10 +40,10 @@ type leaves struct {
 
 var _ daemon.Leaves = (*leaves)(nil)
 
-func (l *leaves) Agents(st *store.Store) ([]knownagents.Agent, *agents.Service) {
-	known := knownagents.All("", st.GoAgent)     // Claude's projects folder as the environment has it each time
+func (l *leaves) Agents() ([]knownagents.Agent, *agents.Service) {
+	known := knownagents.All("")                 // Claude's projects folder as the environment has it each time
 	sysproxy.UseShellEnviron(l.shellEnv.Environ) // Linux only; before the relay, Jira, GitHub or Web Push asks
-	return known, newAgents(l.dir, known, l.shellEnv)
+	return known, newAgents(known, l.shellEnv)
 }
 
 func (l *leaves) Jira(st *store.Store) *jira.Service { return newJira(st, l.dev) }

@@ -1,8 +1,10 @@
 package store
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -25,80 +27,37 @@ func TestTranscriptSettings(t *testing.T) {
 	}
 }
 
-// An agent's Go agent is off until turned on, and kept in settings.json
-// (goAgents, by name) once set, on and off again.
-func TestGoAgentSetting(t *testing.T) {
-	dir := t.TempDir()
-	s := New(dir)
-	if s.GoAgent("codex") {
-		t.Fatal("on by default")
-	}
-	testcheck.NoErr(t, s.SetGoAgent("codex", true))
-	b, err := os.ReadFile(filepath.Join(dir, "settings.json"))
-	testcheck.NoErr(t, err)
-	if !strings.Contains(string(b), `"goAgents": {`) || !strings.Contains(string(b), `"codex": true`) {
-		t.Errorf("written: %s", b)
-	}
-	if !New(dir).GoAgent("codex") || New(dir).GoAgent("other") {
-		t.Error("not kept by agent")
-	}
-	testcheck.NoErr(t, s.SetGoAgent("codex", false))
-	if New(dir).GoAgent("codex") {
-		t.Error("off not kept")
-	}
-}
-
-// A settings.json written before the setting was kept by agent, with
-// codexGoAgent on, reads as Codex's Go agent on. A change written keeps
-// Codex's under goAgents and mirrors it into codexGoAgent, the key
-// v0.52.0 reads, so going back to it keeps the choice (ADR 0108).
-func TestOldCodexGoAgentKeyReads(t *testing.T) {
-	dir := t.TempDir()
-	testcheck.Write(t, filepath.Join(dir, "settings.json"), `{"sleepAfterMinutes": 15, "codexGoAgent": true}`)
-	s := New(dir)
-	if !s.GoAgent("codex") || s.GoAgent("claude") || s.SleepAfter() != 15*time.Minute {
-		t.Fatalf("read: codex %v, claude %v, sleep %v", s.GoAgent("codex"), s.GoAgent("claude"), s.SleepAfter())
-	}
-	testcheck.NoErr(t, s.SetDebugLog(true))
-	b, err := os.ReadFile(filepath.Join(dir, "settings.json"))
-	testcheck.NoErr(t, err)
-	if !strings.Contains(string(b), `"codexGoAgent": true`) || !strings.Contains(string(b), `"codex": true`) {
-		t.Errorf("written: %s", b)
-	}
-	if !New(dir).GoAgent("codex") {
-		t.Error("not kept")
-	}
-	// Turned off, it stays off: the mirror goes with it.
-	testcheck.NoErr(t, s.SetGoAgent("codex", false))
-	b, err = os.ReadFile(filepath.Join(dir, "settings.json"))
-	testcheck.NoErr(t, err)
-	if strings.Contains(string(b), "codexGoAgent") || New(dir).GoAgent("codex") {
-		t.Errorf("turned off, written: %s", b)
-	}
-	// Turned on in a new file, v0.52.0's key is written too.
-	fresh := t.TempDir()
-	testcheck.NoErr(t, New(fresh).SetGoAgent("codex", true))
-	b, err = os.ReadFile(filepath.Join(fresh, "settings.json"))
-	testcheck.NoErr(t, err)
-	if !strings.Contains(string(b), `"codexGoAgent": true`) {
-		t.Errorf("turned on, written: %s", b)
-	}
-}
-
-// A settings.json from when Claude's Go agent was a setting reads as
-// before, the old key ignored, and is gone once a change is written.
-func TestTheOldGoAgentSettingIsIgnored(t *testing.T) {
-	dir := t.TempDir()
-	testcheck.Write(t, filepath.Join(dir, "settings.json"), `{"sleepAfterMinutes":5,"claudeGoAgent":true,"checkUpdates":false}`)
-	s := New(dir)
-	if s.SleepAfter() != 5*time.Minute || s.CheckUpdates() {
-		t.Fatalf("read: sleep %v, updates %v", s.SleepAfter(), s.CheckUpdates())
-	}
-	testcheck.NoErr(t, s.SetTranscriptDays(7))
-	b, err := os.ReadFile(filepath.Join(dir, "settings.json"))
-	testcheck.NoErr(t, err)
-	if strings.Contains(string(b), "claudeGoAgent") || !strings.Contains(string(b), `"sleepAfterMinutes": 5`) {
-		t.Errorf("written: %s", b)
+// A settings.json from when Claude's and then Codex's Go agent was a
+// setting reads as before, the old keys ignored (claudeGoAgent,
+// codexGoAgent, goAgents; ADR 0066, 0142). Once a change is written the
+// old keys are gone but goAgents, which says Codex's is on whatever it
+// said before, so v0.66.0, which reads it, runs Codex as this build does
+// if the user goes back to it (ADR 0108); a file written new has it too.
+func TestTheOldGoAgentSettingsAreIgnored(t *testing.T) {
+	for name, old := range map[string]string{
+		"off": `{"sleepAfterMinutes":5,"claudeGoAgent":true,"goAgents":{"codex":false},"codexGoAgent":true,"checkUpdates":false}`,
+		"on":  `{"sleepAfterMinutes":5,"goAgents":{"codex":true},"checkUpdates":false}`,
+		"new": "",
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			if old != "" {
+				testcheck.Write(t, filepath.Join(dir, "settings.json"), old)
+			}
+			s := New(dir)
+			if old != "" && (s.SleepAfter() != 5*time.Minute || s.CheckUpdates()) {
+				t.Fatalf("read: sleep %v, updates %v", s.SleepAfter(), s.CheckUpdates())
+			}
+			testcheck.NoErr(t, s.SetTranscriptDays(7))
+			b, err := os.ReadFile(filepath.Join(dir, "settings.json"))
+			testcheck.NoErr(t, err)
+			var written map[string]any
+			testcheck.NoErr(t, json.Unmarshal(b, &written))
+			if written["claudeGoAgent"] != nil || written["codexGoAgent"] != nil ||
+				!reflect.DeepEqual(written["goAgents"], map[string]any{"codex": true}) || written["transcriptDays"] != 7.0 {
+				t.Errorf("written: %s", b)
+			}
+		})
 	}
 }
 
@@ -169,16 +128,15 @@ func TestSettingsThatCantBeReadArentKept(t *testing.T) {
 }
 
 // ChangeSettings writes every field it's given at once and leaves the
-// rest; the Go agents it doesn't name stay as they were.
+// rest.
 func TestChangeSettingsInOneWrite(t *testing.T) {
 	dir := t.TempDir()
 	s := New(dir)
-	testcheck.NoErr(t, s.SetGoAgent("a", true))
 	testcheck.NoErr(t, s.SetTranscriptDays(4))
 	sleep, debug, keep := 5*time.Minute, true, false
-	testcheck.NoErr(t, s.ChangeSettings(model.SettingsChange{SleepAfter: &sleep, DebugLog: &debug, KeepTranscripts: &keep, GoAgents: map[string]bool{"b": true}}))
+	testcheck.NoErr(t, s.ChangeSettings(model.SettingsChange{SleepAfter: &sleep, DebugLog: &debug, KeepTranscripts: &keep}))
 	s = New(dir)
-	if s.SleepAfter() != sleep || !s.DebugLog() || s.KeepTranscripts() || s.TranscriptDays() != 4 || !s.CheckUpdates() || !s.GoAgent("a") || !s.GoAgent("b") {
-		t.Errorf("sleep %v, debug %v, keep %v, days %d, updates %v, a %v, b %v", s.SleepAfter(), s.DebugLog(), s.KeepTranscripts(), s.TranscriptDays(), s.CheckUpdates(), s.GoAgent("a"), s.GoAgent("b"))
+	if s.SleepAfter() != sleep || !s.DebugLog() || s.KeepTranscripts() || s.TranscriptDays() != 4 || !s.CheckUpdates() {
+		t.Errorf("sleep %v, debug %v, keep %v, days %d, updates %v", s.SleepAfter(), s.DebugLog(), s.KeepTranscripts(), s.TranscriptDays(), s.CheckUpdates())
 	}
 }

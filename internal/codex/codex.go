@@ -1,18 +1,16 @@
-// Package codex knows what Codex's ACP adapter (codex-acp 2.12.1, which
-// runs the user's Codex) does beyond ACP: how to start it, and its quirks, as
-// its Harness; the chats feature, which knows nothing of Codex, takes that
-// through its interfaces.
+// Package codex knows what Codex's ACP agent does beyond ACP: how to start
+// it, and its quirks, as its Harness; the chats feature, which knows
+// nothing of Codex, takes that through its interfaces. The agent is
+// Nushi's Go agent (codex-acp-go's codexacp, run as `nushid codex-acp`,
+// ADR 0142), which keeps codex-acp's wire shape where Nushi reads it; the
+// facts here were first seen through codex-acp 2.12.1.
 package codex
 
 import (
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
-	"os/exec"
-	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -32,7 +30,7 @@ type Harness struct{}
 // Tests use Harness alone.
 type Local struct{ Harness }
 
-// Info is what Harness is. The adapter's session/delete archives the thread
+// Info is what Harness is. The agent's session/delete archives the thread
 // ($CODEX_HOME/archived_sessions); codex resume offers to unarchive it.
 // Codex finds a session by its id whatever the folder, so it Moves.
 func (Harness) Info() model.HarnessInfo {
@@ -41,73 +39,43 @@ func (Harness) Info() model.HarnessInfo {
 		OtherNotes:  model.NotesOnOne} // after the choice as "user_note: …" (codex-acp-go's askQuestions)
 }
 
-// Start starts the adapter, as claude.Harness does Claude's, running r's
-// CLI, the user's Codex (codex-acp's CODEX_PATH): codex-acp set up in the
-// data folder, which runs it as it is, or Nushi's Go agent when r has no
-// adapter program (the user's setting, agents.Agent.Own; ADR 0142), which
-// runs its native binary when npm installed it (Native). Codex reads its own config and login
-// ($CODEX_HOME, else ~/.codex); Nushi never does.
+// Start starts Nushi's Go agent for Codex (ADR 0142), as claude.Harness
+// does Claude's, running r's CLI, the user's Codex, as its native binary
+// when npm installed it (Native). It needs no Node and nothing set up.
+// Codex reads its own config and login ($CODEX_HOME, else ~/.codex); Nushi
+// never does.
 func (Harness) Start(dir string, r model.AgentRun, client acp.Client, log *slog.Logger) (*agentproc.Agent, error) {
-	if r.Program == "" {
-		cmd, err := goCommand(dir, r.CLI, r.Env)
-		if err != nil {
-			return nil, err
-		}
-		return agentproc.Start(cmd, client, log)
+	cmd, err := goCommand(dir, r.CLI, r.Env)
+	if err != nil {
+		return nil, err
 	}
-	return agentproc.Start(adapterCommand(dir, r), client, log)
+	return agentproc.Start(cmd, client, log)
 }
-
-// adapterCommand is codex-acp, set up in the data folder, in dir with r's
-// environment and r's CLI as CODEX_PATH: npm's launcher stays in front of
-// Codex there, as before the Go agent, since it is what tells Codex how it
-// was installed (Native).
-func adapterCommand(dir string, r model.AgentRun) *exec.Cmd {
-	cmd := exec.Command(r.Node, r.Program) //nolint:gosec,noctx // lives until Stop or Close, not a context; the adapter set up in the data folder (ADR 0037)
-	cmd.Dir = dir
-	cmd.Env = append(slices.Clone(r.Env), "CODEX_PATH="+r.CLI)
-	return cmd
-}
-
-// Adapter is Codex's ACP adapter, as Nushi pins it: adapter/'s
-// package.json names the version, its lockfile every package's (make
-// adapters writes it again, and says the sizes). Its own Codex (the platforms' optional dependencies) is left out: it
-// runs the user's. Only a 20 KB launcher of @openai/codex, a dependency,
-// comes along, unused.
-var Adapter, _ = fs.Sub(adapterFiles, "adapter")
-
-const (
-	AdapterPackage  = "@agentclientprotocol/codex-acp"
-	AdapterBin      = "codex-acp"
-	AdapterDownload = 2_549_646
-	AdapterDisk     = 18_284_544
-)
-
-//go:embed adapter
-var adapterFiles embed.FS
 
 // CLI is Codex's program.
 const CLI = "codex"
 
-// NoSignIn are the sign-in methods codex-acp and the Go agent may offer
-// that Nushi doesn't (ADR 0145): an API key ("api-key", from the request or
-// the environment) and a model gateway ("gateway"), which are the user's
-// keys, and ChatGPT's device code ("chat-gpt-device-code"), whose code and
-// page the agent shows through a URL elicitation Nushi doesn't take.
-// "chat-gpt" stays: the agent opens the browser and waits on its own.
+// NoSignIn are the sign-in methods the Go agent may offer, as codex-acp
+// did, that Nushi doesn't (ADR 0145): an API key ("api-key", from the
+// request or the environment) and a model gateway ("gateway"), which are
+// the user's keys, and ChatGPT's device code ("chat-gpt-device-code"),
+// whose code and page the agent shows through a URL elicitation Nushi
+// doesn't take. "chat-gpt" stays: the agent opens the browser and waits on
+// its own.
 var NoSignIn = []string{"api-key", "chat-gpt-device-code", "gateway"}
 
-// Tested are the Codex versions the adapter was run with: its own (until
-// milestone Z), then the user's (0.172.0 through codex-acp 2.12.1).
+// Tested are the Codex versions Nushi was run with: codex-acp's own (until
+// milestone Z), then the user's (0.163.0 through codex-acp and the Go
+// agent, 0.172.0 through codex-acp 2.12.1; docs/facts/codex.md).
 var Tested = []string{"0.160.1", "0.163.0", "0.172.0"}
 
 // ReadOnlyMode is Codex's read-only sandbox (docs/facts/codex.md).
 func (Harness) ReadOnlyMode() string { return "read-only" }
 
 // Gone says a session/load error means Codex has no rollout of the
-// session (deleted, or never written): codex-acp (2.2.2, 2.12.1) answers
-// Internal error (-32603) with data.details "no rollout found for thread id
-// <id>".
+// session (deleted, or never written): the Go agent answers, as codex-acp
+// (2.2.2, 2.12.1) did, Internal error (-32603) with data.details "no
+// rollout found for thread id <id>", the app-server's message.
 // An archived session ("session <id> is archived. Run `codex unarchive
 // <id>`…") is still Codex's, so it isn't gone.
 func (Harness) Gone(err error) bool {
@@ -122,13 +90,13 @@ func (Harness) Gone(err error) bool {
 	return strings.HasPrefix(d.Details, "no rollout found for thread id ")
 }
 
-// ForkAt says how to fork a session at a message, if the agent is the
-// adapter or the Go agent (codex-acp-go's codexacp, which reads the same
-// meta): the same vendor meta as Claude's adapter takes
-// (`_meta.jetbrains.air.fork`, ADR 0020), which codex-acp honors for any
-// client. Codex cuts the fork after the whole turn that has the message.
+// ForkAt says how to fork a session at a message, if the agent is the Go
+// agent (codex-acp-go's codexacp): the same vendor meta as Claude's agent
+// takes (`_meta.jetbrains.air.fork`, ADR 0020), which codex-acp honored
+// for any client and codexacp reads the same. Codex cuts the fork after
+// the whole turn that has the message.
 func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) map[string]any {
-	if init.AgentInfo == nil || (init.AgentInfo.Name != "@agentclientprotocol/codex-acp" && init.AgentInfo.Name != codexacp.Name) {
+	if init.AgentInfo == nil || init.AgentInfo.Name != codexacp.Name {
 		return nil
 	}
 	return func(messageID string) map[string]any {
@@ -137,13 +105,13 @@ func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) map[s
 	}
 }
 
-// ToolCall reads a command's output, which the adapter sends a client
+// ToolCall reads a command's output, which the agent sends a client
 // without terminals (Nushi) in pieces, as `_meta.terminal_output_delta`,
-// and how it ended, `_meta.terminal_exit`. The call's content is then only
-// a reference to a terminal: its text is the output in a fence, after
-// "Exit code N" when it failed. Only the output's last 64 KiB is kept,
-// said so above it. A call without either is left as it is. An MCP call gets
-// its server and tool, and kind "other" (readMCP).
+// and how it ended, `_meta.terminal_exit`, as codex-acp did. The call's
+// content is then only a reference to a terminal: its text is the output
+// in a fence, after "Exit code N" when it failed. Only the output's last
+// 64 KiB is kept, said so above it. A call without either is left as it
+// is. An MCP call gets its server and tool, and kind "other" (readMCP).
 func (Harness) ToolCall(it *model.Item, meta map[string]any, input json.RawMessage) (ownText bool) {
 	readMCP(it, input)
 	out, _ := meta["terminal_output_delta"].(map[string]any)

@@ -20,13 +20,13 @@ func TestAValueOfAnotherShapeReadsAsNotSet(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "settings.json")
 	testcheck.Write(t, path, `{"sleepAfterMinutes": "x", "keepTranscripts": "yes", "checkUpdates": 1,
-		"debugLog": true, "transcriptDays": 3, "goAgents": {"claude": true, "codex": "on"}}`)
+		"debugLog": true, "transcriptDays": 3}`)
 	s := New(dir)
 	if s.SleepAfter() != defaultSleepAfter || !s.KeepTranscripts() || !s.CheckUpdates() {
 		t.Errorf("not their defaults: sleep %v, keep %v, updates %v", s.SleepAfter(), s.KeepTranscripts(), s.CheckUpdates())
 	}
-	if !s.DebugLog() || s.TranscriptDays() != 3 || !s.GoAgent("claude") || s.GoAgent("codex") {
-		t.Errorf("the rest: debug %v, days %v, claude %v, codex %v", s.DebugLog(), s.TranscriptDays(), s.GoAgent("claude"), s.GoAgent("codex"))
+	if !s.DebugLog() || s.TranscriptDays() != 3 {
+		t.Errorf("the rest: debug %v, days %v", s.DebugLog(), s.TranscriptDays())
 	}
 	testcheck.NoErr(t, s.SetTranscriptDays(4))
 	b, err := os.ReadFile(path)
