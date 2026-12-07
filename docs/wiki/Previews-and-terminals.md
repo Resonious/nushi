@@ -181,7 +181,7 @@ The browser's tabs sit in its top row, level with the chat's header. The bar und
 
 In a very narrow window the details panel can't show at all, and its button is off.
 
-If your project lists dev servers in a launch file (`.claude/launch.json` or `.agents/launch.json`), the **Servers** button starts and stops them. **Logs** shows a server's output. A server marked **Agent can't name it** has a name the agent can't use. Names may use only letters, digits and `: _ . -`. Start that server from the menu, or rename it in the launch file.
+If your project lists dev servers in a launch file (`.claude/launch.json` or `.agents/launch.json`), the **Servers** button starts and stops them. The menu follows the file: an edit, yours or the agent's, shows in it at once. **Logs** shows a server's output. A server marked **Agent can't name it** has a name the agent can't use. Names may use only letters, digits and `: _ . -`. Start that server from the menu, or rename it in the launch file.
 
 Two settings go on an entry in the launch file, inside a `"nushi"` object. Claude desktop ignores it.
 

@@ -10,6 +10,8 @@ Amended 2026-11-24 (Ready, Ports): a server is ready when the dial and the HEAD 
 
 Amended 2026-12-07 (issue 140, ADR 0095's `nushi` object): a server with `noPort` gets no port, no `PORT` and no dial; it is running from its start until its program ends. A port only guessed (the 3000 an entry naming none falls back on) is still offered and dialed, but no answer there after 180 s shows muted, "No answer on guessed port 3000", not as a warning: the guess may be what's wrong. A server with `noTab` opens no tab on its start, the user's or the agent's; a click on its name still does.
 
+Amended 2026-12-07 (issue 71, `servers_changed` on a launch file's change): the daemon watches the launch files of the last eight folders listed (`internal/launchwatch`: kqueue on macOS, inotify on Linux, no timer) and sends the folder's `servers_changed` when one is made, written, saved by rename or removed, so an open menu lists it again.
+
 ## Context
 Claude desktop's Servers button was asked for: the dev servers a project configures (its launch files, ADR 0095) listed beside the browser tab (ADR 0094), each run and stopped from its row, its page opening beside the chat. Claude desktop runs them in its app and gives its agent `preview_*` tools; Nushi's app comes and goes while the daemon keeps chats and terminals, and six agents run there, four without MCP. Design and review: the browser design's D7 and D10 (docs/facts/claude.md has what Claude does).
 

@@ -60,6 +60,18 @@ type Env interface {
 	Environ() []string
 }
 
+// Watcher tells, through the servers_changed it publishes, when a
+// folder's launch files change (launchwatch.Watcher): a menu showing
+// them lists them again.
+type Watcher interface {
+	// Watch watches a folder's launch files, and its main checkout's
+	// (launchfile.Read's main), from now on.
+	Watch(folder, main string)
+	// Keep stops watching the folders keep says no to.
+	Keep(keep func(folder string) bool)
+	Close()
+}
+
 // Options are what New needs.
 type Options struct {
 	Chats   Chats
@@ -70,6 +82,9 @@ type Options struct {
 	// Record keeps running servers' processes, for the next daemon to
 	// stop after a crash; nil: none kept.
 	Record Record
+	// LaunchFiles watches the launch files of the folders listed; nil:
+	// none.
+	LaunchFiles Watcher
 }
 
 // State is where a server is.
@@ -412,6 +427,9 @@ func (s *Service) release() {
 	}
 	s.stopWhere(func(sv *server) bool { return !used[sv.folder] }, ByNushi)
 	s.dropEnded(func(sv *server) bool { return !used[sv.folder] })
+	if s.LaunchFiles != nil {
+		s.LaunchFiles.Keep(func(folder string) bool { return used[folder] })
+	}
 }
 
 // dropEnded forgets the ended servers which says yes to.
@@ -465,4 +483,7 @@ func (s *Service) CloseAll() {
 	s.closed = true
 	s.mu.Unlock()
 	s.stopWhere(func(*server) bool { return true }, ByNushi)
+	if s.LaunchFiles != nil {
+		s.LaunchFiles.Close()
+	}
 }
