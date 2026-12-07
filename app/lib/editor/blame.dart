@@ -131,6 +131,10 @@ class FileBlame extends ChangeNotifier implements ValueListenable<Blamed?> {
   /// Turns its Blame on or off, for as long as its tab is open.
   void turn({required bool on}) => chat.files.blame(path, on: on);
 
+  /// What turning it on or off says: the files bar's button's tooltip
+  /// and the source's right-click menu's row.
+  String get toggleLabel => _on ? 'Hide blame' : 'Show blame';
+
   void _switched() {
     final on = chat.files.blamed.value.contains(path);
     if (on == _on) return;

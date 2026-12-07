@@ -13,7 +13,6 @@ import 'package:nushi/files/view_options.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys/keys.dart';
 import 'package:nushi/native/conventions.dart';
-import 'package:nushi/preview/preview.dart' show PreviewKind;
 import 'package:nushi/preview/preview_path.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/theme/theme.dart';
@@ -108,7 +107,7 @@ class FilesBar extends StatelessWidget {
             // folds too.
             final source =
                 shown != null && shown.switches && room >= _button + _gap;
-            final blame = shown != null && _blames(shown);
+            final blame = shown != null && shown.blames;
             return Row(
               children: [
                 SizedBox(width: start),
@@ -141,25 +140,11 @@ class FilesBar extends StatelessWidget {
     );
   }
 
-  /// Whether [shown] has Blame: text.
-  bool _blames(ShownFile shown) =>
-      shown.kind != PreviewKind.image &&
-      shown.kind != PreviewKind.pdf &&
-      !shown.watch.notText;
-
-  /// Turns [shown]'s Blame on or off; on, a rendered file shows its
-  /// Source, where the lines are.
-  static void _toggleBlame(ShownFile shown) {
-    final on = !shown.blame.on;
-    if (on && !shown.showsSource && shown.switches) shown.showSource(on: true);
-    shown.blame.turn(on: on);
-  }
-
   /// The room [shown]'s path and buttons need before the buttons fold.
   double _least(BuildContext context, ShownFile shown) {
     // Its page's actions, Blame and Show in Finder; the source button
     // stays.
-    final count = shown.actions(context).length + 1 + (_blames(shown) ? 1 : 0);
+    final count = shown.actions(context).length + 1 + (shown.blames ? 1 : 0);
     return _pathLeast + (count + (shown.switches ? 1 : 0)) * _button;
   }
 
@@ -192,10 +177,10 @@ class FilesBar extends StatelessWidget {
         if (blame)
           IconTap(
             Icons.history,
-            tooltip: shown.blame.on ? 'Hide blame' : 'Show blame',
+            tooltip: shown.blame.toggleLabel,
             padding: IconTap.header,
             lit: shown.blame.on,
-            onTap: () => _toggleBlame(shown),
+            onTap: shown.toggleBlame,
           ),
         if (source)
           SourceButton(
@@ -243,7 +228,7 @@ class FilesBar extends StatelessWidget {
         'Blame',
         icon: Icons.history,
         checked: shown.blame.on,
-        onPick: () => _toggleBlame(shown),
+        onPick: shown.toggleBlame,
       ),
     for (final (icon, tooltip, _, onTap) in shown.actions(context))
       MenuEntry(tooltip, icon: icon, onPick: onTap),

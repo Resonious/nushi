@@ -12,15 +12,15 @@ import 'package:nushi/preview/preview_path.dart' show copiedPath;
 
 // The right-click menu in a file's source in the Files pane (issue 75), as
 // an editor has one: Copy, Copy path with the line, Quote in reply, Find
-// where the view has it, and the file shown in the file manager or opened
-// in the default text editor.
+// where the view has it, Blame where the file has it, and the file shown
+// in the file manager or opened in the default text editor.
 
 /// What a file's source in the Files pane offers on its right-click menu,
 /// past what its text does itself: the file ([path], as its tab names it,
 /// and the chat's [folder], which a copied path is relative to), a quote
 /// of its lines as a reply card in the chat's box ([onQuote]), showing it
-/// in the file manager ([onReveal]) and opening it in the default text
-/// editor ([onOpen]).
+/// in the file manager ([onReveal]), opening it in the default text
+/// editor ([onOpen]) and its Blame's row ([blame]).
 class SourceActions {
   const new({
     required this.folder,
@@ -28,6 +28,7 @@ class SourceActions {
     required this.onQuote,
     required this.onReveal,
     required this.onOpen,
+    this.blame,
   });
 
   final String folder;
@@ -35,6 +36,11 @@ class SourceActions {
   final void Function(Reply reply) onQuote;
   final VoidCallback onReveal;
   final VoidCallback onOpen;
+
+  /// The row turning the file's Blame on or off, worked out as the menu
+  /// opens (its words say which); where the file has no Blame, it or its
+  /// row is null and the menu has none.
+  final MenuEntry? Function()? blame;
 
   /// The path a Copy path copies for [line] (from 1): the path line's
   /// copy ([copiedPath]) and the line, as `docs/a.md:12`.
@@ -63,7 +69,8 @@ class SourceActions {
   /// none). Copy and Quote in reply want a selection; Copy path takes its
   /// first line, else the clicked one. [onFind] (the editor's) adds Find;
   /// [onCut] and [onPaste] (an editor that can be written) Cut and Paste;
-  /// [folds] (the code view's Fold all and Unfold all) a group after Find.
+  /// [folds] (the code view's Fold all and Unfold all) a group after Find,
+  /// which ends with the file's [blame] row, the view's to switch too.
   List<MenuEntry> entries(
     BuildContext context, {
     required String selected,
@@ -76,6 +83,7 @@ class SourceActions {
     List<MenuEntry> folds = const [],
   }) {
     final some = selected.isNotEmpty && first != null;
+    final blame = this.blame?.call();
     return [
       if (editing)
         MenuEntry(
@@ -115,7 +123,11 @@ class SourceActions {
         MenuEntry.divider,
         MenuEntry('Find…', shortcut: keyLabel(findKey), onPick: onFind),
       ],
-      if (folds.isNotEmpty) ...[MenuEntry.divider, ...folds],
+      if (folds.isNotEmpty || blame != null) ...[
+        MenuEntry.divider,
+        ...folds,
+        ?blame,
+      ],
       MenuEntry.divider,
       MenuEntry(conventions.reveal, onPick: onReveal, running: ''),
       MenuEntry('Open in your editor', onPick: onOpen, running: ''),

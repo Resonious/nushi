@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes/file_tree.dart' show FileList;
 import 'package:nushi/chats/chat.dart';
@@ -124,6 +125,20 @@ Finder get _hide => find.byTooltip('Hide blame');
 
 Future<void> _turnOn(WidgetTester tester) async {
   await tester.tap(_button);
+  await tester.pumpAndSettle();
+}
+
+/// A right-click on the editor's line 2, past its text's start.
+Future<void> _rightClickEditor(WidgetTester tester) async {
+  final at = onNewEngine
+      ? sumiController(tester).globalRectOfLines(1, 1)!.centerLeft +
+            const Offset(160, 0)
+      : tester.getRect(editorText).topLeft + const Offset(160, 46);
+  await tester.tapAt(
+    at,
+    buttons: kSecondaryButton,
+    kind: PointerDeviceKind.mouse,
+  );
   await tester.pumpAndSettle();
 }
 
@@ -535,6 +550,76 @@ void main() {
       await endEditor(tester, d);
     }, variant: onMacEngines);
 
+    testWidgets("the source's right-click menu: Show blame turns it on as "
+        "the bar's button does, Hide blame off", (tester) async {
+      final answer = Completer<Object>();
+      final (d, fake) = await _open(tester, blame: answer.future);
+      await _rightClickEditor(tester);
+      expect(menuItem('Hide blame'), findsNothing);
+      await tester.tap(menuItem('Show blame'));
+      await tester.pump();
+      expect(menuItem('Show blame'), findsNothing, reason: 'the menu shut');
+      expect(chatC(d).files.blamed.value, {'main.go'});
+      expect(_asked(fake), hasLength(1));
+      // The bar's button lit, and the path row says it's under way.
+      await tester.pump(Waits.slow);
+      expect(_hide, findsOneWidget);
+      expect(find.text('Blaming…'), findsOneWidget);
+      answer.complete(GetBlameResponse(runs: blameRuns));
+      await tester.pumpAndSettle();
+      expect(_editorBlames(tester), isTrue);
+
+      await _rightClickEditor(tester);
+      expect(menuItem('Show blame'), findsNothing);
+      await tester.tap(menuItem('Hide blame'));
+      await tester.pumpAndSettle();
+      expect(chatC(d).files.blamed.value, isEmpty);
+      expect(_editorBlames(tester), isFalse);
+      expect(_button, findsOneWidget);
+      await endEditor(tester, d);
+    }, variant: onMacEngines);
+
+    testWidgets("a rendered file's source: the menu's Blame keeps the "
+        'source showing either way', (tester) async {
+      final (d, fake) = await openEditor(
+        tester,
+        {'README.md': utf8.encode('# Notes\n\nSome words.\n')},
+        open: ['README.md'],
+        readOnly: {'README.md'},
+      );
+      fake.blames['/Users/me/nushi/README.md'] = GetBlameResponse(
+        runs: [
+          blameRun(1, 3, blameStart, 'Ada', const Duration(days: 3), 'Notes'),
+        ],
+      );
+      await tester.tap(find.byType(SourceButton));
+      await tester.pumpAndSettle();
+      Future<void> pick(String label) async {
+        await tester.tapAt(
+          codeTextReadOnly
+              ? pointAt(tester, 'Some words.', dx: 20)
+              : tester.getCenter(
+                  find.textContaining('Some words.', findRichText: true).first,
+                ),
+          buttons: kSecondaryButton,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(menuItem(label));
+        await tester.pumpAndSettle();
+      }
+
+      await pick('Show blame');
+      expect(chatC(d).files.blamed.value, {'README.md'});
+      expect(find.byType(BlameEntry), findsOneWidget);
+      expect(_hide, findsOneWidget);
+      await pick('Hide blame');
+      expect(chatC(d).files.blamed.value, isEmpty);
+      expect(find.byType(BlameEntry), findsNothing);
+      expect(chatC(d).files.sources.contains('README.md'), isTrue);
+      await endEditor(tester, d);
+    }, variant: macCodeViews);
+
     testWidgets("Changes' file menu: Blame opens the file with Blame on", (
       tester,
     ) async {
@@ -581,6 +666,21 @@ void main() {
 
   for (final brightness in Brightness.values) {
     final theme = brightness.name;
+    renderTest("renders: the source's right-click menu, Blame off and on, "
+        '$theme', (tester) async {
+      final (d, _) = await _open(tester, brightness: brightness);
+      final app = find.byType(NushiApp);
+      final e = onNewEngine ? 'sumi_' : '';
+      await _rightClickEditor(tester);
+      await render(tester, app, 'blame_menu_${e}off_$theme');
+      await tester.tap(menuItem('Show blame'));
+      await tester.pumpAndSettle();
+      await _rightClickEditor(tester);
+      await render(tester, app, 'blame_menu_${e}on_$theme');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await endEditor(tester, d);
+    }, variant: onMacEngines);
     for (final width in [1700.0, 720.0]) {
       renderTest('renders: Blame off and on, its hover, ${width.toInt()}, '
           '$theme', (tester) async {

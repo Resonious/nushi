@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:nushi/actions/app_actions.dart' show findKey;
 import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/menu.dart' show MenuEntry;
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/editor/blame.dart';
 import 'package:nushi/editor/blame_gutter.dart';
@@ -29,6 +30,8 @@ import 'package:nushi/web/diagram_page.dart';
 import 'package:nushi/web/web_find.dart';
 import 'package:nushi/web/web_page.dart';
 import 'package:nushi/web/web_views.dart';
+
+part 'file_view_blame.dart';
 
 /// The file the Files pane's viewer shows (ADR 0123), and what lives as
 /// long as it shows: its watch, its web view or diagram, its edit's coming
@@ -59,20 +62,8 @@ final class ShownFile {
   late final LineBase lines;
 
   /// Who last changed each of its lines, while its Blame is on (issue
-  /// #78).
+  /// #78; [ShownBlame]).
   late final FileBlame blame;
-
-  /// [blame]'s answer for a view, its press opening a line's commit;
-  /// null while Blame is off, and for a source shown [reformatted], whose
-  /// lines aren't git's (the path row says so, and no gutter is kept).
-  BlameShown? blameShown(BuildContext context) => switch (blame.value) {
-    _ when reformatted => null,
-    final blamed? => BlameShown(
-      blamed,
-      onOpen: (commit) => openBlamedCommit(context, daemon, chat, commit),
-    ),
-    null => null,
-  };
 
   (String, bool)? _pretty; // whether a version, by its sha, is reformatted
 
@@ -159,6 +150,7 @@ final class ShownFile {
     },
     onReveal: reveal,
     onOpen: () => native.desktop.openAsText(abs),
+    blame: blameEntry,
   );
 
   /// Whether it has the source button: a file that renders, but a diagram

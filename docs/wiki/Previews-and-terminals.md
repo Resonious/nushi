@@ -62,11 +62,11 @@ A file with a dot and no marks always says why next to its path: **Not in a git 
 
 Blame shows, beside each line number, who last changed that line and when, as git has it.
 
-1. In the Files pane, open the file and click **Show blame** (the clock with an arrow, in the row with the file's path).
+1. In the Files pane, open the file and click **Show blame** (the clock with an arrow, in the row with the file's path), or right-click its text and pick **Show blame**.
 2. Each run of lines shows its author's name and how long ago (**3h**, **5w**, **1y**) on its first line. Lines you or the agent haven't committed say **Not committed**. In a narrow pane only how long ago shows (**new** for lines not committed); point at it for the name.
 3. Point at a name to see the commit's subject, the full name, the date and the short id.
 4. Click a name to open that commit in the **Changes** tab's **Commits**. A commit Commits doesn't list (older than the branch's commits, or from another repository) has its id copied instead, and Nushi says so.
-5. Click **Hide blame** to turn it off.
+5. Click **Hide blame**, or pick it from the right-click menu, to turn it off.
 
 From the **Changes** tab, right-click a file and pick **Blame** to open it in the Files pane with Blame on.
 
@@ -135,6 +135,7 @@ Right-click in a file's text in the Files pane to get an editor's menu.
 - **Quote in reply**: the selected lines go into the chat's message box as a quote, with the file and line numbers. Type your message under it and send.
 - **Find…** (⌘F): find in the file.
 - **Fold all** and **Unfold all**, in a file that shows read-only (see below).
+- **Show blame** or **Hide blame**: turns Blame on or off, as the clock button does.
 - **Show in Finder** (Show in Folder on Linux, Show in Explorer on Windows) and **Open in your editor**, your default text editor.
 
 While you're editing, **Cut** and **Paste** are there too. Copy, Cut and Quote in reply need a selection. Right-clicking inside your selection keeps it; in a read-only file, right-clicking outside it moves the cursor there, as in any text field.

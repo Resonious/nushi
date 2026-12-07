@@ -1,10 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/composer/replies.dart' show Reply;
+import 'package:nushi/controls/menu.dart' show MenuEntry;
 import 'package:nushi/editor/source_menu.dart';
 import 'package:nushi/editor/sumi_menu.dart';
 import 'package:nushi/editor/sumi_theme.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/native/conventions.dart';
 import 'package:sumi/sumi.dart';
 
 import 'harness.dart';
@@ -22,9 +24,10 @@ const _text =
     '}\n';
 
 final class _Menu {
-  new(this.controller);
+  new(this.controller, {this.blame});
 
   final CodeTextController controller;
+  final MenuEntry? Function()? blame;
   final quoted = <Reply>[];
   final focus = FocusNode(debugLabel: 'code view');
   int found = 0;
@@ -35,6 +38,7 @@ final class _Menu {
     onQuote: quoted.add,
     onReveal: () {},
     onOpen: () {},
+    blame: blame,
   );
 
   /// The menu over a code view of [controller], with Find….
@@ -235,6 +239,46 @@ void main() {
       await m.press(tester, 0);
       expect(menuItemOn(tester, 'Fold all'), isFalse);
       expect(menuItemOn(tester, 'Unfold all'), isFalse);
+    });
+  });
+
+  // The file's Blame row (issue #78): where the Files pane's file has
+  // Blame, last in the view's group with Fold all and Unfold all; none
+  // where it has none.
+  group('the Blame row', () {
+    testWidgets('after Unfold all, before Show in Finder; picking it runs '
+        'its pick', (tester) async {
+      var picked = 0;
+      final c = CodeTextController(_text, readOnly: true);
+      addTearDown(c.dispose);
+      final m = _Menu(
+        c,
+        blame: () => MenuEntry('Show blame', onPick: () => picked++),
+      );
+      await m.show(tester);
+      await m.press(tester, 0);
+      double y(String label) => tester.getCenter(menuItem(label)).dy;
+      expect(y('Unfold all'), lessThan(y('Show blame')));
+      expect(y('Show blame'), lessThan(y(conventions.reveal)));
+      await tester.tap(menuItem('Show blame'));
+      await tester.pumpAndSettle();
+      expect(picked, 1);
+      expect(menuItem('Show blame'), findsNothing);
+    });
+
+    testWidgets('none without Blame', (tester) async {
+      for (final blame in [null, () => null]) {
+        final c = CodeTextController(_text, readOnly: true);
+        addTearDown(c.dispose);
+        final m = _Menu(c, blame: blame);
+        await m.show(tester);
+        await m.press(tester, 0);
+        expect(menuItem('Fold all'), findsOneWidget);
+        expect(find.text('Show blame'), findsNothing);
+        expect(find.text('Hide blame'), findsNothing);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+      }
     });
   });
 }
