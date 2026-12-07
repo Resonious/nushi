@@ -45,16 +45,17 @@ func (s *Service) notQuiet() string {
 	return ""
 }
 
-// Holding says what keeps each chat that isn't quiet from resting, for
-// the restart's wait to show; it changes nothing. A side chat's hold is
-// its chat's (the app lists only those: ADR 0056 wants no hold it can't
-// show), unless that chat holds by itself.
+// Holding says what keeps each chat that holds the restart
+// (holdsRestartLocked) from resting, for the restart's wait to show; it
+// changes nothing. A side chat's hold is its chat's (the app lists only
+// those: ADR 0056 wants no hold it can't show), unless that chat holds by
+// itself.
 func (s *Service) Holding() []model.Hold {
 	open := s.openChats()
 	own, sides := map[string]string{}, map[string]string{}
 	for _, c := range open {
 		c.mu.Lock()
-		if !c.quietLocked() {
+		if c.holdsRestartLocked() {
 			if why, side := c.holdLocked(); c.parent == nil {
 				own[c.id] = why
 			} else {
@@ -74,6 +75,17 @@ func (s *Service) Holding() []model.Hold {
 	}
 	slices.SortFunc(out, func(a, b model.Hold) int { return strings.Compare(a.ChatID, b.ChatID) })
 	return out
+}
+
+// holdsRestartLocked says the chat holds the restart: it isn't quiet,
+// and not only for background work its items show running in an archived
+// chat with no agent. Archiving stopped its agent (an archived side
+// chat's session is closed), so nothing of it runs to wait for or stop.
+func (c *chat) holdsRestartLocked() bool {
+	if c.record.Archived && c.agent == nil {
+		return !c.quietBesidesBackgroundLocked()
+	}
+	return !c.quietLocked()
 }
 
 // holdLocked is why a chat that isn't quiet isn't, in a few words: own

@@ -48,3 +48,34 @@ func TestRestAndUnrest(t *testing.T) {
 		t.Errorf("after Unrest, the agent got %q", got)
 	}
 }
+
+// An archived chat's agent is stopped, so background work its items still
+// show running (a copy written so before kept ended its chat's workflow)
+// runs nowhere: it holds no restart. A queue it kept still does.
+func TestAnArchivedChatsBackgroundWorkHoldsNothing(t *testing.T) {
+	svc, agent, c := newChat(t, `{"sessionId":"s1"}`, &memModes{})
+	agent.updates = []acp.SessionUpdate{chunk("m1", "ok")}
+	turn(t, svc, c, "one")
+	testcheck.NoErr(t, svc.Archive(c.id, true))
+	c.mu.Lock()
+	c.items = append(c.items, model.Item{ID: "toolu_wf", Kind: model.ToolCall, Status: "completed", Title: "Workflow",
+		Workflow: &model.Workflow{State: model.RunRunning, RunningCount: 1, Running: []string{"map:a"}}})
+	agentless := c.agent == nil
+	c.mu.Unlock()
+	if !agentless {
+		t.Fatal("the archived chat has an agent")
+	}
+	if holds := svc.Holding(); len(holds) != 0 {
+		t.Errorf("holding %+v", holds)
+	}
+	if ok, holding := svc.Rest(); !ok {
+		t.Errorf("Rest = %v, %q", ok, holding)
+	}
+	svc.Unrest()
+	c.mu.Lock()
+	c.queue = append(c.queue, model.Message{Text: "later"})
+	c.mu.Unlock()
+	if holds := svc.Holding(); len(holds) != 1 || holds[0].Why != "a message queued" {
+		t.Errorf("with a message queued, holding %+v", holds)
+	}
+}

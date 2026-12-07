@@ -130,9 +130,13 @@ func (c *chat) idleLocked(after time.Duration) bool {
 // command or Monitor, a workflow), and nothing moves, rewinds or reopens
 // it.
 func (c *chat) quietLocked() bool {
+	return c.quietBesidesBackgroundLocked() && len(c.backgroundWorkLocked()) == 0
+}
+
+// quietBesidesBackgroundLocked is quietLocked but for background work.
+func (c *chat) quietBesidesBackgroundLocked() bool {
 	return !c.busyLocked() && c.started.IsZero() && !c.ownTurn && !c.answeringLocked() && !c.steering && c.sendingNow == 0 &&
-		len(c.queue) == 0 && !c.waitsLocked() && len(c.probes) == 0 &&
-		len(c.backgroundWorkLocked()) == 0
+		len(c.queue) == 0 && !c.waitsLocked() && len(c.probes) == 0
 }
 
 // workingLocked says why verb (a Move, a rewind, keeping a side chat,
