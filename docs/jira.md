@@ -10,7 +10,7 @@ Settings › Jira adds a Jira Cloud site: its address, your email, and an API to
 
 ## The task list
 
-⌘J (View › Jira, or Jira at the sidebar's foot) shows Jira in the chat's place, as a task list.
+⌘J (View › Jira, or Jira at the sidebar's foot) shows Jira in the chat's place, as a task list. The sidebar's Jira shows once a site is set up: it comes as you add the first one in Settings and goes as you remove the last. Without one, ⌘J, View › Jira and ⌘K still open Jira, which links to Settings › Jira.
 
 **Lists:** your open issues, in a card for each status; or the active sprint of a board you pick, a saved search, or JQL that completes fields, operators and values as you type. With several sites, "All sites" lists your open issues from each; a site that fails is named in the error line with why, and the others still show (a site that fails on a refresh keeps its last rows, and the bar says "Couldn't refresh, as of" the last time every site answered).
 

@@ -157,7 +157,8 @@ void main() {
     ]) {
       testWidgets('rows in their colors, one selected ($name)', (tester) async {
         viewport(tester, const Size(400, 600));
-        final d = await FakeDaemon(_chats()).connect(tester);
+        final fake = FakeDaemon(_chats())..jiraSites = [aJiraSite()];
+        final d = await fake.connect(tester);
         d.select('amber-chat');
         await tester.pumpWidget(
           themed(

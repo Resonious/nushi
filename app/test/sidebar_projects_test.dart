@@ -350,9 +350,10 @@ void main() {
       sidebarProjects.value = {_parcel, _cubby};
       // In a window of a size, which a menu's width goes by.
       viewport(tester, const Size(560, 420));
-      final d = await FakeDaemon([
+      final fake = FakeDaemon([
         chat('a', 'claude', 'Wire the parcel', folder: _parcel),
-      ]).connect(tester);
+      ])..jiraSites = [aJiraSite()];
+      final d = await fake.connect(tester);
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) => ToastHost(child: child!),

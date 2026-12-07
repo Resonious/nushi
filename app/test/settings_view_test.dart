@@ -425,10 +425,10 @@ void main() {
       'do, as they show', (tester) async {
     final fake = settingsFake();
     final asked = <String>[];
+    // ListJiraSites asks the daemon only (the sidebar's Jira row lists the
+    // sites as the app opens): CheckJiraSite is what reaches Jira.
     fake.on((input) {
-      if (input is ListGitHubHostsRequest ||
-          input is ListJiraSitesRequest ||
-          input is CheckJiraSiteRequest) {
+      if (input is ListGitHubHostsRequest || input is CheckJiraSiteRequest) {
         asked.add(input.runtimeType.toString());
       }
       return null;

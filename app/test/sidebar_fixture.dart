@@ -100,8 +100,9 @@ List<Chat> arrangeChats() => [
 /// (the window's unless given) in a window of [size], over [chats]
 /// ([arrangeChats] unless given), still (no ring turns) unless not
 /// [still], in [tokens]; [icons], the projects' icons the daemon has, by
-/// folder. Settled, or one frame when not [settle]. The window is a
-/// repaint boundary keyed `screen`, the sidebar's box one keyed `shot`.
+/// folder; a Jira site set up, so the foot has its Jira row. Settled, or
+/// one frame when not [settle]. The window is a repaint boundary keyed
+/// `screen`, the sidebar's box one keyed `shot`.
 Future<(Daemon, FakeDaemon)> arrangedSidebar(
   WidgetTester tester, {
   List<Chat>? chats,
@@ -114,7 +115,9 @@ Future<(Daemon, FakeDaemon)> arrangedSidebar(
   Map<String, List<int>> icons = const {},
 }) async {
   viewport(tester, size);
-  final fake = FakeDaemon(chats ?? arrangeChats())..projectIcons.addAll(icons);
+  final fake = FakeDaemon(chats ?? arrangeChats())
+    ..projectIcons.addAll(icons)
+    ..jiraSites = [aJiraSite()];
   final d = await fake.connect(tester);
   await tester.pumpWidget(
     RepaintBoundary(
