@@ -157,9 +157,10 @@ func TestTranscriptRefuses(t *testing.T) {
 }
 
 // Model is the open chat's model option, else the model its record was
-// last put on; AgentTitle the agent as people read it.
+// last put on, neither read from a copy; AgentTitle the agent as people
+// read it.
 func TestModelAndAgentTitle(t *testing.T) {
-	svc, _, c, _, _ := lettingGo(t, nil)
+	svc, _, c, copies, _ := lettingGo(t, nil)
 	c.mu.Lock()
 	c.config = []model.ConfigOption{{ID: "model", Category: "model", Current: "sonnet"}}
 	rec := c.record
@@ -169,6 +170,9 @@ func TestModelAndAgentTitle(t *testing.T) {
 	}
 	if got := svc.Model(model.ChatRecord{ID: "stored", Picks: map[string]string{"model": "local\x1fneon"}}); got != "local/neon" {
 		t.Errorf("stored: %q", got)
+	}
+	if n := copies.reads.Load(); n != 0 {
+		t.Errorf("%d reads of a copy for the model", n)
 	}
 	if svc.AgentTitle("claude") != "Claude" || svc.AgentTitle("unknown") != "unknown" {
 		t.Errorf("titles %q %q", svc.AgentTitle("claude"), svc.AgentTitle("unknown"))
