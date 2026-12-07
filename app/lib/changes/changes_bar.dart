@@ -30,15 +30,32 @@ const double _roomyFrom = 560;
   required bool send,
   required bool split,
   required bool changed,
+  required bool push,
 }) => (
-  long: 640 + (send ? 170 : 0) + (split ? 20 : 0) + (changed ? 110 : 0),
+  long:
+      640 +
+      (send ? 170 : 0) +
+      (split ? 20 : 0) +
+      (changed ? 110 : 0) +
+      (push ? 125 : 0),
   // Without the menu: the scopes, the files' line and the buttons take
   // about 380, Send to agent's long label 160 (its ▾ 20 more, its arrow
   // gone) and Changed: Reload 110.
-  plain: 380 + (send ? 160 : 0) + (split ? 20 : 0) + (changed ? 110 : 0),
+  // Push takes about 125 with its gap (its widest label's width, which
+  // it keeps).
+  plain:
+      380 +
+      (send ? 160 : 0) +
+      (split ? 20 : 0) +
+      (changed ? 110 : 0) +
+      (push ? 125 : 0),
   roomy: max(
     _roomyFrom,
-    480 + (send ? 90 : 0) + (split ? 40 : 0) + (changed ? 60 : 0),
+    480 +
+        (send ? 90 : 0) +
+        (split ? 40 : 0) +
+        (changed ? 60 : 0) +
+        (push ? 80 : 0),
   ),
 );
 
@@ -55,8 +72,9 @@ const _ownFolder = "Chat's folder";
 /// The Changes view's bar: the related worktrees' menu, the [scopes] as a
 /// filled control ([scope] picked; ADR 0111), the [files]' count and
 /// lines, Changed when the worktree shown is [behind] what was read, Send
-/// to agent, and the list's tree or list, the diff side by side or
-/// unified, and Reload ([onAgain], off while [reloading]). [stale] what's
+/// to agent, [push] (the chat's own branch's Push), and the list's tree
+/// or list, the diff side by side or unified, and Reload ([onAgain], off
+/// while [reloading]). [stale] what's
 /// shown is dimmed under a spinner.
 class ChangesBar extends StatelessWidget {
   const new({
@@ -68,6 +86,7 @@ class ChangesBar extends StatelessWidget {
     required this.behind,
     required this.reloading,
     required this.onAgain,
+    this.push,
     super.key,
   });
 
@@ -79,6 +98,9 @@ class ChangesBar extends StatelessWidget {
   final bool behind;
   final bool reloading;
   final VoidCallback onAgain;
+
+  /// The chat's own branch's Push, given whether the bar is short.
+  final Widget Function({required bool short})? push;
 
   /// The bar's height.
   static const height = 44.0;
@@ -98,7 +120,12 @@ class ChangesBar extends StatelessWidget {
           final menu = related.list.isNotEmpty;
           // With a side chat, Send to agent has a ▾ (send_where.dart).
           final split = unsent > 0 && chat.side.value != null;
-          final needs = _needs(send: unsent > 0, split: split, changed: behind);
+          final needs = _needs(
+            send: unsent > 0,
+            split: split,
+            changed: behind,
+            push: push != null,
+          );
           // Short labels while the long ones don't fit, beside the
           // worktrees' menu or in a narrow window's pane: the list under
           // it shows the files.
@@ -190,6 +217,7 @@ class ChangesBar extends StatelessWidget {
                       // Beside the menu, its ▾ takes the count's room.
                       bare: short && split && menu,
                     ),
+                  ?push?.call(short: short),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     // Closer in a narrow bar: the scopes' control is a few

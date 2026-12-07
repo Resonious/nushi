@@ -1,8 +1,10 @@
 package api
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -50,6 +52,99 @@ func TestStageAndCommitThroughTheAPI(t *testing.T) {
 	}
 	if _, err := d.CommitStaged(ctx, connect.NewRequest(&nushiv1.CommitStagedRequest{Folder: repo})); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Errorf("a device committed: %v", err)
+	}
+}
+
+// A change block is staged through the API with the token GetDiff gave;
+// an old token says the file moved, by its reason; a device can't.
+func TestStageHunksThroughTheAPI(t *testing.T) {
+	repo := t.TempDir()
+	testcheck.Git(t, repo, "init", "-q", "-b", "main")
+	testcheck.Write(t, filepath.Join(repo, "f.txt"), "a\nb\nc\nd\n")
+	testcheck.Git(t, repo, "add", ".")
+	testcheck.Git(t, repo, "commit", "-q", "-m", "init")
+	testcheck.Write(t, filepath.Join(repo, "f.txt"), "A\nb\nc\nD\n")
+
+	c := client(t, New(Services{}))
+	ctx := t.Context()
+	diff, err := c.GetDiff(ctx, connect.NewRequest(&nushiv1.GetDiffRequest{Folder: repo}))
+	if err != nil || len(diff.Msg.Files) != 1 || diff.Msg.Files[0].Hunks == "" {
+		t.Fatalf("diff: %v %v", diff, err)
+	}
+	token := diff.Msg.Files[0].Hunks
+	blocks := []*nushiv1.ChangeBlock{{OldStart: 0, OldEnd: 1, NewStart: 0, NewEnd: 1}, {OldStart: 3, OldEnd: 4, NewStart: 3, NewEnd: 4}}
+	staged, err := c.StageHunks(ctx, connect.NewRequest(&nushiv1.StageHunksRequest{Folder: repo, Path: "f.txt", Hunks: token, Blocks: blocks, Pressed: []int32{1}, Staged: true}))
+	if err != nil || len(staged.Msg.Staged) != 2 || staged.Msg.Staged[0] || !staged.Msg.Staged[1] {
+		t.Fatalf("staged: %v %v", staged, err)
+	}
+	_, err = c.GetHunks(ctx, connect.NewRequest(&nushiv1.GetHunksRequest{Folder: repo, Path: "f.txt", Hunks: token, Blocks: blocks}))
+	if ce, ok := errors.AsType[*connect.Error](err); !ok || ce.Code() != connect.CodeFailedPrecondition || ce.Meta().Get(ReasonHeader) != ReasonFileMoved {
+		t.Fatalf("an old token: %v", err)
+	}
+	diff, err = c.GetDiff(ctx, connect.NewRequest(&nushiv1.GetDiffRequest{Folder: repo}))
+	testcheck.NoErr(t, err)
+	states, err := c.GetHunks(ctx, connect.NewRequest(&nushiv1.GetHunksRequest{Folder: repo, Path: "f.txt", Hunks: diff.Msg.Files[0].Hunks, Blocks: blocks}))
+	if err != nil || states.Msg.WholeOnly || len(states.Msg.Staged) != 2 || !states.Msg.Staged[1] {
+		t.Fatalf("states: %v %v", states, err)
+	}
+	if _, err := c.GetHunks(ctx, connect.NewRequest(&nushiv1.GetHunksRequest{Folder: repo, Path: "f.txt", Hunks: diff.Msg.Files[0].Hunks,
+		Blocks: blocks[:1]})); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("blocks that don't fit: %v", err)
+	}
+
+	d := client(t, ForDevices(Services{}))
+	if _, err := d.StageHunks(ctx, connect.NewRequest(&nushiv1.StageHunksRequest{Folder: repo})); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Errorf("a device staged a block: %v", err)
+	}
+}
+
+// A push through the API sends the branch to a bare repository in a temp
+// folder, and the folder's status says what's left to push; a device
+// can't push.
+func TestPushThroughTheAPI(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	repo, remote := t.TempDir(), filepath.Join(t.TempDir(), "remote.git")
+	testcheck.Git(t, repo, "init", "-q", "--bare", remote)
+	testcheck.Git(t, repo, "init", "-q", "-b", "main")
+	testcheck.Write(t, filepath.Join(repo, "f.txt"), "x\n")
+	testcheck.Git(t, repo, "add", ".")
+	testcheck.Git(t, repo, "commit", "-q", "-m", "one")
+	testcheck.Git(t, repo, "remote", "add", "origin", remote)
+
+	c := client(t, New(Services{Agents: agents.New(nil, nil, shellenv.Off(os.Environ()))}))
+	ctx := t.Context()
+	st, err := c.GetFolderStatus(ctx, connect.NewRequest(&nushiv1.GetFolderStatusRequest{Folder: repo}))
+	if err != nil || !st.Msg.Unpublished || st.Msg.Unpushed != 0 || !st.Msg.PushDefault {
+		t.Fatalf("before: %v %v", st, err)
+	}
+	_, err = c.PushBranch(ctx, connect.NewRequest(&nushiv1.PushBranchRequest{Folder: repo}))
+	if ce, ok := errors.AsType[*connect.Error](err); !ok || ce.Code() != connect.CodeFailedPrecondition || ce.Meta().Get(ReasonHeader) != ReasonDefaultBranch {
+		t.Fatalf("main unconfirmed: %v", err)
+	}
+	if _, err := c.PushBranch(ctx, connect.NewRequest(&nushiv1.PushBranchRequest{Folder: repo, ToDefault: true, Branch: "feat"})); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("a branch other than the one shown: %v", err)
+	}
+	done, err := c.PushBranch(ctx, connect.NewRequest(&nushiv1.PushBranchRequest{Folder: repo, ToDefault: true, Branch: "main"}))
+	if err != nil || done.Msg.Branch != "main" || done.Msg.Remote != "origin" {
+		t.Fatalf("push: %v %v", done, err)
+	}
+	testcheck.Write(t, filepath.Join(repo, "f.txt"), "y\n")
+	testcheck.Git(t, repo, "commit", "-q", "-am", "two")
+	st, err = c.GetFolderStatus(ctx, connect.NewRequest(&nushiv1.GetFolderStatusRequest{Folder: repo}))
+	if err != nil || st.Msg.Unpublished || st.Msg.Unpushed != 1 {
+		t.Fatalf("after: %v %v", st, err)
+	}
+
+	testcheck.Git(t, repo, "switch", "-q", "--detach")
+	st, err = c.GetFolderStatus(ctx, connect.NewRequest(&nushiv1.GetFolderStatusRequest{Folder: repo}))
+	if err != nil || st.Msg.Unpushed != 0 || !strings.Contains(st.Msg.PushRefused, "detached") {
+		t.Fatalf("detached: %v %v", st, err)
+	}
+
+	d := client(t, ForDevices(Services{}))
+	if _, err := d.PushBranch(ctx, connect.NewRequest(&nushiv1.PushBranchRequest{Folder: repo})); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Errorf("a device pushed: %v", err)
 	}
 }
 

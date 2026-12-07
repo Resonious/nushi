@@ -76,7 +76,19 @@ You can commit from the Changes tab, in **Uncommitted**:
 2. Write a message in the **Commit message** box under the list. With some agents, the ✨ button writes the message for you. You can edit it. The message stays if Nushi quits or updates before you commit.
 3. Click the commit button, which counts what you staged (**Commit 2 files**), or press ⌘⏎ in the message box.
 
-Commits use your own git setup: your name, signing and hooks. Nushi never pushes. To push, use a terminal or ask the agent.
+Commits use your own git setup: your name, signing and hooks.
+
+To stage only part of a file, hover over a change in its diff and click **Stage** at its top right. A staged change wears a green **Staged** mark; hover over it and click **Unstage** to take it out. Tab reaches the buttons from the keyboard too. The file's checkbox shows a dash while only part of it is staged. A new, deleted or renamed file, and a few others (binary, a link, one whose staged change is only a line ending), stage only whole.
+
+## Push
+
+**Push** in the Changes bar sends the chat's branch to its remote, as your own `git push` would: your credentials and pre-push hook.
+
+- **Push (3)**: the remote is missing 3 of your commits.
+- **Publish**: the remote doesn't have the branch yet. Publishing pushes it and tracks it there.
+- **Push**, greyed out: nothing to push, or a branch Nushi won't push (hover over it to see why; push that one in a terminal).
+
+The counts come from what git last fetched. Nushi never force-pushes and pushes nothing but the chat's branch. If the branch is the remote's default branch (usually main), Nushi asks before it pushes. If git refuses the push, the button reads **Push failed**: hover over it to read what git said, or click it to try again.
 
 ## Work in a worktree
 
