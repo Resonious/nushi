@@ -252,14 +252,21 @@ func statesOf(ctx context.Context, folder, path string, f blockFile, blocks []Bl
 }
 
 // blobOf is the object id git add would give text as path's (relative to
-// folder), through the repository's clean filters and line-ending rules;
-// with write, the object is written too.
+// folder), through its line-ending rules and the user's own filters; with
+// write, the object is written too. The filter drivers the repository's
+// own config defines are off, as for Nushi's other git runs (noFilters): a
+// file with a filter is staged whole and never comes here, and this holds
+// if its attribute changes between that check and this run.
 func blobOf(ctx context.Context, folder, path string, text []byte, write bool) (string, error) {
+	off, err := noFilters(ctx, folder)
+	if err != nil {
+		return "", err
+	}
 	args := []string{"hash-object", "--stdin", "--path=" + path}
 	if write {
 		args = append(args, "-w")
 	}
-	cmd := command(ctx, folder, nil, args...)
+	cmd := command(ctx, folder, off, args...)
 	cmd.Stdin = bytes.NewReader(text)
 	var oid bytes.Buffer
 	cmd.Stdout = &oid
