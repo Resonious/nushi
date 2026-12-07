@@ -21,13 +21,13 @@ import (
 // daemon: it starts a session in dir and sends prompts; it returns the
 // session's id, and what a later load of it replays (the session's
 // history, as a resume in the terminal would show it).
-func inTerminal(t *testing.T, history *acptest.History, codex bool, dir string, prompts ...string) (string, func() []string) {
+func inTerminal(t *testing.T, history *acptest.History, dir string, prompts ...string) (string, func() []string) {
 	t.Helper()
 	ctx := context.Background()
 	connect := func(h acp.Client) *acp.AgentConn {
 		toR, toW := io.Pipe()
 		fromR, fromW := io.Pipe()
-		go func() { (&acptest.Agent{History: history, Codex: codex}).Serve(toR, fromW); _ = fromW.Close() }()
+		go func() { (&acptest.Agent{History: history}).Serve(toR, fromW); _ = fromW.Close() }()
 		t.Cleanup(func() { _ = toW.Close() })
 		c := acp.NewAgentConn(fromR, toW, func(*acp.AgentConn) acp.Client { return h })
 		if _, err := c.Initialize(ctx, &acp.InitializeRequest{ProtocolVersion: acp.LatestProtocolVersion}); err != nil {
@@ -88,8 +88,8 @@ func TestOpenASessionStartedElsewhere(t *testing.T) {
 	ours := a.start(&nushiv1.StartChatRequest{Folder: link})
 	a.send(ours, "a chat of Nushi's")
 	a.waitFor("its reply", turnEnded(ours))
-	sid, resume := inTerminal(t, history, false, dir, "hello from the terminal")
-	inTerminal(t, history, false, t.TempDir(), "another folder's")
+	sid, resume := inTerminal(t, history, dir, "hello from the terminal")
+	inTerminal(t, history, t.TempDir(), "another folder's")
 
 	list := func() *nushiv1.ListAgentSessionsResponse {
 		return must(a.c.ListAgentSessions(ctx, connect.NewRequest(&nushiv1.ListAgentSessionsRequest{Folder: link})))
@@ -138,8 +138,7 @@ func TestOpenASessionStartedElsewhere(t *testing.T) {
 // them, so a page is gathered over its pages, newest first.
 func TestListAcrossFoldersAndPages(t *testing.T) {
 	ctx := context.Background()
-	history := &acptest.History{}
-	d := startDaemon(t, t.TempDir(), history)
+	d := startDaemon(t, t.TempDir(), &acptest.History{})
 	a := open(t, d)
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	var mine []string
@@ -148,7 +147,7 @@ func TestListAcrossFoldersAndPages(t *testing.T) {
 		if p == "elsewhere" {
 			folder = t.TempDir()
 		}
-		sid, _ := inTerminal(t, history, true, folder, p)
+		sid := d.codexes.inTerminal(folder, p)
 		if folder == dir {
 			mine = append([]string{sid}, mine...)
 		}

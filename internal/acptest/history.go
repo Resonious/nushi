@@ -91,7 +91,7 @@ func (h *History) list(cwd string) []map[string]any {
 		}
 	}
 	slices.SortFunc(keys, func(a, b key) int { return h.last[b] - h.last[a] })
-	var out []map[string]any
+	out := []map[string]any{} // never null: ACP requires the list
 	for _, k := range keys {
 		var first struct {
 			Content struct{ Text string } `json:"content"`

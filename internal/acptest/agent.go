@@ -1,7 +1,7 @@
 // Package acptest is a fake ACP agent for tests, shaped like Claude's
-// agent (or like Codex's adapter, with Agent.Codex: codex.go; like omp,
-// with Agent.Omp: omp.go; or like opencode, with Agent.Opencode:
-// opencode.go), behind a login with Agent.SignIn (signin.go). It answers
+// agent (or like omp, with Agent.Omp: omp.go; or like opencode, with
+// Agent.Opencode: opencode.go), behind a login with Agent.SignIn
+// (signin.go). It answers
 // prompts by script, keyed on the prompt's text:
 //
 //   - containing "permission": a tool call that asks permission (options
@@ -77,7 +77,6 @@ import (
 type Agent struct {
 	History  *History
 	Pause    time.Duration
-	Codex    bool    // answers as codex-acp does (codex.go)
 	Omp      bool    // answers as omp does (omp.go)
 	Opencode bool    // answers as opencode does (opencode.go)
 	Images   bool    // says it takes images in prompts (as plain agents don't)
@@ -264,17 +263,14 @@ func (a *Agent) answer(f frame) {
 			agentCaps["promptCapabilities"] = map[string]any{"image": true}
 		}
 		result = map[string]any{"protocolVersion": 1, "agentCapabilities": agentCaps}
-		if a.Codex {
-			result = codexInit()
-		}
 		if a.Omp {
 			result = ompInit()
 		}
 		result = a.withSignIn(result)
 	case "session/list":
-		var req struct{ Cwd, Cursor string }
+		var req struct{ Cwd string }
 		_ = json.Unmarshal(f.Params, &req)
-		result = a.list(req.Cwd, req.Cursor)
+		result = map[string]any{"sessions": a.History.list(req.Cwd)} // all at once
 	case "session/new", "session/fork":
 		a.mu.Lock()
 		a.nextID++
@@ -291,9 +287,6 @@ func (a *Agent) answer(f frame) {
 		a.cwds[id] = p.Cwd
 		a.mu.Unlock()
 		opened, result = id, map[string]any{"sessionId": id}
-		if a.Codex {
-			result = codexSession(id)
-		}
 	case "session/load":
 		time.Sleep(a.LoadDelay)
 		updates, ok := a.History.get(p.Cwd, p.SessionID)
@@ -324,8 +317,8 @@ func (a *Agent) answer(f frame) {
 			blocks = append(blocks, b.Text)
 		}
 		result = a.promptAnswer(p.SessionID, blocks)
-	case "session/set_config_option":
-		result = a.optionsSet(f.Params)
+	case "session/set_config_option": // with every option, as ACP requires: the fake has none
+		result = map[string]any{"configOptions": []map[string]any{}}
 	case "_session/stopTask":
 		a.stopTask(f)
 		return
@@ -338,43 +331,6 @@ func (a *Agent) answer(f frame) {
 	}
 	r, _ := json.Marshal(result)
 	a.send(frame{ID: f.ID, Result: r})
-}
-
-// optionsSet answers session/set_config_option: with every option, as
-// ACP requires (the plain agent has none).
-func (a *Agent) optionsSet(params json.RawMessage) map[string]any {
-	if !a.Codex {
-		return map[string]any{"configOptions": []map[string]any{}}
-	}
-	var set struct{ ConfigID, Value string }
-	_ = json.Unmarshal(params, &set)
-	return map[string]any{"configOptions": codexOptions(set.ConfigID, set.Value)}
-}
-
-// list answers session/list a page at a time (the cursor is the next
-// one's index): all at once, or, like codex-acp, two at a time from every
-// folder's sessions, the other folders' then left out.
-func (a *Agent) list(cwd, cursor string) map[string]any {
-	all, size := a.History.list(cwd), 0
-	if a.Codex {
-		all, size = a.History.list(""), 2
-	}
-	from, _ := strconv.Atoi(cursor)
-	to := len(all)
-	if size > 0 {
-		to = min(to, from+size)
-	}
-	page := []map[string]any{}
-	for _, s := range all[min(from, to):to] {
-		if cwd == "" || s["cwd"] == keyOf(cwd, "").cwd {
-			page = append(page, s)
-		}
-	}
-	out := map[string]any{"sessions": page}
-	if to < len(all) {
-		out["nextCursor"] = strconv.Itoa(to)
-	}
-	return out
 }
 
 func (a *Agent) say(session, text string) {
@@ -418,8 +374,6 @@ func (a *Agent) prompt(session string, blocks []string) string { //nolint:gocogn
 		return stop
 	}
 	switch {
-	case a.Codex && strings.Contains(text, "run"):
-		a.run(session)
 	case a.Omp && strings.Contains(text, "question"):
 		a.ompQuestion(session)
 	case strings.Contains(text, "permission"):

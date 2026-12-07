@@ -59,7 +59,7 @@ type daemon struct {
 	looks   *atomic.Int64 // the restart's looks (restart.Service.Looked)
 	lapsed  *atomic.Bool  // its ask lapsed, and it stopped looking
 	claudes *claudes      // the fake claudes Claude's Go agent ran
-	codexes *codexes      // the fake app-servers Codex's Go agent ran
+	codexes *codexes      // the fake app-servers Codex's Go agent ran, and their threads
 	tools   *tools.Service
 	hub     *events.Hub
 	sent    *newSessions     // what each session/new asked of its agent
@@ -159,7 +159,7 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 	// plain one.
 	fake := func(as string) chats.Launch {
 		return launch(func(r io.Reader, w io.Writer) {
-			(&acptest.Agent{History: history, Codex: as == "codex", Omp: as == "omp", Opencode: as == "opencode"}).Serve(r, w)
+			(&acptest.Agent{History: history, Omp: as == "omp", Opencode: as == "opencode"}).Serve(r, w)
 		})
 	}
 	anteStore := anteStores(dataDir)
@@ -173,9 +173,9 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 	// these tests need: it names its sessions, and its notices read as
 	// Claude's (the fake isn't Claude's agent, so the rest of Claude's
 	// harness stays out). The others are main's (knownagents), each on a
-	// fake: Codex, omp and opencode as the fake agent shaped like them,
-	// Ante, Pi and PiG as their bridges on a fake Ante and Pi, Claude as
-	// Nushi's Go agent on fake claudes. "claude-fake" is Claude's harness
+	// fake: omp and opencode as the fake agent shaped like them, Ante, Pi
+	// and PiG as their bridges on a fake Ante and Pi, Claude and Codex as
+	// Nushi's Go agents on fake claudes and fake Codex app-servers. "claude-fake" is Claude's harness
 	// on the fake agent, for what the fake agent plays in Claude's terms
 	// (a subagent and its worktree, a workflow). What reads an agent's own
 	// files on this Mac (Agent.Local) is left out, but for Claude's
@@ -193,12 +193,12 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 			pi.Serve(r, w, pi.Config{Flavor: f, Spawn: spawn, Dirs: pi.Dirs{Sessions: piStore.Sessions}, Version: f.Version})
 		})
 	}
-	cls := &claudes{}
+	cls, cxs := &claudes{}, codexStores(dataDir)
 	launches := map[string]chats.Launch{
 		"claude": launch(func(r io.Reader, w io.Writer) {
 			_ = claudeacp.Serve(context.Background(), r, w, claudeacp.Config{CLIPath: "/fake/claude", ConfigDir: filepath.Join(dataDir, "claude"), Spawn: cls.spawn})
 		}),
-		"codex": fake("codex"),
+		"codex": launch(cxs.serve),
 		"ante": launch(func(r io.Reader, w io.Writer) {
 			ante.Serve(r, w, ante.Config{Spawn: anteHosts, Home: anteStore.Home, Version: "0.2.14"})
 		}),
@@ -218,8 +218,6 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 		}
 	}
 	kinds = append(kinds, chats.Kind{Harness: claudeOnFake{projects: filepath.Join(dataDir, "claude", "projects"), history: history, runs: claudehistory.NewRuns()}, Launch: fake(""), MCP: true})
-	cxs := codexStores(dataDir)
-	kinds = append(kinds, chats.Kind{Harness: codexGo{}, Launch: launch(cxs.serve), MCP: true})
 	// "signin" is the fake agent behind a login, offering Codex's ways to
 	// sign in, which Nushi leaves out as it does Codex's.
 	signIn := &acptest.SignIn{Finish: make(chan error, 1), Begun: make(chan string, 4), Ended: make(chan struct{}, 4)}
