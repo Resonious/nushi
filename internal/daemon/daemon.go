@@ -42,7 +42,7 @@ import (
 type Leaves interface { //nolint:interfacebloat // every part that reaches outside the daemon, which main and the fakes each give as one set
 	// Agents are the agents Nushi knows and the agents feature, with the
 	// login shell's environment they start with.
-	Agents(st *store.Store) ([]knownagents.Agent, *agents.Service)
+	Agents() ([]knownagents.Agent, *agents.Service)
 	// Jira is Jira Cloud, its tokens in the keychain.
 	Jira(st *store.Store) *jira.Service
 	// Remote is remote access: the relay and the paired devices.
@@ -116,7 +116,7 @@ func (d *Daemon) Close() { d.close() }
 func Start(ctx context.Context, dir, token string, l Leaves) (*Daemon, error) {
 	hub := &events.Hub{}
 	st := store.New(dir)
-	known, agentSvc := l.Agents(st)
+	known, agentSvc := l.Agents()
 	copies, err := transcripts.Open(filepath.Join(dir, "transcripts"))
 	if err != nil {
 		return nil, err

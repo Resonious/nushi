@@ -4,8 +4,6 @@ import (
 	"os"
 	"slices"
 	"testing"
-
-	"github.com/afrase/nushi/internal/model"
 )
 
 // The Go agent is this executable's subcommand, in the daemon's folder,
@@ -22,19 +20,5 @@ func TestTheGoAgentsCommand(t *testing.T) {
 	}
 	if len(env) != 2 {
 		t.Errorf("the chat's environment changed: %q", env)
-	}
-}
-
-// codex-acp runs the user's codex as it is, npm's launcher included,
-// which tells Codex how it was installed; only the Go agent runs the
-// native binary (Native).
-func TestTheAdapterRunsTheLauncher(t *testing.T) {
-	if triple, _ := target(); triple == "" {
-		t.Skip("Codex has no binary for this platform")
-	}
-	cli, _ := npmInstall(t, "nested")
-	cmd := adapterCommand("/data", model.AgentRun{Node: "/bin/node", Program: "/data/codex-acp.js", CLI: cli, Env: []string{"PATH=/bin"}})
-	if want := []string{"PATH=/bin", "CODEX_PATH=" + cli}; !slices.Equal(cmd.Env, want) || cmd.Dir != "/data" {
-		t.Errorf("env %q in %q, want %q", cmd.Env, cmd.Dir, want)
 	}
 }

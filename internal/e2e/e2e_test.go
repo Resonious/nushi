@@ -208,7 +208,7 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 		"pig":      pis(pi.PiG),
 	}
 	kinds := []chats.Kind{{Harness: fakeHarness{}, Launch: fake("")}}
-	for _, a := range knownagents.All("", nil) { // no projects folder: Local isn't used
+	for _, a := range knownagents.All("") { // no projects folder: Local isn't used
 		if l := launches[a.Agent.Name]; l != nil {
 			h := a.Harness
 			if a.Agent.Name == "claude" {

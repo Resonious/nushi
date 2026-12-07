@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,7 +15,6 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/afrase/nushi/internal/api"
-	"github.com/afrase/nushi/internal/codex"
 	"github.com/afrase/nushi/internal/features/agents"
 	"github.com/afrase/nushi/internal/features/chats"
 	nushiv1 "github.com/afrase/nushi/internal/gen/nushi/v1"
@@ -28,7 +28,9 @@ import (
 
 // An agent's process starts with a variable only the login shell sets,
 // is found on the shell's PATH only, and gets none of Nushi's own
-// variables; Codex's adapter gets its CLI on top (ADR 0048).
+// variables (ADR 0048). Codex's runs Nushi's Go agent, this executable,
+// so only what it would start with is looked at: the same environment,
+// and the codex found there (codex.Harness adds it as CODEX_PATH).
 func TestAgentsStartWithTheShellsEnvironment(t *testing.T) {
 	bin, out := t.TempDir(), t.TempDir()
 	write := func(path, body string) {
@@ -40,10 +42,10 @@ func TestAgentsStartWithTheShellsEnvironment(t *testing.T) {
 	// Each program writes what it was started with: the names of its
 	// environment, and the values of the few this test looks at.
 	report := `[ "$1" = --version ] && { echo 18.12.6; exit 0; }
-{ env | cut -d= -f1; echo "ONLY_IN_SHELL=$ONLY_IN_SHELL"; echo "CODEX_PATH=$CODEX_PATH"; } > "` + out + `/$(basename "$0").tmp"
+{ env | cut -d= -f1; echo "ONLY_IN_SHELL=$ONLY_IN_SHELL"; } > "` + out + `/$(basename "$0").tmp"
 mv "` + out + `/$(basename "$0").tmp" "` + out + `/$(basename "$0")"
 `
-	for _, name := range []string{"omp", "node", "codex"} {
+	for _, name := range []string{"omp", "codex"} {
 		write(filepath.Join(bin, name), "#!/bin/sh\n"+report)
 	}
 	shell := filepath.Join(t.TempDir(), "fish")
@@ -56,7 +58,7 @@ exec /bin/sh -c "$4"
 	env.Start()
 	svc := agents.New([]agents.Agent{
 		{Name: "omp", Title: "oh-my-pi", CLI: "omp"},
-		{Name: "codex", Title: "Codex", CLI: "codex", Adapter: &agents.Adapter{Lock: os.DirFS(t.TempDir()), Package: "p", Bin: "b"}},
+		{Name: "codex", Title: "Codex", CLI: "codex"},
 	}, agents.Run(env.Environ), env, t.TempDir(), setUp{})
 	svc.UseChats(noChats{})
 
@@ -71,22 +73,21 @@ exec /bin/sh -c "$4"
 	if _, err := (omp.Harness{}).Start(t.TempDir(), r, nil, nil); err != nil {
 		t.Fatal(err)
 	}
+	path, got := filepath.Join(out, "omp"), ""
+	until(t, path, func() bool { b, err := os.ReadFile(path); got = string(b); return err == nil })
+	if !strings.Contains(got, "\nONLY_IN_SHELL=yes\n") {
+		t.Errorf("omp started with:\n%s", got)
+	}
+	if strings.Contains(got, "NUSHI") {
+		t.Errorf("omp got Nushi's own variables:\n%s", got)
+	}
 	r, err = svc.Run("codex")
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || r.CLI != filepath.Join(bin, "codex") || !slices.Contains(r.Env, "ONLY_IN_SHELL=yes") {
+		t.Fatalf("codex runs %+v, %v", r, err)
 	}
-	r.Program = "adapter.js"
-	if _, err := (codex.Harness{}).Start(t.TempDir(), r, nil, nil); err != nil {
-		t.Fatal(err)
-	}
-	for name, want := range map[string]string{"omp": "", "node": filepath.Join(bin, "codex")} {
-		path, got := filepath.Join(out, name), ""
-		until(t, path, func() bool { b, err := os.ReadFile(path); got = string(b); return err == nil })
-		if !strings.Contains(got, "\nONLY_IN_SHELL=yes\n") || !strings.Contains(got, "\nCODEX_PATH="+want+"\n") {
-			t.Errorf("%s started with:\n%s", name, got)
-		}
-		if strings.Contains(got, "NUSHI") {
-			t.Errorf("%s got Nushi's own variables:\n%s", name, got)
+	for _, kv := range r.Env {
+		if strings.HasPrefix(kv, "NUSHI") {
+			t.Errorf("codex would get Nushi's own %s", kv)
 		}
 	}
 }

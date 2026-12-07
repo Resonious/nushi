@@ -57,7 +57,7 @@ var _ daemon.Leaves = (*Leaves)(nil)
 
 // Agents knows no agents, and starts them with the test's own
 // environment, never the login shell's.
-func (l *Leaves) Agents(*store.Store) ([]knownagents.Agent, *agents.Service) {
+func (l *Leaves) Agents() ([]knownagents.Agent, *agents.Service) {
 	return nil, agents.New(nil, nil, shellenv.Off(os.Environ()), "", nil)
 }
 

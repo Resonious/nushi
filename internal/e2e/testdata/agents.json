@@ -29,10 +29,10 @@
     "title": "Codex",
     "mcpUserOnly": false,
     "mcpShape": null,
-    "goAgentSwitch": true,
+    "goAgentSwitch": false,
     "signIn": "codex login",
     "expires": "",
-    "adapter": "@agentclientprotocol/codex-acp"
+    "adapter": ""
   },
   {
     "name": "ante",

@@ -93,7 +93,7 @@ func TestTheAppHearsWhatEachAgentHas(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	data := t.TempDir()
 	st := store.New(data)
-	all := knownagents.All("", st.GoAgent)
+	all := knownagents.All("")
 	var kinds []chats.Kind
 	var found []agents.Agent
 	servers := map[string]*mcp.Service{}
@@ -132,8 +132,8 @@ func TestTheAppHearsWhatEachAgentHas(t *testing.T) {
 		if want := a.Name == "ante"; a.McpUserOnly != want {
 			t.Errorf("%s: mcp_user_only %v, want %v", a.Name, a.McpUserOnly, want)
 		}
-		if want := a.Name == "codex"; a.GoAgentSwitch != want || (want && a.Adapter == nil) {
-			t.Errorf("%s: go_agent_switch %v, want %v; adapter %v", a.Name, a.GoAgentSwitch, want, a.Adapter)
+		if a.GoAgentSwitch || a.Adapter != nil { // Claude and Codex run through Nushi's Go agents alone
+			t.Errorf("%s: go_agent_switch %v, adapter %v", a.Name, a.GoAgentSwitch, a.Adapter)
 		}
 	}
 	// The app's FakeDaemon lists the agents from the same facts
@@ -149,14 +149,6 @@ func TestTheAppHearsWhatEachAgentHas(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, facts) {
 		t.Errorf("listed agents' facts\n%v\nwant testdata/agents.json's\n%v", got, facts)
-	}
-	// Codex's Go agent on (Settings, TestCodexGoAgentSetting): Codex is
-	// listed with no adapter, its switch still there.
-	testcheck.NoErr(t, st.SetGoAgent("codex", true))
-	for _, a := range must(c.ListAgents(ctx, connect.NewRequest(&nushiv1.ListAgentsRequest{}))).Agents {
-		if a.Name == "codex" && (a.Adapter != nil || !a.GoAgentSwitch) {
-			t.Errorf("codex with its Go agent on: %v", a)
-		}
 	}
 	for agent, want := range map[string]bool{"claude": true, "codex": false} {
 		r := must(c.ListSkills(ctx, connect.NewRequest(&nushiv1.ListSkillsRequest{Agent: agent, Folder: t.TempDir()})))

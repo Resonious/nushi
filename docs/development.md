@@ -25,7 +25,6 @@ make package     # a release "Nushi.app" with nushid inside (signed: Install, be
 make install     # package, then copy it to ~/Applications (Linux: package-linux, then its install.sh)
 make package-linux  # Linux's package, app/build/linux/nushi (tools/package-linux.sh), as a release's tarball holds it
 make icons       # redraw the app icon and the mark (tools/icongen)
-make adapters    # an adapter's lockfile again after its version changed
 make relay       # the relay, bin/nushi-relay
 make relay-web   # the relay with the phone's web app built in, as a release's
 make web         # the phone's web app, into app/build/web
