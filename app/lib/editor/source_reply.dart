@@ -8,7 +8,8 @@ import 'package:sumi/sumi.dart';
 
 // Reply in a file's source in the Files pane, as in the transcript
 // (`TranscriptSelection`): text selected with the pointer shows the
-// selection toolbar's Reply over it, and Reply opens the reply box there.
+// selection toolbar over it, its action Quote, which opens the reply box
+// there.
 // What's written goes to the chat's box as a reply card that quotes the
 // selection as the right-click's Quote in reply does (its path, its line
 // numbers and the text selected, `SourceActions.quoteOf`), with what's
@@ -139,12 +140,12 @@ class _SourceReplyState extends State<SourceReply> {
     if (back != null && back.context != null) back.requestFocus();
   }
 
-  /// R, no modifier, with text selected in a read-only view and no box
-  /// open: opens one, as the toolbar's Reply does.
+  /// Q, no modifier, with text selected in a read-only view and no box
+  /// open: opens one, as the toolbar's Quote does.
   KeyEventResult _key(FocusNode _, KeyEvent e) {
     final keys = HardwareKeyboard.instance;
     if (e is KeyUpEvent ||
-        e.logicalKey != LogicalKeyboardKey.keyR ||
+        e.logicalKey != LogicalKeyboardKey.keyQ ||
         keys.isMetaPressed ||
         keys.isControlPressed ||
         keys.isAltPressed ||
@@ -189,7 +190,7 @@ class _SourceReplyState extends State<SourceReply> {
             at: at,
             anchor: reply == null ? null : _anchor,
             child: reply == null
-                ? SelectionToolbar(onReply: _open)
+                ? SelectionToolbar(onReply: _open, reply: 'Quote')
                 // Its own layer: typing repaints only the box.
                 : RepaintBoundary(
                     child: ReplyBox(

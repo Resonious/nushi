@@ -284,12 +284,14 @@ Widget _numbered(BuildContext context, int? n, Widget body) => n == null
         ],
       );
 
-/// The dark pill over a selection: "Side chat | Reply".
+/// The dark pill over a selection: "Side chat | Reply". [reply] is the
+/// second action's word: "Quote" over a file's text, which answers nothing.
 class SelectionToolbar extends StatelessWidget {
-  const new({super.key, this.onSide, this.onReply});
+  const new({super.key, this.onSide, this.onReply, this.reply = 'Reply'});
 
   final VoidCallback? onSide;
   final VoidCallback? onReply;
+  final String reply;
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +331,7 @@ class SelectionToolbar extends StatelessWidget {
                   endIndent: 3,
                   color: t.selectionBarDivider,
                 ),
-              if (onReply case final run?) action('Reply', run),
+              if (onReply case final run?) action(reply, run),
             ],
           ),
         ),

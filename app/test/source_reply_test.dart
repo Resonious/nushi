@@ -104,7 +104,7 @@ void main() {
     final line = lineOf(tester, 'range jobs');
     expect(tester.getRect(_toolbar).bottom, lessThanOrEqualTo(line.top));
     await tester.tap(
-      find.descendant(of: _toolbar, matching: find.text('Reply')),
+      find.descendant(of: _toolbar, matching: find.text('Quote')),
     );
     await tester.pumpAndSettle();
     expect(find.byType(ReplyBox), findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
       pointAt(tester, 'job.run()', dx: 5 * col - 1),
     );
     await tester.tap(
-      find.descendant(of: _toolbar, matching: find.text('Reply')),
+      find.descendant(of: _toolbar, matching: find.text('Quote')),
     );
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -174,7 +174,7 @@ void main() {
     expect(find.byType(ReplyBox), findsNothing);
     await _select(tester);
     await tester.tap(
-      find.descendant(of: _toolbar, matching: find.text('Reply')),
+      find.descendant(of: _toolbar, matching: find.text('Quote')),
     );
     await tester.pumpAndSettle();
     await tester.enterText(_field, 'Never mind');
@@ -199,7 +199,7 @@ void main() {
     await endEditor(tester, d);
   }, variant: onMac);
 
-  testWidgets('R on a selection in a read-only file opens the box; with '
+  testWidgets('Q on a selection in a read-only file opens the box; with '
       'nothing selected it opens none', (tester) async {
     final d = await _open(tester);
     await tester.tapAt(
@@ -207,11 +207,11 @@ void main() {
       kind: PointerDeviceKind.mouse,
     );
     await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pumpAndSettle();
     expect(find.byType(ReplyBox), findsNothing);
     await _select(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pumpAndSettle();
     expect(find.byType(ReplyBox), findsOneWidget);
     expect(tester.widget<TextField>(_field).controller!.text, isEmpty);
@@ -231,7 +231,7 @@ void main() {
     await _select(tester);
     expect(_toolbar, findsOneWidget);
     await tester.tap(
-      find.descendant(of: _toolbar, matching: find.text('Reply')),
+      find.descendant(of: _toolbar, matching: find.text('Quote')),
     );
     await tester.pumpAndSettle();
     await tester.enterText(_field, 'Why count them here?');
@@ -268,7 +268,7 @@ void main() {
       await _select(tester);
       expect(shownController(tester).selectedText, 'range jobs');
       expect(_toolbar, findsNothing);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
       await tester.pumpAndSettle();
       expect(find.byType(ReplyBox), findsNothing);
     }
@@ -283,7 +283,7 @@ void main() {
   Future<void> reply(WidgetTester tester, String note) async {
     await _select(tester);
     await tester.tap(
-      find.descendant(of: _toolbar, matching: find.text('Reply')),
+      find.descendant(of: _toolbar, matching: find.text('Quote')),
     );
     await tester.pumpAndSettle();
     await tester.enterText(_field, note);
@@ -345,7 +345,7 @@ void main() {
         await flushWork(tester);
         await render(tester, app, 'source_reply_${name}_toolbar');
         await tester.tap(
-          find.descendant(of: _toolbar, matching: find.text('Reply')),
+          find.descendant(of: _toolbar, matching: find.text('Quote')),
         );
         await tester.pumpAndSettle();
         await tester.enterText(_field, 'Could this run them in parallel?');

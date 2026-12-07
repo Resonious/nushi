@@ -140,15 +140,15 @@ Right-click in a file's text in the Files pane to get an editor's menu.
 
 While you're editing, **Cut** and **Paste** are there too. Copy, Cut and Quote in reply need a selection. Right-clicking inside your selection keeps it; in a read-only file, right-clicking outside it moves the cursor there, as in any text field.
 
-## Reply to part of a file
+## Quote part of a file
 
 Select text in a file in the Files pane, as you would in the chat, to comment on just that part.
 
-1. Select the text with the mouse. **Reply** shows over it.
-2. Click **Reply** (or press **R** in a file that shows read-only), and write your comment.
+1. Select the text with the mouse. **Quote** shows over it.
+2. Click **Quote** (or press **Q** in a file that shows read-only), and write your comment.
 3. Press Return. The selected text, its file and line numbers, and your comment go into the chat's message box as one quote, to send with your next message.
 
-You stay in the file, so you can select more and add another. Esc closes the box without adding anything. Reply isn't offered in an archived chat, which has no message box.
+You stay in the file, so you can select more and add another. Esc closes the box without adding anything. Quote isn't offered in an archived chat, which has no message box.
 
 ## Find in a file
 
