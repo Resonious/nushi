@@ -1,7 +1,10 @@
 // An issue's comments show their reactions as a pull request's do, and
-// a pill or the picker reacts on GitHub the same way (#88).
+// a pill or the picker reacts on GitHub the same way; the issue's own
+// description shows its reactions read-only, as words with no pill, so
+// nothing there looks pressable (#88).
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/github/github_issue.dart';
@@ -15,10 +18,12 @@ import 'harness.dart';
 GitHubReaction _r(String kind, int n, {bool mine = false}) =>
     GitHubReaction(content: kind, count: n, mine: mine);
 
-/// An issue with one comment, its reactions kept as GitHub would.
+/// An issue with one comment, its reactions and the description's kept
+/// as GitHub would.
 GitHubIssue _issue() => GitHubIssue(
   item: item(2, 'Add a Mul function', pull: false),
   body: 'We need `Mul(a, b int) int` beside `Add`.',
+  reactions: [_r('heart', 3, mine: true), _r('rocket', 1)],
   conversation: [
     GitHubComment(
       id: 'IC_lena',
@@ -64,9 +69,39 @@ void main() {
         ),
       );
       expect(lena, findsOneWidget);
-      // The description has none: the daemon doesn't read an issue's own.
+      // The description's, read-only: no smiley and nothing pressable,
+      // so no pill that looks like the comment's.
+      final own = find.descendant(
+        of: pane,
+        matching: find.byWidgetPredicate(
+          (w) => w is Reactions && w.subject == 'I_2' && w.reacting == null,
+        ),
+      );
+      expect(own, findsOneWidget);
       expect(
-        find.descendant(of: pane, matching: find.byType(Reactions)),
+        find.descendant(of: own, matching: find.byTooltip('Add reaction')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: own, matching: find.byType(Pressable)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: lena, matching: find.byType(Pressable)),
+        findsWidgets,
+      );
+      expect(
+        find.descendant(
+          of: own,
+          matching: find.byTooltip('You and 2 others reacted with heart'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: own,
+          matching: find.byTooltip('1 reacted with rocket'),
+        ),
         findsOneWidget,
       );
       expect(find.byTooltip('You and 1 other reacted with +1'), findsOneWidget);
@@ -75,6 +110,16 @@ void main() {
         tester,
         find.byType(MaterialApp),
         'issue_reactions_${b.name}',
+      );
+
+      // A click on the description's words writes nothing and changes
+      // nothing.
+      await tester.tap(find.byTooltip('You and 2 others reacted with heart'));
+      await tester.pumpAndSettle();
+      expect(fake.calls.whereType<ReactGitHubRequest>(), isEmpty);
+      expect(
+        find.byTooltip('You and 2 others reacted with heart'),
+        findsOneWidget,
       );
 
       await tester.tap(find.byTooltip('You and 1 other reacted with +1'));
@@ -98,6 +143,28 @@ void main() {
       await closeView(tester, d);
     }, variant: onMac);
   }
+
+  testWidgets('a description no one reacted to shows no reactions, nor '
+      'does one from a daemon that sends none', (tester) async {
+    final issue = _issue()..reactions.clear();
+    final (_, d) = await openView(
+      tester,
+      size: const Size(1700, 900),
+      more: (input) => input is GetGitHubIssueRequest
+          ? GetGitHubIssueResponse(issue: issue)
+          : null,
+    );
+    await tester.tap(find.text('Add a Mul function'));
+    await tester.pumpAndSettle();
+    final all = find.descendant(
+      of: find.byType(GitHubIssuePane),
+      matching: find.byType(Reactions),
+    );
+    // Only the comment's, with its smiley.
+    expect(all, findsOneWidget);
+    expect(tester.widget<Reactions>(all).subject, 'IC_lena');
+    await closeView(tester, d);
+  }, variant: onMac);
 
   renderTest('renders: the reactions in a narrow window', (tester) async {
     for (final b in Brightness.values) {

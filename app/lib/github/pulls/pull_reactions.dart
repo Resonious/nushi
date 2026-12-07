@@ -66,13 +66,21 @@ List<GitHubReaction> toggled(List<GitHubReaction> shown, String kind) {
 /// accent with the accent's ring. A click on a pill or in the picker adds
 /// the user's or takes it away, at once, then on GitHub; put back with
 /// GitHub's words if it refuses. No avatars: the tooltip says how many.
+///
+/// Without [reacting] it only shows them, as words rather than pills, so
+/// nothing looks pressable that does nothing: each kind's emoji and count,
+/// no fill, no ring, no smiley, the user's own count in the accent's ink
+/// and bold; nothing at all when there are none (an issue's description,
+/// #88).
 class Reactions extends StatefulWidget {
-  const new(this.subject, this.reactions, {required this.reacting, super.key});
+  const new(this.subject, this.reactions, {this.reacting, super.key});
 
   /// The comment's, review's or pull request's node id.
   final String subject;
   final List<GitHubReaction> reactions;
-  final Reacting reacting;
+
+  /// Where a click's reaction goes; null shows them read-only.
+  final Reacting? reacting;
 
   @override
   State<Reactions> createState() => _ReactionsState();
@@ -94,7 +102,7 @@ class _ReactionsState extends State<Reactions> {
     final mine = was.any((r) => r.content == kind && r.mine);
     setState(() => _shown = toggled(was, kind));
     _writing++;
-    final r = widget.reacting;
+    final r = widget.reacting!;
     try {
       await r.daemon.client.reactGitHub(
         ReactGitHubRequest(
@@ -115,18 +123,28 @@ class _ReactionsState extends State<Reactions> {
   }
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 6,
-    runSpacing: 6,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      // design: a reaction shows at once and its error is shown
-      _Picker(_shown, onPick: (k) => unawaited(_toggle(k))),
-      for (final r in _shown)
+  Widget build(BuildContext context) {
+    if (widget.reacting == null) {
+      if (_shown.isEmpty) return const SizedBox.shrink();
+      return Wrap(
+        spacing: 14,
+        runSpacing: 4,
+        children: [for (final r in _shown) _Count(r)],
+      );
+    }
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
         // design: a reaction shows at once and its error is shown
-        _Pill(r, onTap: () => unawaited(_toggle(r.content))),
-    ],
-  );
+        _Picker(_shown, onPick: (k) => unawaited(_toggle(k))),
+        for (final r in _shown)
+          // design: a reaction shows at once and its error is shown
+          _Pill(r, onTap: () => unawaited(_toggle(r.content))),
+      ],
+    );
+  }
 }
 
 /// An emoji as text, in the system's emoji font.
@@ -178,6 +196,43 @@ class _Pill extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One kind shown only: its emoji and count as plain words, no pill, so
+/// it reads as text beside the pills that react; the user's own count in
+/// the accent's ink and bold, the others' muted. Its tooltip says who.
+class _Count extends StatelessWidget {
+  const new(this.r);
+
+  final GitHubReaction r;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = NushiTheme.of(context);
+    final t = theme.t;
+    return Semantics(
+      selected: r.mine,
+      child: tooltip(
+        context,
+        reactedWords(r),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            _emoji(theme, r.content, 13),
+            Text(
+              '${r.count}',
+              style: theme.ui(
+                r.mine ? t.accentInk : t.textMuted,
+                size: 12,
+                weight: r.mine ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );

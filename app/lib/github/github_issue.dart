@@ -12,12 +12,14 @@ import 'package:nushi/github/github_parts.dart';
 import 'package:nushi/github/github_review.dart';
 import 'package:nushi/github/item_chats.dart';
 import 'package:nushi/github/pulls/pull_polls.dart';
+import 'package:nushi/github/pulls/pull_reactions.dart';
 import 'package:nushi/keys/keys.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// An issue's details: its state, title, author (marked when outside the
 /// repository), labels and assignees, Start work and its chats, its text
-/// and comments with their reactions, and a box for a comment.
+/// and its reactions (shown only), its comments with theirs, and a box for
+/// a comment.
 class GitHubIssuePane extends StatefulWidget {
   const new({required this.daemon, required this.ref, super.key});
 
@@ -161,6 +163,14 @@ class _GitHubIssuePaneState extends State<GitHubIssuePane> {
           ),
           if (i.body.isEmpty)
             Text('No description', style: theme.ui(t.textMuted, size: 12)),
+          // The description's reactions, shown only: reacting to the issue
+          // itself is left to GitHub's page (#88). None from a daemon that
+          // doesn't read them, as when there are none.
+          if (i.reactions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Reactions(it.id, i.reactions),
+            ),
           // Reacting as on a pull request's: GitHub's addReaction takes
           // an issue's comment's node id as well.
           for (final c in i.conversation)
