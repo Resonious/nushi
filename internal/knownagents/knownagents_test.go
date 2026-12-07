@@ -81,6 +81,37 @@ func TestAnAgentGivenNushisToolsReadsItsCalls(t *testing.T) {
 	}
 }
 
+// The agent's reads of other chats (chats_list, chat_read; ADR 0158) are
+// read as Nushi's calls and nothing more: no file a read names or writes
+// (which would count as the chat having written it, ADR 0068), no edit,
+// and no show or dev server start.
+func TestAnAgentsReadOfAChatIsNoShowOrWrite(t *testing.T) {
+	for _, a := range All(t.TempDir(), nil) {
+		reader, ok := a.Harness.(chats.ToolReader)
+		if !a.Harness.Info().ClientMCP || !ok {
+			continue
+		}
+		for _, tool := range []string{"chats_list", "chat_read"} {
+			for i, c := range nushisCalls[a.Agent.Name] {
+				it := model.Item{Kind: model.ToolCall, Title: sprintf(c.title, tool), ToolKind: c.kind}
+				var meta map[string]any
+				if c.meta != "" {
+					testcheck.NoErr(t, json.Unmarshal([]byte(sprintf(c.meta, tool)), &meta))
+				}
+				var input json.RawMessage
+				if c.input != "" {
+					input = json.RawMessage(strings.Replace(sprintf(c.input, tool), `{"path":"a.html","name":"web"}`, `{"id":"chat-1","before":"item-3"}`, 1))
+				}
+				reader.ToolCall(&it, meta, input)
+				if it.MCPServer != chats.ToolsServer || it.MCPTool != tool || len(it.Paths) > 0 || len(it.Diffs) > 0 ||
+					it.ToolKind == "edit" || it.ToolKind == "delete" || it.ServerCommand != "" {
+					t.Errorf("%s, %s, shape %d: read as %+v", a.Agent.Name, tool, i, it)
+				}
+			}
+		}
+	}
+}
+
 // sprintf puts tool in format's %s, if it has one.
 func sprintf(format, tool string) string { return strings.ReplaceAll(format, "%s", tool) }
 

@@ -65,7 +65,7 @@ Nushi's words, defined once. The UI, the code and the docs use them; a new user-
 | **Findings** | A code review's result (`/code-review`), as a card in the transcript. | `Findings`, `Finding`, `FindingsCard` | |
 | **Trust card** | Before an agent starts in a folder that brings code of its own (hooks, MCP servers, extensions), it lists that code; Start anyway goes on. | `features/trust`, `CheckFolder`, `TrustFolder`, `FolderRun`, `TrustCard` | 0023, 0029, 0031 |
 | **Branch note** | Nushi's bare tag before your next message when the worktree's branch was renamed or switched (`<nushi-branch-renamed from="…" to="…"/>`); the transcript's line then ends ", told the agent". | `branchNote`, `branch_switched` | 0016 |
-| **Nushi's tools** | Tools a chat's agent gets from Nushi (a Jira issue's; `show`, which opens a file in the preview or a page of this Mac in a browser tab; `preview_list`, `preview_start`, `preview_stop` and `preview_logs`, the folder's dev servers by name), through an MCP server of Nushi's own. | `internal/tools`, `features/preview`, `servers.AgentTools`, `nushid tools-mcp` | 0043, 0068, 0100 |
+| **Nushi's tools** | Tools a chat's agent gets from Nushi (a Jira issue's; `show`, which opens a file in the preview or a page of this Mac in a browser tab; `preview_list`, `preview_start`, `preview_stop` and `preview_logs`, the folder's dev servers by name; `chats_list` and `chat_read`, a beta, the other chats open and their transcripts as text), through an MCP server of Nushi's own. | `internal/tools`, `features/preview`, `servers.AgentTools`, `features/otherchats`, `nushid tools-mcp` | 0043, 0068, 0100, 0158 |
 
 ## The app's parts
 

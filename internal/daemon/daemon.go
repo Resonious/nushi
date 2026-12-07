@@ -17,6 +17,7 @@ import (
 	"github.com/afrase/nushi/internal/features/github"
 	"github.com/afrase/nushi/internal/features/jira"
 	"github.com/afrase/nushi/internal/features/memory"
+	"github.com/afrase/nushi/internal/features/otherchats"
 	"github.com/afrase/nushi/internal/features/preview"
 	"github.com/afrase/nushi/internal/features/remote"
 	"github.com/afrase/nushi/internal/features/restart"
@@ -123,7 +124,8 @@ func Start(ctx context.Context, dir, token string, l Leaves) (*Daemon, error) {
 	jiraSvc := l.Jira(st)
 	shows := preview.New(hub.Publish)
 	serverTools := &servers.AgentTools{}
-	toolSvc := tools.New(jiraSvc.Tools(), shows, serverTools)
+	chatTools := &otherchats.Set{}
+	toolSvc := tools.New(jiraSvc.Tools(), shows, serverTools, chatTools)
 	remoteSvc, err := l.Remote(st, hub.Publish)
 	if err != nil {
 		return nil, err
@@ -137,6 +139,7 @@ func Start(ctx context.Context, dir, token string, l Leaves) (*Daemon, error) {
 		Viewers: remoteSvc, Processes: procs, Record: record, Copies: copies, CopiesOn: st.KeepTranscripts, CopyDays: st.TranscriptDays,
 		Sleep: st, Timing: l.Timing(), Meter: usageSvc})
 	shows.UseChats(chatSvc)
+	chatTools.Use(chatSvc)
 	shell, shellName := l.Shell(agentSvc)
 	termSvc := terminals.New(shell, shellName, chatSvc, hub.Publish)
 	termSvc.Keep(filepath.Join(dir, "terminals.json"))
