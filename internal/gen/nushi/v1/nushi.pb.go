@@ -17451,7 +17451,13 @@ type DevServer struct {
 	// The server whose output WatchServerLog sends (its logs drawer): the
 	// running one's, else the last one's that ran, failed or stopped,
 	// while the daemon keeps it; empty when there's none (API 111).
-	LogId         string `protobuf:"bytes,22,opt,name=log_id,json=logId,proto3" json:"log_id,omitempty"`
+	LogId string `protobuf:"bytes,22,opt,name=log_id,json=logId,proto3" json:"log_id,omitempty"`
+	// The port is the 3000 the daemon falls back on, the entry naming none:
+	// nothing answering there may only mean the guess was wrong (API 163).
+	// An entry with "nushi": {"noPort": true} has port 0 and no url.
+	PortGuessed bool `protobuf:"varint,23,opt,name=port_guessed,json=portGuessed,proto3" json:"port_guessed,omitempty"`
+	// The entry's "nushi": {"noTab": true}: its start opens no tab (API 163).
+	NoTab         bool `protobuf:"varint,24,opt,name=no_tab,json=noTab,proto3" json:"no_tab,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -17638,6 +17644,20 @@ func (x *DevServer) GetLogId() string {
 		return x.LogId
 	}
 	return ""
+}
+
+func (x *DevServer) GetPortGuessed() bool {
+	if x != nil {
+		return x.PortGuessed
+	}
+	return false
+}
+
+func (x *DevServer) GetNoTab() bool {
+	if x != nil {
+		return x.NoTab
+	}
+	return false
 }
 
 type StartServerRequest struct {
@@ -30325,7 +30345,7 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"LaunchFile\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x1b\n" +
 	"\tfrom_main\x18\x02 \x01(\bR\bfromMain\x12\x14\n" +
-	"\x05error\x18\x03 \x01(\tR\x05error\"\xfe\x04\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\xb8\x05\n" +
 	"\tDevServer\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
 	"\aname_ok\x18\x02 \x01(\bR\x06nameOk\x12\x14\n" +
@@ -30350,7 +30370,9 @@ const file_nushi_v1_nushi_proto_rawDesc = "" +
 	"\tserver_id\x18\x13 \x01(\tR\bserverId\x12\x18\n" +
 	"\achanged\x18\x14 \x01(\bR\achanged\x12\x12\n" +
 	"\x04hash\x18\x15 \x01(\tR\x04hash\x12\x15\n" +
-	"\x06log_id\x18\x16 \x01(\tR\x05logId\x1a6\n" +
+	"\x06log_id\x18\x16 \x01(\tR\x05logId\x12!\n" +
+	"\fport_guessed\x18\x17 \x01(\bR\vportGuessed\x12\x15\n" +
+	"\x06no_tab\x18\x18 \x01(\bR\x05noTab\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"x\n" +

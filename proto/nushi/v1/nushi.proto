@@ -3360,6 +3360,12 @@ message DevServer {
   // running one's, else the last one's that ran, failed or stopped,
   // while the daemon keeps it; empty when there's none (API 111).
   string log_id = 22;
+  // The port is the 3000 the daemon falls back on, the entry naming none:
+  // nothing answering there may only mean the guess was wrong (API 163).
+  // An entry with "nushi": {"noPort": true} has port 0 and no url.
+  bool port_guessed = 23;
+  // The entry's "nushi": {"noTab": true}: its start opens no tab (API 163).
+  bool no_tab = 24;
 }
 
 message StartServerRequest {

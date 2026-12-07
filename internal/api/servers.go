@@ -91,5 +91,5 @@ func devServerProto(r servers.Row) *nushiv1.DevServer {
 	return &nushiv1.DevServer{Name: r.Name, NameOk: r.NameOK, Index: int32(r.Index), Source: r.Source.Path, FromMain: r.Source.FromMain,
 		Command: r.Command, Program: r.Program, Args: r.Args, Cwd: r.Cwd, Env: r.Env, FlaggedEnv: r.Flagged, Url: r.URL, Port: int32(r.Port),
 		Attach: r.Attach, Problem: r.Problem, State: serverStates[r.State], Error: r.Error, Output: r.Output, ServerId: r.ServerID, Changed: r.Changed, Hash: r.Hash,
-		LogId: r.LogID}
+		LogId: r.LogID, PortGuessed: r.PortGuessed, NoTab: r.NoTab}
 }

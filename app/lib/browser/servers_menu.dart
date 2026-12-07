@@ -224,7 +224,8 @@ class ServerRow extends StatelessWidget {
   }
 
   /// Runs it; its page opens once it answers (the user started it, so
-  /// ADR 0068's "the agent never moves the user" doesn't hold it back).
+  /// ADR 0068's "the agent never moves the user" doesn't hold it back),
+  /// unless its entry says noTab or it has no port.
   Future<void> _run() =>
       servers.start(chat.id, server, onReady: chat.showServer);
 
@@ -247,6 +248,12 @@ class ServerRow extends StatelessWidget {
       _ when s.problem.isNotEmpty => (s.problem, t.crashed),
       _ when refused != null => (refused, t.crashed),
       DevServerState.DEV_SERVER_STATE_FAILED => (s.error, t.crashed),
+      // A port only guessed may be the wrong one, not a fault: muted,
+      // the tooltip says how to name it.
+      DevServerState.DEV_SERVER_STATE_NOT_ANSWERING when s.portGuessed => (
+        'No answer on guessed port ${s.port}',
+        t.textMuted,
+      ),
       DevServerState.DEV_SERVER_STATE_NOT_ANSWERING => (
         'Not answering on port ${s.port}',
         t.needs,
@@ -443,8 +450,23 @@ String _details(DevServer s) {
     'from ${s.fromMain ? 'the main checkout’s ' : ''}${s.source}',
     ...env,
     if (s.url.isNotEmpty) s.url,
+    if (_noPort(s)) 'no port: it runs while its program does',
+    // Once it answers there, the guess was right: nothing to say.
+    if (s.portGuessed && s.state != DevServerState.DEV_SERVER_STATE_RUNNING)
+      _guessed(s.port),
+    if (s.noTab) 'starting it opens no tab',
   ].map(plainPath).join('\n');
 }
+
+/// What a tooltip says of a port only guessed, and how to name it.
+String _guessed(int port) =>
+    'port $port is a guess: the entry names none. Give it a "port", '
+    'or "nushi": {"noPort": true} for a server with none';
+
+/// Whether [s] listens on no port: an entry with "nushi": {"noPort": true}
+/// is the only one with a command and port 0.
+bool _noPort(DevServer s) =>
+    s.problem.isEmpty && s.command.isNotEmpty && s.port == 0;
 
 /// On an entry whose name an agent's tools can't use (ADR 0095): its
 /// preview_list counts it as unnamed and preview_start can't start it, so

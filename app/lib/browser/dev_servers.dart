@@ -118,8 +118,9 @@ class DevServers extends ChangeNotifier {
 
   /// Starts a chat's entry [s], as listed: the daemon refuses it once the
   /// launch file changed it (its hash). [onReady] runs with its address
-  /// once it answers. A failure is listed on its row (the daemon keeps it);
-  /// the list is read again either way.
+  /// once it answers, unless it has no page to open: its entry says
+  /// noTab, or it listens on no port (no address). A failure is listed on
+  /// its row (the daemon keeps it); the list is read again either way.
   Future<void> start(
     String chatId,
     DevServer s, {
@@ -130,7 +131,9 @@ class DevServers extends ChangeNotifier {
       final r = await client.startServer(
         StartServerRequest(chatId: chatId, index: s.index, hash: s.hash),
       );
-      if (r.server.state == DevServerState.DEV_SERVER_STATE_RUNNING) {
+      if (r.server.noTab || r.server.url.isEmpty) {
+        // Nothing to open: looked at elsewhere, or there's no page.
+      } else if (r.server.state == DevServerState.DEV_SERVER_STATE_RUNNING) {
         onReady(r.server.url); // it ran already
       } else {
         _onReady[r.server.serverId] = (chatId: chatId, ready: onReady);
