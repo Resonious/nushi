@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:nushi/actions/app_actions.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/fork_chat.dart';
+import 'package:nushi/chats/pane_order.dart';
 import 'package:nushi/chats/side_toast.dart';
 import 'package:nushi/chats/status.dart';
 import 'package:nushi/composer/composer.dart';
@@ -131,7 +132,8 @@ Future<void> askAside(
 }
 
 /// ⇧⌘B: opens [chat]'s side chat when it has none, else hides it or shows
-/// it again.
+/// it again; given way to panes opened later (`openPanes`), it takes its
+/// place back.
 Future<void> toggleSide(
   BuildContext context,
   Daemon daemon,
@@ -139,18 +141,27 @@ Future<void> toggleSide(
 ) async {
   if (chat.side.value == null) {
     await askAside(context, daemon, chat);
-  } else if (chat.sideHidden.value) {
+  } else if (sideChipShows(chat)) {
     showSide(chat);
   } else {
     chat.sideHidden.value = true;
   }
 }
 
-/// Shows [chat]'s side chat if hidden; what ended while it was is seen.
+/// Shows [chat]'s side chat if hidden, or given way to panes opened later
+/// (`openPanes`); what ended while it was is seen.
 void showSide(ChatState chat) {
   chat.sideHidden.value = false;
+  chat.paneOrder.raise(PaneSlot.side);
   chat.side.value?.done = false;
 }
+
+/// Whether [chat]'s header shows its side chat's chip: open, and hidden or
+/// given way to panes opened later (`placedPanes`), so it's never out of
+/// sight with nothing saying so.
+bool sideChipShows(ChatState chat) =>
+    chat.side.value != null &&
+    (chat.sideHidden.value || chat.givenWay.value.contains(PaneSlot.side));
 
 /// Ends [chat]'s side chat: its ×, the one way the user ends one. It goes
 /// at once; the daemon archives one with messages ([DaemonSides.archiveSide])
@@ -213,7 +224,7 @@ class SideChip extends StatelessWidget {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     final side = chat.side.value;
-    if (side == null || !chat.sideHidden.value) return const SizedBox.shrink();
+    if (side == null || !sideChipShows(chat)) return const SizedBox.shrink();
     return ListenableBuilder(
       listenable: side,
       builder: (context, _) {

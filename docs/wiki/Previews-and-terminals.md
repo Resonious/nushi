@@ -176,7 +176,8 @@ The browser's tabs sit in its top row, level with the chat's header. The bar und
 
 1. The details panel hides itself. It comes back on its own as soon as there's room (a wider window, or a narrower or closed pane). Its button stays lit, because you still want it. Press the button to hide the panel for good.
 2. The panes get narrower, the widest first. In the Files pane, the open file gets narrower first, then the tree. The widths you dragged them to come back once there's room.
-3. When every pane is as narrow as it can be, the panes cover the chat's right side, still from the top of the window to the bottom.
+3. When two or more panes still don't fit beside the chat, the ones you opened earliest step aside, so the chat keeps its width. They stay open: each comes back once there's room, or when you open it again (its card, its button or its key); a button whose pane stepped aside isn't lit. A side chat that stepped aside shows as **Side chat** in the chat's header when the header has room; click it, press ⇧⌘B, or pick **Show the side chat** in the chat's ⋯ menu to bring it back.
+4. When a single pane doesn't fit, it covers the chat's right side, still from the top of the window to the bottom.
 
 In a very narrow window the details panel can't show at all, and its button is off.
 

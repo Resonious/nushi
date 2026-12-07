@@ -26,7 +26,8 @@ import 'package:nushi/web/web_views.dart';
 import 'package:nushi/window/panes.dart';
 
 /// The chat header's browser button (ADR 0094): it shows the preview's last
-/// browser tab, or a new one, on the Chat tab; lit while one shows there.
+/// browser tab, or a new one, on the Chat tab; lit while one shows there
+/// (not while it has given way to panes opened later).
 class BrowserButton extends StatelessWidget {
   const new({required this.chat, super.key});
 
@@ -39,7 +40,7 @@ class BrowserButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([chat.browser.shown, chat.tab]),
+    listenable: Listenable.merge([chat.browser.shown, chat.tab, chat.givenWay]),
     builder: (context, _) {
       return IconTap.line(
         LineIcon.globe,

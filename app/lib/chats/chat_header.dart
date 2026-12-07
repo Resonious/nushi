@@ -109,6 +109,7 @@ class ChatHeader extends StatelessWidget {
         reviews,
         chat.side,
         chat.sideHidden,
+        chat.givenWay,
         sidebarHidden,
         filesChats,
       ]),
@@ -121,7 +122,7 @@ class ChatHeader extends StatelessWidget {
               (shut ? hiddenHeaderStart - ChatHeader.start : 0) -
               (shut && chat.color != null ? _dotRoom : 0);
           final comments = unsentComments(chat.id).isNotEmpty;
-          final side = chat.side.value != null && chat.sideHidden.value;
+          final side = sideChipShows(chat);
           // The Jira key's pill, and its gap, as wide as it is.
           final jira = chat.jiraKey.isEmpty
               ? 0.0
@@ -382,9 +383,7 @@ class ChatHeader extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (chat.side.value != null &&
-                          chat.sideHidden.value &&
-                          !folds.side) ...[
+                      if (sideChipShows(chat) && !folds.side) ...[
                         SideChip(chat, words: !folds.sideWords),
                         SizedBox(width: gap),
                       ],

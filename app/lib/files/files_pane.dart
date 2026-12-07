@@ -334,8 +334,9 @@ void showInFiles(ChatState chat, String inside) {
   if (!filesOpen(chat)) toggleFiles(chat);
 }
 
-/// The chat header's Files button, lit while the pane shows, as the
-/// terminal's and the details' are.
+/// The chat header's Files button, lit while the pane shows (not while it
+/// has given way to panes opened later), as the terminal's and the
+/// details' are.
 class FilesButton extends StatelessWidget {
   const new({required this.chat, super.key});
 
@@ -347,7 +348,7 @@ class FilesButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([filesChats, chat.tab]),
+    listenable: Listenable.merge([filesChats, chat.tab, chat.givenWay]),
     builder: (context, _) {
       final shown = filesShown(chat);
       return IconTap.line(

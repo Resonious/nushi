@@ -91,6 +91,7 @@ class _ChatAreaState extends State<ChatArea> {
     widget.chat.files.shown.addListener(_filesShown);
     widget.chat.filesOpened.addListener(_fileOpened);
     filesChats.addListener(_filesShown);
+    widget.chat.givenWay.addListener(_filesShown);
     _tab.addListener(_filesShown);
     _filesShown();
     _browserTab = widget.chat.browser.shown.value;
@@ -118,6 +119,7 @@ class _ChatAreaState extends State<ChatArea> {
     widget.chat.files.shown.removeListener(_filesShown);
     widget.chat.filesOpened.removeListener(_fileOpened);
     filesChats.removeListener(_filesShown);
+    widget.chat.givenWay.removeListener(_filesShown);
     _tab.removeListener(_filesShown);
     widget.chat.browser.shown.removeListener(_showBrowserTab);
     widget.chat.pane.removeListener(_collapse);
@@ -369,7 +371,7 @@ class _ChatAreaState extends State<ChatArea> {
                       chat.browser.shown,
                       chat.sideHidden,
                       side?.pane,
-                      chat.sideTaskLast,
+                      chat.paneOrder,
                       filesChats,
                       filesTree,
                       _cover,
@@ -418,6 +420,7 @@ class _ChatAreaState extends State<ChatArea> {
                 _cover.value = _cover.value == name ? null : name,
           )
         : const <SidePane>[];
+    if (!onChat) sayGivenWay(chat, const {});
     // One is dragged as wide as it's wanted (PaneSpec.wide).
     final wide = panes.any((p) => p.wide);
     final cover = _coverable(_cover.value) ? _cover.value : null;
