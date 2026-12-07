@@ -192,14 +192,21 @@ Future<void> endSide(
 
 /// The header's chip while [chat]'s side chat is hidden: it shows it
 /// again; its dot says when the side chat works, waits on the user, or
-/// ended a turn not seen yet.
+/// ended a turn not seen yet. In a header short of room it's its icon
+/// alone ([words] false), its tooltip still saying what it does.
 class SideChip extends StatelessWidget {
-  const new(this.chat, {super.key});
+  const new(this.chat, {super.key, this.words = true});
 
   final ChatState chat;
 
+  /// Whether it says Side chat beside its icon.
+  final bool words;
+
   /// About how wide it is with its gap, for the header's room.
   static const width = 100.0;
+
+  /// About how wide its icon alone is, its dot and gap with it.
+  static const iconWidth = 40.0;
 
   @override
   Widget build(BuildContext context) {
@@ -228,8 +235,10 @@ class SideChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.forum_outlined, size: 13, color: t.textSecondary),
-              const SizedBox(width: 5),
-              Text('Side chat', style: theme.ui(t.textSecondary, size: 12)),
+              if (words) ...[
+                const SizedBox(width: 5),
+                Text('Side chat', style: theme.ui(t.textSecondary, size: 12)),
+              ],
               if (marked) ...[const SizedBox(width: 4), ChatDot(chat: side)],
             ],
           ),

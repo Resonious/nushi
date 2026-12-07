@@ -98,10 +98,11 @@ class ChatHeader extends StatelessWidget {
     // the browser's and the details' buttons into ⋯, all together, so
     // opening a pane never takes one of its neighbours away. Changes
     // counts the review comments not sent yet (a small pill more); a
-    // hidden side chat's chip, the Jira key and the GitHub chip take their
-    // own room. The row's own words were measured in the bundled font: a
-    // picked one that sets them wider (ADR 0114) takes that much more, so
-    // the row folds sooner rather than run past its end.
+    // hidden side chat's chip (its icon alone before the rest folds, into
+    // ⋯ last), the Jira key and the GitHub chip take their own room. The
+    // row's own words were measured in the bundled font: a picked one
+    // that sets them wider (ADR 0114) takes that much more, so the row
+    // folds sooner rather than run past its end.
     return ListenableBuilder(
       listenable: Listenable.merge([
         chat.renaming,
@@ -381,8 +382,10 @@ class ChatHeader extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (chat.side.value != null && chat.sideHidden.value) ...[
-                        SideChip(chat),
+                      if (chat.side.value != null &&
+                          chat.sideHidden.value &&
+                          !folds.side) ...[
+                        SideChip(chat, words: !folds.sideWords),
                         SizedBox(width: gap),
                       ],
                       if (folds.tabsInMore)
@@ -677,6 +680,8 @@ typedef HeaderFolds = ({
   bool links,
   bool mark,
   bool tabsInMore,
+  bool sideWords,
+  bool side,
   bool any,
   double saved,
   double more,
@@ -767,6 +772,13 @@ HeaderFolds headerFolds(
         buttons -
         jira -
         github;
+    // A hidden side chat's chip says less first: its icon alone, so the
+    // pane buttons, one of which was likely just pressed, stay.
+    if (left < headerTitleLeast && side) {
+      folds.add('sideWords');
+      saved += SideChip.width - SideChip.iconWidth;
+      left += SideChip.width - SideChip.iconWidth;
+    }
     if (left < headerTitleLeast) {
       folds.add('mark');
       left += _markRoom;
@@ -783,6 +795,13 @@ HeaderFolds headerFolds(
     if (left < headerTitleLeast && jira + github > 0) {
       folds.add('links');
       saved += jira + github;
+      left += jira + github;
+    }
+    // Narrower still (under a pane lying over the chat), the side chat's
+    // chip goes too: ⇧⌘B and the palette still show it.
+    if (left < headerTitleLeast && side) {
+      folds.add('side');
+      saved += SideChip.iconWidth;
     }
   }
   final roomy = width >= need + gaps;
@@ -797,6 +816,8 @@ HeaderFolds headerFolds(
     links: folds.contains('links'),
     mark: folds.contains('mark'),
     tabsInMore: folds.contains('tabsInMore'),
+    sideWords: folds.contains('sideWords'),
+    side: folds.contains('side'),
     any: folds.isNotEmpty,
     // The model's points were never in the row's 455.
     saved: saved - (folds.contains('model') ? 50 : 0),
