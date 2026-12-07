@@ -22406,6 +22406,8 @@ class DevServer extends $pb.GeneratedMessage {
     $core.bool? changed,
     $core.String? hash,
     $core.String? logId,
+    $core.bool? portGuessed,
+    $core.bool? noTab,
   }) {
     final result = DevServer._();
     if (name != null) result.name = name;
@@ -22430,6 +22432,8 @@ class DevServer extends $pb.GeneratedMessage {
     if (changed != null) result.changed = changed;
     if (hash != null) result.hash = hash;
     if (logId != null) result.logId = logId;
+    if (portGuessed != null) result.portGuessed = portGuessed;
+    if (noTab != null) result.noTab = noTab;
     return result;
   }
 
@@ -22473,6 +22477,8 @@ class DevServer extends $pb.GeneratedMessage {
     ..aOB(20, _omitFieldNames ? '' : 'changed')
     ..aOS(21, _omitFieldNames ? '' : 'hash')
     ..aOS(22, _omitFieldNames ? '' : 'logId')
+    ..aOB(23, _omitFieldNames ? '' : 'portGuessed')
+    ..aOB(24, _omitFieldNames ? '' : 'noTab')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -22693,6 +22699,28 @@ class DevServer extends $pb.GeneratedMessage {
   $core.bool hasLogId() => $_has(21);
   @$pb.TagNumber(22)
   void clearLogId() => $_clearField(22);
+
+  /// The port is the 3000 the daemon falls back on, the entry naming none:
+  /// nothing answering there may only mean the guess was wrong (API 163).
+  /// An entry with "nushi": {"noPort": true} has port 0 and no url.
+  @$pb.TagNumber(23)
+  $core.bool get portGuessed => $_getBF(22);
+  @$pb.TagNumber(23)
+  set portGuessed($core.bool value) => $_setBool(22, value);
+  @$pb.TagNumber(23)
+  $core.bool hasPortGuessed() => $_has(22);
+  @$pb.TagNumber(23)
+  void clearPortGuessed() => $_clearField(23);
+
+  /// The entry's "nushi": {"noTab": true}: its start opens no tab (API 163).
+  @$pb.TagNumber(24)
+  $core.bool get noTab => $_getBF(23);
+  @$pb.TagNumber(24)
+  set noTab($core.bool value) => $_setBool(23, value);
+  @$pb.TagNumber(24)
+  $core.bool hasNoTab() => $_has(23);
+  @$pb.TagNumber(24)
+  void clearNoTab() => $_clearField(24);
 }
 
 enum StartServerRequest_Entry { name, index_, notSet }

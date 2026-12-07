@@ -13,9 +13,9 @@ type config struct {
 	name, runtimeExecutable, program, cwd string
 	runtimeArgs, args                     []string
 	env                                   map[string]string
-	// port, autoPort and url are kept as written, each with rules of its
-	// own (nil when the key is absent).
-	port, autoPort, url json.RawMessage
+	// port, autoPort, url and nushi are kept as written, each with rules
+	// of its own (nil when the key is absent).
+	port, autoPort, url, nushi json.RawMessage
 	// vsCode says the entry has a "type" or a "command": VS Code's shapes.
 	vsCode bool
 }
@@ -46,7 +46,7 @@ func decodeConfig(raw json.RawMessage) (config, error) {
 			}
 		}
 	}
-	c.port, c.autoPort, c.url = fields["port"], fields["autoPort"], fields["url"]
+	c.port, c.autoPort, c.url, c.nushi = fields["port"], fields["autoPort"], fields["url"], fields["nushi"]
 	_, typed := fields["type"]
 	_, command := fields["command"]
 	c.vsCode = typed || command

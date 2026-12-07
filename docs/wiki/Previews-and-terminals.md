@@ -182,6 +182,17 @@ In a very narrow window the details panel can't show at all, and its button is o
 
 If your project lists dev servers in a launch file (`.claude/launch.json` or `.agents/launch.json`), the **Servers** button starts and stops them. **Logs** shows a server's output. A server marked **Agent can't name it** has a name the agent can't use. Names may use only letters, digits and `: _ . -`. Start that server from the menu, or rename it in the launch file.
 
+Two settings go on an entry in the launch file, inside a `"nushi"` object. Claude desktop ignores it.
+
+- `"nushi": {"noTab": true}`: starting the server opens no tab. Click its name in the menu to open one, or look at it in your own browser.
+- `"nushi": {"noPort": true}`: for a worker or queue consumer that listens on no port. It shows as running while it runs, and opens no tab.
+
+```json
+{ "name": "mail-queue", "runtimeExecutable": "pnpm", "runtimeArgs": ["run", "worker"], "nushi": { "noPort": true } }
+```
+
+A server whose entry names no port gets 3000, a guess. If nothing answers there, its row says **No answer on guessed port 3000** in grey. Add a `"port"` to the entry, or `"noPort"` if it has none.
+
 ## Open a terminal
 
 Each chat has its own terminals, in tabs under the chat. They start in the chat's folder, in your normal login shell. On Windows, they use the shell that Windows Terminal opens by default.

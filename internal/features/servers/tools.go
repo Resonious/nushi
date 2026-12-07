@@ -131,6 +131,7 @@ type listed struct {
 	Name    string `json:"name"`
 	State   State  `json:"state"`
 	Port    int    `json:"port,omitempty"`
+	NoPort  bool   `json:"noPort,omitempty"` // it listens on no port: running is all there is to check
 	URL     string `json:"url,omitempty"`
 	Source  string `json:"source"`
 	Attach  bool   `json:"attach,omitempty"` // a server already running at url: nothing to start
@@ -157,7 +158,7 @@ func (t *AgentTools) list(chat string) (string, error) {
 			out.Hidden++
 			continue
 		}
-		out.Servers = append(out.Servers, listed{Name: r.Name, State: r.State, Port: r.Port, URL: r.URL, Source: r.Source.Path,
+		out.Servers = append(out.Servers, listed{Name: r.Name, State: r.State, Port: r.Port, NoPort: r.NoPort, URL: r.URL, Source: r.Source.Path,
 			Attach: r.Attach, Problem: r.Problem, Error: r.Error, Changed: r.Changed})
 	}
 	switch {
@@ -199,12 +200,18 @@ func (t *AgentTools) start(ctx context.Context, chat, name string) (string, erro
 	}
 	r, by := t.s.settle(ctx, r)
 	where := fmt.Sprintf("port %d (%s)", r.Port, r.URL)
-	switch r.State {
-	case Running:
-		return fmt.Sprintf("%s runs on %s. Its page opens beside the chat.", r.Name, where), nil
-	case Starting, NotAnswering:
-		return fmt.Sprintf("%s started on %s but hasn't answered yet. preview_list says when it does, preview_logs shows its output; its page opens beside the chat once it answers.", r.Name, where), nil
-	case Stopped: // stopped while it started: no failure to look into
+	opens, onceOpens := " Its page opens beside the chat.", "; its page opens beside the chat once it answers."
+	if r.NoTab {
+		opens, onceOpens = " Its launch file entry opens no tab.", "."
+	}
+	switch {
+	case r.NoPort && (r.State == Running || r.State == Starting):
+		return r.Name + " runs. It listens on no port, so it has no page; preview_logs shows its output.", nil
+	case r.State == Running:
+		return fmt.Sprintf("%s runs on %s.%s", r.Name, where, opens), nil
+	case r.State == Starting, r.State == NotAnswering:
+		return fmt.Sprintf("%s started on %s but hasn't answered yet. preview_list says when it does, preview_logs shows its output%s", r.Name, where, onceOpens), nil
+	case r.State == Stopped: // stopped while it started: no failure to look into
 		text := r.Name + " was stopped before it answered"
 		switch by {
 		case ByUser:
@@ -215,7 +222,6 @@ func (t *AgentTools) start(ctx context.Context, chat, name string) (string, erro
 			text += ", by Nushi (its folder has no chat left, or the daemon stops)"
 		}
 		return text + ".", nil
-	case Failed:
 	}
 	text := r.Name + " failed"
 	if r.Error != "" {

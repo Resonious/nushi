@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"path/filepath"
 	"strconv"
@@ -375,5 +376,32 @@ func TestQuote(t *testing.T) {
 		if got := quote(in); got != want {
 			t.Errorf("quote(%q) = %s, want %s", in, got, want)
 		}
+	}
+}
+
+// An entry with noTab opens no page on the agent's start, answering or
+// not, and says so; one with no port says it has none.
+func TestNoTabAndNoPortShowNothing(t *testing.T) {
+	p := freePort(t)
+	s, _, _ := setup(t,
+		fmt.Sprintf(`{"name": "api", "runtimeExecutable": "$SERVER", "port": %d, "nushi": {"noTab": true}}`, p),
+		`{"name": "worker", "runtimeExecutable": "$SERVER", "runtimeArgs": ["-never"], "nushi": {"noPort": true}}`)
+	set, events := agentTools(s)
+	text, err := call(t, set, "preview_start", map[string]string{"name": "api"})
+	if err != nil || !strings.Contains(text, "api runs on port "+strconv.Itoa(p)) || !strings.Contains(text, "opens no tab") {
+		t.Errorf("preview_start api: %q, %v", text, err)
+	}
+	if _, err = call(t, set, "preview_start", map[string]string{"name": "api"}); err != nil {
+		t.Errorf("a second preview_start: %v", err)
+	}
+	text, err = call(t, set, "preview_start", map[string]string{"name": "worker"})
+	if err != nil || !strings.Contains(text, "worker runs. It listens on no port") {
+		t.Errorf("preview_start worker: %q, %v", text, err)
+	}
+	if text, err = call(t, set, "preview_list", map[string]any{}); err != nil || !strings.Contains(text, `"noPort":true`) {
+		t.Errorf("preview_list: %q, %v", text, err)
+	}
+	if got := events.shown(); len(got) != 0 {
+		t.Errorf("shown %q", got)
 	}
 }
