@@ -51,6 +51,21 @@ func (overviewPull) Pull(_ context.Context, repo string, number int) (model.GitH
 	}, nil
 }
 
+// Issue is acme/lumen's issue 58, reacted to and with one comment
+// reacted to.
+func (overviewPull) Issue(_ context.Context, repo string, number int) (model.GitHubIssue, error) {
+	if repo != "acme/lumen" || number != 58 {
+		return model.GitHubIssue{}, githubapi.ErrNotFound
+	}
+	return model.GitHubIssue{
+		Repo: repo, Number: number, ID: "I_58", Title: "Sessions never expire", State: "open", Author: "iris",
+		Body:      "Idle sessions stay forever.",
+		Reactions: []model.GitHubReaction{{Content: "heart", Count: 2, Mine: true}, {Content: "eyes", Count: 1}},
+		Conversation: []model.GitHubComment{{ID: "IC_1", Author: "tomas", Body: "Seen it too.",
+			Reactions: []model.GitHubReaction{{Content: "thumbs_up", Count: 1}}}},
+	}, nil
+}
+
 func (overviewPull) Commits(_ context.Context, repo string, number int) (model.GitHubCommits, error) {
 	if repo != "acme/lumen" || number != 57 {
 		return model.GitHubCommits{}, githubapi.ErrNotFound
@@ -68,7 +83,8 @@ func (overviewPull) Commits(_ context.Context, repo string, number int) (model.G
 // thread comment's review and the thread's diff hunk, a check's times),
 // and GetGitHubCommits a pull request's commits, as the feature has them
 // from GitHub; the client is opened on the host with the token given, and
-// a host given none is never asked.
+// a host given none is never asked. GetGitHubIssue carries the reactions
+// on an issue's description and on each of its comments.
 func TestGitHubPullOverview(t *testing.T) {
 	const host, token = "ghe.example", "ghp_overview0123456789"
 	var opened []string
@@ -104,6 +120,16 @@ func TestGitHubPullOverview(t *testing.T) {
 	}
 	if ch := p.Checks[0]; ch.CompletedMs-ch.StartedMs != 132_000 {
 		t.Fatalf("check %v", ch)
+	}
+	is, err := c.GetGitHubIssue(ctx, connect.NewRequest(&nushiv1.GetGitHubIssueRequest{Ref: &nushiv1.GitHubRef{Host: host, Repo: "acme/lumen", Number: 58}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := is.Msg.Issue.Reactions; len(r) != 2 || r[0].Content != "heart" || r[0].Count != 2 || !r[0].Mine || r[1].Content != "eyes" || r[1].Mine {
+		t.Fatalf("the issue's reactions %v", r)
+	}
+	if r := is.Msg.Issue.Conversation[0].Reactions; len(r) != 1 || r[0].Content != "thumbs_up" {
+		t.Fatalf("its comment's reactions %v", r)
 	}
 	cs, err := c.GetGitHubCommits(ctx, connect.NewRequest(&nushiv1.GetGitHubCommitsRequest{Ref: ref, Quiet: true}))
 	if err != nil {
