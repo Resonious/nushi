@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/controls/widgets.dart';
+import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/native/conventions.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings/remote_reset.dart';
+import 'package:nushi/settings/remote_revoke.dart';
 import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
@@ -27,11 +29,16 @@ const _states = {
 
 /// Settings › Remote access: that it was reset, if it was (RemoteResetLine),
 /// the switch and the relay's state, the relay,
-/// this computer's key, then the paired phones and Pair a phone.
+/// this computer's key, Start over, then the paired phones and Pair a
+/// phone.
 class RemoteSection extends StatefulWidget {
-  const new(this.client, {super.key});
+  const new(this.client, {this.daemon, super.key});
 
   final NushiServiceClient client;
+
+  /// For its API version (Revoke and reset, Start over: ADR 0159) and
+  /// Restart now; null in a test of the section alone, as the app's API.
+  final Daemon? daemon;
 
   @override
   State<RemoteSection> createState() => _RemoteSectionState();
@@ -63,6 +70,10 @@ class _RemoteSectionState extends State<RemoteSection> {
     super.dispose();
   }
 
+  /// Opens the pairing dialog: Revoke's done step's Pair a phone, once
+  /// that dialog has closed, from the section, which outlives a row.
+  void _pairLater() => unawaited(pairPhone(context, widget.client));
+
   /// Turning on sends the field's relay (typed, then switched on);
   /// turning off sends the [saved] one, so an edit never submitted, or a
   /// cleared field, isn't saved by the switch.
@@ -75,9 +86,12 @@ class _RemoteSectionState extends State<RemoteSection> {
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
-    return ValueListenableBuilder(
-      valueListenable: remoteState,
-      builder: (context, r, _) {
+    final daemon = widget.daemon;
+    // The daemon too: Start over shows once it knows the call.
+    return ListenableBuilder(
+      listenable: Listenable.merge([remoteState, ?daemon]),
+      builder: (context, _) {
+        final r = remoteState.value;
         if (r == null) return const SizedBox.shrink();
         final state = switch (r.state) {
           'error' => "${_states['error']}: ${r.error} (trying again)",
@@ -92,7 +106,8 @@ class _RemoteSectionState extends State<RemoteSection> {
           children: [
             SettingsGroup(
               children: [
-                if (r.hasWasReset()) RemoteResetLine(r.wasReset),
+                if (r.hasWasReset())
+                  RemoteResetLine(r.wasReset, client: widget.client),
                 SettingsRow(
                   'Remote access',
                   description: state,
@@ -133,6 +148,25 @@ class _RemoteSectionState extends State<RemoteSection> {
                       style: theme.code(t.textSecondary),
                     ),
                   ),
+                if (resetsRemote(widget.daemon))
+                  SettingsRow(
+                    'Start over',
+                    description:
+                        'New keys for remote access and notifications, and '
+                        'every device pairs again',
+                    stackBelow: 520,
+                    control: Button(
+                      label: 'Reset…',
+                      kind: ButtonKind.destructive,
+                      onPressed: () => resetAsking(
+                        context,
+                        widget.client,
+                        devices: r.devices,
+                        daemon: widget.daemon,
+                        pair: _pairLater,
+                      ),
+                    ),
+                  ),
               ],
             ),
             SettingsGroup(
@@ -142,14 +176,23 @@ class _RemoteSectionState extends State<RemoteSection> {
                   label: 'Pair a phone',
                   icon: Icons.add,
                   tooltip: r.on ? '' : 'Turn on Remote access first',
-                  onPressed: r.on ? () => _pair(context, widget.client) : null,
+                  onPressed: r.on
+                      ? () => pairPhone(context, widget.client)
+                      : null,
                 ),
               ],
               empty: 'No phones paired',
               // Why a button is off, where its fade alone said nothing.
               footer: _phonesNote(r),
               children: [
-                for (final d in r.devices) _DeviceRow(d, widget.client),
+                for (final d in r.devices)
+                  _DeviceRow(
+                    d,
+                    r.devices,
+                    widget.client,
+                    widget.daemon,
+                    pair: _pairLater,
+                  ),
               ],
             ),
           ],
@@ -175,10 +218,17 @@ Widget? _phonesNote(Remote r) {
 /// gets notifications, and when it was last seen; Send a test notification
 /// and Revoke.
 class _DeviceRow extends StatelessWidget {
-  const new(this.d, this.client);
+  const new(this.d, this.all, this.client, this.daemon, {required this.pair});
 
   final Device d;
+
+  /// Every paired device, for Revoke's dialog.
+  final List<Device> all;
   final NushiServiceClient client;
+  final Daemon? daemon;
+
+  /// Opens the pairing dialog from the section, which outlives this row.
+  final VoidCallback pair;
 
   Future<void> _test(BuildContext context) async {
     var sent = false;
@@ -221,7 +271,16 @@ class _DeviceRow extends StatelessWidget {
           Button(
             label: 'Revoke',
             kind: ButtonKind.destructive,
-            onPressed: () => client.revokeDevice(RevokeDeviceRequest(id: d.id)),
+            // Asks first whether it's lost, with Revoke and reset (ADR
+            // 0159).
+            onPressed: () => resetAsking(
+              context,
+              client,
+              devices: all,
+              lost: d,
+              daemon: daemon,
+              pair: pair,
+            ),
           ),
         ],
       ),
@@ -241,7 +300,7 @@ String keyFingerprint(List<int> key) {
 /// code to compare, with Allow and Deny. The QR code is the daemon's link
 /// to the relay's web app (StartPairingResponse.link, ADR 0054): the
 /// pairing's parameters in the fragment, so they never reach a server.
-Future<void> _pair(BuildContext context, NushiServiceClient client) async {
+Future<void> pairPhone(BuildContext context, NushiServiceClient client) async {
   final StartPairingResponse start;
   try {
     start = await client.startPairing(StartPairingRequest());
@@ -336,7 +395,7 @@ class _Pairing extends StatelessWidget {
                   onPressed: () {
                     final nav = Navigator.of(context)..pop();
                     // design: the dialog closes first; the next one shows it
-                    unawaited(_pair(nav.context, client));
+                    unawaited(pairPhone(nav.context, client));
                   },
                 ),
             ],

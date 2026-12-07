@@ -93,7 +93,7 @@ class _SettingsViewState extends State<SettingsView> {
     SettingsSection.usage => UsageSection(daemon: daemon),
     SettingsSection.remote => SettingsPage(
       title: s.title,
-      children: [RemoteSection(daemon.client)],
+      children: [RemoteSection(daemon.client, daemon: daemon)],
     ),
     SettingsSection.agents => SettingsPage(
       title: s.title,

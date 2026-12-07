@@ -208,7 +208,7 @@ void main() {
     ('1700_dark', 1700.0, Tokens.dark),
   ]) {
     testWidgets('paired devices and notifications ($name)', (tester) async {
-      viewport(tester, Size(width, 440));
+      viewport(tester, Size(width, 520));
       final daemon = _daemon();
       remoteState.value = Remote(
         on: true,

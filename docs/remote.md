@@ -11,7 +11,7 @@ Settings › Remote access connects the daemon to a relay you name (`wss://…`)
 - While it's on, the Mac doesn't idle-sleep (`caffeinate`). A closed lid on battery still sleeps.
 - "Pair a phone" shows a QR code. The phone then shows a six-digit code, and the Mac asks to allow it, by name and code.
 - Everything between the phone and the daemon is end-to-end encrypted with Noise, and a paired phone is a full client, like the app ([ADR 0034](adr/0034-noise-between-phone-and-daemon.md), with the threat model).
-- Each paired device says whether it's the web app or an app and whether its notifications are on, with Send a test notification and Revoke.
+- Each paired device says whether it's the web app or an app and whether its notifications are on, with Send a test notification and Revoke (which asks whether it was lost first). Start over makes new keys and unpairs every device.
 
 ## The phone
 
@@ -50,7 +50,18 @@ Forget this Mac (Settings) forgets the pairing and the device's key on the phone
 
 ### If a phone is lost or stolen
 
-Revoke it on the Mac (Settings › Remote access). The daemon moves to a new id and key at the relay; phones connected then move at once, and the others when they next connect (a phone on a copy of the app from before 2026-11-04 moves once it takes the update: "Nushi was updated", Reload). A paired phone can read any file on the Mac, the daemon's key too, and with it could still answer as the Mac to a phone that hasn't moved yet. So if it may have been used before you revoked it, pair your other phones again (Forget this Mac on each, then pair), and look on the Mac for anything it left (a device paired since, a LaunchAgent, a changed shell profile): it could run anything as you.
+Press Revoke beside it on the Mac (Settings › Remote access). The dialog asks which case it is, and revokes nothing until you choose ([ADR 0159](adr/0159-revoke-and-reset-for-a-lost-phone.md)):
+
+- **Revoke and reset**, if it's lost or stolen, or someone else may have used it. While paired it could read any file on the Mac, remote access's keys among them. The Mac makes new keys for remote access and notifications, so the keys it read no longer open it, and unpairs everything but the devices connected at that moment that were paired before it ("Keeps working"). Those move to the new keys over their open connection: close and reopen Nushi on each (reload the tab), then turn its notifications on again. Until it reopens it keeps its old connection and notifications subscription (turned on again over that connection, notifications would use the old key and never arrive), and Settings › Remote access names it as not moved yet; one put away just before the reset may never have heard the new keys, so if it stays named after reopening, Forget this Mac on it and pair it again. If a device named under "Keeps working" isn't yours, cancel and use Start over: with a terminal and the token, the lost phone can get a device of its own kept. Every other device ("Pair again afterwards") pairs again.
+- **Revoke only**, if you still have it or erased it. The daemon moves to a new id and key at the relay; phones connected then move at once, and the others when they next connect (a phone on a copy of the app from before 2026-11-04 moves once it takes the update: "Nushi was updated", Reload).
+
+After a reset, on each device to pair again, **tap Settings › Forget this Mac first, before typing anything in it**: until then, whoever has the lost phone may answer it as the Mac, and push to it. Then pair it as usual, with the scanner or a pasted link. Settings › Remote access names those devices until each has paired again (or for 30 days). The dialog's last step lists what else to check, as the phone could run anything as you: Nushi's terminals and chats it started that are still running, login items and your shell profile, and the tokens it could read (gh, Jira, SSH keys).
+
+**Start over** (Settings › Remote access, Reset…) is the same reset with no device named: new keys, every device unpaired. Use it if you revoked a lost phone the plain way and then thought better of it.
+
+If a write fails partway, the Mac says the reset didn't finish and pairing waits: press Finish (or Reset… beside Start over), or restart the daemon, which finishes it as it starts.
+
+**Away from the Mac**, nothing in Nushi can be done: resetting and revoking are the Mac's, and someone running code on it could undo anything done from afar. Erase the phone with Find My (or Google's Find My Device), which removes the web app's keys from it but not what was already copied, and reset on the Mac when you're back. A Mac that's asleep or off answers nothing meanwhile.
 
 ### If the app's code may have been changed
 
