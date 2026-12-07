@@ -88,9 +88,13 @@ class _RevokeDialogState extends State<RevokeDialog> {
   Device? get _lost => widget.lost;
 
   /// Whether d would be kept, as the daemon decides it when the press
-  /// comes (the done step says what it did).
+  /// comes (the done step says what it did): never one paired from
+  /// somewhere else.
   bool _keeps(Device d) =>
-      _lost != null && d.connected && d.paired < _lost!.paired;
+      _lost != null &&
+      d.connected &&
+      d.paired < _lost!.paired &&
+      !d.unconfirmed;
 
   Iterable<Device> get _others =>
       widget.devices.where((d) => d.id != _lost?.id);
@@ -144,7 +148,8 @@ class _RevokeDialogState extends State<RevokeDialog> {
     ];
     final again = [
       for (final d in others)
-        if (!_keeps(d)) d.name,
+        // One paired from somewhere else is unpaired, not paired again.
+        if (!_keeps(d) && !d.unconfirmed) d.name,
     ];
     final done = _done;
     final ask = lost == null

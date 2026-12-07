@@ -11,7 +11,8 @@ Settings › Remote access connects the daemon to a relay you name (`wss://…`)
 - While it's on, the Mac doesn't idle-sleep (`caffeinate`). A closed lid on battery still sleeps.
 - "Pair a phone" shows a QR code. The phone then shows a six-digit code, and the Mac asks to allow it, by name and code.
 - Everything between the phone and the daemon is end-to-end encrypted with Noise, and a paired phone is a full client, like the app ([ADR 0034](adr/0034-noise-between-phone-and-daemon.md), with the threat model).
-- Each paired device says whether it's the web app or an app and whether its notifications are on, with Send a test notification and Revoke (which asks whether it was lost first). Start over makes new keys and unpairs every device.
+- Each paired device says whether its notifications are on and when it was paired, with Send a test notification and Revoke (which asks whether it was lost first). Start over makes new keys and unpairs every device.
+- A device paired without the Mac's own Allow (something else holding the token confirmed it, while the app was closed or nobody looked) is flagged: "Not paired from this Mac" on its row, with the time it was paired, It's mine and Revoke; the pairing dialog, if open, says so instead of "used up"; and the Mac posts a notification once per run of the app. Every new pairing is also pushed to your other devices ("New device paired: …"). Code running on the Mac can hide all of this, and a later push can replace that one on the phone: it shows a pairing made through Nushi while nobody looked, not a determined attacker ([ADR 0159](adr/0159-revoke-and-reset-for-a-lost-phone.md)).
 
 ## The phone
 

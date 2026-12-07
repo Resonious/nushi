@@ -251,23 +251,38 @@ class _DeviceRow extends StatelessWidget {
         : d.lastSeen > 0
         ? agoAt(d.lastSeen.toInt(), clock())
         : '';
+    final paired = d.paired > 0 ? ', paired ${pairedWhen(d, clock())}' : '';
     return SettingsRow(
       d.name,
-      // Narrow, the two buttons go under the words rather than wrap them
-      // to three lines.
-      stackBelow: 520,
+      // Narrow, the buttons go under the words rather than wrap them to
+      // three lines.
+      stackBelow: d.unconfirmed ? 760 : 520,
       description:
           'Notifications ${d.push ? 'on' : 'off'}'
-          '${seen.isEmpty ? '' : ', $seen'}',
+          '${seen.isEmpty ? '' : ', $seen'}$paired',
       control: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 6,
         children: [
-          Button(
-            label: 'Send a test notification',
-            tooltip: d.push ? '' : 'Notifications are off on this device',
-            onPressed: d.push ? () => _test(context) : null,
-          ),
+          if (d.unconfirmed) ...[
+            // Paired without this Mac's Allow (ADR 0159): unmistakable,
+            // with It's mine and Revoke beside it.
+            NotePill(
+              'Not paired from this ${conventions.machine}',
+              tone: NoteTone.needs,
+              icon: Icons.warning_amber_rounded,
+            ),
+            Button(
+              label: 'It’s mine',
+              onPressed: () =>
+                  client.markDeviceKnown(MarkDeviceKnownRequest(id: d.id)),
+            ),
+          ] else
+            Button(
+              label: 'Send a test notification',
+              tooltip: d.push ? '' : 'Notifications are off on this device',
+              onPressed: d.push ? () => _test(context) : null,
+            ),
           Button(
             label: 'Revoke',
             kind: ButtonKind.destructive,
@@ -286,6 +301,16 @@ class _DeviceRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// When [d] was paired, as its row says it: "today" or a date, and for a
+/// device paired from somewhere else the time too ("Dec 5, 03:12").
+String pairedWhen(Device d, DateTime now) {
+  final at = DateTime.fromMillisecondsSinceEpoch(d.paired.toInt());
+  final today =
+      at.year == now.year && at.month == now.month && at.day == now.day;
+  final day = today ? 'today' : shortDate(d.paired, now);
+  return d.unconfirmed ? '$day, ${two(at.hour)}:${two(at.minute)}' : day;
 }
 
 /// The daemon's key as both the Mac and a paired phone show it: the first
@@ -315,6 +340,10 @@ Future<void> pairPhone(BuildContext context, NushiServiceClient client) async {
 /// Whether a pairing dialog is open.
 final ValueNotifier<bool> _open = runValue(false);
 
+/// Opens Settings › Remote access, from the pairing dialog watchPairings
+/// shows outside Settings; null while none is watched.
+VoidCallback? _openRemote;
+
 Future<void> _show(
   BuildContext context,
   NushiServiceClient client,
@@ -324,7 +353,7 @@ Future<void> _show(
   try {
     await showDialog<void>(
       context: context,
-      builder: (_) => _Pairing(client, link),
+      builder: (_) => _Pairing(client, link, openRemote: _openRemote),
     );
   } finally {
     _open.value = false;
@@ -332,13 +361,16 @@ Future<void> _show(
 }
 
 /// Asks Allow or Deny whenever a pairing reaches its code, whoever started
-/// it, unless a pairing dialog is open already.
+/// it, unless a pairing dialog is open already; [openRemote] opens
+/// Settings › Remote access from that dialog.
 /// Returns what stops it watching.
 VoidCallback watchPairings(
   GlobalKey<NavigatorState> navigator,
-  NushiServiceClient client,
-) {
+  NushiServiceClient client, {
+  VoidCallback? openRemote,
+}) {
   var asked = '';
+  _openRemote = openRemote;
   void changed() {
     final r = remoteState.value;
     final code = r != null && r.hasPairing() ? r.pairing.code : '';
@@ -349,19 +381,34 @@ VoidCallback watchPairings(
   }
 
   remoteState.addListener(changed);
-  return () => remoteState.removeListener(changed);
+  return () {
+    remoteState.removeListener(changed);
+    _openRemote = null;
+  };
 }
 
-class _Pairing extends StatelessWidget {
-  const new(this.client, this.link);
+class _Pairing extends StatefulWidget {
+  const new(this.client, this.link, {this.openRemote});
 
   final NushiServiceClient client;
   final String link; // empty when another client started the pairing
+  final VoidCallback? openRemote;
+
+  @override
+  State<_Pairing> createState() => _PairingState();
+}
+
+class _PairingState extends State<_Pairing> {
+  /// The devices paired when the dialog opened: one flagged that comes
+  /// after was paired from somewhere else while it showed (ADR 0159).
+  final Set<String> _before = {...?remoteState.value?.devices.map((d) => d.id)};
 
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
+    final client = widget.client;
+    final link = widget.link;
     Future<void> answer(String code, {required bool allow}) async {
       await tryOrShow(
         context,
@@ -381,6 +428,48 @@ class _Pairing extends StatelessWidget {
           label: 'Close',
           onPressed: () => Navigator.pop(context),
         );
+        final elsewhere = r?.devices
+            .where((d) => d.unconfirmed && !_before.contains(d.id))
+            .firstOrNull;
+        if (p == null && elsewhere != null) {
+          final open = widget.openRemote;
+          return nushiDialog(
+            'Pair a phone',
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: t.needs,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    '${elsewhere.name} was paired, but not from this dialog. '
+                    'Not yours? Revoke it.',
+                    style: theme.ui(t.text),
+                  ),
+                ),
+              ],
+            ),
+            [
+              close,
+              if (open != null)
+                Button(
+                  label: 'Open Remote access',
+                  kind: ButtonKind.primary,
+                  onPressed: () {
+                    Navigator.pop(context);
+                    open();
+                  },
+                ),
+            ],
+          );
+        }
         if (p == null || p.code.isEmpty && link.isEmpty) {
           return nushiDialog(
             'Pair a phone',
