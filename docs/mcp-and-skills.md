@@ -33,7 +33,7 @@ A server that's off stays listed, dimmed. A running chat keeps its servers until
 
 **The other agents' servers** aren't listed: change them with the agent itself.
 
-**Nushi's own tools** (`show`, the previews, a Jira issue's) come through an MCP server Nushi hands the agent with each session. Claude and Codex chats get them. Ante, oh-my-pi, Pi and PiG take no servers from a client. OpenCode takes them, but calls their tools from a script in one tool call, asking nothing and showing each call only at the end, so Nushi hands it none ([ADR 0068](adr/0068-an-agent-opens-a-preview.md)).
+**Nushi's own tools** (`show`, the previews, a Jira issue's, and as a beta `chats_list` and `chat_read`, which read your other chats) come through an MCP server Nushi hands the agent with each session. Claude and Codex chats get them. Ante, oh-my-pi, Pi and PiG take no servers from a client. OpenCode takes them, but calls their tools from a script in one tool call, asking nothing and showing each call only at the end, so Nushi hands it none ([ADR 0068](adr/0068-an-agent-opens-a-preview.md)).
 
 ## Skills
 
