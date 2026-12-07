@@ -1,7 +1,9 @@
 import 'package:diff_view/diff_view.dart';
+import 'package:find/find.dart' show Query;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes/diff_find.dart';
 import 'package:nushi/editor/syntax.dart';
+import 'package:nushi/theme/tokens.dart' show Capture;
 
 import 'big_sql.dart';
 
@@ -33,11 +35,11 @@ void main() {
     }
 
     SyntaxLines.linesMarked = 0;
-    lines.mark(all, hits.steps.first);
+    lines.mark(Query('s'), hits.steps.first);
     look();
     expect(SyntaxLines.linesMarked, lessThanOrEqualTo(40));
     SyntaxLines.linesMarked = 0;
-    lines.mark(all, hits.steps[1]);
+    lines.mark(Query('s'), hits.steps[1]);
     look();
     expect(SyntaxLines.linesMarked, lessThanOrEqualTo(2));
     // Drawn as before: each of a line's matches a changed word, the
@@ -66,7 +68,7 @@ void main() {
       doc.newLineCount,
       'se',
     );
-    lines.mark([...se.steps, ...se.also], se.steps.first);
+    lines.mark(Query('se'), se.steps.first);
     SyntaxLines.linesMarked = 0;
     final sel = findInDiff(
       lines.plainAt,
@@ -76,5 +78,48 @@ void main() {
     );
     expect(sel.steps, isNotEmpty);
     expect(SyntaxLines.linesMarked, 0);
+  });
+
+  test("each line draws the same marks as the whole find's hits did: "
+      'overlapping and case variants, both sides, an unchanged line too', () {
+    const old = 'Aaaa keep\nGone aAa\nsame AA line\nend\n';
+    const neu = 'aAAa keep\nnew AAA here\nsame AA line\nend\n';
+    final diff = TextDiff.compute(old, neu, path: 'f.txt');
+    final doc = diff.document;
+    final lines = SyntaxLines(diff.lines, doc.oldLineCount, doc.newLineCount);
+    final hits = findInDiff(
+      lines.plainAt,
+      doc.oldLineCount,
+      doc.newLineCount,
+      'aa',
+    );
+    final all = [...hits.steps, ...hits.also];
+    expect(hits.also, isNotEmpty, reason: 'an unchanged line is found');
+    final now = hits.steps[1];
+    lines.mark(Query('aa'), now);
+    for (final (side, count) in [
+      (PaneSide.old, doc.oldLineCount),
+      (PaneSide.neu, doc.newLineCount),
+    ]) {
+      for (var i = 0; i < count; i++) {
+        final plain = lines.plainAt(side, i)!;
+        final on = [
+          for (final h in all)
+            if (h.side == side && h.line == i) h,
+        ];
+        final want = on.isEmpty
+            ? plain
+            : markHits(
+                plain,
+                on,
+                now,
+                mark: Capture.values.length,
+                markNow: Capture.values.length + 1,
+              );
+        final drawn = lines.lineAt(side, i)!;
+        expect(drawn.syntax, want.syntax, reason: '$side $i');
+        expect(drawn.inner, want.inner, reason: '$side $i');
+      }
+    }
   });
 }

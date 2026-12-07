@@ -1,5 +1,5 @@
 import 'package:diff_view/diff_view.dart';
-import 'package:find/find.dart' show LazyKeys;
+import 'package:find/find.dart' show LazyKeys, Query;
 import 'package:flutter/widgets.dart';
 
 import 'package:nushi/changes/diff_find.dart';
@@ -11,8 +11,8 @@ import 'package:nushi/editor/syntax.dart';
 /// and kept where it was across a switch of views (ADR 0107).
 class DiffBoxFind {
   (String, SyntaxLines)? _foundFor;
+  Query? _query; // what the lines in sight mark
   List<DiffHit> _steps = const []; // in the find's order, each its key's
-  List<DiffHit> _marked = const []; // those and the unchanged lines' others
   String? _shown; // the hit last gone to
 
   /// The find's current hit, while it holds these hits.
@@ -39,11 +39,11 @@ class DiffBoxFind {
         });
     if (q.isEmpty) {
       if (_foundFor != null) {
-        lines.mark(const [], null);
+        lines.mark(null, null);
         tell(const []);
       }
-      _foundFor = _shown = null;
-      _steps = _marked = const [];
+      _foundFor = _shown = _query = null;
+      _steps = const [];
       return;
     }
     if (_foundFor != (q, lines)) {
@@ -56,12 +56,12 @@ class DiffBoxFind {
         q,
       );
       final steps = _steps = hits.steps;
-      _marked = [...steps, ...hits.also];
+      _query = Query(q);
       // Each key made only when read: there can be tens of thousands.
       tell(LazyKeys(steps.length, (i) => hitKey(steps[i])));
     }
     final now = _now(f);
-    lines.mark(_marked, now);
+    lines.mark(_query, now);
     if (now != null && f.current != _shown) {
       _shown = f.current;
       c.jumpToLine(now.side, now.line);
