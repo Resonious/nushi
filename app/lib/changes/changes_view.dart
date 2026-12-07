@@ -14,6 +14,7 @@ import 'package:nushi/changes/diff_find.dart';
 import 'package:nushi/changes/diff_places.dart';
 import 'package:nushi/changes/file_tree.dart';
 import 'package:nushi/changes/hunk_stage.dart';
+import 'package:nushi/changes/push_button.dart';
 import 'package:nushi/changes/review.dart';
 import 'package:nushi/changes/review_elsewhere.dart';
 import 'package:nushi/chats/chat.dart';
@@ -927,6 +928,50 @@ class _ChangesViewState extends State<ChangesView> {
     return done;
   }
 
+  /// Pushes the chat's branch (ADR 0079's push amendment), asking first
+  /// when it's the remote's default branch, then reads the folder again,
+  /// failed or not. The branch shown goes with it: the daemon refuses
+  /// when another is checked out now, so the ask never names the wrong
+  /// one.
+  Future<void> _push() async {
+    final status = _span?.status;
+    if (status == null) return;
+    final toasts = Toasts.maybeOf(context);
+    final branch = status.branch;
+    Future<bool> ask() => confirm(
+      context,
+      'Push to $branch?',
+      "$branch is the remote's default branch: others build on it, and "
+          'its host may protect it. Your commits go straight to it.',
+      'Push to $branch',
+    );
+    Future<PushBranchResponse> send({required bool toDefault}) =>
+        daemon.client.pushBranch(
+          PushBranchRequest(
+            folder: chat.folder,
+            chatId: chat.id,
+            toDefault: toDefault,
+            branch: branch,
+          ),
+        );
+    final toDefault = status.pushDefault;
+    if (toDefault && !await ask()) return;
+    try {
+      PushBranchResponse done;
+      try {
+        done = await send(toDefault: toDefault);
+      } on ConnectException catch (e) {
+        // Its status was older than the remote's HEAD as now fetched.
+        if (toDefault || !defaultBranchRefused(e)) rethrow;
+        if (!mounted || !await ask()) return;
+        done = await send(toDefault: true);
+      }
+      showToast(toasts, 'Pushed ${done.branch} to ${done.remote}');
+    } finally {
+      if (mounted) await reload();
+    }
+  }
+
   /// The chat's agent's message for what's staged, once staging under way
   /// is in.
   Future<String> _writeMessage() async {
@@ -998,6 +1043,8 @@ class _ChangesViewState extends State<ChangesView> {
     final files = _error == null && !_stale && !unread
         ? _files
         : const <FileChange>[];
+    // The chat's own branch: never a related worktree's (ADR 0081).
+    final status = span?.status;
     return ChangesBar(
       chat: chat,
       scopes: scopes,
@@ -1007,6 +1054,10 @@ class _ChangesViewState extends State<ChangesView> {
       behind: _behind,
       reloading: _reloading,
       onAgain: _again,
+      push: status != null && status.git && !_readOnly
+          ? ({required short}) =>
+                PushButton(status: status, onPush: _push, short: short)
+          : null,
     );
   }
 }
