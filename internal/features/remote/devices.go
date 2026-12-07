@@ -124,10 +124,16 @@ func (c *served) Close() error {
 
 var _ net.Conn = (*served)(nil)
 
-// add pairs a device with key. Called with s.mu.
+// add pairs a device with key. A key paired already keeps its first
+// pairing's date: a reset keeps only devices paired before the lost one,
+// which would otherwise look newer by pairing its own key again. Called
+// with s.mu.
 func (s *Service) add(name string, key []byte) (string, error) {
 	sum := sha256.Sum256(key)
 	d := model.Device{ID: hex.EncodeToString(sum[:8]), Name: name, Key: key, Paired: time.Now()}
+	if i := s.deviceIndexLocked(d.ID); i >= 0 {
+		d.Paired = s.devices[i].Paired
+	}
 	devices := append(slices.DeleteFunc(slices.Clone(s.devices), func(o model.Device) bool { return o.ID == d.ID }), d)
 	if err := s.st.SaveDevices(devices); err != nil {
 		return "", err

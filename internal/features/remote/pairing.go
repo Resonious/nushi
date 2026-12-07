@@ -45,6 +45,9 @@ func (s *Service) StartPairing() (string, error) {
 	if !s.settings.On {
 		return "", errors.New("remote access is off")
 	}
+	if s.unfinished != nil {
+		return "", errResetting
+	}
 	s.endPairing()
 	psk := make([]byte, 32)
 	rand.Read(psk)
@@ -177,22 +180,24 @@ func (s *Service) pair(ctx context.Context, p *pairing, relayURL string) {
 			return
 		}
 		slog.Info("device paired", "device", id, "name", name)
-		s.paired()
+		s.paired(name)
 		s.wg.Go(func() { s.run(conn, id, daemon) }) // pair is one of wg's
 		return
 	}
 }
 
-// paired ends a reset (startOver) once a phone has been paired since: the
-// notice has done its work.
-func (s *Service) paired() {
+// paired moves a reset's notice on once a phone named name has been
+// paired since (afterPairing): a startOver's has done its work, a reset by
+// hand's once every device it named has paired again.
+func (s *Service) paired(name string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.reset == nil {
+	reset := s.reset
+	next := afterPairing(s.notice(), name)
+	if next == reset {
 		return
 	}
-	reset := s.reset
-	s.reset = nil
+	s.reset = next
 	if err := s.saveKey(s.listen, s.moving); err != nil {
 		s.reset = reset // said again after a restart rather than lost
 		slog.Warn("remote access: the reset couldn't be cleared", "err", err)

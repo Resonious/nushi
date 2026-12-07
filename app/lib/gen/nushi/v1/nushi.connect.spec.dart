@@ -1076,6 +1076,18 @@ abstract final class NushiService {
     nushiv1nushi.RevokeDeviceResponse.new,
   );
 
+  /// Starts remote access over for a lost or stolen device (ADR 0159): new
+  /// Noise, listen and VAPID keys; every device unpaired but those connected
+  /// now and paired before `lost`, which move over their open channel; a
+  /// pairing under way ended. While a reset is unfinished, finishes it.
+  /// Mac only (API 164).
+  static const resetRemote = connect.Spec(
+    '/$name/ResetRemote',
+    connect.StreamType.unary,
+    nushiv1nushi.ResetRemoteRequest.new,
+    nushiv1nushi.ResetRemoteResponse.new,
+  );
+
   /// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
   /// pushManager.subscribe.
   static const getPushKey = connect.Spec(

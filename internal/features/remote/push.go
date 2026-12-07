@@ -19,8 +19,10 @@ import (
 
 // Push is how remote access notifies devices through Web Push (ADR 0054).
 type Push struct {
-	Key   string // the VAPID public key, as browsers take it
-	Send  func(ctx context.Context, subject string, s webpush.Subscription, m webpush.Message) error
+	// Keys are the VAPID key pair pushes are signed with; a reset by hand
+	// swaps them (Reset), under the service's lock.
+	Keys  webpush.Keys
+	Send  func(ctx context.Context, keys webpush.Keys, subject string, s webpush.Subscription, m webpush.Message) error
 	Agent func(chatID string) (title string, ok bool) // a stored chat's agent, as people read it ("Claude")
 }
 
@@ -50,7 +52,7 @@ func (s *Service) PushKey() string {
 	if s.push == nil {
 		return ""
 	}
-	return s.push.Key
+	return s.push.Keys.PublicKey()
 }
 
 // SetPush keeps device's push subscription (nil: none), after checking
@@ -175,7 +177,7 @@ func (s *Service) send(ctx context.Context, device string, p payload) error {
 		return errors.New("notifications are off on that device")
 	}
 	sub := *s.devices[i].Push
-	send, subject := s.push.Send, subjectOf(s.settings.Relay)
+	send, keys, subject := s.push.Send, s.push.Keys, subjectOf(s.settings.Relay)
 	s.mu.Unlock()
 	body, _ := json.Marshal(p)
 	// A prompt or question goes stale: an hour; a turn's end can wait, and
@@ -192,7 +194,7 @@ func (s *Service) send(ctx context.Context, device string, p payload) error {
 	m := webpush.Message{Payload: body, Topic: base64.RawURLEncoding.EncodeToString(topic[:24]), Urgent: !ended, TTL: ttl}
 	ctx, cancel := context.WithTimeout(ctx, s.timing.push)
 	defer cancel()
-	err := send(ctx, subject, webpush.Subscription{Endpoint: sub.Endpoint, P256DH: sub.P256DH, Auth: sub.Auth}, m)
+	err := send(ctx, keys, subject, webpush.Subscription{Endpoint: sub.Endpoint, P256DH: sub.P256DH, Auth: sub.Auth}, m)
 	if errors.Is(err, webpush.ErrGone) {
 		s.mu.Lock()
 		// Only if it's still the subscription that's gone.

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 
 	"connectrpc.com/connect"
 
@@ -38,6 +39,17 @@ func (s *server) RevokeDevice(_ context.Context, req *connect.Request[nushiv1.Re
 	return done[nushiv1.RevokeDeviceResponse](s.Remote.Revoke(req.Msg.Id), notFound)
 }
 
+func (s *server) ResetRemote(_ context.Context, req *connect.Request[nushiv1.ResetRemoteRequest]) (*connect.Response[nushiv1.ResetRemoteResponse], error) {
+	kept, again, err := s.Remote.Reset(req.Msg.Lost)
+	if errors.Is(err, remote.ErrNotPaired) {
+		return nil, notFound(err)
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&nushiv1.ResetRemoteResponse{Kept: kept, PairAgain: again}), nil
+}
+
 // webKind is every device's Device.kind: each is the web app (ADR 0054).
 // The app (v0.52.0 and since) labels a device by it, "" as an iPhone app.
 const webKind = "web"
@@ -56,7 +68,7 @@ func remoteProto(r model.Remote) *nushiv1.Remote {
 		out.Pairing = &nushiv1.Pairing{Name: p.Name, Code: p.Code}
 	}
 	if rs := r.Reset; rs != nil {
-		out.WasReset = &nushiv1.RemoteReset{At: rs.At.UnixMilli(), Files: rs.Files}
+		out.WasReset = &nushiv1.RemoteReset{At: rs.At.UnixMilli(), Files: rs.Files, ByHand: rs.ByHand, PairAgain: rs.PairAgain, Unfinished: rs.Unfinished, NotMoved: rs.NotMoved}
 	}
 	return out
 }

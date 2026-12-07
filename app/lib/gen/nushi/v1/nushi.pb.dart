@@ -23365,7 +23365,8 @@ class Remote extends $pb.GeneratedMessage {
 
   /// Set while remote access has started over because a file of it
   /// didn't parse, until a phone is next paired (ADR 0034's 2026-11-22
-  /// amendment); unset otherwise.
+  /// amendment), or by hand (ResetRemote), until the devices it names have
+  /// paired again or moved, or for 30 days; unset otherwise.
   @$pb.TagNumber(10)
   RemoteReset get wasReset => $_getN(9);
   @$pb.TagNumber(10)
@@ -23384,10 +23385,18 @@ class RemoteReset extends $pb.GeneratedMessage {
   factory RemoteReset({
     $fixnum.Int64? at,
     $core.Iterable<$core.String>? files,
+    $core.bool? byHand,
+    $core.Iterable<$core.String>? pairAgain,
+    $core.bool? unfinished,
+    $core.Iterable<$core.String>? notMoved,
   }) {
     final result = RemoteReset._();
     if (at != null) result.at = at;
     if (files != null) result.files.addAll(files);
+    if (byHand != null) result.byHand = byHand;
+    if (pairAgain != null) result.pairAgain.addAll(pairAgain);
+    if (unfinished != null) result.unfinished = unfinished;
+    if (notMoved != null) result.notMoved.addAll(notMoved);
     return result;
   }
 
@@ -23406,6 +23415,10 @@ class RemoteReset extends $pb.GeneratedMessage {
       createEmptyInstance: RemoteReset.$_createMessage)
     ..aInt64(1, _omitFieldNames ? '' : 'at')
     ..pPS(2, _omitFieldNames ? '' : 'files')
+    ..aOB(3, _omitFieldNames ? '' : 'byHand')
+    ..pPS(4, _omitFieldNames ? '' : 'pairAgain')
+    ..aOB(5, _omitFieldNames ? '' : 'unfinished')
+    ..pPS(6, _omitFieldNames ? '' : 'notMoved')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -23446,6 +23459,38 @@ class RemoteReset extends $pb.GeneratedMessage {
   /// (the paired devices) or vapid.json (the notifications' key).
   @$pb.TagNumber(2)
   $pb.PbList<$core.String> get files => $_getList(1);
+
+  /// ResetRemote, not a file set aside (API 164); files is then empty.
+  @$pb.TagNumber(3)
+  $core.bool get byHand => $_getBF(2);
+  @$pb.TagNumber(3)
+  set byHand($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasByHand() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearByHand() => $_clearField(3);
+
+  /// By hand: the names of the devices it unpaired that haven't been
+  /// paired again since.
+  @$pb.TagNumber(4)
+  $pb.PbList<$core.String> get pairAgain => $_getList(3);
+
+  /// By hand: a write failed and the reset is still to finish (a second
+  /// ResetRemote or the daemon's next start does); pairing waits.
+  @$pb.TagNumber(5)
+  $core.bool get unfinished => $_getBF(4);
+  @$pb.TagNumber(5)
+  set unfinished($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasUnfinished() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearUnfinished() => $_clearField(5);
+
+  /// By hand: the names of the devices it kept that haven't connected at
+  /// the new id yet (reopening Nushi there moves them); until each has, one
+  /// whose channel ended before it heard the new id dials the old one.
+  @$pb.TagNumber(6)
+  $pb.PbList<$core.String> get notMoved => $_getList(5);
 }
 
 class Device extends $pb.GeneratedMessage {
@@ -24188,6 +24233,124 @@ class RevokeDeviceResponse extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<RevokeDeviceResponse>(
           RevokeDeviceResponse.$_createMessage);
   static RevokeDeviceResponse? _defaultInstance;
+}
+
+class ResetRemoteRequest extends $pb.GeneratedMessage {
+  factory ResetRemoteRequest({
+    $core.String? lost,
+  }) {
+    final result = ResetRemoteRequest._();
+    if (lost != null) result.lost = lost;
+    return result;
+  }
+
+  ResetRemoteRequest._();
+
+  factory ResetRemoteRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ResetRemoteRequest()..mergeFromBuffer(data, registry);
+  factory ResetRemoteRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ResetRemoteRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ResetRemoteRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: ResetRemoteRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'lost')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ResetRemoteRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ResetRemoteRequest copyWith(void Function(ResetRemoteRequest) updates) =>
+      super.copyWith((message) => updates(message as ResetRemoteRequest))
+          as ResetRemoteRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ResetRemoteRequest() / ResetRemoteRequest.new instead')
+  static ResetRemoteRequest create() => ResetRemoteRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ResetRemoteRequest._();
+  @$core.override
+  ResetRemoteRequest createEmptyInstance() => ResetRemoteRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ResetRemoteRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ResetRemoteRequest>(
+          ResetRemoteRequest.$_createMessage);
+  static ResetRemoteRequest? _defaultInstance;
+
+  /// The lost device's id; empty: Start over, no device kept.
+  @$pb.TagNumber(1)
+  $core.String get lost => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set lost($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLost() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLost() => $_clearField(1);
+}
+
+class ResetRemoteResponse extends $pb.GeneratedMessage {
+  factory ResetRemoteResponse({
+    $core.Iterable<$core.String>? kept,
+    $core.Iterable<$core.String>? pairAgain,
+  }) {
+    final result = ResetRemoteResponse._();
+    if (kept != null) result.kept.addAll(kept);
+    if (pairAgain != null) result.pairAgain.addAll(pairAgain);
+    return result;
+  }
+
+  ResetRemoteResponse._();
+
+  factory ResetRemoteResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ResetRemoteResponse()..mergeFromBuffer(data, registry);
+  factory ResetRemoteResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ResetRemoteResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ResetRemoteResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: ResetRemoteResponse.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'kept')
+    ..pPS(2, _omitFieldNames ? '' : 'pairAgain')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ResetRemoteResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ResetRemoteResponse copyWith(void Function(ResetRemoteResponse) updates) =>
+      super.copyWith((message) => updates(message as ResetRemoteResponse))
+          as ResetRemoteResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use ResetRemoteResponse() / ResetRemoteResponse.new instead')
+  static ResetRemoteResponse create() => ResetRemoteResponse._();
+  static $pb.GeneratedMessage $_createMessage() => ResetRemoteResponse._();
+  @$core.override
+  ResetRemoteResponse createEmptyInstance() => ResetRemoteResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ResetRemoteResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ResetRemoteResponse>(
+          ResetRemoteResponse.$_createMessage);
+  static ResetRemoteResponse? _defaultInstance;
+
+  /// The names of the devices kept, which move over their open channel.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get kept => $_getList(0);
+
+  /// The names of the devices to pair again, the lost one not among them.
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get pairAgain => $_getList(1);
 }
 
 class GetPushKeyRequest extends $pb.GeneratedMessage {
@@ -38219,6 +38382,16 @@ class NushiServiceApi {
           $pb.ClientContext? ctx, RevokeDeviceRequest request) =>
       _client.invoke<RevokeDeviceResponse>(
           ctx, 'NushiService', 'RevokeDevice', request, RevokeDeviceResponse());
+
+  /// Starts remote access over for a lost or stolen device (ADR 0159): new
+  /// Noise, listen and VAPID keys; every device unpaired but those connected
+  /// now and paired before `lost`, which move over their open channel; a
+  /// pairing under way ended. While a reset is unfinished, finishes it.
+  /// Mac only (API 164).
+  $async.Future<ResetRemoteResponse> resetRemote(
+          $pb.ClientContext? ctx, ResetRemoteRequest request) =>
+      _client.invoke<ResetRemoteResponse>(
+          ctx, 'NushiService', 'ResetRemote', request, ResetRemoteResponse());
 
   /// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
   /// pushManager.subscribe.

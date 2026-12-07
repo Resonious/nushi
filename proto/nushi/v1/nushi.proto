@@ -447,6 +447,12 @@ service NushiService {
   rpc ConfirmPairing(ConfirmPairingRequest) returns (ConfirmPairingResponse);
   // Unpairs a phone and drops its connections.
   rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse);
+  // Starts remote access over for a lost or stolen device (ADR 0159): new
+  // Noise, listen and VAPID keys; every device unpaired but those connected
+  // now and paired before `lost`, which move over their open channel; a
+  // pairing under way ended. While a reset is unfinished, finishes it.
+  // Mac only (API 164).
+  rpc ResetRemote(ResetRemoteRequest) returns (ResetRemoteResponse);
   // Web Push (ADR 0054). The daemon's VAPID public key, for a device's
   // pushManager.subscribe.
   rpc GetPushKey(GetPushKeyRequest) returns (GetPushKeyResponse);
@@ -3432,7 +3438,8 @@ message Remote {
   string id = 9;
   // Set while remote access has started over because a file of it
   // didn't parse, until a phone is next paired (ADR 0034's 2026-11-22
-  // amendment); unset otherwise.
+  // amendment), or by hand (ResetRemote), until the devices it names have
+  // paired again or moved, or for 30 days; unset otherwise.
   RemoteReset was_reset = 10;
 }
 
@@ -3446,6 +3453,18 @@ message RemoteReset {
   // ".unreadable-" says which: remote-key.json (the key), devices.json
   // (the paired devices) or vapid.json (the notifications' key).
   repeated string files = 2;
+  // ResetRemote, not a file set aside (API 164); files is then empty.
+  bool by_hand = 3;
+  // By hand: the names of the devices it unpaired that haven't been
+  // paired again since.
+  repeated string pair_again = 4;
+  // By hand: a write failed and the reset is still to finish (a second
+  // ResetRemote or the daemon's next start does); pairing waits.
+  bool unfinished = 5;
+  // By hand: the names of the devices it kept that haven't connected at
+  // the new id yet (reopening Nushi there moves them); until each has, one
+  // whose channel ended before it heard the new id dials the old one.
+  repeated string not_moved = 6;
 }
 
 message Device {
@@ -3512,6 +3531,18 @@ message RevokeDeviceRequest {
 }
 
 message RevokeDeviceResponse {}
+
+message ResetRemoteRequest {
+  // The lost device's id; empty: Start over, no device kept.
+  string lost = 1;
+}
+
+message ResetRemoteResponse {
+  // The names of the devices kept, which move over their open channel.
+  repeated string kept = 1;
+  // The names of the devices to pair again, the lost one not among them.
+  repeated string pair_again = 2;
+}
 
 message GetPushKeyRequest {}
 

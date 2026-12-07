@@ -31,7 +31,7 @@ import (
 )
 
 // Version is the API version reported by Ping. Bump it when methods are added.
-const Version = 163
+const Version = 164
 
 // Release is the version a release build stamps in (make package's
 // VERSION, through -ldflags -X), "" in a build that isn't packaged
@@ -138,6 +138,7 @@ var macOnly = map[string]bool{
 	nushiv1connect.NushiServiceStartPairingProcedure:   true,
 	nushiv1connect.NushiServiceConfirmPairingProcedure: true,
 	nushiv1connect.NushiServiceRevokeDeviceProcedure:   true,
+	nushiv1connect.NushiServiceResetRemoteProcedure:    true,
 	nushiv1connect.NushiServiceSendTestPushProcedure:   true,
 	// The Mac's app starts the new daemon.
 	nushiv1connect.NushiServiceRestartWhenIdleProcedure: true,
