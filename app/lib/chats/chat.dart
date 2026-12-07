@@ -13,6 +13,7 @@ import 'package:nushi/chats/chat_find.dart';
 import 'package:nushi/chats/chat_look.dart';
 import 'package:nushi/chats/chat_paths.dart';
 import 'package:nushi/chats/outbox.dart';
+import 'package:nushi/chats/pane_order.dart';
 import 'package:nushi/composer/code_runs.dart';
 import 'package:nushi/composer/config_picks.dart';
 import 'package:nushi/composer/draft.dart';
@@ -91,6 +92,7 @@ class ChatState extends ChangeNotifier {
     pane.addListener(_ownTaskOpened);
     paneOpened.addListener(_ownTaskOpened);
     side.addListener(_followSide);
+    sideHidden.addListener(_sideShown);
     // A file's tab closed: its edits go with it (the closing asked first).
     files.tabs.addListener(_dropEdits);
   }
@@ -477,20 +479,24 @@ class ChatState extends ChangeNotifier {
 
   /// Opens the pane of its call [id] (a subagent's, a workflow's, a
   /// background command's), as a press on its card or row does. Pressed
-  /// again while the other chat's task pane has its place (`openPanes`),
-  /// it takes it back.
+  /// again while it has given way to panes opened later (`openPanes`), it
+  /// takes its place back.
   void openPane(String id) {
     pane.value = id;
     paneOpened.value++;
   }
 
-  /// Whether its side chat's task pane opened after its own task pane or
-  /// browser tab showed: in a room where they'd lie over the transcript
-  /// only the one opened last shows (`openPanes`), so each press opens
-  /// what it names. In the app's memory only.
-  final sideTaskLast = ValueNotifier<bool>(true);
+  /// Its side panes by when each was last opened: in a room where they
+  /// can't each keep their least beside the transcript, the ones opened
+  /// earliest give way (`openPanes`).
+  final paneOrder = PaneOrder();
 
-  /// The side chat whose task pane [sideTaskLast] follows.
+  /// The [PaneSlot]s that gave way in its last layout on the Chat tab
+  /// (`chatPanes`), none on the others: their buttons aren't lit, and a
+  /// press shows the pane rather than hiding what can't be seen.
+  final givenWay = ValueNotifier<Set<String>>(const {});
+
+  /// The side chat whose task pane [paneOrder] follows.
   ChatState? _sideHeard;
 
   void _followSide() {
@@ -500,14 +506,27 @@ class ChatState extends ChangeNotifier {
     _sideHeard = side.value
       ?..pane.addListener(_sideTaskOpened)
       ..paneOpened.addListener(_sideTaskOpened);
+    _sideShown();
   }
 
+  void _sideShown() {
+    if (side.value != null && !sideHidden.value) {
+      paneOrder.raise(PaneSlot.side);
+    }
+  }
+
+  /// A task opened in the side chat: the user is in the side chat, so it
+  /// stays with its task's pane where it can.
   void _sideTaskOpened() {
-    if (_sideHeard?.pane.value != null) sideTaskLast.value = true;
+    if (_sideHeard?.pane.value != null) {
+      paneOrder
+        ..raise(PaneSlot.side)
+        ..raise(PaneSlot.sideTask);
+    }
   }
 
   void _ownTaskOpened() {
-    if (pane.value != null) sideTaskLast.value = false;
+    if (pane.value != null) paneOrder.raise(PaneSlot.own);
   }
 
   /// Its open files (ADR 0070): their tabs and the one showing.
@@ -588,6 +607,7 @@ class ChatState extends ChangeNotifier {
     if (!filesChats.value.contains(id)) {
       filesChats.value = {...filesChats.value, id};
     }
+    paneOrder.raise(PaneSlot.files);
     lastTabbed = TabKind.file;
     filesOpened.value++;
     sawFile(path);
@@ -645,16 +665,20 @@ class ChatState extends ChangeNotifier {
   void _browsing() {
     tab.value = ChatTab.chat;
     pane.value = null;
-    sideTaskLast.value = false;
+    paneOrder.raise(PaneSlot.own);
     lastTabbed = TabKind.browser;
   }
 
-  /// Whether a browser tab shows, on the Chat tab.
+  /// Whether a browser tab shows, on the Chat tab, not given way to panes
+  /// opened later (`openPanes`).
   bool get browserShown =>
-      browser.shown.value != null && shownTab == ChatTab.chat;
+      browser.shown.value != null &&
+      shownTab == ChatTab.chat &&
+      !givenWay.value.contains(PaneSlot.own);
 
   /// The globe: hides the browser while it shows, else shows it, on the
-  /// Chat tab ([BrowserTabs.show]).
+  /// Chat tab ([BrowserTabs.show]); given way to panes opened later
+  /// (`openPanes`), it takes its place back.
   void showOrHideBrowser() {
     if (browserShown) return browser.hide();
     _browsing();
@@ -917,14 +941,17 @@ class ChatState extends ChangeNotifier {
   /// frame that drops its views): a load on its way is dropped, the runs
   /// it follows stop, its find's timers end, and its notifiers and
   /// controllers are disposed. Not [forking], [rewinding], [takeBack],
-  /// [side], [sideHidden] or [commitMessage]: calls that may answer after
-  /// the chat went set them (a side chat's fork, the agent's commit
-  /// message), and nothing listens to them by then.
+  /// [side], [sideHidden], [givenWay] or [commitMessage]: calls that may
+  /// answer after the chat went set them (a side chat's fork, the agent's
+  /// commit message, the last frame's layout), and nothing listens to them
+  /// by then.
   @override
   void dispose() {
     _sideHeard
       ?..pane.removeListener(_sideTaskOpened)
       ..paneOpened.removeListener(_sideTaskOpened);
+    side.removeListener(_followSide);
+    sideHidden.removeListener(_sideShown);
     unload();
     runs.close();
     ConfigPicks.forget(this);
@@ -939,7 +966,7 @@ class ChatState extends ChangeNotifier {
       renaming,
       pane,
       paneOpened,
-      sideTaskLast,
+      paneOrder,
       filesOpened,
       tab,
       showAsked,

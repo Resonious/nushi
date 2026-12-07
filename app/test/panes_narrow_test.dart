@@ -14,12 +14,13 @@ import 'browser_fixture.dart' show browserFakes;
 import 'harness.dart';
 import 'panes_app.dart';
 
-// Panes in a narrow window (ADR 0123): under their summed least they lie
-// over the transcript and narrow to fit, each down to the least its rows
-// hold before the others give, so no row overflows in a window from 600:
-// theirs, or the transcript's beside them at its own least. One pane
-// alone holds down to a 400 window, the sidebar shown or not (it tucks
-// itself away there). Any overflow fails a test: none is let through.
+// Panes in a narrow window (ADR 0123): where two or more can't each keep
+// their least beside the transcript, the ones opened earliest give way,
+// so no row overflows in a window from 600: theirs, or the transcript's
+// beside them at its own least. One pane alone lies over the transcript
+// and narrows to fit, down to a 400 window, the sidebar shown or not (it
+// tucks itself away there). Any overflow fails a test: none is let
+// through.
 
 /// Each laid-out row whose children overflow it (a [RenderFlex] says so
 /// in its short description), by where it was made.
@@ -48,6 +49,16 @@ PanesOpen _with({
   command: false,
   previews: previews,
   browser: browser ? 1 : 0,
+);
+
+/// Files alone, with [previews] files open in it.
+PanesOpen _files({int previews = 1}) => (
+  side: false,
+  files: true,
+  subagent: false,
+  command: false,
+  previews: previews,
+  browser: 0,
 );
 
 /// The width the Files pane gives its tree (its edge's box), 0 when it's
@@ -135,20 +146,17 @@ void main() {
   }
 
   for (final sidebar in [true, false]) {
-    testWidgets('side chat, Files and the browser in a 720 window, sidebar '
-        "${sidebar ? 'shown' : 'hidden'}: Files' viewer has all of it, the "
+    testWidgets('Files alone in a 600 window, sidebar '
+        "${sidebar ? 'shown' : 'hidden'}: its viewer has all of it, the "
         'tree slid away, its choice kept', (tester) async {
-      browserFakes();
       final (d, _) = await panesApp(
         tester,
-        width: 720,
+        width: 600,
         sidebar: sidebar,
-        open: _with(browser: true),
+        open: _files(),
       );
       final files = tester.getSize(find.byType(FilesPane)).width;
-      // Narrowed alike, its viewer had 83 here and its tree 57, the file's
-      // name breaking a letter or two a line.
-      expect(files, lessThan(300));
+      expect(files, lessThan(300 + filesTreeFolds));
       expect(tester.getSize(find.byType(FileView)).width, closeTo(files, 0.01));
       expect(_treeRoom(tester), 0);
       expect(filesTree.value, isTrue);
@@ -161,17 +169,11 @@ void main() {
       'gives on; with no file the blank names ⌘P once it has gone', (
     tester,
   ) async {
-    browserFakes();
-    // The three need 1100; a chat of 1009, 1020 past the title buttons,
-    // narrows Files, the widest, to 433: its viewer at its least, its
-    // tree over its fold.
-    final (d, _) = await panesApp(
-      tester,
-      width: 1225,
-      open: _with(browser: true),
-    );
+    // Alone over the transcript in a 640 window, Files has 435 from past
+    // the title buttons: its viewer at its least, its tree over its fold.
+    final (d, _) = await panesApp(tester, width: 640, open: _files());
     final files = tester.getSize(find.byType(FilesPane)).width;
-    expect(files, closeTo(433.3, 0.1));
+    expect(files, closeTo(435, 0.1));
     expect(tester.getSize(find.byType(FileView)).width, closeTo(300, 0.01));
     expect(_treeRoom(tester), closeTo(files - 300, 0.01));
     expect(_overflows(tester), isEmpty);
@@ -179,8 +181,8 @@ void main() {
 
     final (e, _) = await panesApp(
       tester,
-      width: 720,
-      open: _with(browser: true, previews: 0),
+      width: 600,
+      open: _files(previews: 0),
     );
     expect(_treeRoom(tester), 0);
     expect(find.textContaining('Go to a file with ⌘P'), findsOneWidget);
@@ -190,12 +192,7 @@ void main() {
 
   testWidgets('squeezed out, the tree has no lit button: it says Show, '
       "it and Collapse can't be had, and the choice is kept", (tester) async {
-    browserFakes();
-    final (d, _) = await panesApp(
-      tester,
-      width: 720,
-      open: _with(browser: true),
-    );
+    final (d, _) = await panesApp(tester, width: 600, open: _files());
     // A folder open, so only the squeeze keeps Collapse from it.
     folderTreeOf(d.chats['c']!).setOpen('auth', open: true);
     await tester.pumpAndSettle();
