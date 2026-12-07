@@ -348,10 +348,16 @@ class ReplyBox extends StatefulWidget {
     required this.onClose,
     super.key,
     this.onCancel,
+    this.onTyped,
   });
 
   final String quote;
   final void Function(Reply) onReply;
+
+  /// Whether the reply holds text (spaces aside), each time that changes,
+  /// and false when a box with text goes: on touch the transcript keeps a
+  /// box with text open through a tap (TranscriptSelection).
+  final ValueChanged<bool>? onTyped;
 
   /// The box closes: after a reply is handed over, and on Escape unless
   /// [onCancel] takes it.
@@ -368,16 +374,26 @@ class ReplyBox extends StatefulWidget {
 class _ReplyBoxState extends State<ReplyBox> {
   final _text = ComposerText();
   final _focus = FocusNode();
+  bool _typed = false;
 
   @override
   void initState() {
     super.initState();
     // Autofocus would leave the focus where it is (the transcript).
     _focus.requestFocus();
+    _text.addListener(_changed);
+  }
+
+  void _changed() {
+    final typed = _text.text.trim().isNotEmpty;
+    if (typed == _typed) return;
+    _typed = typed;
+    widget.onTyped?.call(typed);
   }
 
   @override
   void dispose() {
+    if (_typed) widget.onTyped?.call(false);
     _text.dispose();
     _focus.dispose();
     super.dispose();

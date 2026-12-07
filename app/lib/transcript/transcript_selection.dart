@@ -12,6 +12,7 @@ import 'package:nushi/transcript/selection_lines.dart';
 import 'package:nushi/transcript/typed.dart';
 import 'package:nushi/transcript/vim/transcript_vim.dart';
 
+part 'transcript_selection_touch.dart';
 part 'transcript_selection_vim.dart';
 
 /// How wide the scrollbar's strip is, at the transcript's right edge.
@@ -25,7 +26,9 @@ const _scrollbarEdge = 16.0;
 /// Vim keys' mode takes its keys first and its focus, and its `y`, `r`
 /// and `s` act on the selection here (VimSelection). Pacing holds while
 /// a pointer is down, text is selected or the mode is on. It spans the
-/// transcript's box, where the toolbar is placed.
+/// transcript's box, where the toolbar is placed. A mouse's press on the
+/// transcript closes the reply box; a touch's scroll leaves it, and a tap
+/// closes it only while it's empty (_Touch).
 class TranscriptSelection extends StatefulWidget {
   const new({
     required this.width,
@@ -79,6 +82,11 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   Rect? _at; // the selection's top and bottom middle, where the toolbar shows
   String? _replyTo; // the selection a reply is being written to
   _Anchor _anchor = _Anchor(); // where the reply box opened
+  bool _typed = false; // the open reply box holds text
+  final _pointers = <int>{}; // the pointers down on the transcript
+  // A touch that went down alone with a reply box open, and where: lifted
+  // there, it was a tap (_touchUp).
+  ({int pointer, Offset at})? _tap;
 
   @override
   void initState() {
@@ -151,13 +159,13 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   /// The selection's menu: as the platform's on a mouse; on touch, one menu
   /// of Copy, Side chat and Reply where the platform draws its own, so
   /// nothing of Nushi's sits under it (iOS's Copy | Select All hid the
-  /// toolbar on the phone).
-  Widget _menu(
-    SelectableRegionState region, {
-    required VoidCallback? onSide,
-    required VoidCallback? onReply,
-  }) {
-    if (!_touch || (onSide == null && onReply == null)) {
+  /// toolbar on the phone). Reply is decided as the menu is built: a touch
+  /// that closes a box shows its menu before the transcript rebuilds.
+  Widget _menu(SelectableRegionState region, {required VoidCallback? onSide}) {
+    final onReply = widget.onReply == null || _replyTo != null
+        ? null
+        : _openReply;
+    if (!_touch || (widget.onSide == null && widget.onReply == null)) {
       return AdaptiveTextSelectionToolbar.selectableRegion(
         selectableRegionState: region,
       );
@@ -180,7 +188,10 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     );
   }
 
-  void _closeToolbar() => setState(() => _at = _replyTo = null);
+  void _closeToolbar() => setState(() {
+    _at = _replyTo = null;
+    _typed = false;
+  });
 
   /// A press of the mouse starts a new selection, so the last one goes
   /// first: its edges otherwise carry into the new one. Shift extends it,
@@ -260,14 +271,16 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   Widget build(BuildContext context) {
     final onReply = widget.onReply;
     final onSide = widget.onSide;
+    // A reply box open (touch keeps one through a new selection) keeps its
+    // text and quote: Side chat leaves it, and Reply isn't offered again.
     final side = onSide == null
         ? null
         : () {
             final selected = _selectedText();
-            _closeToolbar();
+            if (_replyTo == null) _closeToolbar();
             onSide(selected);
           };
-    final reply = onReply == null ? null : _openReply;
+    final reply = onReply == null || _replyTo != null ? null : _openReply;
     return Stack(
       children: [
         // One selection across the transcript, messages included whole; when
@@ -280,28 +293,36 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
               widget.vim?.pressing = true;
               _startSelection(e);
               widget.onPress(true);
+              final keeps = _touchDown(e);
               setState(() {
                 _down = true;
                 _touch = e.kind != PointerDeviceKind.mouse;
-                _at = _replyTo = null;
+                if (!keeps) {
+                  _at = _replyTo = null;
+                  _typed = false;
+                }
               });
               _holdAgain();
             },
+            onPointerMove: _touchMoved,
             onPointerUp: (e) {
               _pointerGone();
+              _touchUp(e);
               _pointerUp(e);
             },
-            onPointerCancel: (_) {
+            onPointerCancel: (e) {
               widget.vim?.pressing = false;
+              _touchGone(e);
               _pointerGone();
             },
             child: SelectionArea(
               key: _area,
               focusNode: _areaFocus,
               contextMenuBuilder: (context, region) =>
-                  _menu(region, onSide: side, onReply: reply),
+                  _menu(region, onSide: side),
               onSelectionChanged: (c) {
                 _selected = c?.plainText ?? '';
+                _touchSelected();
                 _holdAgain();
                 _offer();
               },
@@ -331,6 +352,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
                     onReply: _replied,
                     onClose: _closeToolbar,
                     onCancel: _vimOn ? _cancelReply : null,
+                    onTyped: (typed) => _typed = typed,
                   ),
                 ),
                 null => SelectionToolbar(onSide: side, onReply: reply),

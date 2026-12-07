@@ -1,7 +1,8 @@
 // Replying on the phone: text selected by touch gets one menu, the
 // selection's own, with Copy and Reply (iOS's menu hid Nushi's toolbar
 // over the selection); Reply opens the reply box, which stays above the
-// keyboard. A mouse still gets Nushi's toolbar.
+// keyboard. A mouse still gets Nushi's toolbar. On touch the box stays
+// through a scroll, and through a tap once something is typed in it.
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -17,6 +18,7 @@ import 'package:nushi/phone/platform.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
+import 'long_chat.dart';
 
 final Chat _chat = chat('a', 'claude', 'Fix the flaky relay test');
 
@@ -24,20 +26,23 @@ const _answer =
     'The relay drops the socket when the phone sleeps, so the test waits '
     'for a reconnect that the fake clock never brings.';
 
-/// The phone app on a [size] screen, in the chat.
+/// The phone app on a [size] screen, in the chat, [before] ahead of its
+/// question and answer.
 Future<(Phone, PhonePlatform)> _chatOpen(
   WidgetTester tester, {
   Size size = const Size(390, 844),
+  List<Item> before = const [],
 }) async {
   final fake = FakeDaemon([_chat])
     ..answer = (input) => input is GetChatRequest
         ? GetChatResponse(
             chat: _chat,
             items: [
+              ...before,
               Item(
                 id: 'u1',
                 kind: ItemKind.ITEM_KIND_USER_MESSAGE,
-                text: 'Why is the relay test flaky?',
+                text: _question,
               ),
               Item(
                 id: 'm1',
@@ -59,10 +64,14 @@ Future<(Phone, PhonePlatform)> _chatOpen(
   return (phone, phone.platform);
 }
 
-/// The middle of [word] in the agent's answer.
-Offset _at(WidgetTester tester, String word) {
+const _question = 'Why is the relay test flaky?';
+
+/// The middle of [word] in the agent's answer, or in the paragraph that
+/// has [inside]. The question is above the answer, so clear of a reply box
+/// on it, which opens below when there is no room above.
+Offset _at(WidgetTester tester, String word, [String inside = 'fake clock']) {
   final para = tester.renderObject<RenderParagraph>(
-    find.textContaining('fake clock', findRichText: true).last,
+    find.textContaining(inside, findRichText: true).last,
   );
   final i = para.text.toPlainText().indexOf(word);
   final box = para
@@ -74,11 +83,50 @@ Offset _at(WidgetTester tester, String word) {
   return para.localToGlobal(box.center);
 }
 
-/// A long press on [word], as a finger selects it.
-Future<void> _longPress(WidgetTester tester, String word) async {
-  final touch = await tester.startGesture(_at(tester, word));
+/// A long press on [word] (in the paragraph with [inside]), as a finger
+/// selects it.
+Future<void> _longPress(
+  WidgetTester tester,
+  String word, [
+  String inside = 'fake clock',
+]) async {
+  final touch = await tester.startGesture(_at(tester, word, inside));
   await tester.pump(const Duration(milliseconds: 600));
   await touch.up();
+  await tester.pumpAndSettle();
+}
+
+/// Earlier turns, enough to scroll the phone's transcript.
+final List<Item> _earlier = longChat('old', turns: 2);
+
+/// The open reply box's text.
+String _replyText(WidgetTester tester) => tester
+    .widget<TextField>(
+      find.descendant(
+        of: find.byType(ReplyBox),
+        matching: find.byType(TextField),
+      ),
+    )
+    .controller!
+    .text;
+
+/// A long press on [word], then Reply: the reply box opens on it.
+Future<void> _replyTo(WidgetTester tester, String word) async {
+  await _longPress(tester, word);
+  await tester.tap(find.text('Reply'));
+  await tester.pumpAndSettle();
+  expect(tester.widget<ReplyBox>(find.byType(ReplyBox)).quote, word);
+}
+
+/// A finger's drag down the transcript from [word]'s place, past the
+/// touch slop, a step a frame.
+Future<void> _scroll(WidgetTester tester, String word) async {
+  final finger = await tester.startGesture(_at(tester, word));
+  for (var i = 0; i < 8; i++) {
+    await finger.moveBy(const Offset(0, 30));
+    await tester.pump();
+  }
+  await finger.up();
   await tester.pumpAndSettle();
 }
 
@@ -202,6 +250,188 @@ void main() {
     await tester.tap(find.text('Reply'));
     await tester.pumpAndSettle();
     expect(find.byType(ReplyBox), findsOneWidget);
+    await endPhone(tester, phone);
+  }, variant: onMac);
+
+  testWidgets('a finger scrolling the transcript leaves the reply box open, '
+      'empty or typed in', (tester) async {
+    final (phone, _) = await _chatOpen(tester, before: _earlier);
+    await _replyTo(tester, 'socket');
+
+    final y = _at(tester, 'socket').dy;
+    await _scroll(tester, 'drops');
+    expect(_at(tester, 'socket').dy, greaterThan(y), reason: 'it scrolled');
+    expect(tester.widget<ReplyBox>(find.byType(ReplyBox)).quote, 'socket');
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ReplyBox),
+        matching: find.byType(TextField),
+      ),
+      'Does the phone sleep in the test?',
+    );
+    await _scroll(tester, 'drops');
+    expect(tester.widget<ReplyBox>(find.byType(ReplyBox)).quote, 'socket');
+    expect(_replyText(tester), 'Does the phone sleep in the test?');
+    expect(tester.takeException(), isNull);
+    await endPhone(tester, phone);
+  }, variant: onPhone);
+
+  testWidgets('a tap on the transcript closes an empty reply box; one with '
+      'text stays until the text is deleted or it is sent', (tester) async {
+    final (phone, _) = await _chatOpen(tester);
+    await _replyTo(tester, 'socket');
+    final field = find.descendant(
+      of: find.byType(ReplyBox),
+      matching: find.byType(TextField),
+    );
+
+    // The box's own touches aren't taps on the transcript.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ReplyBox),
+        matching: find.byType(QuoteBlock),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ReplyBox), findsOneWidget);
+
+    await tester.enterText(field, 'Is the clock ever moved?');
+    await tester.tapAt(_at(tester, 'flaky', _question));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ReplyBox>(find.byType(ReplyBox)).quote, 'socket');
+    expect(_replyText(tester), 'Is the clock ever moved?');
+
+    // Only spaces left: as good as empty.
+    await tester.enterText(field, '  ');
+    await tester.tapAt(_at(tester, 'flaky', _question));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReplyBox), findsNothing);
+
+    // Typed in again, it goes with a send.
+    await _replyTo(tester, 'reconnect');
+    await tester.enterText(field, 'Where is it waited for?');
+    await tester.tap(find.byTooltip('Add to the message ⏎'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReplyBox), findsNothing);
+    expect(tester.widget<ReplyCards>(find.byType(ReplyCards)).replies.value, [
+      (quote: 'reconnect', text: 'Where is it waited for?', from: ''),
+    ]);
+    await endPhone(tester, phone);
+  }, variant: onPhone);
+
+  testWidgets('two fingers or a cancelled touch are no tap: an empty box '
+      'stays', (tester) async {
+    final (phone, _) = await _chatOpen(tester);
+    await _replyTo(tester, 'socket');
+
+    final one = await tester.startGesture(_at(tester, 'flaky', _question));
+    final two = await tester.startGesture(_at(tester, 'Why', _question));
+    await tester.pump();
+    await one.up();
+    await two.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReplyBox), findsOneWidget);
+
+    final cancelled = await tester.startGesture(
+      _at(tester, 'flaky', _question),
+    );
+    await tester.pump();
+    await cancelled.cancel();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReplyBox), findsOneWidget);
+
+    // A finger that went past the slop and came back scrolled: no tap.
+    final back = await tester.startGesture(_at(tester, 'flaky', _question));
+    await back.moveBy(const Offset(0, kTouchSlop + 10));
+    await tester.pump();
+    await back.moveBy(const Offset(0, -kTouchSlop - 10));
+    await tester.pump();
+    await back.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReplyBox), findsOneWidget);
+    await endPhone(tester, phone);
+  }, variant: onPhone);
+
+  testWidgets('a long press under a box with text selects anew and keeps the '
+      "box's quote; its menu offers no second Reply", (tester) async {
+    final (phone, _) = await _chatOpen(tester);
+    await _replyTo(tester, 'socket');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ReplyBox),
+        matching: find.byType(TextField),
+      ),
+      'Why does it sleep?',
+    );
+    await _longPress(tester, 'relay', _question);
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.text('Reply'), findsNothing);
+    expect(find.text('Select All'), findsNothing);
+    expect(tester.widget<ReplyBox>(find.byType(ReplyBox)).quote, 'socket');
+    expect(_replyText(tester), 'Why does it sleep?');
+
+    await tester.tap(find.byTooltip('Add to the message ⏎'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ReplyCards>(find.byType(ReplyCards)).replies.value, [
+      (quote: 'socket', text: 'Why does it sleep?', from: ''),
+    ]);
+    await endPhone(tester, phone);
+  }, variant: onPhone);
+
+  testWidgets('a long press under an empty box closes it, and the new '
+      "selection's menu offers Reply", (tester) async {
+    final (phone, _) = await _chatOpen(tester);
+    await _replyTo(tester, 'socket');
+    await _longPress(tester, 'relay', _question);
+    expect(find.byType(ReplyBox), findsNothing);
+    expect(find.text('Copy'), findsOneWidget);
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ReplyBox>(find.byType(ReplyBox)).quote, 'relay');
+
+    // Held, then dragged past the slop to grow the selection: the same.
+    final hold = await tester.startGesture(_at(tester, 'flaky', _question));
+    await tester.pump(const Duration(milliseconds: 600));
+    await hold.moveBy(const Offset(kTouchSlop + 10, 0));
+    await tester.pump();
+    await hold.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReplyBox), findsNothing);
+    expect(find.text('Reply'), findsOneWidget);
+    await endPhone(tester, phone);
+  }, variant: onPhone);
+
+  testWidgets('a mouse press on the transcript still closes the box at once, '
+      'text and all', (tester) async {
+    final (phone, _) = await _chatOpen(tester, size: const Size(900, 700));
+    final drag = await tester.startGesture(
+      _at(tester, 'relay'),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await drag.moveTo(_at(tester, 'socket'));
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ReplyBox),
+        matching: find.byType(TextField),
+      ),
+      'Is this kept?',
+    );
+    final press = await tester.startGesture(
+      _at(tester, 'flaky', _question),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    expect(find.byType(ReplyBox), findsNothing);
+    await press.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReplyBox), findsNothing);
     await endPhone(tester, phone);
   }, variant: onMac);
 }
