@@ -71,3 +71,29 @@ func TestACommandStartedAtRestHoldsTheRestart(t *testing.T) {
 		t.Fatal("no restart once the command ended")
 	}
 }
+
+// The restart is asked for while its last ask holds, and not before the
+// first or once it lapsed: what a stop then keeps (the dev servers,
+// internal/daemon) goes by it.
+func TestAskedHoldsForTheLease(t *testing.T) {
+	f := &fakes{busy: true}
+	s := New(f, f)
+	s.Every, s.Lease = 10*time.Millisecond, time.Minute
+	if s.Asked() {
+		t.Error("asked before any ask")
+	}
+	s.WhenIdle()
+	if !s.Asked() {
+		t.Error("not asked right after an ask")
+	}
+	short := New(f, f)
+	short.Every, short.Lease = 10*time.Millisecond, time.Millisecond
+	short.WhenIdle()
+	deadline := time.Now().Add(5 * time.Second)
+	for short.Asked() {
+		if time.Now().After(deadline) {
+			t.Fatal("still asked long after the lease")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}

@@ -98,7 +98,8 @@ type Daemon struct {
 // CloseChats ends the terminals and the dev servers, then the chats, then
 // usage, once. The terminals and the dev servers end first: a restart
 // found none running a moment ago, and ending them before the agents
-// (which take up to stopGrace) leaves none the time to start. A restart
+// (which take up to stopGrace) leaves none the time to start. A stop
+// for the update (the app's Restart now while it asks for the restart)
 // keeps the running dev servers before they end, for the next daemon to
 // start again (servers' kept.go). Usage is written last: the chats' last
 // turns end as they close. main runs it while the socket still answers
@@ -173,7 +174,10 @@ func Start(ctx context.Context, dir, token string, l Leaves) (*Daemon, error) {
 	socket, devices := api.Handlers(sv, toolSvc, token)
 	stopDevices := l.ServeDevices(devices)
 	closeChats := sync.OnceFunc(func() {
-		if isClosed(restarts.Due()) { // a restart Nushi asked for: the next daemon starts the servers again
+		// A stop while the app asks for the update's restart (its Restart
+		// now), or the restart itself: the next daemon starts the servers
+		// again.
+		if isClosed(restarts.Due()) || restarts.Asked() {
 			srvSvc.KeepRunning()
 		}
 		termSvc.CloseAll()

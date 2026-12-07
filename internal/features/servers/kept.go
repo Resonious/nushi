@@ -18,15 +18,17 @@ import (
 	"github.com/afrase/nushi/internal/regularfile"
 )
 
-// A restart Nushi asks for itself, into a newer daemon (an update's, ADR
-// 0056), stops the dev servers, and the next daemon starts them again
-// (issue 71): the restart no longer waits for them. Only that stop writes
-// the file (Keep's path), with each running server's folder, the chat it
-// was started from, and its entry's name or place and hash: never its
+// The daemon's restart into a newer build (an update's, ADR 0056) waits
+// for running dev servers, so it never stops one by itself. When the user
+// takes the update anyway (the update bar's Restart now, or Restart daemon
+// while the bar shows: a stop while the app asks for the restart), the
+// next daemon starts them again (issue 71). Only that stop writes the file
+// (Keep's path), with each running server's folder, the chat it was
+// started from, and its entry's name or place and hash: never its
 // command, environment or output. The next daemon reads it as it starts
 // and removes it, and starts nothing from one written more than keptFor
 // before: a crash writes none, and a daemon stopped any other way (a
-// signal, its app deleted) writes none either.
+// signal with no update asked for, its app deleted) writes none either.
 //
 // A server comes back as the user's ▶ would start it, with no tab opened:
 // in a folder a chat still has, only while its entry is the one that ran
@@ -116,7 +118,7 @@ func readKept(path string, now time.Time) []keptServer {
 }
 
 // KeepRunning writes the servers that run, for the next daemon to start
-// again: the daemon stops for a restart it asked for. Called before
+// again: the daemon stops for the update the app asks for. Called before
 // CloseAll stops them.
 func (s *Service) KeepRunning() {
 	s.mu.Lock()

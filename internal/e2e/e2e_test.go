@@ -62,10 +62,11 @@ type daemon struct {
 	codexes *codexes      // the fake app-servers Codex's Go agent ran, and their threads
 	tools   *tools.Service
 	hub     *events.Hub
-	sent    *newSessions     // what each session/new asked of its agent
-	dataDir string           // what it was started on, for reopen
-	history *acptest.History // and the fake agent's sessions
-	signIn  *acptest.SignIn  // the login of the "signin" agent (signin_test.go)
+	sent    *newSessions        // what each session/new asked of its agent
+	dataDir string              // what it was started on, for reopen
+	history *acptest.History    // and the fake agent's sessions
+	known   []knownagents.Agent // and the agents it knows (startDaemonKnowing)
+	signIn  *acptest.SignIn     // the login of the "signin" agent (signin_test.go)
 }
 
 // reopen stops d and starts it again in its place, on the same data folder
@@ -73,7 +74,7 @@ type daemon struct {
 func (d *daemon) reopen(t *testing.T) *app {
 	t.Helper()
 	d.stop()
-	*d = *startDaemon(t, d.dataDir, d.history)
+	*d = *startDaemonKnowing(t, d.dataDir, d.history, d.known)
 	return open(t, d)
 }
 
@@ -132,6 +133,13 @@ func (p pipeAgent) Stop(time.Duration) error {
 // history; each of timing changes the chats' Timing for this daemon
 // (shortSidesGrace, graces.hold).
 func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing ...func(*chats.Timing)) *daemon {
+	t.Helper()
+	return startDaemonKnowing(t, dataDir, history, nil, timing...)
+}
+
+// startDaemonKnowing is startDaemon with known as the agents Nushi knows
+// (daemontest.Leaves.Known), such as the "fake" agent's trust.
+func startDaemonKnowing(t *testing.T, dataDir string, history *acptest.History, known []knownagents.Agent, timing ...func(*chats.Timing)) *daemon {
 	t.Helper()
 	var mu sync.Mutex
 	var kill func()
@@ -233,7 +241,7 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 	}
 	var devices string
 	d, err := nushid.Start(t.Context(), dataDir, "tok", &daemontest.Leaves{Dir: dataDir, ChatKinds: kinds, Terminal: startSh, ShellName: "sh",
-		ChatTiming: chatTiming, OnDevices: func(url string) { devices = url }})
+		ChatTiming: chatTiming, OnDevices: func(url string) { devices = url }, Known: known})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +262,7 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 	}
 	t.Cleanup(stop)
 	return &daemon{url: srv.URL, devices: devices, stop: stop, chats: d.Chats, restart: d.Restart, looks: looks, lapsed: lapsed, claudes: cls, codexes: cxs,
-		tools: d.Tools, hub: d.Hub, sent: sent, dataDir: dataDir, history: history, signIn: signIn, kill: func() {
+		tools: d.Tools, hub: d.Hub, sent: sent, dataDir: dataDir, history: history, known: known, signIn: signIn, kill: func() {
 			mu.Lock()
 			defer mu.Unlock()
 			kill()

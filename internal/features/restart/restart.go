@@ -100,6 +100,15 @@ func (s *Service) WhenIdle() []model.Hold {
 // take no prompts any more.
 func (s *Service) Due() <-chan struct{} { return s.due }
 
+// Asked says whether the restart is asked for now: its last ask hasn't
+// lapsed, so the app shows its update bar, and a stop now is most likely
+// the app's own restart into the update (its Restart now).
+func (s *Service) Asked() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return time.Now().Before(s.until)
+}
+
 func (s *Service) wait() {
 	tick := time.NewTicker(s.Every)
 	defer tick.Stop()
