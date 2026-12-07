@@ -120,6 +120,10 @@ class FakeDaemon with Refusals implements Transport {
     answer = (input) => fn(input) ?? before?.call(input);
   }
 
+  /// What ListJiraSites answers: none unless a test sets some; the
+  /// sidebar's own goldens set [aJiraSite], so its Jira row shows.
+  List<JiraSite> jiraSites = [];
+
   /// What GetChat answers for a chat by its id, with the chat itself:
   /// its transcript's items. GetChat for a chat in [chats] answers the
   /// chat, its status and the last seq sent for it, with these items if
@@ -593,6 +597,7 @@ class FakeDaemon with Refusals implements Transport {
           ),
           // Saved: the pull request is read again for what it says now.
           EditGitHubPullRequest() => EditGitHubPullResponse(),
+          ListJiraSitesRequest() => ListJiraSitesResponse(sites: jiraSites),
           _ when answersEmpty.contains(input.runtimeType) =>
             spec.outputFactory(),
           _ => refuse(input),
@@ -1137,6 +1142,14 @@ ConnectException changedSinceRefusal() => ConnectException(
   Code.failedPrecondition,
   'it changed on GitHub since you opened it, so nothing was saved',
   metadata: Headers()..add('nushi-reason', 'changed_since'),
+);
+
+/// A Jira site set up (invented): a test's [FakeDaemon.jiraSites] for the
+/// sidebar's Jira row.
+JiraSite aJiraSite() => JiraSite(
+  id: 'quill.atlassian.net',
+  url: 'https://quill.atlassian.net',
+  email: 'ines@quill.dev',
 );
 
 /// A pull request read whole as the daemon's GetGitHubItems has it as a

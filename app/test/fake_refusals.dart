@@ -107,10 +107,9 @@ const answersEmpty = <Type>{
   SubmitGitHubReviewRequest,
   TransitionJiraIssueRequest,
   // Nothing to say: a list with no entries, or nothing found.
-  // No GitHub host signed in, Jira site set up, repository known, pull
-  // request row known, file viewed, value to suggest.
+  // No GitHub host signed in, repository known, pull request row known,
+  // file viewed, value to suggest (no Jira site: FakeDaemon.jiraSites).
   ListGitHubHostsRequest,
-  ListJiraSitesRequest,
   ListGitHubReposRequest,
   GetGitHubItemsRequest,
   GetGitHubViewedRequest,
