@@ -139,7 +139,7 @@ class _PairingState extends State<_Pairing> {
                 Expanded(
                   child: Text(
                     '${elsewhere.name} was paired, but not from this dialog. '
-                    'Not yours? Revoke it.',
+                    'If it isn’t yours, revoke it.',
                     style: theme.ui(t.text),
                   ),
                 ),

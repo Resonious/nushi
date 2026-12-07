@@ -162,22 +162,32 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Kept, Chrome on the Mac isn't named to pair again; flagged, the
+    // iPad is neither kept nor named. The done step the dialog makes room
+    // for names the kept ones.
+    expect(find.text('After a reset, pair again: Work iPad.'), findsOne);
     expect(
-      find.textContaining('Keeps working: Chrome on the Mac (open now'),
+      find.text(
+        'Chrome on the Mac stays paired: close and reopen Nushi there, then '
+        'turn notifications on again.',
+        skipOffstage: false,
+      ),
       findsOne,
     );
-    expect(find.text('Pair again afterwards: Work iPad.'), findsOne);
-    expect(find.textContaining('iPad (open now'), findsNothing);
   }, variant: onMac);
 
-  for (final b in [Brightness.dark, Brightness.light]) {
+  for (final (width, b) in [
+    (1700.0, Brightness.dark),
+    (720.0, Brightness.dark),
+    (1700.0, Brightness.light),
+    (720.0, Brightness.light),
+  ]) {
     testWidgets('a pairing dialog whose pairing ended with a device paired '
-        'from somewhere else says so, with Open Remote access (${b.name})', (
-      tester,
-    ) async {
+        'from somewhere else says so, with Open Remote access ($width, '
+        '${b.name})', (tester) async {
       if (lightCopy(b)) return;
       final navigator = GlobalKey<NavigatorState>();
-      viewport(tester, const Size(720, 560), brightness: b);
+      viewport(tester, Size(width, 560), brightness: b);
       await tester.pumpWidget(
         MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -212,7 +222,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'iPad was paired, but not from this dialog. Not yours? Revoke it.',
+          'iPad was paired, but not from this dialog. If it isn’t yours, '
+          'revoke it.',
         ),
         findsOne,
       );
@@ -220,7 +231,7 @@ void main() {
       await render(
         tester,
         find.byType(MaterialApp),
-        'remote_pairing_elsewhere_720_${b.name}',
+        'remote_pairing_elsewhere_${width.toInt()}_${b.name}',
       );
       await tester.tap(buttonLabeled('Open Remote access'));
       await tester.pumpAndSettle();

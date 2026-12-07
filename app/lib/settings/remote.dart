@@ -154,8 +154,7 @@ class _RemoteSectionState extends State<RemoteSection> {
                   SettingsRow(
                     'Start over',
                     description:
-                        'New keys for remote access and notifications, and '
-                        'every device pairs again',
+                        'New remote access keys, and every device pairs again',
                     stackBelow: 520,
                     control: Button(
                       label: 'Reset…',

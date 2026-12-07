@@ -38,27 +38,27 @@ String resetWords(RemoteReset r) {
       'Pair your phones again.$kept';
 }
 
-/// A reset by hand's words (ADR 0159): when it was, the devices still to
-/// pair again and the kept ones still to move, or, unfinished, that
-/// pairing waits.
-String handResetWords(RemoteReset r) {
+/// A reset by hand's words (ADR 0159), a paragraph each: when it was, the
+/// devices still to pair again and the kept ones still to move; or,
+/// unfinished, that pairing waits for Finish.
+List<String> handResetWords(RemoteReset r) {
   if (r.unfinished) {
-    return 'The reset didn’t finish. Pairing waits until it does.';
+    return ['The reset didn’t finish, so no phone can pair. Press Finish.'];
   }
   final machine = conventions.machine;
-  final when = shortDate(r.at, clock());
-  final again = r.pairAgain.isEmpty
-      ? ''
-      : ' Pair again: ${listed(r.pairAgain)}. On each, tap Settings › '
-            'Forget this $machine first.';
+  final again =
+      'Pair again: ${listed(r.pairAgain)}. On each, tap Settings › Forget '
+      'this $machine first.';
   // A kept device that hasn't come to the new id: its channel may have
   // ended before it heard it, and then it dials the old one.
-  final moving = r.notMoved.isEmpty
-      ? ''
-      : ' Not moved yet: ${listed(r.notMoved)}. Close and reopen Nushi '
-            'there. If it stays here, tap Settings › Forget this $machine '
-            'on it and pair it again.';
-  return 'Remote access was reset on $when.$again$moving';
+  final moving =
+      'Reopen Nushi on ${listed(r.notMoved)}. If this stays, forget this '
+      '$machine there and pair again.';
+  return [
+    'Remote access was reset on ${shortDate(r.at, clock())}.',
+    if (r.pairAgain.isNotEmpty) again,
+    if (r.notMoved.isNotEmpty) moving,
+  ];
 }
 
 /// A device id no device has (they're hex): Finish names it, so a reset
@@ -109,10 +109,11 @@ class RemoteResetLine extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 4,
                 children: [
-                  Text(
-                    reset.byHand ? handResetWords(reset) : resetWords(reset),
-                    style: theme.ui(ink),
-                  ),
+                  if (reset.byHand)
+                    for (final p in handResetWords(reset))
+                      Text(p, style: theme.ui(ink))
+                  else
+                    Text(resetWords(reset), style: theme.ui(ink)),
                   if (!reset.byHand)
                     for (final f in reset.files)
                       Text(f, style: theme.code(t.crashed, size: 12)),

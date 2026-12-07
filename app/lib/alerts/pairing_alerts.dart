@@ -39,8 +39,8 @@ class PairingAlerts {
               chat: remoteAlertTarget,
               title: 'Device paired from somewhere else',
               body:
-                  '${d.name} can now reach this ${conventions.machine}. Not '
-                  'yours? Revoke it in Settings › Remote access.',
+                  '${d.name} can now reach this ${conventions.machine}. If '
+                  'it isn’t yours, revoke it in Settings › Remote access.',
               sound: true,
             )
             .then((_) {}, onError: (Object _) => _told.remove(d.id)),

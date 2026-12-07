@@ -28,7 +28,7 @@ String listed(Iterable<String> names) {
   };
 }
 
-/// Revoke's dialog (ADR 0159): Revoke only, or Revoke and reset for a lost
+/// Revoke's dialog (ADR 0159): Revoke, or Revoke and reset for a lost
 /// or stolen [lost], from [devices] as they were when it was pressed; or,
 /// with no [lost], Start over. Its words come from that snapshot, and the
 /// done step's from the daemon's reply.
@@ -154,7 +154,7 @@ class _RevokeDialogState extends State<RevokeDialog> {
     final done = _done;
     final ask = lost == null
         ? _startOver(context, again)
-        : _revokeStep(context, lost, others, kept, again);
+        : _revokeStep(context, lost, again);
     // The done step as the snapshot foresees it, so the dialog keeps one
     // size across the press; the daemon's answer, once it comes, is what
     // shows (it grows the dialog only if it says more than foreseen).
@@ -187,15 +187,28 @@ class _RevokeDialogState extends State<RevokeDialog> {
   /// Start over's question.
   _Step _startOver(BuildContext context, List<String> again) {
     final theme = NushiTheme.of(context);
+    final body = theme.ui(theme.t.text);
     final machine = conventions.machine;
     return (
       title: 'Reset remote access?',
-      content: Text(
-        'Use this if a device, or this $machine’s remote access keys, may '
-        'be in someone else’s hands. This $machine gets new keys for '
-        'remote access and notifications, and every device is unpaired.'
-        '${again.isEmpty ? '' : ' Pair again afterwards: ${listed(again)}.'}',
-        style: theme.ui(theme.t.text),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text(
+            'This $machine gets new remote access keys, and every device is '
+            'unpaired.',
+            style: body,
+          ),
+          Text(
+            'Use it when a device or these keys may be in someone else’s '
+            'hands.',
+            style: body,
+          ),
+          if (again.isNotEmpty)
+            Text('After a reset, pair again: ${listed(again)}.', style: body),
+        ],
       ),
       actions: [
         _cancel(context),
@@ -209,33 +222,18 @@ class _RevokeDialogState extends State<RevokeDialog> {
     );
   }
 
-  /// Revoke's question: Revoke and reset, with what it keeps and what pairs
-  /// again, or Revoke only; to a daemon without the reset, Revoke alone,
-  /// with Restart now.
-  _Step _revokeStep(
-    BuildContext context,
-    Device lost,
-    List<Device> others,
-    List<String> kept,
-    List<String> again,
-  ) {
+  /// Revoke's question: Revoke, or Revoke and reset with the devices that
+  /// pair again; to a daemon without the reset, Revoke alone, with Restart
+  /// now.
+  _Step _revokeStep(BuildContext context, Device lost, List<String> again) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     final machine = conventions.machine;
     final body = theme.ui(t.text);
-    final bold = theme.ui(t.text, weight: FontWeight.w600);
-    Widget para(String lead, String rest) => Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: lead, style: bold),
-          TextSpan(text: ' $rest', style: body),
-        ],
-      ),
-    );
     final canReset = resetsRemote(widget.daemon);
-    final revokeOnly = Button(
-      label: canReset ? 'Revoke only' : 'Revoke',
-      roomFor: const ['Revoke only', 'Revoke'],
+    final revoke = Button(
+      label: 'Revoke',
+      roomFor: const ['Revoke'],
       kind: canReset ? ButtonKind.secondary : ButtonKind.destructive,
       onPressed: _unless('revoke', _revoke),
     );
@@ -245,63 +243,33 @@ class _RevokeDialogState extends State<RevokeDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
         children: [
           Text(
-            'Either way, ${lost.name} can no longer reach this $machine.',
+            '${lost.name} will no longer be able to reach this $machine.',
             style: body,
           ),
-          const SizedBox(height: 12),
           if (canReset) ...[
-            para(
-              'Lost or stolen, or someone else may have used it?',
-              'While paired, it could read any file on this $machine, this '
-                  '$machine’s remote access keys among them. Revoke and '
-                  'reset makes new keys for remote access and '
-                  'notifications, so the keys it read no longer open this '
-                  '$machine, and unpairs anything it could have paired.',
-            ),
-            const SizedBox(height: 8),
-            if (others.isEmpty)
-              Text('No other device is paired.', style: body)
-            else ...[
-              if (kept.isNotEmpty)
-                Text(
-                  'Keeps working: ${listed(kept)} (open now, paired before '
-                  '${lost.name}). If one isn’t yours, cancel and use Start '
-                  'over.',
-                  style: body,
-                ),
-              if (again.isNotEmpty)
-                Text('Pair again afterwards: ${listed(again)}.', style: body),
-            ],
-            // The one divider, between the two choices.
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: SizedBox(
-                width: double.infinity,
-                height: 1,
-                child: ColoredBox(color: t.line),
-              ),
-            ),
-          ],
-          para(
-            'Still have it, or erased it?',
-            'Revoke only. Your other devices keep working.',
-          ),
-          if (!canReset) ...[
-            const SizedBox(height: 12),
             Text(
-              'Revoke and reset needs this $machine’s daemon restarted into '
-              'the new version.',
+              'If it was lost or stolen, reset too. Someone using it could '
+              'have copied this $machine’s remote access keys, and a reset '
+              'replaces them.',
+              style: body,
+            ),
+            if (again.isNotEmpty)
+              Text('After a reset, pair again: ${listed(again)}.', style: body),
+          ] else
+            Text(
+              'If it was lost or stolen, press Restart now first, then '
+              'Revoke and reset.',
               style: theme.ui(t.crashed),
             ),
-          ],
         ],
       ),
       actions: [
         _cancel(context),
         if (canReset) ...[
-          revokeOnly,
+          revoke,
           Button(
             label: 'Revoke and reset',
             roomFor: const ['Revoke and reset', 'Pair a phone'],
@@ -310,24 +278,22 @@ class _RevokeDialogState extends State<RevokeDialog> {
           ),
         ] else ...[
           if (daemon != null) RestartDaemonButton(daemon, label: 'Restart now'),
-          revokeOnly,
+          revoke,
         ],
       ],
     );
   }
 
-  /// The reset's done step: what happened to each device, from [done],
-  /// and what to check; Done where Cancel was and Pair a phone where the
-  /// reset's button was, Revoke only's place kept empty, so nothing moves.
+  /// The reset's done step: what happened, from [done], then what to do;
+  /// Done where Cancel was and Pair a phone where the reset's button was,
+  /// Revoke's place kept empty, so nothing moves.
   _Step _doneStep(BuildContext context, ResetRemoteResponse done) {
     final theme = NushiTheme.of(context);
-    final t = theme.t;
     final machine = conventions.machine;
-    final body = theme.ui(t.text);
+    final body = theme.ui(theme.t.text);
     final lost = _lost;
     final kept = done.kept;
     final again = done.pairAgain;
-    final holder = lost == null ? 'the old keys' : lost.name;
     final on = remoteState.value?.on ?? false;
     return (
       title: 'Remote access was reset',
@@ -338,49 +304,36 @@ class _RevokeDialogState extends State<RevokeDialog> {
         children: [
           Text(
             lost == null
-                ? 'Every device is unpaired.'
-                : '${lost.name} is cut off, and anything it paired is '
-                      'unpaired.',
+                ? 'This $machine has new remote access keys, and every device '
+                      'is unpaired.'
+                : 'This $machine has new remote access keys, and ${lost.name} '
+                      'can no longer reach it.',
             style: body,
           ),
-          if (kept.isNotEmpty)
+          if (again.isNotEmpty)
+            // Until Forget this Mac, whoever has the old keys may answer
+            // the device as this Mac (ADR 0159).
             Text(
-              // A kept device reads the new notifications key only on a
-              // new channel, and moves to the new id with it.
-              kept.length == 1
-                  ? '${kept.single} keeps working. Close and reopen Nushi '
-                        'there (reload its tab), then turn its notifications '
-                        'on again. Not yours? Use Start over.'
-                  : '${listed(kept)} keep working. Close and reopen Nushi on '
-                        'each (reload its tab), then turn notifications on '
-                        'again there. One not yours? Use Start over.',
+              'Pair again: ${listed(again)}. On each, tap Settings › Forget '
+              'this $machine before anything else, then pair it.',
               style: body,
             ),
-          if (again.isNotEmpty)
+          if (kept.isNotEmpty)
+            // A kept device reads the new notifications key only on a new
+            // channel, and moves to the new id with it.
             Text(
-              'Pair again: ${listed(again)}. On each, first tap Settings › '
-              'Forget this $machine, then pair it. Don’t type anything in it '
-              'before that: until then, whoever has $holder may answer it as '
-              'this $machine.',
+              kept.length == 1
+                  ? '${kept.single} stays paired: close and reopen Nushi '
+                        'there, then turn notifications on again.'
+                  : '${listed(kept)} stay paired: close and reopen Nushi on '
+                        'each, then turn notifications on again.',
               style: body,
             ),
           Text(
-            lost == null
-                ? 'If someone may have used a device, check what it could '
-                      'have left:'
-                : 'If ${lost.name} may have been used, check what it could '
-                      'have left:',
+            'If someone else used ${lost?.name ?? 'a device'}, they could '
+            'have run commands on this $machine: sign out and back in to '
+            'tools with saved logins, and stop anything left running.',
             style: body,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: [
-                for (final line in _leftBehind) Text('• $line', style: body),
-              ],
-            ),
           ),
         ],
       ),
@@ -395,8 +348,8 @@ class _RevokeDialogState extends State<RevokeDialog> {
           const Visibility.maintain(
             visible: false,
             child: Button(
-              label: 'Revoke only',
-              roomFor: ['Revoke only', 'Revoke'],
+              label: 'Revoke',
+              roomFor: ['Revoke'],
               onPressed: null,
             ),
           ),
@@ -422,14 +375,6 @@ class _RevokeDialogState extends State<RevokeDialog> {
 
 /// A step of the dialog: its title, content and actions.
 typedef _Step = ({String title, Widget content, List<Widget> actions});
-
-/// What a device that may have been used could have left on the Mac,
-/// Nushi's own first.
-const _leftBehind = [
-  'Nushi’s terminals and chats it started that are still running',
-  'login items and your shell profile',
-  'sign out and back in where it could read a token: gh, Jira, SSH keys',
-];
 
 /// A pairing's or a reset's date as a row and the notice say it ("Nov
 /// 12"), with the year when it isn't [now]'s.

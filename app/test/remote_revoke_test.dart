@@ -108,23 +108,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Revoke Pixel 9?'), findsOne);
       expect(
+        find.text('Pixel 9 will no longer be able to reach this Mac.'),
+        findsOne,
+      );
+      expect(
         find.text(
-          'Keeps working: Chrome on the Mac (open now, paired before '
-          'Pixel 9). If one isn’t yours, cancel and use Start over.',
+          'If it was lost or stolen, reset too. Someone using it could have '
+          'copied this Mac’s remote access keys, and a reset replaces them.',
         ),
         findsOne,
       );
-      expect(find.text('Pair again afterwards: Work iPad.'), findsOne);
+      // The device kept is not named before the press, only after it.
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.textContaining('Chrome on the Mac'),
+        ),
+        findsNothing,
+      );
+      expect(find.text('After a reset, pair again: Work iPad.'), findsOne);
+      expect(_inDialog('Revoke'), findsOne);
       expect(fake.calls.whereType<RevokeDeviceRequest>(), isEmpty);
       expectTextInside(tester, width);
-      // The rule between the two choices spans the text, not nothing.
-      final rule = find.descendant(
-        of: find.byType(RevokeDialog),
-        matching: find.byWidgetPredicate(
-          (w) => w is SizedBox && w.height == 1 && w.child is ColoredBox,
-        ),
-      );
-      expect(tester.getSize(rule).width, greaterThan(200));
       await render(tester, find.byType(MaterialApp), '${tag}_ask');
 
       final cancel = tester.getRect(_inDialog('Cancel'));
@@ -133,7 +138,7 @@ void main() {
       // behind it changes nothing in it.
       remoteState.value = _remote()..devices.removeAt(0);
       await tester.pump();
-      expect(find.text('Pair again afterwards: Work iPad.'), findsOne);
+      expect(find.text('After a reset, pair again: Work iPad.'), findsOne);
 
       await tester.tap(_inDialog('Revoke and reset'));
       await tester.pump();
@@ -160,24 +165,31 @@ void main() {
       expect(fake.resets.single.lost, 'p');
       expect(find.text('Remote access was reset'), findsOne);
       expect(
-        find.text('Pixel 9 is cut off, and anything it paired is unpaired.'),
-        findsOne,
-      );
-      expect(
         find.text(
-          'Chrome on the Mac keeps working. Close and reopen Nushi there '
-          '(reload its tab), then turn its notifications on again. Not '
-          'yours? Use Start over.',
+          'This Mac has new remote access keys, and Pixel 9 can no longer '
+          'reach it.',
         ),
         findsOne,
       );
       expect(
-        find.textContaining('Pair again: Work iPad and Old tablet. On each'),
+        find.text(
+          'Pair again: Work iPad and Old tablet. On each, tap Settings › '
+          'Forget this Mac before anything else, then pair it.',
+        ),
         findsOne,
       );
       expect(
         find.text(
-          '• Nushi’s terminals and chats it started that are still running',
+          'Chrome on the Mac stays paired: close and reopen Nushi there, '
+          'then turn notifications on again.',
+        ),
+        findsOne,
+      );
+      expect(
+        find.text(
+          'If someone else used Pixel 9, they could have run commands on '
+          'this Mac: sign out and back in to tools with saved logins, and '
+          'stop anything left running.',
         ),
         findsOne,
       );
@@ -192,8 +204,8 @@ void main() {
     }, variant: onMac);
   }
 
-  testWidgets('with no other device, the dialog says so; Revoke only '
-      'revokes', (tester) async {
+  testWidgets('with no other device, the dialog names none to pair again; '
+      'Revoke revokes', (tester) async {
     final fake = settingsFake()
       ..on(
         (input) => input is RevokeDeviceRequest ? RevokeDeviceResponse() : null,
@@ -207,9 +219,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(_revokeOf('Pixel 9'));
     await tester.pumpAndSettle();
-    expect(find.text('No other device is paired.'), findsOne);
-    expect(find.textContaining('Keeps working'), findsNothing);
-    await tester.tap(_inDialog('Revoke only'));
+    expect(find.textContaining('pair again'), findsNothing);
+    await tester.tap(_inDialog('Revoke'));
     await tester.pumpAndSettle();
     expect(fake.calls.whereType<RevokeDeviceRequest>().single.id, 'p');
     expect(fake.resets, isEmpty);
@@ -243,7 +254,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Press Reset again to finish'), findsOne);
     expect(find.text('Revoke Pixel 9?'), findsOne);
-    expect(find.text('Pair again afterwards: Work iPad.'), findsOne);
+    expect(find.text('After a reset, pair again: Work iPad.'), findsOne);
     await tester.tap(_inDialog('Revoke and reset'));
     await tester.pumpAndSettle();
     expect(lost, ['p', 'p']);
@@ -254,6 +265,8 @@ void main() {
 
   for (final (width, b) in [
     (1700.0, Brightness.dark),
+    (720.0, Brightness.dark),
+    (1700.0, Brightness.light),
     (720.0, Brightness.light),
   ]) {
     testWidgets('an older daemon: the plain choice, Restart now, and the '
@@ -288,12 +301,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'Revoke and reset needs this Mac’s daemon restarted into the new '
-          'version.',
+          'If it was lost or stolen, press Restart now first, then Revoke '
+          'and reset.',
         ),
         findsOne,
       );
       expect(_inDialog('Restart now'), findsOne);
+      expectTextInside(tester, width);
       expect(_inDialog('Revoke and reset'), findsNothing);
       await render(
         tester,
@@ -306,7 +320,7 @@ void main() {
         ..listChanged();
       await tester.pumpAndSettle();
       expect(_inDialog('Revoke and reset'), findsOne);
-      expect(find.text('Pair again afterwards: Work iPad.'), findsOne);
+      expect(find.text('After a reset, pair again: Work iPad.'), findsOne);
       expect(find.text('Start over'), findsOne);
       await tester.tap(_inDialog('Cancel'));
       await tester.pumpAndSettle();
@@ -314,10 +328,18 @@ void main() {
     }, variant: onMac);
   }
 
-  for (final width in [1700.0, 720.0]) {
+  for (final (width, b) in [
+    (1700.0, Brightness.dark),
+    (720.0, Brightness.dark),
+    (1700.0, Brightness.light),
+    (720.0, Brightness.light),
+  ]) {
     testWidgets('Start over resets with no device named, and the notices '
         'name the devices to pair again, then Finish an unfinished one '
-        '($width)', (tester) async {
+        '($width, ${b.name})', (tester) async {
+      if (lightCopy(b)) return;
+      // The dark renders keep their first names.
+      final tag = '$width${b == Brightness.light ? '_light' : ''}';
       final fake = settingsFake()
         ..on(
           (input) => input is ResetRemoteRequest
@@ -326,30 +348,59 @@ void main() {
                 )
               : null,
         );
-      final d = await _open(tester, fake, size: Size(width, 1000));
+      final d = await _open(
+        tester,
+        fake,
+        size: Size(width, 1000),
+        brightness: b,
+      );
       await tester.tap(buttonLabeled('Reset…'));
       await tester.pumpAndSettle();
       expect(find.text('Reset remote access?'), findsOne);
       expect(
-        find.textContaining(
-          'Pair again afterwards: Work iPad, Chrome on the Mac and Pixel 9.',
+        find.text(
+          'This Mac gets new remote access keys, and every device is '
+          'unpaired.',
         ),
         findsOne,
       );
+      expect(
+        find.text(
+          'After a reset, pair again: Work iPad, Chrome on the Mac and '
+          'Pixel 9.',
+        ),
+        findsOne,
+      );
+      expectTextInside(tester, width);
       await render(
         tester,
         find.byType(MaterialApp),
-        'remote_start_over_ask_$width',
+        'remote_start_over_ask_$tag',
       );
       await tester.tap(_inDialog('Reset'));
       await tester.pumpAndSettle();
       expect(fake.resets.single.lost, '');
-      expect(find.text('Every device is unpaired.'), findsOne);
-      expect(find.textContaining('whoever has the old keys'), findsOne);
+      expect(
+        find.text(
+          'This Mac has new remote access keys, and every device is '
+          'unpaired.',
+        ),
+        findsOne,
+      );
+      expect(
+        find.text(
+          'If someone else used a device, they could have run commands on '
+          'this Mac: sign out and back in to tools with saved logins, and '
+          'stop anything left running.',
+        ),
+        findsOne,
+      );
+      expect(find.textContaining('stays paired'), findsNothing);
+      expectTextInside(tester, width);
       await render(
         tester,
         find.byType(MaterialApp),
-        'remote_start_over_done_$width',
+        'remote_start_over_done_$tag',
       );
       await tester.tap(_inDialog('Done'));
       await tester.pumpAndSettle();
@@ -367,12 +418,20 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
+        find.text('Remote access was reset on ${shortDate(at, fixtureNow)}.'),
+        findsOne,
+      );
+      expect(
         find.text(
-          'Remote access was reset on ${shortDate(at, fixtureNow)}. Pair '
-          'again: Work iPad and Pixel 9. On each, tap Settings › Forget this '
-          'Mac first. Not moved yet: Chrome on the Mac. Close and reopen '
-          'Nushi there. If it stays here, tap Settings › Forget this Mac on '
-          'it and pair it again.',
+          'Pair again: Work iPad and Pixel 9. On each, tap Settings › Forget '
+          'this Mac first.',
+        ),
+        findsOne,
+      );
+      expect(
+        find.text(
+          'Reopen Nushi on Chrome on the Mac. If this stays, forget this Mac '
+          'there and pair again.',
         ),
         findsOne,
       );
@@ -384,7 +443,7 @@ void main() {
       await render(
         tester,
         find.byType(MaterialApp),
-        'remote_notice_by_hand_$width',
+        'remote_notice_by_hand_$tag',
       );
 
       remoteState.value = Remote(
@@ -394,13 +453,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.text('The reset didn’t finish. Pairing waits until it does.'),
+        find.text(
+          'The reset didn’t finish, so no phone can pair. Press Finish.',
+        ),
         findsOne,
       );
+      expectTextInside(tester, width);
       await render(
         tester,
         find.byType(MaterialApp),
-        'remote_notice_unfinished_$width',
+        'remote_notice_unfinished_$tag',
       );
       await tester.tap(buttonLabeled('Finish'));
       await tester.pumpAndSettle();
