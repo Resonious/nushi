@@ -65,7 +65,7 @@ func badRepo(t *testing.T) (folder, first, second string) {
 // out, the text mended.
 func TestGitCallsTakeWhatIsNotUTF8(t *testing.T) {
 	repo, first, second := badRepo(t)
-	c := client(t, New(Services{Agents: agents.New(nil, nil, shellenv.Off(os.Environ()), "", nil)}))
+	c := client(t, New(Services{Agents: agents.New(nil, nil, shellenv.Off(os.Environ()))}))
 	ctx := t.Context()
 
 	span, err := c.GetDiff(ctx, connect.NewRequest(&nushiv1.GetDiffRequest{Folder: repo, Commit: second, Since: second}))
@@ -121,7 +121,7 @@ func TestListBranchesLeavesOutWhatIsNotUTF8(t *testing.T) {
 	wt := filepath.Join(repo, "wt")
 	testcheck.Git(t, repo, "worktree", "add", "-q", "-b", "wt", wt)
 	testcheck.PutBranch(t, repo, "wt", "bad\xff")
-	c := client(t, New(Services{Agents: agents.New(nil, nil, shellenv.Off(os.Environ()), "", nil)}))
+	c := client(t, New(Services{Agents: agents.New(nil, nil, shellenv.Off(os.Environ()))}))
 	got, err := c.ListBranches(t.Context(), connect.NewRequest(&nushiv1.ListBranchesRequest{Folder: repo}))
 	if err != nil {
 		t.Fatal(err)

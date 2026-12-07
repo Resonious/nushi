@@ -53,13 +53,6 @@ service NushiService {
   // this Mac now: its CLI on the login shell's PATH and its version. Each
   // CLI is only asked what it is, with file writes and the network denied.
   rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse);
-  // Sets up an agent's adapter (Agent.adapter): installs it into Nushi's
-  // data folder from the lockfile Nushi pins, or updates it to the pinned
-  // version. The agent's awake chats sleep just before the new one
-  // replaces the old. Returns once it's done (5 minutes at most).
-  rpc SetUpAgent(SetUpAgentRequest) returns (SetUpAgentResponse);
-  // Removes an agent's adapter; its awake chats sleep first.
-  rpc RemoveAgent(RemoveAgentRequest) returns (RemoveAgentResponse);
   // Signs an agent in through its own login (ACP authenticate), one of
   // the ways an AgentSignIn offers: a short-lived process of the agent,
   // started as a chat's would be, runs it (Codex opens the browser and
@@ -1021,19 +1014,20 @@ message Agent {
   // Where to get it: not sent since 0.27.3.
   reserved 8;
   reserved "page";
-  // Why it can't run, in a few words ("Not installed", "Needs Node");
-  // empty when it can.
+  // Why it can't run, in a few words ("Not installed", "Needs 0.2.14 or
+  // newer"); empty when it can.
   string problem = 9;
   // Whether the CLI is signed in, "yes" or "no", when it can tell
   // cheaply; empty otherwise.
   string signed_in = 10;
-  // The npm package its ACP side comes in, when it needs one.
-  Adapter adapter = 11;
-  // A chat can start: it's installed, has what it needs, and its adapter
-  // (if any) is set up.
+  // adapter and awake (to API 162): the npm package its ACP side came in,
+  // set up by SetUpAgent and removed by RemoveAgent, and its awake chats,
+  // which slept when it changed. Codex's codex-acp was the last (ADR 0037,
+  // 0142).
+  reserved 11, 13;
+  reserved "adapter", "awake";
+  // A chat can start: it's installed and has what it needs.
   bool ready = 12;
-  // Its chats whose agent runs (they sleep when the adapter changes).
-  int32 awake = 13;
   // go_agent (API 97 to 102): Nushi's Go agent could run it in place of its
   // adapter, as Settings.claude_go_agent picked. Claude always runs through
   // it now (ADR 0066).
@@ -1059,28 +1053,6 @@ message Agent {
   // 157); unset from an older daemon, where mcp_user_only says it.
   McpShape mcp_shape = 19;
 }
-
-// An agent's adapter.
-message Adapter {
-  // "@agentclientprotocol/claude-agent-acp".
-  string package = 1;
-  // The version Nushi pins, and the one set up (empty when it isn't).
-  string pinned = 2;
-  string installed = 3;
-  // How many packages it installs, the adapter's included.
-  int32 packages = 4;
-  // About how much it downloads, and takes on disk, in bytes.
-  int64 download_bytes = 5;
-  int64 disk_bytes = 6;
-  // Where it goes.
-  string folder = 7;
-}
-
-message SetUpAgentRequest {
-  string agent = 1;
-}
-
-message SetUpAgentResponse {}
 
 message SignInAgentRequest {
   string agent = 1;
@@ -1113,12 +1085,6 @@ message AgentSignIn {
 message AgentStartError {
   string why = 1;
 }
-
-message RemoveAgentRequest {
-  string agent = 1;
-}
-
-message RemoveAgentResponse {}
 
 message StartChatRequest {
   // Empty: a scratch folder of the chat's own, in the daemon's data folder.
@@ -2630,8 +2596,8 @@ enum ItemKind {
   //   else Try again, which sends the last user message again) or "error"
   //   (anything else that went wrong).
   // - A reopen that failed has one notice, which goes once the chat runs
-  //   again: "not_ready" (its agent isn't set up or installed: Settings ›
-  //   Agents), "folder_gone" (MoveChat), "session_gone" (its agent no
+  //   again: "not_ready" (its agent isn't installed, or is too old:
+  //   Settings › Agents), "folder_gone" (MoveChat), "session_gone" (its agent no
   //   longer has the session, and the chat is kept only for its
   //   worktree's or scratch folder's work: DeleteChat), or "reopen_failed"
   //   (ReopenChat tries again; with options, the ways its agent signs in,

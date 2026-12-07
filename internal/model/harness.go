@@ -117,10 +117,9 @@ func (n OtherNotes) Replaces(t FieldType) bool {
 // Info is i itself, so a HarnessInfo is a harness.
 func (i HarnessInfo) Info() HarnessInfo { return i }
 
-// AgentRun is what starting an agent takes: its CLI, and with an adapter, the
-// adapter's program and the Node on PATH that runs it; and the environment
+// AgentRun is what starting an agent takes: its CLI, and the environment
 // it starts with.
 type AgentRun struct {
-	CLI, Program, Node string
-	Env                []string
+	CLI string
+	Env []string
 }

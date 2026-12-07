@@ -2,7 +2,6 @@ package e2e
 
 import (
 	"context"
-	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -59,7 +58,7 @@ exec /bin/sh -c "$4"
 	svc := agents.New([]agents.Agent{
 		{Name: "omp", Title: "oh-my-pi", CLI: "omp"},
 		{Name: "codex", Title: "Codex", CLI: "codex"},
-	}, agents.Run(env.Environ), env, t.TempDir(), setUp{})
+	}, agents.Run(env.Environ), env)
 	svc.UseChats(noChats{})
 
 	found := svc.List(context.Background())
@@ -92,19 +91,8 @@ exec /bin/sh -c "$4"
 	}
 }
 
-// setUp has every adapter set up.
-type setUp struct{}
-
-func (setUp) Install(context.Context, fs.FS, string, func()) error { return nil }
-func (setUp) Installed(folder, _, bin string) (string, string) {
-	return "1.0.0", filepath.Join(folder, bin)
-}
-func (setUp) Remove(string) error { return nil }
-
 type noChats struct{}
 
-func (noChats) Awake(string) int  { return 0 }
-func (noChats) SleepAgent(string) {}
 func (noChats) AgentReady(string) {}
 
 // Settings › Agents asks how reading the shell went: the shell, when, and
@@ -118,7 +106,7 @@ func TestTheAppGetsNothingOfTheEnvironment(t *testing.T) {
 	env := shellenv.New(shell, []string{"PATH=/usr/bin:/bin", "HOME=" + t.TempDir()})
 	env.Start()
 	agentSvc := agents.New([]agents.Agent{{Name: "fake", Title: "Fake", CLI: "sh"}},
-		func(context.Context, string, []string, string, ...string) ([]byte, error) { return nil, nil }, env, t.TempDir(), setUp{})
+		func(context.Context, string, []string, string, ...string) ([]byte, error) { return nil, nil }, env)
 	data := t.TempDir()
 	st := store.New(data)
 	svc := chats.New(t.Context(), []chats.Kind{{Harness: model.HarnessInfo{Name: "fake", Title: "Fake"}}}, chats.Options{Remembered: st, Sessions: st, Worktrees: git.Worktrees{}, Scratch: filepath.Join(data, "scratch")})

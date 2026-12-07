@@ -53,8 +53,8 @@ type Harness interface {
 
 // Agent is one agent Nushi runs.
 type Agent struct {
-	// Agent is how it is found and set up (features/agents); its Name and
-	// Title are its harness's.
+	// Agent is how it is found (features/agents); its Name and Title are
+	// its harness's.
 	Agent agents.Agent
 	// Harness is what its chats do, as far as that is the agent's own:
 	// nothing that reads the agent's files or processes on this Mac. It's

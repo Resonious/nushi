@@ -21,7 +21,7 @@ type Kind struct {
 	// its CLI is a version it wasn't tested with. nil: nothing to add.
 	Explain func(error) error
 	// Ready says, quickly, why the agent can't start now (it isn't
-	// installed or set up); nil when it can. nil: it always can.
+	// installed, or is too old); nil when it can. nil: it always can.
 	Ready func() error
 	// NoSignIn are the ids of sign-in methods the agent may offer that
 	// Nushi doesn't (signInMethods): ones that need what Nushi can't show

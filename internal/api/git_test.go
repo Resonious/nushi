@@ -24,7 +24,7 @@ func TestStageAndCommitThroughTheAPI(t *testing.T) {
 	testcheck.Git(t, repo, "config", "user.email", "test@example.com")
 	testcheck.NoErr(t, os.WriteFile(filepath.Join(repo, "f.txt"), []byte("x\n"), 0o600))
 
-	c := client(t, New(Services{Agents: agents.New(nil, nil, shellenv.Off(os.Environ()), "", nil)}))
+	c := client(t, New(Services{Agents: agents.New(nil, nil, shellenv.Off(os.Environ()))}))
 	ctx := t.Context()
 	if _, err := c.StageFiles(ctx, connect.NewRequest(&nushiv1.StageFilesRequest{Folder: repo, Paths: []string{"f.txt"}, Staged: true})); err != nil {
 		t.Fatal(err)

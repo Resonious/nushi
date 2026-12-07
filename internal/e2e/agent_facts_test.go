@@ -80,7 +80,6 @@ type agentFacts struct {
 	McpShape    *shape `json:"mcpShape"` // nil: Nushi shows none of its MCP servers
 	SignIn      string `json:"signIn"`
 	Expires     string `json:"expires"`
-	Adapter     string `json:"adapter"` // its package; "" for none
 }
 
 // What the app asks of an agent instead of going by its name: what
@@ -104,7 +103,7 @@ func TestTheAppHearsWhatEachAgentHas(t *testing.T) {
 		}
 	}
 	svc := chats.New(t.Context(), kinds, chats.Options{Remembered: st, Sessions: st, Worktrees: git.Worktrees{}, Scratch: filepath.Join(data, "scratch")})
-	agentSvc := agents.New(found, func(context.Context, string, []string, string, ...string) ([]byte, error) { return nil, nil }, shellenv.Off(os.Environ()), t.TempDir(), setUp{})
+	agentSvc := agents.New(found, func(context.Context, string, []string, string, ...string) ([]byte, error) { return nil, nil }, shellenv.Off(os.Environ()))
 	agentSvc.UseChats(svc)
 	shown := skills.New([]string{"claude", "codex"}, map[string]skills.Reader{"claude": builtInPlugins{}, "codex": fileSkill{}},
 		func(_, _ []string, path string) error { return fmt.Errorf("%s is a file", path) }, nil)
@@ -131,9 +130,6 @@ func TestTheAppHearsWhatEachAgentHas(t *testing.T) {
 		if want := a.Name == "ante"; a.McpUserOnly != want {
 			t.Errorf("%s: mcp_user_only %v, want %v", a.Name, a.McpUserOnly, want)
 		}
-		if a.Adapter != nil { // Claude and Codex run through Nushi's Go agents alone
-			t.Errorf("%s: adapter %v", a.Name, a.Adapter)
-		}
 	}
 	// The app's FakeDaemon lists the agents from the same facts
 	// (app/test/fake_daemon.dart's readyAgents), so they can't drift.
@@ -144,7 +140,7 @@ func TestTheAppHearsWhatEachAgentHas(t *testing.T) {
 	var got []agentFacts
 	for _, a := range listed {
 		got = append(got, agentFacts{Name: a.Name, Title: a.Title, McpUserOnly: a.McpUserOnly, McpShape: shapeOf(a.McpShape),
-			SignIn: a.SignIn, Expires: a.Expires, Adapter: a.GetAdapter().GetPackage()})
+			SignIn: a.SignIn, Expires: a.Expires})
 	}
 	if !reflect.DeepEqual(got, facts) {
 		t.Errorf("listed agents' facts\n%v\nwant testdata/agents.json's\n%v", got, facts)

@@ -104,9 +104,9 @@ func (s *Service) plan(ctx context.Context, c *chat, probe bool) (DeletePlan, er
 }
 
 // probeDeletes starts the chat's agent to learn whether it deletes its
-// history. One that can't start now (not installed, not set up, a broken
-// adapter) doesn't: its history stays, as the dialog then says, and the
-// chat can still be deleted. Nothing is remembered of a failed start, so
+// history. One that can't start now (not installed, or a version too old)
+// doesn't: its history stays, as the dialog then says, and the chat can
+// still be deleted. Nothing is remembered of a failed start, so
 // the next plan asks again. cantStart says it didn't start.
 func (s *Service) probeDeletes(ctx context.Context, c *chat) (deletes, cantStart bool) {
 	if err := c.kind.ready(); err != nil {

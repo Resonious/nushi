@@ -292,9 +292,10 @@ func (s *Service) Reopen(id string) error {
 	return nil
 }
 
-// AgentReady is the agent named agent becoming ready to start (set up, or
-// found ready): its chats that failed to reopen because it wasn't may try
-// again, each when it's next shown (Reopen). None starts now.
+// AgentReady is the agent named agent becoming ready to start (found
+// installed when the agents are listed again): its chats that failed to
+// reopen because it wasn't may try again, each when it's next shown
+// (Reopen). None starts now.
 func (s *Service) AgentReady(agent string) {
 	open := s.openChats()
 	for _, c := range open {

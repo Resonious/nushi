@@ -6,7 +6,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -252,46 +251,30 @@ func TestWhatTheAppShowsIsOneAgentsAlone(t *testing.T) {
 	}
 }
 
-// Claude runs through Nushi's Go agent: no adapter to set up, so no Node,
-// and no CLI version pinned (ADR 0066).
-func TestClaudeHasNoAdapter(t *testing.T) {
-	c := All(t.TempDir())[0]
-	if c.Agent.Name != "claude" || c.Agent.Adapter != nil || len(c.Agent.Tested) != 0 {
-		t.Errorf("Claude: %+v", c.Agent)
-	}
-}
-
-// Codex runs through Nushi's Go agent alone (ADR 0142): a start needs
-// only codex on PATH, no Node and nothing set up.
-func TestCodexHasNoAdapter(t *testing.T) {
+// Claude and Codex run through Nushi's Go agents (ADR 0066, 0142): a
+// start needs only their CLI on PATH, no Node and nothing set up; Claude
+// pins no version, while Codex keeps the ones it was run with.
+func TestClaudeAndCodexNeedOnlyTheirCLIs(t *testing.T) {
 	bin := t.TempDir()
-	testcheck.Write(t, filepath.Join(bin, "codex"), "#!/bin/sh\n")
-	testcheck.NoErr(t, os.Chmod(filepath.Join(bin, "codex"), 0o700))
+	for _, p := range []string{"claude", "codex"} {
+		testcheck.Write(t, filepath.Join(bin, p), "#!/bin/sh\n")
+		testcheck.NoErr(t, os.Chmod(filepath.Join(bin, p), 0o700))
+	}
 	t.Setenv("PATH", bin)
 	var found []agents.Agent
 	for _, a := range All("") {
 		found = append(found, a.Agent)
 	}
-	if c := found[1]; c.Name != "codex" || c.Adapter != nil {
-		t.Errorf("Codex: %+v", c)
+	if c := found[0]; c.Name != "claude" || len(c.Tested) != 0 {
+		t.Errorf("Claude: %+v", c)
 	}
-	svc := agents.New(found, func(context.Context, string, []string, string, ...string) ([]byte, error) { return nil, nil }, shellenv.Off(os.Environ()), t.TempDir(), setUp{})
-	if r, err := svc.Run("codex"); err != nil || r.Program != "" || r.Node != "" || r.CLI != filepath.Join(bin, "codex") {
-		t.Errorf("run: %+v, %v", r, err)
-	}
-	if err := svc.SetUp(context.Background(), "codex"); err == nil {
-		t.Error("Codex had something to set up")
+	svc := agents.New(found, func(context.Context, string, []string, string, ...string) ([]byte, error) { return nil, nil }, shellenv.Off(os.Environ()))
+	for _, name := range []string{"claude", "codex"} {
+		if r, err := svc.Run(name); err != nil || r.CLI != filepath.Join(bin, name) {
+			t.Errorf("%s: %+v, %v", name, r, err)
+		}
 	}
 }
-
-// setUp is an installer whose every adapter is set up, at /adapter.
-type setUp struct{}
-
-func (setUp) Install(context.Context, fs.FS, string, func()) error { return nil }
-func (setUp) Installed(_, _, bin string) (version, program string) {
-	return "1.0.0", "/adapter/" + bin
-}
-func (setUp) Remove(string) error { return nil }
 
 // PiG's version on the Agents page is its own, read as its bridge reads
 // it (`pig version` when --version names only the Pi it ports); plain
