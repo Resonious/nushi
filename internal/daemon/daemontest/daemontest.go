@@ -51,14 +51,18 @@ type Leaves struct {
 	ShellName  string           // and what it names the shell
 	ChatTiming chats.Timing     // Timing
 	OnDevices  func(url string) // told the devices' API's address once it serves
+	// Known are the agents Nushi knows (Agents), none when nil: each
+	// field the test sets, such as Trust, and nothing that reads this
+	// Mac's own agents.
+	Known []knownagents.Agent
 }
 
 var _ daemon.Leaves = (*Leaves)(nil)
 
-// Agents knows no agents, and starts them with the test's own
-// environment, never the login shell's.
+// Agents knows Known, and starts agents with the test's own environment,
+// never the login shell's.
 func (l *Leaves) Agents() ([]knownagents.Agent, *agents.Service) {
-	return nil, agents.New(nil, nil, shellenv.Off(os.Environ()))
+	return l.Known, agents.New(nil, nil, shellenv.Off(os.Environ()))
 }
 
 // Jira has no sites, and a keychain that holds nothing.

@@ -65,11 +65,17 @@ type Listing struct {
 }
 
 // List reads a chat's folder's launch files afresh and lists their
-// entries, merged with the folder's servers.
+// entries, merged with the folder's servers. The files are watched from
+// then on (first, so a change as they're read is told too): a change
+// publishes the folder's servers_changed, until the watcher drops the
+// folder for ones listed since, or release finds no chat there.
 func (s *Service) List(chatID string) (Listing, error) {
 	folder, main, err := s.place(chatID)
 	if err != nil {
 		return Listing{}, err
+	}
+	if s.LaunchFiles != nil {
+		s.LaunchFiles.Watch(folder, main)
 	}
 	l, err := launchfile.Read(folder, main)
 	if err != nil {

@@ -3,16 +3,23 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"connectrpc.com/connect"
 
+	"github.com/afrase/nushi/internal/acptest"
+	"github.com/afrase/nushi/internal/features/agents"
 	nushiv1 "github.com/afrase/nushi/internal/gen/nushi/v1"
+	"github.com/afrase/nushi/internal/knownagents"
+	"github.com/afrase/nushi/internal/model"
 	"github.com/afrase/nushi/internal/testcheck"
 	"github.com/afrase/nushi/internal/tools"
 )
@@ -147,4 +154,85 @@ func TestAgentRunsADevServer(t *testing.T) {
 		}
 	}
 	t.Errorf("the log never said it ended: %v", stream.Err())
+}
+
+// trustOnFake is the "fake" agent's trust record: a folder brings it
+// nothing to run while trusted is set, else a hook nobody trusted.
+type trustOnFake struct{ trusted *atomic.Bool }
+
+func (f trustOnFake) Runs(string) ([]model.FolderRun, string, error) {
+	if f.trusted.Load() {
+		return nil, "", nil
+	}
+	return []model.FolderRun{{File: ".fake/hooks.json", What: "Hook on start", Command: "./setup.sh"}}, "", nil
+}
+
+func (trustOnFake) Key(string) string                      { return "" }
+func (trustOnFake) Trusted(string, []string) (bool, error) { return false, nil }
+
+// Running dev servers hold the update's restart; the user's Restart now
+// (a stop while the app asks for the restart) keeps them, and the next
+// daemon, as main builds it, checks each and starts it again: here once
+// with the folder trusted for the chat's agent, once not, when the row
+// says why. A stop with no restart asked keeps none (issue 71).
+func TestDevServersComeBackAfterRestartNow(t *testing.T) {
+	repo := gitRepo(t)
+	testcheck.Write(t, filepath.Join(repo, ".agents", "launch.json"),
+		fmt.Sprintf(`{"configurations": [{"name": "web", "runtimeExecutable": %q, "port": %d}]}`, fakeServerBin(t), freePort(t)))
+	trusted := &atomic.Bool{}
+	trusted.Store(true)
+	known := []knownagents.Agent{{Agent: agents.Agent{Name: "fake"}, Trust: trustOnFake{trusted}}}
+	data := t.TempDir()
+	d := startDaemonKnowing(t, data, &acptest.History{}, known)
+	kept := filepath.Join(data, "servers-kept.json")
+	a := open(t, d)
+	id := a.start(&nushiv1.StartChatRequest{Folder: repo})
+	list := func() *nushiv1.DevServer {
+		return must(a.c.ListServers(t.Context(), connect.NewRequest(&nushiv1.ListServersRequest{ChatId: id}))).Servers[0]
+	}
+	is := func(state nushiv1.DevServerState) func() bool {
+		return func() bool { return list().State == state }
+	}
+	run := func() {
+		must(a.c.StartServer(t.Context(), connect.NewRequest(&nushiv1.StartServerRequest{ChatId: id, Entry: &nushiv1.StartServerRequest_Name{Name: "web"}, Hash: list().Hash})))
+		until(t, "the server to answer", is(nushiv1.DevServerState_DEV_SERVER_STATE_RUNNING))
+	}
+	// restart stops the daemon, as Restart now does when asked is set (a
+	// stop while the app asks for the update's restart, as its pings do),
+	// says whether it kept the servers, and starts the next.
+	restart := func(asked, wantKept bool) {
+		t.Helper()
+		if asked {
+			holds := must(a.c.RestartWhenIdle(t.Context(), connect.NewRequest(&nushiv1.RestartWhenIdleRequest{}))).Holds
+			if len(holds) != 1 || holds[0].Why != "a dev server runs" || holds[0].ChatId != id {
+				t.Errorf("the restart waits for %v, want the dev server", holds)
+			}
+		}
+		d.stop()
+		if _, err := os.Stat(kept); (err == nil) != wantKept || err != nil && !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("asked %v: the servers kept: %v, want %v", asked, err, wantKept)
+		}
+		*d = *startDaemonKnowing(t, data, d.history, known)
+		a = open(t, d)
+		if _, err := os.Stat(kept); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("the kept servers' file stays once read: %v", err)
+		}
+	}
+
+	run()
+	restart(true, true)
+	until(t, "the kept server to run again", is(nushiv1.DevServerState_DEV_SERVER_STATE_RUNNING))
+
+	restart(false, false) // no restart asked of this daemon
+	if r := list(); r.State != nushiv1.DevServerState_DEV_SERVER_STATE_STOPPED {
+		t.Errorf("after a stop for no restart the server is %v", r.State)
+	}
+
+	run()
+	trusted.Store(false)
+	restart(true, true)
+	until(t, "the kept server to be refused", func() bool {
+		r := list()
+		return r.State == nushiv1.DevServerState_DEV_SERVER_STATE_FAILED && strings.Contains(r.Error, "isn't trusted now")
+	})
 }

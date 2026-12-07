@@ -98,11 +98,13 @@ type Daemon struct {
 // CloseChats ends the terminals and the dev servers, then the chats, then
 // usage, once. The terminals and the dev servers end first: a restart
 // found none running a moment ago, and ending them before the agents
-// (which take up to stopGrace) leaves none the time to start. Usage is
-// written last: the chats' last turns end as they close. main runs it
-// while the socket still answers (prompts refused, to be sent again), so
-// a new daemon never reopens sessions this one's agents are still ending
-// (ADR 0056).
+// (which take up to stopGrace) leaves none the time to start. A stop
+// for the update (the app's Restart now while it asks for the restart)
+// keeps the running dev servers before they end, for the next daemon to
+// start again (servers' kept.go). Usage is written last: the chats' last
+// turns end as they close. main runs it while the socket still answers
+// (prompts refused, to be sent again), so a new daemon never reopens
+// sessions this one's agents are still ending (ADR 0056).
 func (d *Daemon) CloseChats() { d.closeChats() }
 
 // Close stops remote access and the devices' server, then CloseChats if
@@ -146,6 +148,8 @@ func Start(ctx context.Context, dir, token string, l Leaves) (*Daemon, error) {
 	chatSvc.UseTerminals(termSvc)
 	go hub.Follow(follow, termSvc.Follow)
 	srvSvc := newServers(record, chatSvc, agentSvc, procs, hub.Publish)
+	trustSvc := newTrust(known, st)
+	srvSvc.Keep(ctx, filepath.Join(dir, "servers-kept.json"), trustSvc)
 	chatSvc.UseServers(srvSvc)
 	serverTools.Use(srvSvc)
 	go hub.Follow(follow, srvSvc.Follow)
@@ -156,7 +160,7 @@ func Start(ctx context.Context, dir, token string, l Leaves) (*Daemon, error) {
 	updateSvc := l.Updates(st, hub.Publish, agentSvc.Environ)
 	restarts := restart.New(chatSvc, restart.Together{termSvc, srvSvc, updateSvc})
 	sv := api.Services{Settings: settings{st, l.Debug}, ChatFiles: st, Chats: chatSvc, Agents: agentSvc, MCP: newMCP(known, agentSvc, chatSvc.MCPChanged),
-		Skills: newSkills(known), Terms: termSvc, Trust: newTrust(known, st), Hub: hub, Memory: memory.New(chatSvc), Restart: restarts,
+		Skills: newSkills(known), Terms: termSvc, Trust: trustSvc, Hub: hub, Memory: memory.New(chatSvc), Restart: restarts,
 		Jira: jiraSvc, Remote: remoteSvc, Servers: srvSvc}
 	sv.GitHub = l.GitHub(st)
 	chatSvc.UseGitHub(sv.GitHub)
@@ -169,7 +173,18 @@ func Start(ctx context.Context, dir, token string, l Leaves) (*Daemon, error) {
 	go hub.Follow(follow, remoteSvc.Follow)
 	socket, devices := api.Handlers(sv, toolSvc, token)
 	stopDevices := l.ServeDevices(devices)
-	closeChats := sync.OnceFunc(func() { termSvc.CloseAll(); srvSvc.CloseAll(); chatSvc.Close(); closeUsage() })
+	closeChats := sync.OnceFunc(func() {
+		// A stop while the app asks for the update's restart (its Restart
+		// now), or the restart itself: the next daemon starts the servers
+		// again.
+		if isClosed(restarts.Due()) || restarts.Asked() {
+			srvSvc.KeepRunning()
+		}
+		termSvc.CloseAll()
+		srvSvc.CloseAll()
+		chatSvc.Close()
+		closeUsage()
+	})
 	return &Daemon{Chats: chatSvc, Restart: restarts, Tools: toolSvc, Hub: hub, Socket: socket, closeChats: closeChats,
 		close: sync.OnceFunc(func() {
 			remoteSvc.Close()
@@ -177,4 +192,14 @@ func Start(ctx context.Context, dir, token string, l Leaves) (*Daemon, error) {
 			closeChats()
 			unfollow()
 		})}, nil
+}
+
+// isClosed says whether ch is closed, without waiting.
+func isClosed(ch <-chan struct{}) bool {
+	select {
+	case <-ch:
+		return true
+	default:
+		return false
+	}
 }
