@@ -79,8 +79,8 @@ class _NothingOpenState extends State<NothingOpen> {
             Logo(color: t.faint),
             const SizedBox(height: 16),
             if (none)
-              SetUpLine(
-                'Set up an agent in ',
+              AgentsLine(
+                'No agent can start yet. See ',
                 onTap: () => d.openSettings(section: SettingsSection.agents),
               )
             else ...[

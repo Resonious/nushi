@@ -96,14 +96,14 @@ ListAgentSessionsResponse _found(
   ),
 };
 
-/// Claude installed but not set up, oh-my-pi not installed.
+/// Claude installed but too old to run, oh-my-pi not installed.
 List<Agent> _notAllReady() => [
   for (final a in readyAgents())
     switch (a.name) {
       'claude' =>
         a.deepCopy()
           ..ready = false
-          ..adapter = Adapter(pinned: '0.94.0'),
+          ..problem = 'Needs 9.0.0 or newer',
       'omp' => Agent(name: 'omp', title: 'oh-my-pi', problem: 'Not installed'),
       _ => a,
     },
@@ -112,13 +112,13 @@ List<Agent> _notAllReady() => [
 void main() {
   setUpAll(loadFonts);
 
-  testWidgets('an agent not set up is dimmed and goes to Settings; one '
-      'not installed isn’t offered', (tester) async {
+  testWidgets('an agent that can’t run is dimmed, says why and goes to '
+      'Settings; one not installed isn’t offered', (tester) async {
     final (fake, d) = await _sidebar(tester);
     fake.agents = _notAllReady();
     await _open(tester);
     expect(find.text('oh-my-pi'), findsNothing);
-    expect(find.text('Set up'), findsOneWidget);
+    expect(find.text('Needs 9.0.0 or newer'), findsOneWidget);
     await _key(tester, LogicalKeyboardKey.digit1); // Claude
     expect(fake.started, isEmpty);
     // Settings › Agents, over the window.

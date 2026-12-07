@@ -288,7 +288,7 @@ class _NewChatState extends State<_NewChat> {
                       if (agents.isEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-                          child: SetUpLine(
+                          child: AgentsLine(
                             'No agents found. ',
                             onTap: () =>
                                 Navigator.pop(context, ('', null, null)),
@@ -321,7 +321,6 @@ class _NewChatState extends State<_NewChat> {
   Widget _row(NushiTheme theme, Tokens t, int i, String name) {
     final a = knownAgents[name]!;
     final failed = widget.daemon.cantStart[name];
-    final setUp = !a.ready && a.problem.isEmpty;
     final why = !a.ready ? a.problem : failed;
     final color = why == null ? t.text : t.textMuted;
     return Tap(
@@ -349,10 +348,6 @@ class _NewChatState extends State<_NewChat> {
             ),
           ),
           const SizedBox(width: 8), // a cut why clear of what follows
-          if (setUp) ...[
-            Text('Set up', style: theme.ui(t.link, size: 11.5)),
-            const SizedBox(width: 10),
-          ],
           // The highlighted agent's sessions, by → or here.
           if (i == _at &&
               a.ready &&
@@ -376,7 +371,7 @@ class _NewChatState extends State<_NewChat> {
 
 /// "[before]Settings › Agents" with the second part a link, for when no
 /// agent can start yet.
-class SetUpLine extends StatelessWidget {
+class AgentsLine extends StatelessWidget {
   const new(this.before, {required this.onTap, super.key});
 
   final String before;

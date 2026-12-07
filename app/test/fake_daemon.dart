@@ -20,7 +20,7 @@ import 'fixture_now.dart';
 export 'fake_refusals.dart' show answersEmpty;
 
 /// The agents as the daemon lists them, installed and ready: each one's
-/// facts (its title, sign-in, what deletes its sessions, its adapter…)
+/// facts (its title, sign-in, what deletes its sessions…)
 /// from internal/e2e/testdata/agents.json, which a Go test checks against
 /// the daemon's own list; none in the browser, which can't read it.
 List<Agent> readyAgents() => [
@@ -46,13 +46,8 @@ List<Agent> readyAgents() => [
         ),
         _ => null,
       },
-      goAgentSwitch: a['goAgentSwitch']! as bool,
       signIn: a['signIn']! as String,
       expires: a['expires']! as String,
-      adapter: switch (a['adapter']! as String) {
-        '' => null,
-        final package => Adapter(package: package),
-      },
     ),
 ];
 
@@ -70,16 +65,12 @@ class FakeDaemon with Refusals implements Transport {
   /// list or a chat its test shares with the next.
   final List<Chat> chats;
 
-  /// What ListAgents answers (one with a Go agent switch without its
-  /// adapter while [settings] run it through the Go agent, as the daemon
-  /// does); the agents set up and removed.
+  /// What ListAgents answers.
   List<Agent> agents = readyAgents();
 
   /// How reading the shell's environment went, as ListAgents tells it
   /// when asked to read it (Settings › Agents).
   ShellEnvironment? environment;
-  final setUp = <String>[];
-  final removed = <String>[];
   final started = <StartChatRequest>[];
 
   /// What GetSettings answers, and each SetSettings.
@@ -363,8 +354,6 @@ class FakeDaemon with Refusals implements Transport {
           SearchAgentSessionsResponse(canSearch: true);
       return UnaryResponse(spec, Headers(), r as O, Headers());
     }
-    if (input is SetUpAgentRequest) setUp.add(input.agent);
-    if (input is RemoveAgentRequest) removed.add(input.agent);
     if (input is SetSettingsRequest) setSettings.add(settings = input.settings);
     if (input is PinChatsRequest) _pin(input.chatIds);
     if (input is SetChatColorRequest) _color(input.chatId, input.color);
@@ -455,7 +444,7 @@ class FakeDaemon with Refusals implements Transport {
             :final reloadEnvironment,
           ) =>
             ListAgentsResponse(
-              agents: [for (final a in agents) _asRun(a)],
+              agents: agents,
               environment: refreshEnvironment || reloadEnvironment
                   ? environment
                   : null,
@@ -762,15 +751,6 @@ class FakeDaemon with Refusals implements Transport {
         final w? => GetFolderStatusResponse(git: true, branch: w.branch),
         null => GetFolderStatusResponse(),
       };
-
-  /// [a] as the daemon lists it now: an agent through its Go agent
-  /// (Settings.go_agents) needs no adapter, so it's ready once found.
-  Agent _asRun(Agent a) =>
-      a.goAgentSwitch && (settings.goAgents[a.name] ?? false)
-      ? (a.deepCopy()
-          ..clearAdapter()
-          ..ready = a.path.isNotEmpty && a.problem.isEmpty)
-      : a;
 
   /// Pins [ids] as the daemon does: each at its place, every other chat
   /// unpinned, an archived one never; a chat whose pin changed comes as
