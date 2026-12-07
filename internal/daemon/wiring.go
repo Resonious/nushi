@@ -153,15 +153,14 @@ func usePush(st *store.Store, r *remote.Service, chatSvc *chats.Service, kinds [
 			return err
 		}
 	}
-	keys := webpush.Keys{Private: k.Private, Public: k.Public}
 	titles := map[string]string{}
 	for _, kind := range kinds {
 		info := kind.Info()
 		titles[info.Name] = info.Title
 	}
 	r.UsePush(remote.Push{
-		Key: keys.PublicKey(),
-		Send: func(ctx context.Context, subject string, s webpush.Subscription, m webpush.Message) error {
+		Keys: webpush.Keys{Private: k.Private, Public: k.Public},
+		Send: func(ctx context.Context, keys webpush.Keys, subject string, s webpush.Subscription, m webpush.Message) error {
 			return (&webpush.Sender{Keys: keys, Subject: subject, Transport: transport}).Send(ctx, s, m)
 		},
 		Agent: func(chatID string) (string, bool) {

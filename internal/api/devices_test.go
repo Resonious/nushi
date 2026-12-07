@@ -65,7 +65,7 @@ func TestADevicesCallsAreItsOwn(t *testing.T) {
 	rs, err := remote.New(st, &relay.Dialer{}, func(net.Conn) {}, func() func() { return func() {} }, func(model.Event) {})
 	testcheck.NoErr(t, err)
 	t.Cleanup(rs.Close)
-	rs.UsePush(remote.Push{Key: "key"}, false)
+	rs.UsePush(remote.Push{}, false)
 	c := asDevice(t, ForDevices(Services{Remote: rs}), "d1")
 	ctx := context.Background()
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:nushi/alerts/pairing_alerts.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -317,6 +318,10 @@ class ChatAlerts {
   /// A notification clicked: its chat opens, or once the daemon has listed
   /// the chats, when it hasn't yet.
   void _open(String id) {
+    if (id == remoteAlertTarget) {
+      daemon.openSettings(section: SettingsSection.remote);
+      return;
+    }
     if (daemon.chats.containsKey(id)) {
       daemon.select(id);
     } else if (!daemon.chatsListed) {

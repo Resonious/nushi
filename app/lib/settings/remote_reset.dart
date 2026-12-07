@@ -1,9 +1,13 @@
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/native/conventions.dart';
 import 'package:nushi/settings/remote.dart' show remoteState;
+import 'package:nushi/settings/remote_revoke.dart';
 import 'package:nushi/settings/settings.dart';
+import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// What each of remote access's files holds, as the reset says it.
@@ -34,21 +38,58 @@ String resetWords(RemoteReset r) {
       'Pair your phones again.$kept';
 }
 
+/// A reset by hand's words (ADR 0159): when it was, the devices still to
+/// pair again and the kept ones still to move, or, unfinished, that
+/// pairing waits.
+String handResetWords(RemoteReset r) {
+  if (r.unfinished) {
+    return 'The reset didn’t finish. Pairing waits until it does.';
+  }
+  final machine = conventions.machine;
+  final when = shortDate(r.at, clock());
+  final again = r.pairAgain.isEmpty
+      ? ''
+      : ' Pair again: ${listed(r.pairAgain)}. On each, tap Settings › '
+            'Forget this $machine first.';
+  // A kept device that hasn't come to the new id: its channel may have
+  // ended before it heard it, and then it dials the old one.
+  final moving = r.notMoved.isEmpty
+      ? ''
+      : ' Not moved yet: ${listed(r.notMoved)}. Close and reopen Nushi '
+            'there. If it stays here, tap Settings › Forget this $machine '
+            'on it and pair it again.';
+  return 'Remote access was reset on $when.$again$moving';
+}
+
+/// A device id no device has (they're hex): Finish names it, so a reset
+/// that finished meanwhile is refused ("that device isn't paired") rather
+/// than started over, as an empty one would.
+const _finishOnly = 'finish';
+
 /// Settings › Remote access's line saying remote access was reset, at the
-/// top of its first group: the failure's icon and words on its soft fill,
-/// so it can't be missed (it stays until a phone is paired again), and the
-/// old files' names under them in code's type, each on a line.
+/// top of its first group, its icon and words on a soft fill, so it can't
+/// be missed. A file that couldn't be read: in the failure's red, the old
+/// files' names under the words in code's type, each on a line, until a
+/// phone is paired again. A reset by hand (ADR 0159): in the warning's
+/// amber, the devices to pair again, until they have; unfinished, in red,
+/// with Finish.
 class RemoteResetLine extends StatelessWidget {
-  const new(this.reset, {super.key});
+  const new(this.reset, {this.client, super.key});
 
   final RemoteReset reset;
+
+  /// For Finish; null where there's none to press.
+  final NushiServiceClient? client;
 
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
+    final warning = reset.byHand && !reset.unfinished;
+    final ink = warning ? t.needs : t.crashed;
+    final client = this.client;
     return ColoredBox(
-      color: t.crashedSoft,
+      color: warning ? t.needsSoft : t.crashedSoft,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
@@ -57,19 +98,33 @@ class RemoteResetLine extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: Icon(Icons.error_outline, size: 16, color: t.crashed),
+              child: Icon(
+                warning ? Icons.warning_amber_rounded : Icons.error_outline,
+                size: 16,
+                color: ink,
+              ),
             ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 4,
                 children: [
-                  Text(resetWords(reset), style: theme.ui(t.crashed)),
-                  for (final f in reset.files)
-                    Text(f, style: theme.code(t.crashed, size: 12)),
+                  Text(
+                    reset.byHand ? handResetWords(reset) : resetWords(reset),
+                    style: theme.ui(ink),
+                  ),
+                  if (!reset.byHand)
+                    for (final f in reset.files)
+                      Text(f, style: theme.code(t.crashed, size: 12)),
                 ],
               ),
             ),
+            if (reset.unfinished && client != null)
+              Button(
+                label: 'Finish',
+                onPressed: () =>
+                    client.resetRemote(ResetRemoteRequest(lost: _finishOnly)),
+              ),
           ],
         ),
       ),
@@ -108,7 +163,8 @@ class _RemoteResetToastState extends State<RemoteResetToast> {
 
   void _changed() {
     final r = remoteState.value;
-    if (r == null || !r.on || !r.hasWasReset()) return;
+    // A reset by hand was the user's own, said in its dialog.
+    if (r == null || !r.on || !r.hasWasReset() || r.wasReset.byHand) return;
     final at = r.wasReset.at.toInt();
     if (at == remoteResetToasted.value) return;
     remoteResetToasted.value = at;

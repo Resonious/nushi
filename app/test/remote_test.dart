@@ -53,6 +53,7 @@ void main() {
     await tester.tap(find.text('Deny'));
     await tester.pumpAndSettle();
     expect(daemon.answers.single.allow, isFalse);
+    expect(daemon.answers.single.here, isTrue); // the Mac's own dialog
     expect(find.text('Allow'), findsNothing);
 
     // A pairing that ends before an answer: a new code is the user's call.
@@ -208,7 +209,7 @@ void main() {
     ('1700_dark', 1700.0, Tokens.dark),
   ]) {
     testWidgets('paired devices and notifications ($name)', (tester) async {
-      viewport(tester, Size(width, 440));
+      viewport(tester, Size(width, 520));
       final daemon = _daemon();
       remoteState.value = Remote(
         on: true,

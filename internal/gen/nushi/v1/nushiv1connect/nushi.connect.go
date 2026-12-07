@@ -316,6 +316,12 @@ const (
 	// NushiServiceRevokeDeviceProcedure is the fully-qualified name of the NushiService's RevokeDevice
 	// RPC.
 	NushiServiceRevokeDeviceProcedure = "/nushi.v1.NushiService/RevokeDevice"
+	// NushiServiceResetRemoteProcedure is the fully-qualified name of the NushiService's ResetRemote
+	// RPC.
+	NushiServiceResetRemoteProcedure = "/nushi.v1.NushiService/ResetRemote"
+	// NushiServiceMarkDeviceKnownProcedure is the fully-qualified name of the NushiService's
+	// MarkDeviceKnown RPC.
+	NushiServiceMarkDeviceKnownProcedure = "/nushi.v1.NushiService/MarkDeviceKnown"
 	// NushiServiceGetPushKeyProcedure is the fully-qualified name of the NushiService's GetPushKey RPC.
 	NushiServiceGetPushKeyProcedure = "/nushi.v1.NushiService/GetPushKey"
 	// NushiServiceSetPushSubscriptionProcedure is the fully-qualified name of the NushiService's
@@ -948,6 +954,15 @@ type NushiServiceClient interface {
 	ConfirmPairing(context.Context, *connect.Request[v1.ConfirmPairingRequest]) (*connect.Response[v1.ConfirmPairingResponse], error)
 	// Unpairs a phone and drops its connections.
 	RevokeDevice(context.Context, *connect.Request[v1.RevokeDeviceRequest]) (*connect.Response[v1.RevokeDeviceResponse], error)
+	// Starts remote access over for a lost or stolen device (ADR 0159): new
+	// Noise, listen and VAPID keys; every device unpaired but those connected
+	// now and paired before `lost`, which move over their open channel; a
+	// pairing under way ended. While a reset is unfinished, finishes it.
+	// Mac only (API 164).
+	ResetRemote(context.Context, *connect.Request[v1.ResetRemoteRequest]) (*connect.Response[v1.ResetRemoteResponse], error)
+	// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+	// 0159). Mac only (API 164).
+	MarkDeviceKnown(context.Context, *connect.Request[v1.MarkDeviceKnownRequest]) (*connect.Response[v1.MarkDeviceKnownResponse], error)
 	// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
 	// pushManager.subscribe.
 	GetPushKey(context.Context, *connect.Request[v1.GetPushKeyRequest]) (*connect.Response[v1.GetPushKeyResponse], error)
@@ -1759,6 +1774,18 @@ func NewNushiServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(nushiServiceMethods.ByName("RevokeDevice")),
 			connect.WithClientOptions(opts...),
 		),
+		resetRemote: connect.NewClient[v1.ResetRemoteRequest, v1.ResetRemoteResponse](
+			httpClient,
+			baseURL+NushiServiceResetRemoteProcedure,
+			connect.WithSchema(nushiServiceMethods.ByName("ResetRemote")),
+			connect.WithClientOptions(opts...),
+		),
+		markDeviceKnown: connect.NewClient[v1.MarkDeviceKnownRequest, v1.MarkDeviceKnownResponse](
+			httpClient,
+			baseURL+NushiServiceMarkDeviceKnownProcedure,
+			connect.WithSchema(nushiServiceMethods.ByName("MarkDeviceKnown")),
+			connect.WithClientOptions(opts...),
+		),
 		getPushKey: connect.NewClient[v1.GetPushKeyRequest, v1.GetPushKeyResponse](
 			httpClient,
 			baseURL+NushiServiceGetPushKeyProcedure,
@@ -2231,6 +2258,8 @@ type nushiServiceClient struct {
 	startPairing            *connect.Client[v1.StartPairingRequest, v1.StartPairingResponse]
 	confirmPairing          *connect.Client[v1.ConfirmPairingRequest, v1.ConfirmPairingResponse]
 	revokeDevice            *connect.Client[v1.RevokeDeviceRequest, v1.RevokeDeviceResponse]
+	resetRemote             *connect.Client[v1.ResetRemoteRequest, v1.ResetRemoteResponse]
+	markDeviceKnown         *connect.Client[v1.MarkDeviceKnownRequest, v1.MarkDeviceKnownResponse]
 	getPushKey              *connect.Client[v1.GetPushKeyRequest, v1.GetPushKeyResponse]
 	setPushSubscription     *connect.Client[v1.SetPushSubscriptionRequest, v1.SetPushSubscriptionResponse]
 	setDeviceView           *connect.Client[v1.SetDeviceViewRequest, v1.SetDeviceViewResponse]
@@ -2826,6 +2855,16 @@ func (c *nushiServiceClient) ConfirmPairing(ctx context.Context, req *connect.Re
 // RevokeDevice calls nushi.v1.NushiService.RevokeDevice.
 func (c *nushiServiceClient) RevokeDevice(ctx context.Context, req *connect.Request[v1.RevokeDeviceRequest]) (*connect.Response[v1.RevokeDeviceResponse], error) {
 	return c.revokeDevice.CallUnary(ctx, req)
+}
+
+// ResetRemote calls nushi.v1.NushiService.ResetRemote.
+func (c *nushiServiceClient) ResetRemote(ctx context.Context, req *connect.Request[v1.ResetRemoteRequest]) (*connect.Response[v1.ResetRemoteResponse], error) {
+	return c.resetRemote.CallUnary(ctx, req)
+}
+
+// MarkDeviceKnown calls nushi.v1.NushiService.MarkDeviceKnown.
+func (c *nushiServiceClient) MarkDeviceKnown(ctx context.Context, req *connect.Request[v1.MarkDeviceKnownRequest]) (*connect.Response[v1.MarkDeviceKnownResponse], error) {
+	return c.markDeviceKnown.CallUnary(ctx, req)
 }
 
 // GetPushKey calls nushi.v1.NushiService.GetPushKey.
@@ -3584,6 +3623,15 @@ type NushiServiceHandler interface {
 	ConfirmPairing(context.Context, *connect.Request[v1.ConfirmPairingRequest]) (*connect.Response[v1.ConfirmPairingResponse], error)
 	// Unpairs a phone and drops its connections.
 	RevokeDevice(context.Context, *connect.Request[v1.RevokeDeviceRequest]) (*connect.Response[v1.RevokeDeviceResponse], error)
+	// Starts remote access over for a lost or stolen device (ADR 0159): new
+	// Noise, listen and VAPID keys; every device unpaired but those connected
+	// now and paired before `lost`, which move over their open channel; a
+	// pairing under way ended. While a reset is unfinished, finishes it.
+	// Mac only (API 164).
+	ResetRemote(context.Context, *connect.Request[v1.ResetRemoteRequest]) (*connect.Response[v1.ResetRemoteResponse], error)
+	// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+	// 0159). Mac only (API 164).
+	MarkDeviceKnown(context.Context, *connect.Request[v1.MarkDeviceKnownRequest]) (*connect.Response[v1.MarkDeviceKnownResponse], error)
 	// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
 	// pushManager.subscribe.
 	GetPushKey(context.Context, *connect.Request[v1.GetPushKeyRequest]) (*connect.Response[v1.GetPushKeyResponse], error)
@@ -4391,6 +4439,18 @@ func NewNushiServiceHandler(svc NushiServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(nushiServiceMethods.ByName("RevokeDevice")),
 		connect.WithHandlerOptions(opts...),
 	)
+	nushiServiceResetRemoteHandler := connect.NewUnaryHandler(
+		NushiServiceResetRemoteProcedure,
+		svc.ResetRemote,
+		connect.WithSchema(nushiServiceMethods.ByName("ResetRemote")),
+		connect.WithHandlerOptions(opts...),
+	)
+	nushiServiceMarkDeviceKnownHandler := connect.NewUnaryHandler(
+		NushiServiceMarkDeviceKnownProcedure,
+		svc.MarkDeviceKnown,
+		connect.WithSchema(nushiServiceMethods.ByName("MarkDeviceKnown")),
+		connect.WithHandlerOptions(opts...),
+	)
 	nushiServiceGetPushKeyHandler := connect.NewUnaryHandler(
 		NushiServiceGetPushKeyProcedure,
 		svc.GetPushKey,
@@ -4967,6 +5027,10 @@ func NewNushiServiceHandler(svc NushiServiceHandler, opts ...connect.HandlerOpti
 			nushiServiceConfirmPairingHandler.ServeHTTP(w, r)
 		case NushiServiceRevokeDeviceProcedure:
 			nushiServiceRevokeDeviceHandler.ServeHTTP(w, r)
+		case NushiServiceResetRemoteProcedure:
+			nushiServiceResetRemoteHandler.ServeHTTP(w, r)
+		case NushiServiceMarkDeviceKnownProcedure:
+			nushiServiceMarkDeviceKnownHandler.ServeHTTP(w, r)
 		case NushiServiceGetPushKeyProcedure:
 			nushiServiceGetPushKeyHandler.ServeHTTP(w, r)
 		case NushiServiceSetPushSubscriptionProcedure:
@@ -5522,6 +5586,14 @@ func (UnimplementedNushiServiceHandler) ConfirmPairing(context.Context, *connect
 
 func (UnimplementedNushiServiceHandler) RevokeDevice(context.Context, *connect.Request[v1.RevokeDeviceRequest]) (*connect.Response[v1.RevokeDeviceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.RevokeDevice is not implemented"))
+}
+
+func (UnimplementedNushiServiceHandler) ResetRemote(context.Context, *connect.Request[v1.ResetRemoteRequest]) (*connect.Response[v1.ResetRemoteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.ResetRemote is not implemented"))
+}
+
+func (UnimplementedNushiServiceHandler) MarkDeviceKnown(context.Context, *connect.Request[v1.MarkDeviceKnownRequest]) (*connect.Response[v1.MarkDeviceKnownResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.MarkDeviceKnown is not implemented"))
 }
 
 func (UnimplementedNushiServiceHandler) GetPushKey(context.Context, *connect.Request[v1.GetPushKeyRequest]) (*connect.Response[v1.GetPushKeyResponse], error) {

@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:nushi/actions/app_actions.dart';
 import 'package:nushi/agents/trust_card.dart';
 import 'package:nushi/alerts/alerts.dart';
+import 'package:nushi/alerts/pairing_alerts.dart';
 import 'package:nushi/app_log.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/chat_area.dart';
@@ -126,13 +127,20 @@ class _NushiAppState extends State<NushiApp> {
   final _navigator = GlobalKey<NavigatorState>();
   late final AppLifecycleListener _lifecycle;
   late final ChatAlerts _alerts;
+  late final PairingAlerts _pairingAlerts;
   late final VoidCallback _unwatchPairings;
 
   @override
   void initState() {
     super.initState();
-    _unwatchPairings = watchPairings(_navigator, widget.daemon.client);
+    _unwatchPairings = watchPairings(
+      _navigator,
+      widget.daemon.client,
+      openRemote: () =>
+          widget.daemon.openSettings(section: SettingsSection.remote),
+    );
     _alerts = ChatAlerts(widget.daemon);
+    _pairingAlerts = PairingAlerts();
     // A chat whose pull request's checks newly fail needs you (ADR 0138).
     ChecksWatch.of(widget.daemon).start();
     widget.daemon.addListener(_pinChanged);
@@ -288,6 +296,7 @@ class _NushiAppState extends State<NushiApp> {
     _tabOf?.tab.removeListener(_pinChanged);
     _unwatchPairings();
     _alerts.dispose();
+    _pairingAlerts.dispose();
     ChecksWatch.of(widget.daemon).stop();
     _lifecycle.dispose();
     super.dispose();

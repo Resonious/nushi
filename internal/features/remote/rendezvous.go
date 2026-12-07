@@ -77,10 +77,10 @@ func newest(moving []model.Moving) []model.Moving {
 	return moving[max(0, len(moving)-maxMoving):]
 }
 
-// moved forgets device in the ids given up, since it came to the new one.
-// Called with s.mu.
+// moved forgets device in the ids given up, and among a reset's devices
+// not yet moved, since it came to the new id. Called with s.mu.
 func (s *Service) moved(device string) {
-	changed := false
+	changed := s.arrived(device)
 	for i := range s.moving {
 		if j := slices.Index(s.moving[i].Devices, device); j >= 0 {
 			s.moving[i].Devices = slices.Delete(s.moving[i].Devices, j, j+1)
@@ -195,7 +195,9 @@ func (s *Service) relink() {
 	}
 }
 
-// saveKey keeps the keys on disk, and the reset while it stands.
+// saveKey keeps the keys on disk, the reset's notice while it stands, and
+// an unfinished reset's mark.
 func (s *Service) saveKey(listen []byte, moving []model.Moving) error {
-	return s.st.SaveRemoteKey(model.RemoteKey{Private: s.key.Private, Public: s.key.Public, Listen: listen, Moving: moving, Reset: s.reset})
+	return s.st.SaveRemoteKey(model.RemoteKey{Private: s.key.Private, Public: s.key.Public, Listen: listen, Moving: moving,
+		Reset: s.notice(), Finish: s.unfinished})
 }

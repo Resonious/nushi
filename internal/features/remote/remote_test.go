@@ -173,8 +173,16 @@ func talks(conn *noiseconn.Conn) bool {
 	return err == nil && string(buf) == "ping"
 }
 
-// pairOne pairs a phone with key and returns the daemon's id it was told.
+// pairOne pairs a phone with key, allowed in the Mac's own dialog, and
+// returns the daemon's id it was told.
 func pairOne(t *testing.T, s *Service, key noise.DHKey) (offer, string) {
+	t.Helper()
+	return pairWith(t, s, key, true)
+}
+
+// pairWith pairs a phone with key, allowed in the Mac's own dialog when
+// here, else by something else holding the token.
+func pairWith(t *testing.T, s *Service, key noise.DHKey, here bool) (offer, string) {
 	t.Helper()
 	qr, err := s.StartPairing()
 	if err != nil {
@@ -193,7 +201,7 @@ func pairOne(t *testing.T, s *Service, key noise.DHKey) (offer, string) {
 	if p := s.Get().Pairing; p.Name != "Test phone" {
 		t.Fatalf("the Mac shows %q", p.Name)
 	}
-	if err := s.ConfirmPairing(code, true); err != nil {
+	if err := s.ConfirmPairing(code, true, here); err != nil {
 		t.Fatal(err)
 	}
 	m := reply(t, conn)
@@ -223,8 +231,10 @@ func TestPairThenConnect(t *testing.T) {
 	logMu.Lock()
 	logged := log.String()
 	logMu.Unlock()
-	// The pairing is in the log, its secret isn't.
-	if !strings.Contains(logged, `msg="device paired"`) || strings.Contains(logged, base64.RawURLEncoding.EncodeToString(o.psk)) {
+	// The pairing is in the log, its secret and the phone's name aren't
+	// (ADR 0038).
+	if !strings.Contains(logged, `msg="device paired"`) || strings.Contains(logged, base64.RawURLEncoding.EncodeToString(o.psk)) ||
+		strings.Contains(logged, "Test phone") {
 		t.Errorf("log:\n%s", logged)
 	}
 	// The pairing ends as pair returns, a moment after the phone heard
@@ -298,10 +308,10 @@ func TestDeny(t *testing.T) {
 		t.Fatal(err)
 	}
 	testcheck.Wait(t, "the pairing to show its code", func() bool { p := s.Get().Pairing; return p != nil && p.Code == code })
-	if s.ConfirmPairing("000 000", true) == nil && code != "000 000" {
+	if s.ConfirmPairing("000 000", true, true) == nil && code != "000 000" {
 		t.Fatal("confirmed another code")
 	}
-	if err := s.ConfirmPairing(code, false); err != nil {
+	if err := s.ConfirmPairing(code, false, true); err != nil {
 		t.Fatal(err)
 	}
 	if m := reply(t, conn); m["error"] == "" {
@@ -667,7 +677,7 @@ func TestOldMovingKeepsItsKey(t *testing.T) {
 	})
 	// Revoking another device moves the key; the oldest id keeps its own.
 	s.mu.Lock()
-	_, err := s.add("c", newKey(t).Public)
+	_, err := s.add("c", newKey(t).Public, false)
 	s.mu.Unlock()
 	testcheck.NoErr(t, err)
 	var cID string
@@ -699,7 +709,7 @@ func TestRevokesInARowWaitOnlyWhereDevicesAre(t *testing.T) {
 	dropConns(t, s)
 	for i := range maxMoving + 4 {
 		s.mu.Lock()
-		_, err := s.add(fmt.Sprintf("p%d", i), newKey(t).Public)
+		_, err := s.add(fmt.Sprintf("p%d", i), newKey(t).Public, false)
 		s.mu.Unlock()
 		testcheck.NoErr(t, err)
 		var id string

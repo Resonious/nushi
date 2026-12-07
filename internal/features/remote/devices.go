@@ -124,10 +124,17 @@ func (c *served) Close() error {
 
 var _ net.Conn = (*served)(nil)
 
-// add pairs a device with key. Called with s.mu.
-func (s *Service) add(name string, key []byte) (string, error) {
+// add pairs a device with key; unconfirmed marks one this Mac's own
+// pairing dialog didn't allow. A key paired already keeps its first
+// pairing's date: a reset keeps only devices paired before the lost one,
+// which would otherwise look newer by pairing its own key again. Called
+// with s.mu.
+func (s *Service) add(name string, key []byte, unconfirmed bool) (string, error) {
 	sum := sha256.Sum256(key)
-	d := model.Device{ID: hex.EncodeToString(sum[:8]), Name: name, Key: key, Paired: time.Now()}
+	d := model.Device{ID: hex.EncodeToString(sum[:8]), Name: name, Key: key, Paired: time.Now(), Unconfirmed: unconfirmed}
+	if i := s.deviceIndexLocked(d.ID); i >= 0 {
+		d.Paired = s.devices[i].Paired
+	}
 	devices := append(slices.DeleteFunc(slices.Clone(s.devices), func(o model.Device) bool { return o.ID == d.ID }), d)
 	if err := s.st.SaveDevices(devices); err != nil {
 		return "", err
@@ -168,6 +175,29 @@ func (s *Service) Revoke(id string) error {
 	s.changed()
 	slog.Info("device revoked", "device", id, "err", err)
 	return err
+}
+
+// MarkDeviceKnown clears device id's unconfirmed mark: the user says it's
+// theirs (ADR 0159).
+func (s *Service) MarkDeviceKnown(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := s.deviceIndexLocked(id)
+	if i < 0 {
+		return errors.New("no such device")
+	}
+	if !s.devices[i].Unconfirmed {
+		return nil
+	}
+	devices := slices.Clone(s.devices)
+	devices[i].Unconfirmed = false
+	if err := s.st.SaveDevices(devices); err != nil {
+		return err
+	}
+	s.devices = devices
+	s.changed()
+	slog.Info("device marked known", "device", id)
+	return nil
 }
 
 // dropLocked takes the device with id off the saved list and closes its

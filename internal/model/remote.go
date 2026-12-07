@@ -17,18 +17,46 @@ type RemoteKey struct {
 	Listen  []byte   `json:"listen"`
 	Moving  []Moving `json:"moving,omitempty"`
 	// Reset says remote access started over, kept with the key it started
-	// over with until a phone is next paired.
+	// over with until a phone is next paired (or, for a reset by hand, until
+	// the devices it names have paired again).
 	Reset *RemoteReset `json:"reset,omitempty"`
+	// Finish is set while a reset by hand is unfinished: the key is the new
+	// one, but vapid.json and devices.json may still be the old ones. The
+	// daemon finishes it at start, or at the next ResetRemote, and refuses
+	// to pair meanwhile.
+	Finish *ResetFinish `json:"finish,omitempty"`
 }
 
-// RemoteReset says remote access started over because a file of it didn't
-// parse (ADR 0034's 2026-11-22 amendment): a fresh key and no paired
-// devices, so every phone pairs again.
+// ResetFinish is what an unfinished reset still has to do: keep only these
+// devices (ids) in devices.json, without their push subscriptions, and make
+// a new VAPID key.
+type ResetFinish struct {
+	Keep []string `json:"keep"`
+}
+
+// RemoteReset says remote access started over: because a file of it didn't
+// parse (ADR 0034's 2026-11-22 amendment), a fresh key and no paired
+// devices, so every phone pairs again; or by hand (ResetRemote, ADR 0159),
+// a fresh key and only the devices kept paired.
 type RemoteReset struct {
 	At time.Time `json:"at"`
 	// Files are the files that didn't parse, each as it was set aside
 	// beside the others: "remote-key.json.unreadable-<time>".
 	Files []string `json:"files"`
+	// ByHand says the user reset it (Revoke and reset, Start over).
+	ByHand bool `json:"by_hand,omitempty"`
+	// PairAgain are the names of the devices a reset by hand unpaired that
+	// haven't been paired again since.
+	PairAgain []string `json:"pair_again,omitempty"`
+	// Kept are the ids of the devices a reset by hand kept that haven't
+	// connected at the new id yet: until one does, a channel it lost
+	// before it heard the new id brings it back to the old one.
+	Kept []string `json:"kept,omitempty"`
+	// NotMoved is, in Remote only, Kept's devices still paired, by name.
+	NotMoved []string `json:"-"`
+	// Unfinished says, in Remote only, that the reset by hand is still to
+	// finish (RemoteKey.Finish): pairing waits. Never saved.
+	Unfinished bool `json:"-"`
 }
 
 // Moving is a rendezvous id the daemon gave up when it revoked a device,
@@ -51,6 +79,9 @@ type Device struct {
 	LastSeen time.Time `json:"last_seen,omitzero"`
 	// Push is its Web Push subscription, when notifications are on.
 	Push *Push `json:"push,omitempty"`
+	// Unconfirmed says it was paired without this Mac's own Allow (ADR
+	// 0159), until the user marks it known. Older entries read as known.
+	Unconfirmed bool `json:"unconfirmed,omitempty"`
 	// Connected says it has a connection open now.
 	Connected bool `json:"-"`
 }
