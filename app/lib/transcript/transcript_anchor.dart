@@ -57,6 +57,9 @@ final class TranscriptAnchor {
   /// Whether the list is being put back at an anchor, unseen till then.
   bool get placing => _anchor != null;
 
+  /// The item the list is being put back at, while it is ([placing]).
+  String? get item => _anchor?.item;
+
   /// Opens on the anchor kept from the last launch, unless the chat goes
   /// back to where it was left in this run ([inRun]) or needs you; from
   /// then on [anchorOf] asks this one. Whether it holds the list for it.

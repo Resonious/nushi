@@ -72,25 +72,29 @@ class ChatScreen extends StatelessWidget {
             // whose body has the keyboard taken out.
             if (!typing) OldDaemonBar(phone),
             Expanded(
-              child: !chat.loaded && chat.items.isEmpty
-                  ? TranscriptSkeleton(chat)
-                  : Previews(
-                      open: (path) =>
-                          PreviewScreen.open(context, daemon, chat, path),
-                      // Link chips, a tap opens the address as any link
-                      // does; no linking on the phone (ADR 0117).
-                      child: GitHubLinks(
-                        daemon: daemon,
-                        child: Transcript(
-                          chat: chat,
-                          daemon: daemon,
-                          header: chat.older > 0 ? Earlier(daemon, chat) : null,
-                          onReply: chat.archived || chat.sessionGone
-                              ? null
-                              : chat.draft.addReply,
-                        ),
-                      ),
+              child: _Body(
+                chat,
+                (afterSkeleton) => Previews(
+                  open: (path) =>
+                      PreviewScreen.open(context, daemon, chat, path),
+                  // Link chips, a tap opens the address as any link
+                  // does; no linking on the phone (ADR 0117).
+                  child: GitHubLinks(
+                    daemon: daemon,
+                    child: Transcript(
+                      chat: chat,
+                      daemon: daemon,
+                      header: chat.older > 0 ? Earlier(daemon, chat) : null,
+                      onReply: chat.archived || chat.sessionGone
+                          ? null
+                          : chat.draft.addReply,
+                      loading: (percent) =>
+                          TranscriptSkeleton(chat, percent: percent),
+                      loadingAtOnce: afterSkeleton,
                     ),
+                  ),
+                ),
+              ),
             ),
             // The screen's room is the box's: the line folds between turns.
             TurnStatus(chat, keepsRoom: false),
@@ -198,13 +202,44 @@ class Earlier extends StatelessWidget {
   }
 }
 
-/// What shows while a chat's transcript is on its way: the shape of a
-/// conversation, never a blank screen; after a failed try, that it's
-/// trying again.
-class TranscriptSkeleton extends StatelessWidget {
-  const new(this.chat, {super.key});
+/// The chat's transcript ([transcript]), its skeleton until the snapshot
+/// is in. The transcript's own look while it can't be seen is the same
+/// skeleton: after this one it shows at once, so the two follow with no
+/// blank or move between; a chat opened loaded waits as the Mac does, so
+/// a short fill to where it was left never flashes it.
+class _Body extends StatefulWidget {
+  const new(this.chat, this.transcript);
 
   final ChatState chat;
+  final Widget Function(bool afterSkeleton) transcript;
+
+  @override
+  State<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends State<_Body> {
+  bool _skeleton = false; // the skeleton showed
+
+  @override
+  Widget build(BuildContext context) {
+    final chat = widget.chat;
+    if (!chat.loaded && chat.items.isEmpty) {
+      _skeleton = true;
+      return TranscriptSkeleton(chat);
+    }
+    return widget.transcript(_skeleton);
+  }
+}
+
+/// What shows while a chat's transcript is on its way, or fills in unseen
+/// to where it was left: the shape of a conversation, never a blank
+/// screen, with how much is built once that is known ([percent]); after a
+/// failed try, that it's trying again.
+class TranscriptSkeleton extends StatelessWidget {
+  const new(this.chat, {super.key, this.percent});
+
+  final ChatState chat;
+  final int? percent;
 
   @override
   Widget build(BuildContext context) {
@@ -219,7 +254,9 @@ class TranscriptSkeleton extends StatelessWidget {
       ),
     );
     return Semantics(
-      label: 'Loading the chat',
+      label: percent == null
+          ? 'Loading the chat'
+          : 'Loading the chat, $percent%',
       child: LayoutBuilder(
         builder: (context, box) {
           final w = box.maxWidth - 40;
@@ -247,9 +284,11 @@ class TranscriptSkeleton extends StatelessWidget {
                       const PhoneSpinner(),
                       const SizedBox(width: 10),
                       Text(
-                        chat.loadError.isEmpty
+                        chat.loadError.isNotEmpty
+                            ? "Couldn't load it yet: trying again"
+                            : percent == null
                             ? 'Loading the chat…'
-                            : "Couldn't load it yet: trying again",
+                            : 'Loading the chat… $percent%',
                         style: phoneText(
                           context,
                           size: 13,

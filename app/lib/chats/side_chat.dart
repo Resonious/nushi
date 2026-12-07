@@ -17,6 +17,7 @@ import 'package:nushi/spelling/spell_field.dart';
 import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/transcript.dart';
+import 'package:nushi/transcript/transcript_loading.dart';
 import 'package:nushi/transcript/turn_status.dart';
 import 'package:nushi/window/pane_title.dart';
 import 'package:nushi/window/panes.dart';
@@ -78,7 +79,12 @@ class SideChat extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (side.items.isEmpty) const _Empty(),
+                    // Not while the transcript waits for what it holds, or
+                    // says why it couldn't load.
+                    if (side.items.isEmpty &&
+                        !awaitsTranscript(side) &&
+                        side.loadError.isEmpty)
+                      const _Empty(),
                   ],
                 ),
               ),

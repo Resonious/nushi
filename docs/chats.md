@@ -375,7 +375,7 @@ A chat whose agent isn't needed can sleep: its agent stops, the chat stays, and 
 
 After Nushi restarts (an update, a reboot), every chat is asleep. Showing one used within the hour before the restart (or within the sleep time, if that's shorter) reopens it, so the chat you were in is ready; an older one stays asleep until you send it a message or pick Wake, so looking through old chats starts no agents. A chat without a transcript copy (Keep transcripts off, or its copy cleared) reopens when shown, since only its agent can show its history then. A side chat that was open comes back beside its chat as the chat reopens.
 
-An asleep chat's transcript stays in its copy rather than in Nushi's memory ([ADR 0103](adr/0103-an-asleep-chat-lets-go-of-its-transcript.md)): it reads the same, a page a little slower, and comes back whole as the chat wakes. So does an archived chat's once no window or phone shows it.
+An asleep chat's transcript stays in its copy rather than in Nushi's memory ([ADR 0103](adr/0103-an-asleep-chat-lets-go-of-its-transcript.md)): it reads the same, a page a little slower, and comes back whole as the chat wakes. So does an archived chat's once no window or phone shows it. While a chat's transcript is on its way, or fills in up to the place it was left at, it says **Loading the chat…** with a spinner, and how much is ready once that is known ("Loading the chat… 40%"); a quick open shows nothing, and a load that fails says why there as it tries again.
 
 ## History
 

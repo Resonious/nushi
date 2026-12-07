@@ -79,6 +79,7 @@ If a phone is lost or stolen, revoke it on your computer right away. A paired ph
 ## Good to know
 
 - If your computer is asleep, offline, or has remote access turned off, the phone first shows **Reconnecting…** with a spinner. Then it shows **Can't reach your Mac** (or **computer**) and why. It keeps trying on its own. To retry now, tap **Try again**.
+- A chat on its way shows the shape of a conversation and **Loading the chat…**. A long chat that reopens where you left it scrolled up keeps that look, with how much of it is ready, until it shows there.
 - When the phone app has a new version, it shows **Nushi was updated**. Tap **Reload**.
 - If the Nushi daemon on your computer is much older than the phone app, the phone says **Open Nushi on your Mac to update its daemon** (or **computer**). The phone keeps working, and in a chat the bar steps aside while you type. Open Nushi on the computer, and if it offers an update, click **Update**: the app may be as old as the daemon, as when the relay was updated first. The daemon moves to the new version once no chat is working. Anything the old daemon can't do yet fails with the same words, or may not work until it's updated.
 - If the browser won't open the phone app's storage, it shows **Couldn’t open this app’s storage**. Tap **Reload**. Don't pair again: that replaces this phone's key, and the pairing is likely still there.

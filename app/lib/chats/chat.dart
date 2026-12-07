@@ -325,6 +325,11 @@ class ChatState extends ChangeNotifier {
   bool canAskContext = false; // the agent can say what fills its context
   bool asleep = false; // no agent runs for it: a message wakes it
   bool reopenFailed = false; // no agent runs: its reopen failed (a notice)
+
+  /// Whether it was asleep, or its reopen failed, since the app knew it:
+  /// a reopen then replays what it holds, where a new chat's start has
+  /// nothing to show (awaitsTranscript).
+  bool slept = false;
   bool sessionGone = false; // and its agent no longer has its session
   bool canSleep = false; // its agent runs and can reopen the session
   // Subagents, background commands and workflows running (API 84); of
@@ -1033,6 +1038,7 @@ class ChatState extends ChangeNotifier {
     canAskContext = s.canAskContext;
     asleep = s.asleep;
     reopenFailed = s.reopenFailed;
+    slept = slept || asleep || reopenFailed;
     sessionGone = s.sessionGone;
     canSleep = s.canSleep;
     background = s.background;

@@ -581,9 +581,14 @@ class _ComposerState extends State<Composer> {
                 ),
                 // A problem's card, as wide as the box (docs/design.md's
                 // Notice). The phone says it's trying again where the
-                // transcript would be (phone/chat_screen.dart).
+                // transcript would be (phone/chat_screen.dart), and so
+                // does the Mac while there's no transcript to show
+                // (TranscriptLoading).
                 GrowLine(
-                  child: chat.loadError.isEmpty || widget.daemon.remote
+                  child:
+                      chat.loadError.isEmpty ||
+                          widget.daemon.remote ||
+                          !chat.loaded && chat.items.isEmpty
                       ? null
                       : Notice(
                           "Couldn't load the chat, trying again: "

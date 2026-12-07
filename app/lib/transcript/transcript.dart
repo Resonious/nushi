@@ -33,6 +33,7 @@ import 'package:nushi/transcript/rail.dart';
 import 'package:nushi/transcript/tool_calls.dart';
 import 'package:nushi/transcript/transcript_anchor.dart';
 import 'package:nushi/transcript/transcript_entries.dart';
+import 'package:nushi/transcript/transcript_loading.dart';
 import 'package:nushi/transcript/transcript_pages.dart';
 import 'package:nushi/transcript/transcript_selection.dart';
 import 'package:nushi/transcript/turn_retry.dart';
@@ -65,6 +66,8 @@ class Transcript extends StatefulWidget {
     this.header,
     this.footer,
     this.bottom,
+    this.loading,
+    this.loadingAtOnce = false,
   });
 
   final ChatState chat;
@@ -85,6 +88,16 @@ class Transcript extends StatefulWidget {
   /// Under the list (the chat's turn status and composer), the list's
   /// scrollbar running down beside it to the pane's bottom (OverBottom).
   final Widget? bottom;
+
+  /// What shows over the list while it can't be seen yet, in place of
+  /// [TranscriptLoading], given how much of the fill is built: the phone's
+  /// skeleton, so the look it had before the snapshot stays as it fills in.
+  final Widget Function(int? percent)? loading;
+
+  /// Whether the loading look shows at once rather than past
+  /// [Waits.loading], until the list is first seen: the phone's skeleton
+  /// showed just before, so the two follow with no blank between.
+  final bool loadingAtOnce;
 
   /// The entries a transcript's first frame builds, and how many more
   /// each frame after it adds, while it fills in.
@@ -140,6 +153,9 @@ class _TranscriptState extends State<Transcript> {
   int? _tail;
   bool _growing = false;
 
+  /// How many more entries the next build adds to [_tail].
+  int _owed = 0;
+
   /// Builds [Transcript.moreEntries] more after this frame.
   void _grow() {
     if (_growing) return;
@@ -156,10 +172,30 @@ class _TranscriptState extends State<Transcript> {
             _goTo != null ||
             (widget.chat.find.query ?? '').isNotEmpty;
         final more = Transcript.moreEntries * (waits ? 4 : 1);
-        setState(() => _tail = _tail! + more);
+        setState(() => _owed = more);
       }
     });
   }
+
+  /// The loading look's wait: it shows past [Waits.loading] while
+  /// [_unseen], so a quick open goes straight to the chat. The frame it
+  /// comes on builds no more entries, so it paints at once rather than
+  /// after another frame's worth of them.
+  late final _slow = SlowFlag(() {
+    if (mounted) setState(() => _owed = 0);
+  });
+  bool _waited = false; // the slow look's wait was started
+  late bool _atOnce = widget.loadingAtOnce; // till the list is first seen
+
+  /// Whether the chat's transcript can't be seen yet: it is on its way
+  /// ([awaitsTranscript]), or the list fills in, unseen, up to a kept
+  /// place.
+  bool get _unseen =>
+      widget.items == null && (awaitsTranscript(widget.chat) || _placing);
+
+  /// Whether the loading look shows: past the wait, or at once after the
+  /// phone's skeleton ([Transcript.loadingAtOnce]).
+  bool get _loadingShown => _unseen && (_slow.slow || _atOnce);
 
   /// A pointer went down on the transcript, or up: it doesn't fill in
   /// under a press, and goes on once it's up.
@@ -679,6 +715,7 @@ class _TranscriptState extends State<Transcript> {
   @override
   void dispose() {
     _flashTimer?.cancel();
+    _slow.dispose();
     _follower.scroll.removeListener(_findPinAt);
     _pinAt.dispose();
     widget.chat.find.removeListener(_findChanged);
@@ -926,6 +963,9 @@ class _TranscriptState extends State<Transcript> {
   @override
   Widget build(BuildContext context) {
     final chat = widget.chat;
+    // What the last frame asked for, as it fills in ([_grow]).
+    if (_tail case final t? when _owed > 0) _tail = t + _owed;
+    _owed = 0;
     // A prompt waiting from before the recent part shows at the foot; what
     // this app sent shows at once, after the items, until its echo.
     // The Mac's call offering Move chat here keeps a row of its own; the
@@ -951,6 +991,11 @@ class _TranscriptState extends State<Transcript> {
     if (chat.find.query == null) {
       _roomAbove = false;
       _typedTo = false;
+    }
+    if (_unseen != _waited) {
+      _waited = !_waited;
+      _waited ? _slow.start() : _slow.stop();
+      if (!_waited) _atOnce = false;
     }
     // While it fills in, the entries above what's built wait.
     final tail = _tail;
@@ -1026,8 +1071,9 @@ class _TranscriptState extends State<Transcript> {
         final jump = ListenableBuilder(
           listenable: _follower,
           builder: (context, _) => ChipFade(
-            // It goes as Jump to latest glides down.
-            show: !_follower.following && !_follower.gliding,
+            // It goes as Jump to latest glides down; none while the list
+            // can't be seen, where it would hold back at the kept place.
+            show: !_follower.following && !_follower.gliding && !_unseen,
             builder: (context) => JumpChip(
               // A prompt waits below: the chip says so.
               needs: needs,
@@ -1146,6 +1192,9 @@ class _TranscriptState extends State<Transcript> {
                 bottom: 12,
                 child: ClearOfPanes(child: jump),
               ),
+            // Last, so what's above keeps its place as it comes and goes.
+            if (_loadingLook(entries, from, sides) case final look?)
+              Positioned.fill(child: IgnorePointer(child: look)),
           ],
         );
       },
@@ -1159,6 +1208,43 @@ class _TranscriptState extends State<Transcript> {
     return under == null
         ? list
         : OverBottom(scroll: _follower.scroll, list: list, bottom: under);
+  }
+
+  /// What shows over the list while it can't be seen yet ([_unseen]): the
+  /// loading look, past its wait, with how far the fill to a kept place
+  /// has come; a failed load's reason at once. Null when the list shows.
+  Widget? _loadingLook(List<Object> entries, int from, EdgeInsets sides) {
+    final chat = widget.chat;
+    Widget centered(Widget look) => Padding(
+      padding: sides,
+      child: Center(child: look),
+    );
+    // Until a load comes in, as it tries again; the phone's skeleton says
+    // it before the snapshot (ChatScreen).
+    if (widget.items == null &&
+        !chat.loaded &&
+        chat.items.isEmpty &&
+        chat.loadError.isNotEmpty &&
+        !widget.daemon.remote) {
+      return centered(TranscriptLoading(error: chat.loadError));
+    }
+    if (!_loadingShown) return null;
+    final s = _follower.scroll;
+    final percent = chat.loaded
+        ? fillPercent(
+            entries: entries,
+            built: entries.length - from,
+            anchorItem: _anchor.item,
+            kept: _restore,
+            extent: s.hasClients && s.position.hasContentDimensions
+                ? s.position.maxScrollExtent
+                : null,
+          )
+        : null;
+    return switch (widget.loading) {
+      final loading? => loading(percent),
+      null => centered(TranscriptLoading(percent: percent)),
+    };
   }
 
   /// The list, without its own scrollbar under a [Transcript.bottom]:
