@@ -117,6 +117,28 @@ class RenderCodeText extends RenderBox with OverlayChildren {
     ).any((rect) => rect.contains(local));
   }
 
+  /// The selection's boxes in view as one rect, in box coordinates, cut
+  /// to the box; null with nothing selected or none of it in view (a
+  /// host places what it floats over the selection by it).
+  Rect? selectionBounds() {
+    final g = _geometry;
+    final r = _model.selection.primary;
+    if (g == null || r.isEmpty) return null;
+    final view = Offset.zero & size;
+    Rect? out;
+    for (final rect in selectionRects(
+      _rows,
+      _paintContext(g),
+      r.start,
+      r.end,
+    )) {
+      if (!rect.overlaps(view)) continue;
+      final cut = rect.intersect(view);
+      out = out == null ? cut : out.expandToInclude(cut);
+    }
+    return out;
+  }
+
   /// The gutter cell under [local], if any.
   GutterHit? hitGutterAt(Offset local) {
     final g = _geometry;
