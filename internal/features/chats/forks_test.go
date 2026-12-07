@@ -438,3 +438,28 @@ func TestARefusedModeLeavesTheForksRecord(t *testing.T) {
 		t.Errorf("the fork's record is on %q, want plan", fork.record.Mode)
 	}
 }
+
+// What runs in a chat is ended in a fork's copy of its items, and the
+// chat's own items stay as they were.
+func TestKeptEndsWhatRuns(t *testing.T) {
+	w := &model.Workflow{State: model.RunRunning, RunningCount: 2, Running: []string{"map:a", "map:b"}, RunningPhases: []int{0}, Session: "s1"}
+	items := []model.Item{
+		{ID: "wf", Kind: model.ToolCall, Status: "completed", Workflow: w},
+		{ID: "unread", Kind: model.ToolCall, Status: "completed", Workflow: &model.Workflow{Session: "s1"}}, // launched, its files not read yet
+		{ID: "sub", Kind: model.ToolCall, Status: "in_progress", Subagent: &model.Subagent{State: model.RunRunning}},
+		{ID: "sh", Kind: model.ToolCall, Status: "completed", BackgroundCommand: &model.BackgroundCommand{ID: "b1", State: model.RunRunning}},
+	}
+	for _, it := range kept(items) {
+		if running(it) {
+			t.Errorf("%s runs in the copy: %+v", it.ID, it)
+		}
+	}
+	for _, it := range kept(items)[:2] {
+		if got := it.Workflow; got.State != model.RunUnknown || got.End == "" || got.Ended.IsZero() || got.Session != "s1" || got.RunningPhases != nil {
+			t.Errorf("the copy's workflow %s %+v", it.ID, got)
+		}
+	}
+	if items[0].Workflow != w || w.State != model.RunRunning || w.RunningCount != 2 || items[1].Workflow.State != "" || !running(items[2]) || !running(items[3]) {
+		t.Error("the chat's own items changed")
+	}
+}

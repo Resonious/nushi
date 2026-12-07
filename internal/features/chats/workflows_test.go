@@ -1035,3 +1035,107 @@ func TestWorkflowTouchedIsANewRun(t *testing.T) {
 		t.Fatalf("the item's run: %+v", it.Workflow)
 	}
 }
+
+// copyHoldsNothing checks a chat made from f.c's transcript while f.c's
+// workflow runs: the run is f.c's, so the copy's call shows it ended,
+// counts as nothing running and refuses nothing, and only f.c holds the
+// restart.
+func (f workflowFixture) copyHoldsNothing(t *testing.T, id string) {
+	t.Helper()
+	f.svc.mu.Lock()
+	c := f.svc.chats[id]
+	f.svc.mu.Unlock()
+	c.mu.Lock()
+	it := c.itemLocked(wfCall)
+	st := c.statusLocked()
+	quiet, working := c.quietLocked(), c.workingLocked("rewind")
+	unfinished, _ := c.unfinishedLocked()
+	c.mu.Unlock()
+	if it == nil || it.Workflow == nil || it.Workflow.State != model.RunUnknown || it.Workflow.RunningCount != 0 {
+		t.Errorf("the copy's call %+v", it)
+	}
+	if !quiet || st.Workflows != 0 || st.Background != 0 || working != nil || len(unfinished) != 0 {
+		t.Errorf("the copy runs the chat's workflow: quiet %v, status %+v, %v, %v", quiet, st, working, unfinished)
+	}
+	if holds := f.svc.Holding(); len(holds) != 1 || holds[0].ChatID != f.c.id {
+		t.Errorf("holding %+v, want only %s", holds, f.c.id)
+	}
+	if w := workflowOf(f.c); w == nil || w.State != model.RunRunning {
+		t.Errorf("the chat's own run %+v", w)
+	}
+}
+
+// A side chat archived while its chat's workflow runs keeps the call that
+// launched it, ended: the run goes on in the chat, not in the copy.
+func TestAnArchivedSideChatHoldsNoWorkflowOfItsChat(t *testing.T) {
+	f := workflowChat(t, Timing{}, runningAs)
+	f.waitStatus(t, func(st model.Status) bool { return st.Workflows == 1 })
+	sideID, err := f.svc.Fork(t.Context(), f.c.id)
+	testcheck.NoErr(t, err)
+	f.svc.mu.Lock()
+	side := f.svc.chats[sideID]
+	f.svc.mu.Unlock()
+	f.agent.updates = []acp.SessionUpdate{chunk("a1", "ok")}
+	turn(t, f.svc, side, "aside?")
+	id, err := f.svc.ArchiveSide(t.Context(), sideID)
+	testcheck.NoErr(t, err)
+	f.copyHoldsNothing(t, id)
+}
+
+// A fork, or a side chat kept as a chat, takes no workflow of its chat's.
+func TestAForkHoldsNoWorkflowOfItsChat(t *testing.T) {
+	t.Run("fork", func(t *testing.T) {
+		f := workflowChat(t, Timing{}, runningAs)
+		f.waitStatus(t, func(st model.Status) bool { return st.Workflows == 1 })
+		f.agent.updates = []acp.SessionUpdate{chunk("m1", "ok")}
+		turn(t, f.svc, f.c, "and now?")
+		id, err := f.svc.ForkAsChat(t.Context(), f.c.id, "")
+		testcheck.NoErr(t, err)
+		f.copyHoldsNothing(t, id)
+	})
+	t.Run("kept side chat", func(t *testing.T) {
+		f := workflowChat(t, Timing{}, runningAs)
+		f.waitStatus(t, func(st model.Status) bool { return st.Workflows == 1 })
+		sideID, err := f.svc.Fork(t.Context(), f.c.id)
+		testcheck.NoErr(t, err)
+		f.svc.mu.Lock()
+		side := f.svc.chats[sideID]
+		f.svc.mu.Unlock()
+		f.agent.updates = []acp.SessionUpdate{chunk("a1", "ok")}
+		turn(t, f.svc, side, "aside?")
+		id, err := f.svc.KeepSide(t.Context(), sideID)
+		testcheck.NoErr(t, err)
+		f.copyHoldsNothing(t, id)
+	})
+}
+
+// A side chat archived while its own workflow runs keeps the call, its
+// run stopped: closing its session ended the claude that ran it.
+func TestASideChatsOwnWorkflowEndsWhenItIsArchived(t *testing.T) {
+	f := workflowService(t, Timing{}, runningAs)
+	f.agent.updates = []acp.SessionUpdate{chunk("m1", "ok")}
+	turn(t, f.svc, f.c, "first")
+	sideID, err := f.svc.Fork(t.Context(), f.c.id)
+	testcheck.NoErr(t, err)
+	f.svc.mu.Lock()
+	side := f.svc.chats[sideID]
+	f.svc.mu.Unlock()
+	f.agent.updates = []acp.SessionUpdate{chunk("a1", "ok")}
+	turn(t, f.svc, side, "aside?")
+	launchAs(side, "wf2", "task2", "wf_2")
+	eventually(t, side, side.workflowLiveLocked)
+	id, err := f.svc.ArchiveSide(t.Context(), sideID)
+	testcheck.NoErr(t, err)
+	f.svc.mu.Lock()
+	a := f.svc.chats[id]
+	f.svc.mu.Unlock()
+	a.mu.Lock()
+	it, quiet := a.itemLocked("wf2"), a.quietLocked()
+	a.mu.Unlock()
+	if it == nil || it.Workflow == nil || it.Workflow.State != model.RunStopped || it.Workflow.End != "Claude quit while it ran" || !quiet {
+		t.Errorf("the archived side chat's own run %+v, quiet %v", it, quiet)
+	}
+	if holds := f.svc.Holding(); len(holds) != 0 {
+		t.Errorf("holding %+v", holds)
+	}
+}

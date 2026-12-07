@@ -268,3 +268,66 @@ func TestTheRestartWaitsForASideChatsTurn(t *testing.T) {
 	}
 	svc.Unrest()
 }
+
+// A side chat brought back after a restart, archived as it can't load,
+// takes no running work of its chat's: its base, the chat's items as
+// they stand, is kept as a fork's is, what ran ended and its state
+// notices gone.
+func TestASideChatThatCantComeBackHoldsNothingOfItsChat(t *testing.T) {
+	svc, agent, c, side := keptSide(t, true)
+	svc.sideIdle(side.id)
+	c.mu.Lock()
+	c.items = slices.Insert(c.items, 0, model.Item{ID: "toolu_sub", Kind: model.ToolCall, Status: "in_progress", Agent: "helper",
+		Subagent: &model.Subagent{State: model.RunRunning}}, model.Item{ID: "differs", Kind: model.Notice, Status: model.NoticeHistoryDiffers})
+	c.mu.Unlock()
+	agent.mu.Lock()
+	agent.loadErr = errors.New("no conversation found")
+	agent.mu.Unlock()
+	testcheck.NoErr(t, svc.Reopen(c.id))
+	var archived *chat
+	testcheck.Wait(t, "the side chat archived", func() bool {
+		for _, a := range svc.openChats() {
+			a.mu.Lock()
+			ok := a.record.Archived && a.record.SessionID == side.id
+			a.mu.Unlock()
+			if ok {
+				archived = a
+				return true
+			}
+		}
+		return false
+	})
+	archived.mu.Lock()
+	defer archived.mu.Unlock()
+	if it := archived.itemLocked("toolu_sub"); it == nil || it.Subagent == nil || running(*it) || !archived.quietLocked() {
+		t.Errorf("the archived side chat runs its chat's subagent: %+v in %s", it, describe(archived.items))
+	}
+}
+
+// A side chat brought back after a restart takes its chat's items raw,
+// state notices and all; archived, its own part starts where the kept
+// base ends, so its first message is its own and not the chat's.
+func TestASideChatBackFromARestartArchivesAtItsOwnPart(t *testing.T) {
+	svc, _, c, side := keptSide(t, true)
+	svc.sideIdle(side.id)
+	c.mu.Lock()
+	c.items = slices.Insert(c.items, 0, model.Item{ID: "differs", Kind: model.Notice, Status: model.NoticeHistoryDiffers})
+	c.mu.Unlock()
+	testcheck.NoErr(t, svc.Reopen(c.id))
+	back := shownSide(t, svc, c)
+	id, err := svc.ArchiveSide(t.Context(), back.id)
+	testcheck.NoErr(t, err)
+	a := svc.chats[id]
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	r := a.record
+	if r.SideOf == nil || r.SideOf.Base >= len(a.items) {
+		t.Fatalf("it came from %+v over %s", r.SideOf, describe(a.items))
+	}
+	if first := a.items[r.SideOf.Base]; first.Kind != model.UserMessage || first.Text != "Why four each?" {
+		t.Errorf("its own part starts at %+v in %s", first, describe(a.items))
+	}
+	if slices.ContainsFunc(a.items, shownOnly) {
+		t.Errorf("a state notice was kept: %s", describe(a.items))
+	}
+}

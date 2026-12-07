@@ -268,7 +268,13 @@ func endedOnTask(w model.Workflow, heard taskWord, now time.Time) *model.Workflo
 // agent's name: a run lives in the agent's process, and Claude itself
 // calls a run it left so stopped.
 func quit(w model.Workflow, now time.Time, title string) *model.Workflow {
-	w.State, w.End, w.Ended, w.Running, w.RunningCount = model.RunStopped, title+" quit while it ran", now, nil, 0
+	return over(w, model.RunStopped, title+" quit while it ran", now)
+}
+
+// over is w ended at now as state, end its word: nothing of it runs or
+// stalls any more.
+func over(w model.Workflow, state model.RunState, end string, now time.Time) *model.Workflow {
+	w.State, w.End, w.Ended, w.Running, w.RunningPhases, w.RunningCount, w.Stalled = state, end, now, nil, nil, 0, false
 	return &w
 }
 

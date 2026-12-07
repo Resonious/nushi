@@ -132,16 +132,28 @@ func (c *chat) finishedLocked() ([]model.Item, string) {
 }
 
 // kept is a copy of items without those that are a chat's state rather
-// than its history (shownOnly), what was under way ended.
+// than its history (shownOnly), what was under way ended. A workflow that
+// runs ends too, unlike in a copy read back (ended): it runs on in the
+// chat it came from, whose own agent runs it and says its end, so the new
+// chat never shows it running or waits on it.
 func kept(items []model.Item) []model.Item {
 	out := make([]model.Item, 0, len(items))
 	for _, it := range items {
 		if !shownOnly(it) {
 			ended(&it)
+			if w := it.Workflow; w != nil && !w.State.Ended() { // "" too: launched, not read yet
+				it.Workflow = elsewhere(*w, time.Now()) // never in place: the chat's item shares it
+			}
 			out = append(out, it)
 		}
 	}
 	return out
+}
+
+// elsewhere is w, a run of another chat's, as a copy of its call shows it:
+// ended without saying how, as nothing of the copy's follows it.
+func elsewhere(w model.Workflow, now time.Time) *model.Workflow {
+	return over(w, model.RunUnknown, "followed in the chat it came from", now)
 }
 
 // forkedLocked starts a new chat's transcript with a fork's items, and its
@@ -245,13 +257,24 @@ func (s *Service) keepSide(ctx context.Context, id string, archive bool) (string
 	s.mu.Unlock()
 	side.mu.Lock()
 	_ = side.cancelLocked() // a turn begun since it was looked at: it was kept as it was
-	items := slices.Concat(base, kept(side.items))
+	// A workflow of the side chat's own stops as its session closes below.
+	own := slices.Clone(side.items)
+	for i := range own {
+		if w := own[i].Workflow; w != nil && !w.State.Ended() {
+			own[i].Workflow = quit(*w, time.Now(), side.kind.Title)
+		}
+	}
+	// The base is the chat's, raw when the side chat came back after a
+	// restart (sideBackLocked): its state notices go, and everything after
+	// counts from what is kept.
+	base = kept(base)
+	items := slices.Concat(base, kept(own))
 	// Its first message came with no agent's before it, in the side chat;
 	// kept, rewinding to it forks after the conversation it follows, or
 	// a new session would forget that.
-	if i := slices.IndexFunc(items[len(side.base):], func(it model.Item) bool { return it.Kind == model.UserMessage }); i >= 0 {
-		first := &items[len(side.base)+i]
-		first.ForkAt = forkPoint(side.base)
+	if i := slices.IndexFunc(items[len(base):], func(it model.Item) bool { return it.Kind == model.UserMessage }); i >= 0 {
+		first := &items[len(base)+i]
+		first.ForkAt = forkPoint(base)
 		first.Rewindable = first.ForkAt != ""
 	}
 	agent, sid, lastItem := side.agent, side.sid, side.lastItem
