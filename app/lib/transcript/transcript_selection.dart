@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/composer/replies.dart';
+import 'package:nushi/composer/selection_float.dart';
 import 'package:nushi/composer/type_to_box.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys/vim_chat_keys.dart';
@@ -81,7 +81,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   bool _touch = false; // the last pointer down was a finger (or a pen)
   Rect? _at; // the selection's top and bottom middle, where the toolbar shows
   String? _replyTo; // the selection a reply is being written to
-  _Anchor _anchor = _Anchor(); // where the reply box opened
+  ReplyAnchor _anchor = ReplyAnchor(); // where the reply box opened
   bool _typed = false; // the open reply box holds text
   final _pointers = <int>{}; // the pointers down on the transcript
   // A touch that went down alone with a reply box open, and where: lifted
@@ -153,7 +153,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   void _openReply([String? quote]) => setState(() {
     _at = quote == null ? _at ?? _anchors() : _anchors();
     _replyTo = quote ?? _selectedText();
-    _anchor = _Anchor();
+    _anchor = ReplyAnchor();
   });
 
   /// The selection's menu: as the platform's on a mouse; on touch, one menu
@@ -341,72 +341,24 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
           ),
         ),
         if (_at case final at? when onReply != null || onSide != null)
-          Positioned.fill(
-            child: CustomSingleChildLayout(
-              delegate: _Above(at, _replyTo == null ? null : _anchor),
-              child: switch (_replyTo) {
-                // Its own layer: typing repaints only the box.
-                final quote? => RepaintBoundary(
-                  child: ReplyBox(
-                    quote: quote,
-                    onReply: _replied,
-                    onClose: _closeToolbar,
-                    onCancel: _vimOn ? _cancelReply : null,
-                    onTyped: (typed) => _typed = typed,
-                  ),
+          SelectionFloat(
+            at: at,
+            anchor: _replyTo == null ? null : _anchor,
+            child: switch (_replyTo) {
+              // Its own layer: typing repaints only the box.
+              final quote? => RepaintBoundary(
+                child: ReplyBox(
+                  quote: quote,
+                  onReply: _replied,
+                  onClose: _closeToolbar,
+                  onCancel: _vimOn ? _cancelReply : null,
+                  onTyped: (typed) => _typed = typed,
                 ),
-                null => SelectionToolbar(onSide: side, onReply: reply),
-              },
-            ),
+              ),
+              null => SelectionToolbar(onSide: side, onReply: reply),
+            },
           ),
       ],
     );
   }
-}
-
-/// Where a reply box's bottom edge went when it opened: it stays there as
-/// the box grows a line at a time, so the box grows upward, as Claude's.
-class _Anchor {
-  double? bottom;
-}
-
-/// Places its child centered just above [at] (a selection's top and bottom
-/// middle), or below it when there is no room above, inside the box. With
-/// an [anchor] (the reply box) the child keeps the bottom edge it first
-/// had, kept inside too.
-class _Above extends SingleChildLayoutDelegate {
-  new(this.at, [this.anchor]);
-
-  final Rect at;
-  final _Anchor? anchor;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints c) => BoxConstraints(
-    maxWidth: max(0, c.maxWidth - 16),
-    maxHeight: max(0, c.maxHeight - 8),
-  );
-
-  @override
-  Offset getPositionForChild(Size size, Size child) {
-    double inside(double y) =>
-        y.clamp(4, max(4, size.height - child.height - 4));
-    final double y;
-    if (anchor?.bottom case final bottom?) {
-      y = inside(bottom - child.height);
-    } else {
-      final above = at.top - child.height - 6;
-      y = inside(above < 4 ? at.bottom + 6 : above);
-      anchor?.bottom = y + child.height;
-    }
-    return Offset(
-      (at.center.dx - child.width / 2).clamp(
-        8,
-        max(8, size.width - child.width - 8),
-      ),
-      y,
-    );
-  }
-
-  @override
-  bool shouldRelayout(_Above old) => old.at != at || old.anchor != anchor;
 }
