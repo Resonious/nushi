@@ -18,6 +18,17 @@ const resetRemoteApi = 164;
 bool resetsRemote(Daemon? daemon) =>
     daemon == null || daemon.daemonApi >= resetRemoteApi;
 
+/// Settings › Forget this Mac, its spaces unbreakable so a wrap never
+/// splits the path.
+String get forgetThisMachine =>
+    'Settings\u00a0›\u00a0Forget\u00a0this\u00a0${conventions.machine}';
+
+/// The step for each device to pair again after a reset: Forget this Mac
+/// first, as until then whoever has the old keys may answer it as this
+/// Mac (ADR 0159).
+String pairAgainStep(Iterable<String> names) =>
+    'On ${listed(names)}: $forgetThisMachine first, then pair again.';
+
 /// Names as a sentence lists them: "A", "A and B", "A, B and C".
 String listed(Iterable<String> names) {
   final n = names.toList();
@@ -224,7 +235,7 @@ class _RevokeDialogState extends State<RevokeDialog> {
 
   /// Revoke's question: Revoke, or Revoke and reset with the devices that
   /// pair again; to a daemon without the reset, Revoke alone, with Restart
-  /// now.
+  /// daemon.
   _Step _revokeStep(BuildContext context, Device lost, List<String> again) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
@@ -251,17 +262,19 @@ class _RevokeDialogState extends State<RevokeDialog> {
           ),
           if (canReset) ...[
             Text(
-              'If it was lost or stolen, reset too. Someone using it could '
-              'have copied this $machine’s remote access keys, and a reset '
-              'replaces them.',
+              'If it was lost or stolen, or isn’t yours, use Revoke and '
+              'reset. That also replaces this $machine’s remote access keys, '
+              'which it could have copied.',
               style: body,
             ),
             if (again.isNotEmpty)
               Text('After a reset, pair again: ${listed(again)}.', style: body),
           ] else
+            // Restarted, the daemon is the app's own, and this dialog
+            // turns into the one with Revoke and reset.
             Text(
-              'If it was lost or stolen, press Restart now first, then '
-              'Revoke and reset.',
+              'If it was lost or stolen, or isn’t yours, press Restart '
+              'daemon first. Revoke and reset then shows here.',
               style: theme.ui(t.crashed),
             ),
         ],
@@ -277,7 +290,8 @@ class _RevokeDialogState extends State<RevokeDialog> {
             onPressed: _unless('reset', _reset),
           ),
         ] else ...[
-          if (daemon != null) RestartDaemonButton(daemon, label: 'Restart now'),
+          if (daemon != null)
+            RestartDaemonButton(daemon, label: 'Restart daemon'),
           revoke,
         ],
       ],
@@ -310,29 +324,21 @@ class _RevokeDialogState extends State<RevokeDialog> {
                       'can no longer reach it.',
             style: body,
           ),
-          if (again.isNotEmpty)
-            // Until Forget this Mac, whoever has the old keys may answer
-            // the device as this Mac (ADR 0159).
-            Text(
-              'Pair again: ${listed(again)}. On each, tap Settings › Forget '
-              'this $machine before anything else, then pair it.',
-              style: body,
-            ),
+          if (again.isNotEmpty) Text(pairAgainStep(again), style: body),
           if (kept.isNotEmpty)
             // A kept device reads the new notifications key only on a new
-            // channel, and moves to the new id with it.
+            // channel, and moves to the new id with it. Named, so one that
+            // isn't the user's is seen (ADR 0159).
             Text(
-              kept.length == 1
-                  ? '${kept.single} stays paired: close and reopen Nushi '
-                        'there, then turn notifications on again.'
-                  : '${listed(kept)} stay paired: close and reopen Nushi on '
-                        'each, then turn notifications on again.',
+              'On ${listed(kept)}: reopen Nushi, then turn notifications on '
+              'again.',
               style: body,
             ),
+          // Signing out doesn't end a copied token: it is replaced.
           Text(
             'If someone else used ${lost?.name ?? 'a device'}, they could '
-            'have run commands on this $machine: sign out and back in to '
-            'tools with saved logins, and stop anything left running.',
+            'have run commands on this $machine: replace tokens and keys, and '
+            'check login items and anything left running.',
             style: body,
           ),
         ],

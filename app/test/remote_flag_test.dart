@@ -168,8 +168,8 @@ void main() {
     expect(find.text('After a reset, pair again: Work iPad.'), findsOne);
     expect(
       find.text(
-        'Chrome on the Mac stays paired: close and reopen Nushi there, then '
-        'turn notifications on again.',
+        'On Chrome on the Mac: reopen Nushi, then turn notifications on '
+        'again.',
         skipOffstage: false,
       ),
       findsOne,
@@ -222,8 +222,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'iPad was paired, but not from this dialog. If it isn’t yours, '
-          'revoke it.',
+          'iPad was paired, but not from this Mac. If it isn’t yours, revoke '
+          'it.',
         ),
         findsOne,
       );
@@ -236,7 +236,7 @@ void main() {
       await tester.tap(buttonLabeled('Open Remote access'));
       await tester.pumpAndSettle();
       expect(opened, 1);
-      expect(find.textContaining('not from this dialog'), findsNothing);
+      expect(find.textContaining('not from this Mac'), findsNothing);
     }, variant: onMac);
   }
 
@@ -269,7 +269,7 @@ void main() {
     final alerts = PairingAlerts(center: center);
     addTearDown(alerts.dispose);
     expect(center.posted, [
-      ('paired:x', remoteAlertTarget, 'Device paired from somewhere else'),
+      ('paired:x', remoteAlertTarget, 'New device paired'),
     ]);
     remoteState.value = _remote()..state = 'connecting';
     expect(center.posted, hasLength(1));

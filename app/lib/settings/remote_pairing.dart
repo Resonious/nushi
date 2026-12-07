@@ -5,6 +5,7 @@ import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/native/conventions.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings/remote.dart' show remoteState;
 import 'package:nushi/theme/theme.dart';
@@ -138,8 +139,8 @@ class _PairingState extends State<_Pairing> {
                 ),
                 Expanded(
                   child: Text(
-                    '${elsewhere.name} was paired, but not from this dialog. '
-                    'If it isn’t yours, revoke it.',
+                    '${elsewhere.name} was paired, but not from this '
+                    '${conventions.machine}. If it isn’t yours, revoke it.',
                     style: theme.ui(t.text),
                   ),
                 ),

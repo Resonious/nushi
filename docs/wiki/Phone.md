@@ -78,9 +78,9 @@ If a phone is lost or stolen, revoke it on your computer right away. A paired ph
 
 1. Click **Revoke** next to the phone in **Settings › Remote access**.
 2. Click **Revoke and reset**. Your computer makes new keys for remote access and notifications, and unpairs everything except the devices open right then that were paired before the lost one.
-3. On each device to pair again, tap **Settings › Forget this Mac** before anything else, then pair it again.
+3. On each device to pair again, tap **Settings › Forget this Mac** first, then pair it again.
 4. On each device that stays paired, close and reopen Nushi, then turn notifications on again. If one isn't yours, use **Start over**. **Settings › Remote access** lists the devices still to pair again or reopen: if one stays listed after you reopen Nushi on it, forget this Mac on it and pair it again too.
-5. Someone using the phone could have run commands on your computer: sign out and back in to tools with saved logins, and stop anything left running.
+5. Someone using the phone could have run commands on your computer: replace the tokens and keys it could read (revoke the old ones), and check login items, your shell profile and anything left running.
 
 A device paired without your **Allow** on the computer shows **Not paired from this Mac** in **Settings › Remote access**, with the time it was paired, and your computer posts a notification about it. If it's yours, click **It's mine**; if not, click **Revoke**, then **Revoke and reset**. Your other devices with notifications on hear of every new pairing.
 

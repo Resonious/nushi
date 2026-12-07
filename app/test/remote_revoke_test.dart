@@ -48,6 +48,15 @@ Remote _remote() => Remote(
   ],
 );
 
+/// Settings › Forget this Mac as the steps write it, never split by a wrap.
+const _forget = 'Settings\u00a0›\u00a0Forget\u00a0this\u00a0Mac';
+
+/// What the done step says of someone else having used [device].
+String _used(String device) =>
+    'If someone else used $device, they could have run commands on this '
+    'Mac: replace tokens and keys, and check login items and anything left '
+    'running.';
+
 extension on FakeDaemon {
   Iterable<ResetRemoteRequest> get resets => calls.whereType();
 }
@@ -113,8 +122,9 @@ void main() {
       );
       expect(
         find.text(
-          'If it was lost or stolen, reset too. Someone using it could have '
-          'copied this Mac’s remote access keys, and a reset replaces them.',
+          'If it was lost or stolen, or isn’t yours, use Revoke and reset. '
+          'That also replaces this Mac’s remote access keys, which it could '
+          'have copied.',
         ),
         findsOne,
       );
@@ -153,12 +163,10 @@ void main() {
       expect(tester.getRect(_inDialog('Revoke and reset')), reset);
       await render(tester, find.byType(MaterialApp), '${tag}_busy');
 
-      // The done step says what the daemon did, not what the snapshot
-      // guessed.
       reply.complete(
         ResetRemoteResponse(
           kept: ['Chrome on the Mac'],
-          pairAgain: ['Work iPad', 'Old tablet'],
+          pairAgain: ['Work iPad'],
         ),
       );
       await tester.pumpAndSettle();
@@ -172,27 +180,17 @@ void main() {
         findsOne,
       );
       expect(
-        find.text(
-          'Pair again: Work iPad and Old tablet. On each, tap Settings › '
-          'Forget this Mac before anything else, then pair it.',
-        ),
+        find.text('On Work iPad: $_forget first, then pair again.'),
         findsOne,
       );
       expect(
         find.text(
-          'Chrome on the Mac stays paired: close and reopen Nushi there, '
-          'then turn notifications on again.',
+          'On Chrome on the Mac: reopen Nushi, then turn notifications on '
+          'again.',
         ),
         findsOne,
       );
-      expect(
-        find.text(
-          'If someone else used Pixel 9, they could have run commands on '
-          'this Mac: sign out and back in to tools with saved logins, and '
-          'stop anything left running.',
-        ),
-        findsOne,
-      );
+      expect(find.text(_used('Pixel 9')), findsOne);
       expect(tester.getRect(_inDialog('Done')), cancel);
       expect(tester.getRect(_inDialog('Pair a phone')), reset);
       expectTextInside(tester, width);
@@ -225,6 +223,38 @@ void main() {
     expect(fake.calls.whereType<RevokeDeviceRequest>().single.id, 'p');
     expect(fake.resets, isEmpty);
     expect(find.text('Revoke Pixel 9?'), findsNothing);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('the done step says what the daemon did, not what the '
+      'snapshot guessed, each device list in one line', (tester) async {
+    final fake = settingsFake()
+      ..on(
+        (input) => input is ResetRemoteRequest
+            ? ResetRemoteResponse(
+                kept: ['Chrome on the Mac', 'Old tablet'],
+                pairAgain: ['Work iPad'],
+              )
+            : null,
+      );
+    final d = await _open(tester, fake);
+    await tester.tap(_revokeOf('Pixel 9'));
+    await tester.pumpAndSettle();
+    await tester.tap(_inDialog('Revoke and reset'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('On Work iPad: $_forget first, then pair again.'),
+      findsOne,
+    );
+    expect(
+      find.text(
+        'On Chrome on the Mac and Old tablet: reopen Nushi, then turn '
+        'notifications on again.',
+      ),
+      findsOne,
+    );
+    await tester.tap(_inDialog('Done'));
+    await tester.pumpAndSettle();
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -269,7 +299,7 @@ void main() {
     (1700.0, Brightness.light),
     (720.0, Brightness.light),
   ]) {
-    testWidgets('an older daemon: the plain choice, Restart now, and the '
+    testWidgets('an older daemon: the plain choice, Restart daemon, and the '
         'reset once it is back at the new API ($width, ${b.name})', (
       tester,
     ) async {
@@ -301,12 +331,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'If it was lost or stolen, press Restart now first, then Revoke '
-          'and reset.',
+          'If it was lost or stolen, or isn’t yours, press Restart daemon '
+          'first. Revoke and reset then shows here.',
         ),
         findsOne,
       );
-      expect(_inDialog('Restart now'), findsOne);
+      expect(_inDialog('Restart daemon'), findsOne);
       expectTextInside(tester, width);
       expect(_inDialog('Revoke and reset'), findsNothing);
       await render(
@@ -389,13 +419,13 @@ void main() {
       );
       expect(
         find.text(
-          'If someone else used a device, they could have run commands on '
-          'this Mac: sign out and back in to tools with saved logins, and '
-          'stop anything left running.',
+          'On Work iPad, Chrome on the Mac and Pixel 9: $_forget first, then '
+          'pair again.',
         ),
         findsOne,
       );
-      expect(find.textContaining('stays paired'), findsNothing);
+      expect(find.text(_used('a device')), findsOne);
+      expect(find.textContaining('reopen Nushi'), findsNothing);
       expectTextInside(tester, width);
       await render(
         tester,
@@ -422,16 +452,13 @@ void main() {
         findsOne,
       );
       expect(
-        find.text(
-          'Pair again: Work iPad and Pixel 9. On each, tap Settings › Forget '
-          'this Mac first.',
-        ),
+        find.text('On Work iPad and Pixel 9: $_forget first, then pair again.'),
         findsOne,
       );
       expect(
         find.text(
-          'Reopen Nushi on Chrome on the Mac. If this stays, forget this Mac '
-          'there and pair again.',
+          'On Chrome on the Mac: reopen Nushi. If this notice still names it, '
+          'forget this Mac there and pair again.',
         ),
         findsOne,
       );
@@ -453,9 +480,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.text(
-          'The reset didn’t finish, so no phone can pair. Press Finish.',
-        ),
+        find.text('The reset didn’t finish. No phone can pair until it does.'),
         findsOne,
       );
       expectTextInside(tester, width);
@@ -473,4 +498,25 @@ void main() {
       await closeView(tester, d);
     }, variant: onMac);
   }
+
+  testWidgets('a reset by hand names each list only when it has devices, '
+      'and words two not moved yet for either', (tester) async {
+    final at = Int64(fixtureNow.millisecondsSinceEpoch);
+    final day = 'Remote access was reset on ${shortDate(at, fixtureNow)}.';
+    const reopen =
+        'On Work iPad and Pixel 9: reopen Nushi. If this notice still names '
+        'one, forget this Mac on it and pair it again.';
+    expect(
+      handResetWords(
+        RemoteReset(at: at, byHand: true, notMoved: ['Work iPad', 'Pixel 9']),
+      ),
+      [day, reopen],
+    );
+    expect(
+      handResetWords(
+        RemoteReset(at: at, byHand: true, pairAgain: ['Work iPad']),
+      ),
+      [day, 'On Work iPad: $_forget first, then pair again.'],
+    );
+  }, variant: onMac);
 }

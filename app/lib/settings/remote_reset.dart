@@ -43,20 +43,19 @@ String resetWords(RemoteReset r) {
 /// unfinished, that pairing waits for Finish.
 List<String> handResetWords(RemoteReset r) {
   if (r.unfinished) {
-    return ['The reset didn’t finish, so no phone can pair. Press Finish.'];
+    return ['The reset didn’t finish. No phone can pair until it does.'];
   }
   final machine = conventions.machine;
-  final again =
-      'Pair again: ${listed(r.pairAgain)}. On each, tap Settings › Forget '
-      'this $machine first.';
   // A kept device that hasn't come to the new id: its channel may have
   // ended before it heard it, and then it dials the old one.
-  final moving =
-      'Reopen Nushi on ${listed(r.notMoved)}. If this stays, forget this '
-      '$machine there and pair again.';
+  final moving = r.notMoved.length == 1
+      ? 'On ${r.notMoved.single}: reopen Nushi. If this notice still names it, '
+            'forget this $machine there and pair again.'
+      : 'On ${listed(r.notMoved)}: reopen Nushi. If this notice still names '
+            'one, forget this $machine on it and pair it again.';
   return [
     'Remote access was reset on ${shortDate(r.at, clock())}.',
-    if (r.pairAgain.isNotEmpty) again,
+    if (r.pairAgain.isNotEmpty) pairAgainStep(r.pairAgain),
     if (r.notMoved.isNotEmpty) moving,
   ];
 }
