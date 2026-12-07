@@ -7,6 +7,24 @@ html, body {
   overscroll-behavior: none;
 }
 @media (prefers-color-scheme: dark) { html, body { background: #1E1F22; } }
+
+/* The browser never selects the page's own elements: Flutter selects the
+   transcript's text itself and draws its own handles and menu. Flutter
+   sets this on <body> only when it takes the whole page; drawing into
+   #app (flutter_bootstrap.js's hostElement) it sets nothing, so a long
+   press on an iPhone could start Safari's own selection, the whole page
+   tinted with Safari's handles at its corners, over Flutter's. user-select
+   isn't inherited, but an element left at auto takes its parent's none;
+   -webkit-touch-callout (inherited) keeps iOS's press-and-hold callout off
+   too. Editable fields keep both: Flutter's hidden input and textarea take
+   the typing, the caret, a selection and iOS's Paste. Not yet seen on a
+   device. */
+html, body, #app {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
 #app {
   position: fixed;
   top: env(safe-area-inset-top, 0px);
@@ -52,4 +70,7 @@ html, body {
 }
 #loading.failed .spinner { display: none; }
 #loading.failed { color: #E5484D; }
+/* Why the app couldn't start can be selected and copied, unlike the rest
+   of the page. */
+#loading { -webkit-user-select: text; user-select: text; }
 @keyframes spin { to { transform: rotate(360deg); } }
