@@ -27,11 +27,13 @@ const noticeFor = 30 * 24 * time.Hour
 // a new Noise key, listen key and VAPID key; every device unpaired but
 // those connected now, over a channel they opened to this daemon, that
 // were paired before lost (so lost can't have added them through Nushi's
-// pairing; one that pairs its own key again keeps its first date, add) and aren't
-// marked as paired from somewhere else, which move to the new id over that
-// channel as on a revoke (rotate). The old ids go, but the one the kept
-// devices still dial. A pairing under way ends. It returns the names of
-// the devices kept and of those to pair again.
+// pairing; one that pairs its own key again keeps its first date, add) and
+// aren't marked as paired from somewhere else (Device.Unconfirmed), which
+// move to the new id over that channel as on a revoke (rotate). The old
+// ids go, but the one the kept devices still dial. A pairing under way
+// ends. It returns the names of the devices kept and of those to pair
+// again, which leave out the devices not paired from this Mac: the lost
+// one may have added them, and nothing should say to pair them again.
 //
 // The new key is saved first, with a mark that the reset is unfinished
 // (RemoteKey.Finish); then the VAPID key and the devices; then the mark
@@ -76,9 +78,10 @@ func (s *Service) resetLocked(lost string) error {
 	for _, d := range s.devices {
 		switch {
 		case d.ID == lost:
-		case lost != "" && s.connectedLocked(d.ID) && d.Paired.Before(paired):
+		case lost != "" && s.connectedLocked(d.ID) && d.Paired.Before(paired) && !d.Unconfirmed:
 			d.Push = nil // made with the VAPID key that goes
 			keep, keepIDs = append(keep, d), append(keepIDs, d.ID)
+		case d.Unconfirmed: // unpaired, but not one to pair again
 		default:
 			again = append(again, d.Name)
 		}

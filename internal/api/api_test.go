@@ -107,6 +107,10 @@ func TestDevicesCantPairOrRevoke(t *testing.T) {
 				_, err := c.RevokeDevice(ctx, connect.NewRequest(&nushiv1.RevokeDeviceRequest{Id: "x"}))
 				return err
 			},
+			"MarkDeviceKnown": func() error {
+				_, err := c.MarkDeviceKnown(ctx, connect.NewRequest(&nushiv1.MarkDeviceKnownRequest{Id: "x"}))
+				return err
+			},
 			"ResetRemote": func() error {
 				_, err := c.ResetRemote(ctx, connect.NewRequest(&nushiv1.ResetRemoteRequest{Lost: "x"}))
 				return err

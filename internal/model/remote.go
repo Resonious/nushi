@@ -79,6 +79,9 @@ type Device struct {
 	LastSeen time.Time `json:"last_seen,omitzero"`
 	// Push is its Web Push subscription, when notifications are on.
 	Push *Push `json:"push,omitempty"`
+	// Unconfirmed says it was paired without this Mac's own Allow (ADR
+	// 0159), until the user marks it known. Older entries read as known.
+	Unconfirmed bool `json:"unconfirmed,omitempty"`
 	// Connected says it has a connection open now.
 	Connected bool `json:"-"`
 }

@@ -453,6 +453,9 @@ service NushiService {
   // pairing under way ended. While a reset is unfinished, finishes it.
   // Mac only (API 164).
   rpc ResetRemote(ResetRemoteRequest) returns (ResetRemoteResponse);
+  // Clears a device's unconfirmed mark: the user says it is theirs (ADR
+  // 0159). Mac only (API 164).
+  rpc MarkDeviceKnown(MarkDeviceKnownRequest) returns (MarkDeviceKnownResponse);
   // Web Push (ADR 0054). The daemon's VAPID public key, for a device's
   // pushManager.subscribe.
   rpc GetPushKey(GetPushKeyRequest) returns (GetPushKeyResponse);
@@ -3479,6 +3482,9 @@ message Device {
   string kind = 6;
   // It has a push subscription: notifications are on.
   bool push = 7;
+  // Paired without this Mac's own Allow (ConfirmPairingRequest.here), and
+  // not yet marked known (API 164).
+  bool unconfirmed = 8;
 }
 
 message Pairing {
@@ -3522,6 +3528,9 @@ message StartPairingResponse {
 message ConfirmPairingRequest {
   string code = 1;
   bool allow = 2;
+  // The Mac app's own pairing dialog gave the answer (API 164); a device
+  // paired without it is marked unconfirmed.
+  bool here = 3;
 }
 
 message ConfirmPairingResponse {}
@@ -3531,6 +3540,12 @@ message RevokeDeviceRequest {
 }
 
 message RevokeDeviceResponse {}
+
+message MarkDeviceKnownRequest {
+  string id = 1;
+}
+
+message MarkDeviceKnownResponse {}
 
 message ResetRemoteRequest {
   // The lost device's id; empty: Start over, no device kept.

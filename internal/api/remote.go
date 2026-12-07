@@ -32,11 +32,15 @@ func (s *server) StartPairing(context.Context, *connect.Request[nushiv1.StartPai
 }
 
 func (s *server) ConfirmPairing(_ context.Context, req *connect.Request[nushiv1.ConfirmPairingRequest]) (*connect.Response[nushiv1.ConfirmPairingResponse], error) {
-	return done[nushiv1.ConfirmPairingResponse](s.Remote.ConfirmPairing(req.Msg.Code, req.Msg.Allow), notFound)
+	return done[nushiv1.ConfirmPairingResponse](s.Remote.ConfirmPairing(req.Msg.Code, req.Msg.Allow, req.Msg.Here), notFound)
 }
 
 func (s *server) RevokeDevice(_ context.Context, req *connect.Request[nushiv1.RevokeDeviceRequest]) (*connect.Response[nushiv1.RevokeDeviceResponse], error) {
 	return done[nushiv1.RevokeDeviceResponse](s.Remote.Revoke(req.Msg.Id), notFound)
+}
+
+func (s *server) MarkDeviceKnown(_ context.Context, req *connect.Request[nushiv1.MarkDeviceKnownRequest]) (*connect.Response[nushiv1.MarkDeviceKnownResponse], error) {
+	return done[nushiv1.MarkDeviceKnownResponse](s.Remote.MarkDeviceKnown(req.Msg.Id), notFound)
 }
 
 func (s *server) ResetRemote(_ context.Context, req *connect.Request[nushiv1.ResetRemoteRequest]) (*connect.Response[nushiv1.ResetRemoteResponse], error) {
@@ -62,7 +66,7 @@ func remoteProto(r model.Remote) *nushiv1.Remote {
 	out := &nushiv1.Remote{On: r.On, Relay: r.Relay, State: r.State, Error: r.Error, Id: r.Rendezvous, Key: r.Key}
 	for _, d := range r.Devices {
 		out.Devices = append(out.Devices, &nushiv1.Device{Id: d.ID, Name: d.Name, Paired: d.Paired.UnixMilli(),
-			LastSeen: unixMs(d.LastSeen), Connected: d.Connected, Kind: webKind, Push: d.Push != nil})
+			LastSeen: unixMs(d.LastSeen), Connected: d.Connected, Kind: webKind, Push: d.Push != nil, Unconfirmed: d.Unconfirmed})
 	}
 	if p := r.Pairing; p != nil {
 		out.Pairing = &nushiv1.Pairing{Name: p.Name, Code: p.Code}

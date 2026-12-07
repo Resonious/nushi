@@ -2136,6 +2136,25 @@ extension type NushiServiceClient(connect.Transport _transport) {
     );
   }
 
+  /// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+  /// 0159). Mac only (API 164).
+  Future<nushiv1nushi.MarkDeviceKnownResponse> markDeviceKnown(
+    nushiv1nushi.MarkDeviceKnownRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.NushiService.markDeviceKnown,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
   /// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
   /// pushManager.subscribe.
   Future<nushiv1nushi.GetPushKeyResponse> getPushKey(

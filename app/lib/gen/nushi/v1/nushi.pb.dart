@@ -23502,6 +23502,7 @@ class Device extends $pb.GeneratedMessage {
     $core.bool? connected,
     $core.String? kind,
     $core.bool? push,
+    $core.bool? unconfirmed,
   }) {
     final result = Device._();
     if (id != null) result.id = id;
@@ -23511,6 +23512,7 @@ class Device extends $pb.GeneratedMessage {
     if (connected != null) result.connected = connected;
     if (kind != null) result.kind = kind;
     if (push != null) result.push = push;
+    if (unconfirmed != null) result.unconfirmed = unconfirmed;
     return result;
   }
 
@@ -23534,6 +23536,7 @@ class Device extends $pb.GeneratedMessage {
     ..aOB(5, _omitFieldNames ? '' : 'connected')
     ..aOS(6, _omitFieldNames ? '' : 'kind')
     ..aOB(7, _omitFieldNames ? '' : 'push')
+    ..aOB(8, _omitFieldNames ? '' : 'unconfirmed')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -23622,6 +23625,17 @@ class Device extends $pb.GeneratedMessage {
   $core.bool hasPush() => $_has(6);
   @$pb.TagNumber(7)
   void clearPush() => $_clearField(7);
+
+  /// Paired without this Mac's own Allow (ConfirmPairingRequest.here), and
+  /// not yet marked known (API 164).
+  @$pb.TagNumber(8)
+  $core.bool get unconfirmed => $_getBF(7);
+  @$pb.TagNumber(8)
+  set unconfirmed($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasUnconfirmed() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearUnconfirmed() => $_clearField(8);
 }
 
 class Pairing extends $pb.GeneratedMessage {
@@ -24025,10 +24039,12 @@ class ConfirmPairingRequest extends $pb.GeneratedMessage {
   factory ConfirmPairingRequest({
     $core.String? code,
     $core.bool? allow,
+    $core.bool? here,
   }) {
     final result = ConfirmPairingRequest._();
     if (code != null) result.code = code;
     if (allow != null) result.allow = allow;
+    if (here != null) result.here = here;
     return result;
   }
 
@@ -24047,6 +24063,7 @@ class ConfirmPairingRequest extends $pb.GeneratedMessage {
       createEmptyInstance: ConfirmPairingRequest.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'code')
     ..aOB(2, _omitFieldNames ? '' : 'allow')
+    ..aOB(3, _omitFieldNames ? '' : 'here')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -24090,6 +24107,17 @@ class ConfirmPairingRequest extends $pb.GeneratedMessage {
   $core.bool hasAllow() => $_has(1);
   @$pb.TagNumber(2)
   void clearAllow() => $_clearField(2);
+
+  /// The Mac app's own pairing dialog gave the answer (API 164); a device
+  /// paired without it is marked unconfirmed.
+  @$pb.TagNumber(3)
+  $core.bool get here => $_getBF(2);
+  @$pb.TagNumber(3)
+  set here($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHere() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHere() => $_clearField(3);
 }
 
 class ConfirmPairingResponse extends $pb.GeneratedMessage {
@@ -24233,6 +24261,108 @@ class RevokeDeviceResponse extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<RevokeDeviceResponse>(
           RevokeDeviceResponse.$_createMessage);
   static RevokeDeviceResponse? _defaultInstance;
+}
+
+class MarkDeviceKnownRequest extends $pb.GeneratedMessage {
+  factory MarkDeviceKnownRequest({
+    $core.String? id,
+  }) {
+    final result = MarkDeviceKnownRequest._();
+    if (id != null) result.id = id;
+    return result;
+  }
+
+  MarkDeviceKnownRequest._();
+
+  factory MarkDeviceKnownRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      MarkDeviceKnownRequest()..mergeFromBuffer(data, registry);
+  factory MarkDeviceKnownRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      MarkDeviceKnownRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MarkDeviceKnownRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: MarkDeviceKnownRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MarkDeviceKnownRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MarkDeviceKnownRequest copyWith(
+          void Function(MarkDeviceKnownRequest) updates) =>
+      super.copyWith((message) => updates(message as MarkDeviceKnownRequest))
+          as MarkDeviceKnownRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use MarkDeviceKnownRequest() / MarkDeviceKnownRequest.new instead')
+  static MarkDeviceKnownRequest create() => MarkDeviceKnownRequest._();
+  static $pb.GeneratedMessage $_createMessage() => MarkDeviceKnownRequest._();
+  @$core.override
+  MarkDeviceKnownRequest createEmptyInstance() => MarkDeviceKnownRequest._();
+  @$core.pragma('dart2js:noInline')
+  static MarkDeviceKnownRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MarkDeviceKnownRequest>(
+          MarkDeviceKnownRequest.$_createMessage);
+  static MarkDeviceKnownRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+}
+
+class MarkDeviceKnownResponse extends $pb.GeneratedMessage {
+  factory MarkDeviceKnownResponse() => MarkDeviceKnownResponse._();
+
+  MarkDeviceKnownResponse._();
+
+  factory MarkDeviceKnownResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      MarkDeviceKnownResponse()..mergeFromBuffer(data, registry);
+  factory MarkDeviceKnownResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      MarkDeviceKnownResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MarkDeviceKnownResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: MarkDeviceKnownResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MarkDeviceKnownResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MarkDeviceKnownResponse copyWith(
+          void Function(MarkDeviceKnownResponse) updates) =>
+      super.copyWith((message) => updates(message as MarkDeviceKnownResponse))
+          as MarkDeviceKnownResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use MarkDeviceKnownResponse() / MarkDeviceKnownResponse.new instead')
+  static MarkDeviceKnownResponse create() => MarkDeviceKnownResponse._();
+  static $pb.GeneratedMessage $_createMessage() => MarkDeviceKnownResponse._();
+  @$core.override
+  MarkDeviceKnownResponse createEmptyInstance() => MarkDeviceKnownResponse._();
+  @$core.pragma('dart2js:noInline')
+  static MarkDeviceKnownResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MarkDeviceKnownResponse>(
+          MarkDeviceKnownResponse.$_createMessage);
+  static MarkDeviceKnownResponse? _defaultInstance;
 }
 
 class ResetRemoteRequest extends $pb.GeneratedMessage {
@@ -38392,6 +38522,13 @@ class NushiServiceApi {
           $pb.ClientContext? ctx, ResetRemoteRequest request) =>
       _client.invoke<ResetRemoteResponse>(
           ctx, 'NushiService', 'ResetRemote', request, ResetRemoteResponse());
+
+  /// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+  /// 0159). Mac only (API 164).
+  $async.Future<MarkDeviceKnownResponse> markDeviceKnown(
+          $pb.ClientContext? ctx, MarkDeviceKnownRequest request) =>
+      _client.invoke<MarkDeviceKnownResponse>(ctx, 'NushiService',
+          'MarkDeviceKnown', request, MarkDeviceKnownResponse());
 
   /// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
   /// pushManager.subscribe.

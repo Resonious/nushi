@@ -429,10 +429,10 @@ func TestPairingAgainKeepsTheFirstDate(t *testing.T) {
 	first := device(t, "", "Pocket phone", 72*time.Hour)
 	s := seeded(t, store.New(t.TempDir()), &pushes{})
 	s.mu.Lock()
-	id, err := s.add(first.Name, first.Key)
+	id, err := s.add(first.Name, first.Key, false)
 	testcheck.NoErr(t, err)
 	s.devices[0].Paired = first.Paired
-	_, err = s.add(first.Name, first.Key)
+	_, err = s.add(first.Name, first.Key, false)
 	s.mu.Unlock()
 	testcheck.NoErr(t, err)
 	if r := s.Get(); len(r.Devices) != 1 || r.Devices[0].ID != id || !r.Devices[0].Paired.Equal(first.Paired) {

@@ -31,8 +31,12 @@ type pairing struct {
 	cancel  context.CancelFunc
 	// Once a phone holding the secret has connected:
 	name, code string
-	answer     chan bool
+	answer     chan answer
 }
+
+// answer is ConfirmPairing's: Allow or Deny, and whether this Mac's own
+// pairing dialog gave it (here), not something else holding the token.
+type answer struct{ allow, here bool }
 
 // StartPairing makes a one-time id and secret and waits at the relay for a
 // phone, until the pairing's wait has passed; it returns the QR code's
@@ -53,7 +57,7 @@ func (s *Service) StartPairing() (string, error) {
 	rand.Read(psk)
 	ctx, cancel := context.WithCancel(s.ctx)
 	listen := newListenKey()
-	p := &pairing{id: listenID(listen), listen: listen, static: s.key, psk: psk, expires: time.Now().Add(s.timing.pairing), cancel: cancel, answer: make(chan bool, 1)}
+	p := &pairing{id: listenID(listen), listen: listen, static: s.key, psk: psk, expires: time.Now().Add(s.timing.pairing), cancel: cancel, answer: make(chan answer, 1)}
 	s.pairing = p
 	s.changed()
 	slog.Info("pairing started", "until", p.expires.Format(time.TimeOnly))
@@ -85,8 +89,10 @@ func PairingLink(qr string) (string, error) {
 	return web.String() + "#pair?" + q.RawQuery, nil // the query as escaped
 }
 
-// ConfirmPairing answers the phone that connected, whose code is code.
-func (s *Service) ConfirmPairing(code string, allow bool) error {
+// ConfirmPairing answers the phone that connected, whose code is code;
+// here says the Mac app's own pairing dialog allowed it (ADR 0159): a
+// device paired without it is marked unconfirmed.
+func (s *Service) ConfirmPairing(code string, allow, here bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p := s.pairing
@@ -94,7 +100,7 @@ func (s *Service) ConfirmPairing(code string, allow bool) error {
 		return errors.New("no phone is waiting with that code")
 	}
 	select {
-	case p.answer <- allow:
+	case p.answer <- answer{allow, here}:
 	default:
 	}
 	return nil
@@ -139,10 +145,10 @@ func (s *Service) pair(ctx context.Context, p *pairing, relayURL string) {
 		p.name, p.code = name, code
 		s.changed()
 		s.mu.Unlock()
-		slog.Info("pairing: a phone waits for Allow", "name", name)
-		allow := false
+		slog.Info("pairing: a phone waits for Allow")
+		var a answer
 		select {
-		case allow = <-p.answer:
+		case a = <-p.answer:
 		case <-time.After(s.timing.confirm):
 		case <-ctx.Done():
 			return
@@ -153,11 +159,12 @@ func (s *Service) pair(ctx context.Context, p *pairing, relayURL string) {
 		s.mu.Lock()
 		var id string
 		var err error
+		allow := a.allow
 		if allow {
 			if s.pairing != p {
 				err = errEnded
 			} else {
-				id, err = s.add(name, conn.Peer())
+				id, err = s.add(name, conn.Peer(), !a.here)
 			}
 		}
 		daemon := s.id
@@ -179,8 +186,9 @@ func (s *Service) pair(ctx context.Context, p *pairing, relayURL string) {
 			_ = conn.Close()
 			return
 		}
-		slog.Info("device paired", "device", id, "name", name)
+		slog.Info("device paired", "device", id, "here", a.here)
 		s.paired(name)
+		s.announce(id, name)
 		s.wg.Go(func() { s.run(conn, id, daemon) }) // pair is one of wg's
 		return
 	}

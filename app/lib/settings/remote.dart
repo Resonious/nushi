@@ -366,7 +366,8 @@ class _Pairing extends StatelessWidget {
       await tryOrShow(
         context,
         () => client.confirmPairing(
-          ConfirmPairingRequest(code: code, allow: allow),
+          // here: this Mac's own dialog answered (ADR 0159).
+          ConfirmPairingRequest(code: code, allow: allow, here: true),
         ),
       );
       if (context.mounted) Navigator.pop(context);

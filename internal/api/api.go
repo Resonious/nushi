@@ -134,12 +134,13 @@ var MaxRequest = 32 << 20
 // token; it keeps the phone's own UI and a device's channel to what they
 // are for.
 var macOnly = map[string]bool{
-	nushiv1connect.NushiServiceSetRemoteProcedure:      true,
-	nushiv1connect.NushiServiceStartPairingProcedure:   true,
-	nushiv1connect.NushiServiceConfirmPairingProcedure: true,
-	nushiv1connect.NushiServiceRevokeDeviceProcedure:   true,
-	nushiv1connect.NushiServiceResetRemoteProcedure:    true,
-	nushiv1connect.NushiServiceSendTestPushProcedure:   true,
+	nushiv1connect.NushiServiceSetRemoteProcedure:       true,
+	nushiv1connect.NushiServiceStartPairingProcedure:    true,
+	nushiv1connect.NushiServiceConfirmPairingProcedure:  true,
+	nushiv1connect.NushiServiceRevokeDeviceProcedure:    true,
+	nushiv1connect.NushiServiceResetRemoteProcedure:     true,
+	nushiv1connect.NushiServiceMarkDeviceKnownProcedure: true,
+	nushiv1connect.NushiServiceSendTestPushProcedure:    true,
 	// The Mac's app starts the new daemon.
 	nushiv1connect.NushiServiceRestartWhenIdleProcedure: true,
 	// An agent's login opens the Mac's browser, for whoever sits at the

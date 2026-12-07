@@ -1088,6 +1088,15 @@ abstract final class NushiService {
     nushiv1nushi.ResetRemoteResponse.new,
   );
 
+  /// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+  /// 0159). Mac only (API 164).
+  static const markDeviceKnown = connect.Spec(
+    '/$name/MarkDeviceKnown',
+    connect.StreamType.unary,
+    nushiv1nushi.MarkDeviceKnownRequest.new,
+    nushiv1nushi.MarkDeviceKnownResponse.new,
+  );
+
   /// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
   /// pushManager.subscribe.
   static const getPushKey = connect.Spec(
