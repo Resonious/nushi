@@ -96,6 +96,16 @@ func (s *Service) resetLocked(lost string) error {
 	s.devices, s.moving = keep, nil
 	s.reset = &model.RemoteReset{At: time.Now(), ByHand: true, PairAgain: again, Kept: keepIDs}
 	s.unfinished = &model.ResetFinish{Keep: keepIDs}
+	// Closed before the keys change, as Revoke's are: a device that goes
+	// is on no channel while the new id and key are made and told. They
+	// stay closed if the keys can't be saved; a device still paired then
+	// dials again.
+	for c, d := range s.conns {
+		if !slices.Contains(keepIDs, d) {
+			delete(s.conns, c)
+			_ = c.Close()
+		}
+	}
 	if err := s.rotate(""); err != nil {
 		s.devices, s.moving, s.reset, s.unfinished = devices, moving, reset, nil
 		return fmt.Errorf("the new keys couldn't be saved, so nothing changed: %w", err)
@@ -103,12 +113,6 @@ func (s *Service) resetLocked(lost string) error {
 	s.vapid = model.VAPIDKey{Private: keys.Private, Public: keys.Public}
 	if s.push != nil {
 		s.push.Keys = keys
-	}
-	for c, d := range s.conns {
-		if !slices.Contains(keepIDs, d) {
-			delete(s.conns, c)
-			_ = c.Close()
-		}
 	}
 	for d := range s.told {
 		if !slices.Contains(keepIDs, d) {
