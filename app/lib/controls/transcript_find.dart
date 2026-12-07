@@ -151,61 +151,6 @@ class Find extends ChangeNotifier {
   }
 }
 
-/// ⌘F in a chat's Changes view. The files with the text are listed and the
-/// hits counted are those of the file shown (a diff isn't read for a file
-/// that isn't); going past either end of them goes on to the next file with
-/// [roll], which the view sets.
-class ChangesFind extends Find {
-  /// Goes to the next file listed (given 1) or the one before (-1), round.
-  ValueChanged<int>? roll;
-
-  /// Which file of how many the view lists, for the bar.
-  (int, int) files = (0, 0);
-  int _arriving = 0; // the way a roll came, till the file's hits are in
-
-  @override
-  bool get canStep => files.$2 > 1 || super.canStep;
-
-  @override
-  String get count {
-    final (at, of) = files;
-    return countWords(
-      typed: (query ?? '').isNotEmpty,
-      number: order.number(_at, _hits.length),
-      total: _hits.length,
-      tail: of > 1 ? ', file $at of $of' : '',
-    );
-  }
-
-  @override
-  void step(int by) {
-    final next = _at + by;
-    if (files.$2 > 1 && (next < 0 || next >= _hits.length)) {
-      roll?.call(by);
-    } else {
-      super.step(by);
-    }
-  }
-
-  /// Another file comes: its hits start at the end the step came to.
-  void arrive(int by) {
-    _arriving = by;
-    _hits = const [];
-    _at = 0;
-  }
-
-  @override
-  void found(List<String> hits) {
-    final from = _arriving;
-    _arriving = 0;
-    super.found(hits);
-    if (from < 0 && hits.isNotEmpty) {
-      _at = hits.length - 1;
-      notifyListeners();
-    }
-  }
-}
-
 /// How many matches a row folds away, beside its title; nothing with none.
 /// It's no part of the text: neither selected nor looked in.
 class FoundCount extends StatelessWidget {

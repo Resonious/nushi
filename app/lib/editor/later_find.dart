@@ -54,6 +54,9 @@ mixin LaterHits on Find {
   /// How many matches come before the first one kept.
   int get base => _base;
 
+  /// Whether there are matches after the last one kept.
+  bool get more => _more;
+
   /// A search for the query has started: what the last one found past
   /// the ceiling isn't carried over to its count meanwhile.
   void look() {
@@ -177,8 +180,9 @@ class SlicedFind {
   /// Looks for [query] in [haystack] anew, and tells the bar once the
   /// search ends; the current hit stays if it's still one. A haystack not
   /// ready yet (null; a table still being read) keeps the bar looking
-  /// until it's asked again with one.
-  void look(Haystack? haystack, Query query) {
+  /// until it's asked again with one. [fromEnd] starts at the last match
+  /// of all, as a step up into the haystack from the one after it does.
+  void look(Haystack? haystack, Query query, {bool fromEnd = false}) {
     _query = query;
     _haystack = haystack;
     if (query.isEmpty) {
@@ -189,6 +193,7 @@ class SlicedFind {
     }
     find.look();
     if (haystack == null) return _search.cancel();
+    if (fromEnd) return _beyond(Beyond.end);
     _search.start(haystack, query, done: (found) => _took(haystack, found));
   }
 
@@ -286,6 +291,14 @@ class SlicedFind {
   /// Drops the search under way: its result never reaches the find (a
   /// view going away, whose find goes with it).
   void cancel() => _search.cancel();
+
+  /// Drops the search under way and no longer looks past the hits for the
+  /// find: a view going away whose find stays, for a view after it, which
+  /// may have taken the find's steps past its hits already.
+  void leave() {
+    _search.cancel();
+    if (find.onBeyond == _beyond) find.onBeyond = null;
+  }
 }
 
 /// A text's lines as a [Haystack], each cut at [cut] characters (as a

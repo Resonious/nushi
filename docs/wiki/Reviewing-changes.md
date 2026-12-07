@@ -106,7 +106,7 @@ When a chat's pull request is merged or closed, the details panel's **Pull reque
 
 ## Good to know
 
-- To find text across the changed files and diffs, press ⌘F in the Changes tab.
+- To find text across the changed files and diffs, press ⌘F in the Changes tab. In a large diff the count comes a moment after you type and goes 10,000 at a time ("1 of 10,000+"); ⏎ and ⇧⏎ still reach every match.
 - If the agent is still working when you commit, Nushi warns you that files may change.
 - If something else staged files after you looked (the agent, for example), **Commit** refuses, so you can check them first.
 - If you remove a comment's card from the message box before sending, the comment is gone for good.

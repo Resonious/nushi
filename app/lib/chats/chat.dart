@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart'
 
 import 'package:nushi/agents/agents.dart';
 import 'package:nushi/browser/browser_tabs.dart';
+import 'package:nushi/changes/changes_find.dart';
 import 'package:nushi/chats/chat_colors.dart';
 import 'package:nushi/chats/chat_files.dart';
 import 'package:nushi/chats/chat_find.dart';
@@ -17,7 +18,6 @@ import 'package:nushi/chats/pane_order.dart';
 import 'package:nushi/composer/code_runs.dart';
 import 'package:nushi/composer/config_picks.dart';
 import 'package:nushi/composer/draft.dart';
-import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/editor/file_edit.dart';
 import 'package:nushi/files/file_tabs.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';

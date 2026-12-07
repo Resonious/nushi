@@ -705,9 +705,13 @@ class _ChangesViewState extends State<ChangesView> {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     final find = chat.changesFind;
-    if (file?.skipped.isEmpty != true && find.hits.isNotEmpty) {
-      // No diff to find in, so none says the last file's hits are gone.
-      WidgetsBinding.instance.addPostFrameCallback((_) => find.found(const []));
+    if (file?.skipped.isEmpty != true &&
+        (find.hits.isNotEmpty || find.looking)) {
+      // No diff to find in, so none says the last file's hits are gone,
+      // and a search the last file's diff left unfinished is over.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => find.took(const [], 0, more: false),
+      );
     }
     return file != null && file.skipped.isEmpty
         ? Column(

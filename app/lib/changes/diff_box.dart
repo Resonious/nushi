@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter/foundation.dart';
+import 'package:nushi/changes/changes_find.dart';
 import 'package:nushi/changes/diff_box_find.dart';
 import 'package:nushi/changes/diff_comment_button.dart';
 import 'package:nushi/changes/diff_places.dart';
@@ -9,7 +10,6 @@ import 'package:nushi/changes/diff_presses.dart';
 import 'package:nushi/changes/review.dart';
 import 'package:nushi/changes/review_cards.dart';
 import 'package:nushi/changes/sent_comments.dart';
-import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/editor/syntax.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -112,7 +112,7 @@ class DiffBox extends StatefulWidget {
   final int line;
 
   /// ⌘F: its hits in this file are marked, and this box finds them.
-  final Find? find;
+  final ChangesFind? find;
 
   @override
   State<DiffBox> createState() => _DiffBoxState();
@@ -246,6 +246,7 @@ class _DiffBoxState extends State<DiffBox> {
     if (tooLongToDiff(d)) {
       _controller?.dispose();
       _controller = null;
+      _noDiffToFind();
       return;
     }
     final args = (d.oldText, d.newText, d.path);
@@ -257,6 +258,20 @@ class _DiffBoxState extends State<DiffBox> {
       if (!mounted || _of != d) return;
       setState(() => _view(_diffed = diff));
     }).ignore();
+  }
+
+  /// No diff to find in, as for a file not shown: the last box's hits are
+  /// gone, and a search it left unfinished is over, so ⏎ goes on to the
+  /// next file. Not while building: telling the bar rebuilds it.
+  void _noDiffToFind() {
+    final f = widget.find;
+    if (f == null || f.hits.isEmpty && !f.looking) return;
+    final change = widget.change;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _controller == null && identical(widget.change, change)) {
+        f.took(const [], 0, more: false);
+      }
+    });
   }
 
   void _view(TextDiff diff) {
@@ -334,6 +349,7 @@ class _DiffBoxState extends State<DiffBox> {
     _keepDraft(widget.review);
     reviews.removeListener(_commentsChanged);
     widget.find?.removeListener(_showFind);
+    _found.leave();
     _controller?.dispose();
     _comment.dispose();
     super.dispose();
