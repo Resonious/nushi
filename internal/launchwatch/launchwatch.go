@@ -81,14 +81,3 @@ func (w *Watcher) Close() {
 	}
 	w.folders, w.closed = nil, true
 }
-
-// watching says which folders are watched, oldest first (for the tests).
-func (w *Watcher) watching() []string {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	var out []string
-	for _, f := range w.folders {
-		out = append(out, f.path)
-	}
-	return out
-}

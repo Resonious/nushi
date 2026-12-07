@@ -169,3 +169,15 @@ func TestDroppedFoldersLetGo(t *testing.T) {
 		t.Errorf("watching %d folders", n)
 	}
 }
+
+// watching says which folders are watched, oldest first . It lives here, as only
+// the tests ask, and they build only where the watcher does.
+func (w *Watcher) watching() []string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	var out []string
+	for _, f := range w.folders {
+		out = append(out, f.path)
+	}
+	return out
+}
