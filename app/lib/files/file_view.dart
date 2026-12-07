@@ -24,7 +24,7 @@ import 'package:nushi/preview/preview_find.dart';
 import 'package:nushi/preview/preview_marks.dart';
 import 'package:nushi/preview/preview_text.dart' show prettyJson;
 import 'package:nushi/settings/settings.dart'
-    show indentGuides, newEditorOn, scrollPastEnd, tabSize;
+    show filesBlame, indentGuides, newEditorOn, scrollPastEnd, tabSize;
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/web/diagram_page.dart';
 import 'package:nushi/web/web_find.dart';
@@ -45,10 +45,18 @@ final class ShownFile {
     final kind = this.kind;
     page = kind.page && kind != PreviewKind.mermaid ? native.web.page() : null;
     diagram = kind == PreviewKind.mermaid ? native.web.diagram() : null;
-    source.value = chat.files.sources.contains(path);
+    _sourced();
+    chat.files.changes.addListener(_sourced);
     watch.addListener(_fileCame);
     lines = LineBase(daemon, chat, watch);
-    blame = FileBlame(daemon, chat, watch, path);
+    blame = FileBlame(
+      daemon,
+      chat,
+      watch,
+      path,
+      shows: () => blames && showsSource && _tabShown,
+      source: source,
+    );
   }
 
   final ChatState chat;
@@ -61,8 +69,8 @@ final class ShownFile {
   /// against, and what its path row says of them (ADR 0131).
   late final LineBase lines;
 
-  /// Who last changed each of its lines, while its Blame is on (issue
-  /// #78; [ShownBlame]).
+  /// Who last changed each of its lines, while Blame is on and its lines
+  /// show (issue #78; [ShownBlame]).
   late final FileBlame blame;
 
   (String, bool)? _pretty; // whether a version, by its sha, is reformatted
@@ -74,6 +82,14 @@ final class ShownFile {
   /// Whether a file that renders shows its Source; kept per file, while
   /// its tab is open (`FileTabs.sources`).
   final source = ValueNotifier<bool>(false);
+
+  /// Whether its tab is still the one shown: one let go waits for the
+  /// frame's end, and asks nothing meanwhile.
+  bool get _tabShown => chat.files.shown.value?.path == path;
+
+  /// Follows the chat's tabs on whether its Source shows, as Changes'
+  /// Blame can show it there while it's already shown.
+  void _sourced() => source.value = chat.files.sources.contains(path);
 
   /// Whether its watch has sent a message yet.
   bool _heard = false;
@@ -187,11 +203,10 @@ final class ShownFile {
   }
 
   /// Shows its Source, or its rendering again, which has no lines to
-  /// blame, so its Blame turns off too (turning Blame on shows the Source).
+  /// blame, so shows no Blame (it stays on for the files that have lines).
   void showSource({required bool on}) {
     source.value = on;
     chat.files.showSource(path, on: on);
-    if (!on && switches && blame.on) blame.turn(on: false);
   }
 
   /// A page's actions: Reload (in the app's own web view, ADR 0104) and
@@ -212,6 +227,7 @@ final class ShownFile {
   }
 
   void dispose() {
+    chat.files.changes.removeListener(_sourced);
     lines.dispose();
     blame.dispose();
     watch

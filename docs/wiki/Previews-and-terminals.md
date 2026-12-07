@@ -70,9 +70,9 @@ Blame shows, beside each line number, who last changed that line and when, as gi
 
 From the **Changes** tab, right-click a file and pick **Blame** to open it in the Files pane with Blame on.
 
-Blame is per tab: it's off when a file opens, and stays on for that tab until you close it or quit. It keeps up as the file changes and after each commit; lines you've typed and not saved say **Not committed**.
+Once on, Blame stays on for every file you open in the Files pane, in every chat and after you quit, until you turn it off. A rendered file (Markdown, a page) shows it in its source. It keeps up as the file changes and after each commit; lines you've typed and not saved say **Not committed**.
 
-While it's asked, the path's row says **Blaming…**. A file git has no history for says why instead: **Not in a git repository**, **Ignored by git**, **Not committed yet** (git doesn't track it) or **New file: not committed yet** (staged, not committed). A link, a file that isn't text, one over 1 MB or over 10,000 lines has no blame either, and says so. **Couldn’t blame** shows git's words when you click it.
+While it's asked, the path's row says **Blaming…**. A file git has no history for says why, unless the row already tells of its changed lines or that it's new: **Not in a git repository**, **Ignored by git**, **Not committed yet** (git doesn't track it) or **New file: not committed yet** (staged, not committed). A link, a file that isn't text, one over 1 MB or over 10,000 lines has no blame either, and says so. **Couldn’t blame** shows git's words when you click it.
 
 ## Fold code
 
