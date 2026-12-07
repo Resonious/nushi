@@ -244,7 +244,7 @@ class _WorkflowCardState extends State<WorkflowCard> implements FoldControl {
                         padding: _panePad,
                         color: t.textSecondary,
                         lit: open == call.id,
-                        onTap: () => chat.pane.value = call.id,
+                        onTap: () => chat.openPane(call.id),
                       ),
                   ],
                 ),

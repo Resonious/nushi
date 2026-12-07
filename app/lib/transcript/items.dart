@@ -412,7 +412,7 @@ class _ToSubagentMark extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Tap(
-        onTap: () => chat.pane.value = item.toSubagent,
+        onTap: () => chat.openPane(item.toSubagent),
         tooltip: 'Open ${stopCommand(item.toSubagentName)}’s steps',
         child: label,
       ),

@@ -244,7 +244,10 @@ class _ChatAreaState extends State<ChatArea> {
       _fits(openPanes(widget.chat, widget.daemon, files: true));
 
   /// Whether the browser opens beside the transcript, as [_filesFit] (a
-  /// subagent's pane takes no room: the browser takes its place).
+  /// subagent's pane takes no room: the browser takes its place). Both
+  /// count every pane open, the side chat's task pane and the chat's own
+  /// alike, so what the agent asks for never puts one of them out of sight
+  /// (`openPanes`).
   bool _browserFits() =>
       _fits(openPanes(widget.chat, widget.daemon, browser: true));
 
@@ -262,7 +265,7 @@ class _ChatAreaState extends State<ChatArea> {
       _width >= _railFrom &&
       chatFit(
         room: _width,
-        panes: openPanes(widget.chat, widget.daemon),
+        panes: openPanes(widget.chat, widget.daemon, room: _width),
         saved: paneWidths.value,
         wantRail: true,
       ).rail;
@@ -356,24 +359,30 @@ class _ChatAreaState extends State<ChatArea> {
                 browseFits: _browserFits,
                 current: _inFiles,
                 name: (path) => relativeIn(chat.folder, path),
-                child: ListenableBuilder(
-                  listenable: Listenable.merge([
-                    chat.pane,
-                    chat.browser.shown,
-                    chat.side,
-                    chat.sideHidden,
-                    filesChats,
-                    filesTree,
-                    _cover,
-                  ]),
-                  builder: (context, _) => _beside(
-                    context,
-                    tab: tab,
-                    head: head,
-                    // Its boxes' spell check knows the agent's words.
-                    main: SpellChat(chat, child: main),
-                    foot: foot,
-                    details: details,
+                // Rebuilt as the side chat changes, and as its own task
+                // pane opens or closes.
+                child: ValueListenableBuilder(
+                  valueListenable: chat.side,
+                  builder: (context, side, _) => ListenableBuilder(
+                    listenable: Listenable.merge([
+                      chat.pane,
+                      chat.browser.shown,
+                      chat.sideHidden,
+                      side?.pane,
+                      chat.sideTaskLast,
+                      filesChats,
+                      filesTree,
+                      _cover,
+                    ]),
+                    builder: (context, _) => _beside(
+                      context,
+                      tab: tab,
+                      head: head,
+                      // Its boxes' spell check knows the agent's words.
+                      main: SpellChat(chat, child: main),
+                      foot: foot,
+                      details: details,
+                    ),
                   ),
                 ),
               );
@@ -401,6 +410,7 @@ class _ChatAreaState extends State<ChatArea> {
             context,
             chat,
             widget.daemon,
+            room: _width,
             fileTabsKey: _fileTabs,
             browserTabsKey: _browserTabs,
             cover: _coverable(_cover.value) ? _cover.value : null,

@@ -87,6 +87,9 @@ class ChatState extends ChangeNotifier {
     pane.addListener(() {
       if (pane.value != null) browser.shown.value = null;
     });
+    pane.addListener(_ownTaskOpened);
+    paneOpened.addListener(_ownTaskOpened);
+    side.addListener(_followSide);
     // A file's tab closed: its edits go with it (the closing asked first).
     files.tabs.addListener(_dropEdits);
   }
@@ -462,6 +465,45 @@ class ChatState extends ChangeNotifier {
   /// BackgroundCommandPane).
   final pane = ValueNotifier<String?>(null);
 
+  /// Says its pane was opened by a press, even on the call already in it
+  /// ([openPane]).
+  final paneOpened = ValueNotifier<int>(0);
+
+  /// Opens the pane of its call [id] (a subagent's, a workflow's, a
+  /// background command's), as a press on its card or row does. Pressed
+  /// again while the other chat's task pane has its place (`openPanes`),
+  /// it takes it back.
+  void openPane(String id) {
+    pane.value = id;
+    paneOpened.value++;
+  }
+
+  /// Whether its side chat's task pane opened after its own task pane or
+  /// browser tab showed: in a room where they'd lie over the transcript
+  /// only the one opened last shows (`openPanes`), so each press opens
+  /// what it names. In the app's memory only.
+  final sideTaskLast = ValueNotifier<bool>(true);
+
+  /// The side chat whose task pane [sideTaskLast] follows.
+  ChatState? _sideHeard;
+
+  void _followSide() {
+    _sideHeard
+      ?..pane.removeListener(_sideTaskOpened)
+      ..paneOpened.removeListener(_sideTaskOpened);
+    _sideHeard = side.value
+      ?..pane.addListener(_sideTaskOpened)
+      ..paneOpened.addListener(_sideTaskOpened);
+  }
+
+  void _sideTaskOpened() {
+    if (_sideHeard?.pane.value != null) sideTaskLast.value = true;
+  }
+
+  void _ownTaskOpened() {
+    if (pane.value != null) sideTaskLast.value = false;
+  }
+
   /// Its open files (ADR 0070): their tabs and the one showing.
   late final files = FileTabs();
 
@@ -591,6 +633,7 @@ class ChatState extends ChangeNotifier {
   void _browsing() {
     tab.value = ChatTab.chat;
     pane.value = null;
+    sideTaskLast.value = false;
     lastTabbed = TabKind.browser;
   }
 
@@ -867,6 +910,9 @@ class ChatState extends ChangeNotifier {
   /// message), and nothing listens to them by then.
   @override
   void dispose() {
+    _sideHeard
+      ?..pane.removeListener(_sideTaskOpened)
+      ..paneOpened.removeListener(_sideTaskOpened);
     unload();
     runs.close();
     ConfigPicks.forget(this);
@@ -880,6 +926,8 @@ class ChatState extends ChangeNotifier {
       editsChanged,
       renaming,
       pane,
+      paneOpened,
+      sideTaskLast,
       filesOpened,
       tab,
       showAsked,

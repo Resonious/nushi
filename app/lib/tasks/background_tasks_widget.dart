@@ -180,7 +180,7 @@ class _CommandRow extends StatelessWidget {
         state: sh.state == 'done' || sh.state == 'running' ? 'done' : sh.state,
         runs: runs,
       ),
-      open: () => chat.pane.value = it.id,
+      open: () => chat.openPane(it.id),
       tooltip: [commandState(it), if (last.isNotEmpty) last].join('\n'),
       stop: runs ? stopButton(context, daemon, chat, it.id) : null,
     );
@@ -220,7 +220,7 @@ class _AgentRow extends StatelessWidget {
         runs: subagentRunning(s),
         worked: () => subagentWorked(sa, running: subagentRunning(s)),
       ),
-      open: () => chat.pane.value = s.call.id,
+      open: () => chat.openPane(s.call.id),
       tooltip: [
         if (s.call.agent.isNotEmpty) s.call.agent,
         if (subagentState(s) case final st when st.isNotEmpty) st,
@@ -268,7 +268,7 @@ class _WorkflowRow extends StatelessWidget {
             : w.state,
         runs: runs && !w.stalled,
       ),
-      open: () => chat.pane.value = it.id,
+      open: () => chat.openPane(it.id),
       tooltip: [
         'Workflow',
         workflowState(w),

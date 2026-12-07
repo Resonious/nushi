@@ -271,7 +271,7 @@ class SubagentLine extends StatelessWidget {
         builder: (context, open, _) => FoldedMarks(
           text: subagentFolded(s),
           builder: (context, found) => Tap(
-            onTap: () => chat.pane.value = s.call.id,
+            onTap: () => chat.openPane(s.call.id),
             tooltip: 'Open its steps',
             fill: failed
                 ? t.crashedSoft

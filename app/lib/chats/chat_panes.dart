@@ -15,10 +15,10 @@ import 'package:nushi/window/beside_fit.dart';
 
 /// The panes that open beside a chat's transcript, left to right, each at
 /// the width it opens at until dragged and its least and most: the side
-/// chat, the Files pane (its viewer and tree, ADR 0123), a subagent's or a
-/// background command's pane (named as the old Wider one was, so a width
-/// dragged then stays) or a workflow's, and the browser, in that one's
-/// place.
+/// chat and its own task's pane, the Files pane (its viewer and tree, ADR
+/// 0123), a subagent's or a background command's pane (named as the old
+/// Wider one was, so a width dragged then stays) or a workflow's, and the
+/// browser, in that one's place.
 abstract final class ChatPanes {
   /// The side chat has no most (it stopped at 640 until 2026-12-02): its
   /// edge is dragged as far as the transcript's least beside it leaves.
@@ -73,6 +73,27 @@ abstract final class ChatPanes {
     cap: double.infinity,
     wide: true,
   );
+
+  /// The side chat's own subagent's or command's pane, right of it: as
+  /// [subagent], under a name of its own, since both can be open at once
+  /// and the layout knows each pane by its name.
+  static const sideSubagent = PaneSpec(
+    'sideSubagent',
+    initial: 264,
+    min: 220,
+    cap: double.infinity,
+    wide: true,
+  );
+
+  /// The side chat's own workflow's pane, as [workflow], by its own name.
+  static const sideWorkflow = PaneSpec(
+    'sideWorkflow',
+    initial: 420,
+    min: 280,
+    cap: double.infinity,
+    wide: true,
+  );
+
   static const browser = PaneSpec(
     'browser',
     initial: 560,
@@ -84,30 +105,66 @@ abstract final class ChatPanes {
 
 /// The panes open beside [chat]'s transcript, left to right, as the chat
 /// view lays them out: a hidden side chat, or an archived chat's, isn't
-/// placed, and a subagent's or a command's pane takes the browser's place.
-/// [files] and [browser] count that pane as open (the room it would take,
-/// when the agent asks for one).
+/// placed, nor is the pane of a task opened in it (its own `pane`), which
+/// lies right of it; a subagent's or a command's pane of the chat's own
+/// takes the browser's place. [files] and [browser] count that pane as
+/// open (the room it would take, when the agent asks for one).
+///
+/// In a [room] where they'd lie over the transcript, the side chat's task
+/// pane and the chat's own task pane or browser don't both show: only the
+/// one opened last ([ChatState.sideTaskLast]), the other still open for
+/// when there's room. Both there, three panes over the transcript would
+/// narrow below the least their rows hold (`squeeze`), and with them over
+/// it the user is in the side chat or in the chat's own pane, not both.
 List<PaneSpec> openPanes(
   ChatState chat,
   Daemon daemon, {
   bool files = false,
   bool browser = false,
+  double room = double.infinity,
 }) {
   final id = chat.pane.value;
   final pane = id != null;
-  return [
-    if (chat.side.value != null && !chat.archived && !chat.sideHidden.value)
-      ChatPanes.side,
+  final side = shownSide(chat);
+  final sideId = side?.pane.value;
+  final sideTask = sideId == null
+      ? null
+      : workflowPaneOpen(side!, sideId)
+      ? ChatPanes.sideWorkflow
+      : ChatPanes.sideSubagent;
+  final own = pane && !browser
+      ? workflowPaneOpen(chat, id)
+            ? ChatPanes.workflow
+            : ChatPanes.subagent
+      : browser || chat.browser.shown.value != null
+      ? ChatPanes.browser
+      : null;
+  final all = [
+    if (side != null) ChatPanes.side,
+    ?sideTask,
     if (files || filesOpen(chat))
       if (filesTree.value) ChatPanes.files else ChatPanes.filesNoTree,
-    if (pane && !browser)
-      if (workflowPaneOpen(chat, id))
-        ChatPanes.workflow
-      else
-        ChatPanes.subagent,
-    if (browser || !pane && chat.browser.shown.value != null) ChatPanes.browser,
+    ?own,
+  ];
+  if (sideTask == null || own == null) return all;
+  final over = chatFit(
+    room: room,
+    panes: all,
+    saved: const {},
+    wantRail: false,
+  ).over;
+  if (!over) return all;
+  final gives = chat.sideTaskLast.value ? own : sideTask;
+  return [
+    for (final p in all)
+      if (p != gives) p,
   ];
 }
+
+/// [chat]'s side chat while it's placed beside the transcript: open, not
+/// hidden, and the chat not archived.
+ChatState? shownSide(ChatState chat) =>
+    chat.archived || chat.sideHidden.value ? null : chat.side.value;
 
 /// [besideFit] for a chat's room with [panes] open: beside a pane dragged
 /// as wide as it's wanted (a subagent's, the preview) the transcript keeps
@@ -134,16 +191,20 @@ BesideFit chatFit({
 }
 
 /// The panes open beside [chat]'s transcript, left to right ([openPanes]),
-/// each at its own remembered width and closed on its own: the side chat,
-/// the Files pane, a subagent's or background command's pane (or the
-/// browser in its place). The Files pane's tab row is [fileTabsKey]'s and
-/// the browser's [browserTabsKey]'s, so each keeps its scroll as its tabs
-/// change. The Files pane or the browser named [cover] is expanded over
-/// all of it (ADR 0094), and [onExpand] toggles a pane's, by its name.
+/// each at its own remembered width and closed on its own: the side chat
+/// and the pane of a task opened in it (its own task, its Stop and reply
+/// the side chat's), the Files pane, a subagent's or background command's
+/// pane (or the browser in its place). The Files pane's tab row is
+/// [fileTabsKey]'s and the browser's [browserTabsKey]'s, so each keeps its
+/// scroll as its tabs change. The Files pane or the browser named [cover]
+/// is expanded over all of it (ADR 0094), and [onExpand] toggles a pane's,
+/// by its name. [room] is the chat area's width, for which of the two task
+/// panes shows when they'd lie over the transcript.
 List<SidePane> chatPanes(
   BuildContext context,
   ChatState chat,
   Daemon daemon, {
+  required double room,
   required GlobalKey fileTabsKey,
   required GlobalKey browserTabsKey,
   required String? cover,
@@ -151,8 +212,9 @@ List<SidePane> chatPanes(
 }) {
   final side = chat.side.value;
   final id = chat.pane.value;
+  final sideId = side?.pane.value;
   return [
-    for (final spec in openPanes(chat, daemon))
+    for (final spec in openPanes(chat, daemon, room: room))
       SidePane.of(
         spec,
         child: switch (spec.name) {
@@ -179,6 +241,12 @@ List<SidePane> chatPanes(
             daemon: daemon,
             id: id!,
             onClose: () => chat.pane.value = null,
+          ),
+          'sideSubagent' || 'sideWorkflow' => taskPane(
+            chat: side!,
+            daemon: daemon,
+            id: sideId!,
+            onClose: () => side.pane.value = null,
           ),
           _ => BrowserPane(
             key: ObjectKey(chat.browser.shown.value),
