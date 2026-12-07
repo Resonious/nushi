@@ -37,7 +37,7 @@ func (s *server) ListAgents(ctx context.Context, req *connect.Request[nushiv1.Li
 		m := s.MCP[info.Name]
 		a := &nushiv1.Agent{Name: info.Name, Title: info.Title, Resume: info.Resume, Mcp: k.MCP, DeleteArchives: info.DeleteArchives,
 			Path: st.Path, Version: st.Version, Problem: st.Problem, SignedIn: st.SignedIn, Ready: st.Ready, Awake: int32(st.Awake),
-			McpUserOnly: m != nil && m.UserOnly(), GoAgentSwitch: st.Own != nil, SignIn: st.SignIn, Expires: info.Expires}
+			McpUserOnly: m != nil && m.UserOnly(), SignIn: st.SignIn, Expires: info.Expires}
 		if m != nil {
 			sh := m.Shape()
 			a.McpShape = &nushiv1.McpShape{Scopes: sh.Scopes, OffSwitch: sh.Switch, Approval: sh.Approval, Sse: sh.SSE,

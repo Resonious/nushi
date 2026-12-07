@@ -74,14 +74,13 @@ func shapeOf(s *nushiv1.McpShape) *shape {
 // agentFacts is what testdata/agents.json says of each agent, in the order
 // ListAgents lists them: the facts the app's FakeDaemon lists them with.
 type agentFacts struct {
-	Name          string `json:"name"`
-	Title         string `json:"title"`
-	McpUserOnly   bool   `json:"mcpUserOnly"`
-	McpShape      *shape `json:"mcpShape"` // nil: Nushi shows none of its MCP servers
-	GoAgentSwitch bool   `json:"goAgentSwitch"`
-	SignIn        string `json:"signIn"`
-	Expires       string `json:"expires"`
-	Adapter       string `json:"adapter"` // its package; "" for none
+	Name        string `json:"name"`
+	Title       string `json:"title"`
+	McpUserOnly bool   `json:"mcpUserOnly"`
+	McpShape    *shape `json:"mcpShape"` // nil: Nushi shows none of its MCP servers
+	SignIn      string `json:"signIn"`
+	Expires     string `json:"expires"`
+	Adapter     string `json:"adapter"` // its package; "" for none
 }
 
 // What the app asks of an agent instead of going by its name: what
@@ -132,8 +131,8 @@ func TestTheAppHearsWhatEachAgentHas(t *testing.T) {
 		if want := a.Name == "ante"; a.McpUserOnly != want {
 			t.Errorf("%s: mcp_user_only %v, want %v", a.Name, a.McpUserOnly, want)
 		}
-		if a.GoAgentSwitch || a.Adapter != nil { // Claude and Codex run through Nushi's Go agents alone
-			t.Errorf("%s: go_agent_switch %v, adapter %v", a.Name, a.GoAgentSwitch, a.Adapter)
+		if a.Adapter != nil { // Claude and Codex run through Nushi's Go agents alone
+			t.Errorf("%s: adapter %v", a.Name, a.Adapter)
 		}
 	}
 	// The app's FakeDaemon lists the agents from the same facts
@@ -144,7 +143,7 @@ func TestTheAppHearsWhatEachAgentHas(t *testing.T) {
 	testcheck.NoErr(t, json.Unmarshal(b, &facts))
 	var got []agentFacts
 	for _, a := range listed {
-		got = append(got, agentFacts{Name: a.Name, Title: a.Title, McpUserOnly: a.McpUserOnly, McpShape: shapeOf(a.McpShape), GoAgentSwitch: a.GoAgentSwitch,
+		got = append(got, agentFacts{Name: a.Name, Title: a.Title, McpUserOnly: a.McpUserOnly, McpShape: shapeOf(a.McpShape),
 			SignIn: a.SignIn, Expires: a.Expires, Adapter: a.GetAdapter().GetPackage()})
 	}
 	if !reflect.DeepEqual(got, facts) {

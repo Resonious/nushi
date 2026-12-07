@@ -19,7 +19,6 @@
       ],
       "projectSwitchShared": false
     },
-    "goAgentSwitch": false,
     "signIn": "",
     "expires": "Claude Code deletes sessions after 30 days by default",
     "adapter": ""
@@ -29,7 +28,6 @@
     "title": "Codex",
     "mcpUserOnly": false,
     "mcpShape": null,
-    "goAgentSwitch": false,
     "signIn": "codex login",
     "expires": "",
     "adapter": ""
@@ -49,7 +47,6 @@
       "checkedScopes": [],
       "projectSwitchShared": false
     },
-    "goAgentSwitch": false,
     "signIn": "",
     "expires": "",
     "adapter": ""
@@ -59,7 +56,6 @@
     "title": "oh-my-pi",
     "mcpUserOnly": false,
     "mcpShape": null,
-    "goAgentSwitch": false,
     "signIn": "",
     "expires": "",
     "adapter": ""
@@ -69,7 +65,6 @@
     "title": "OpenCode",
     "mcpUserOnly": false,
     "mcpShape": null,
-    "goAgentSwitch": false,
     "signIn": "",
     "expires": "",
     "adapter": ""
@@ -79,7 +74,6 @@
     "title": "Pi",
     "mcpUserOnly": false,
     "mcpShape": null,
-    "goAgentSwitch": false,
     "signIn": "",
     "expires": "",
     "adapter": ""
@@ -100,7 +94,6 @@
       "checkedScopes": [],
       "projectSwitchShared": true
     },
-    "goAgentSwitch": false,
     "signIn": "",
     "expires": "",
     "adapter": ""

@@ -46,12 +46,6 @@ type Agent struct {
 	// NoSignIn are the ids of sign-in methods the agent may offer through
 	// ACP that Nushi doesn't (chats' Kind.NoSignIn, ADR 0145).
 	NoSignIn []string
-	// Own says whether the agent runs, for now, through Nushi's own ACP
-	// agent rather than its Adapter, as the user's setting for the agent
-	// says (Codex's Go agent, ADR 0142). It is asked each time, so a change
-	// needs no restart; while it says so, the agent has no Adapter. nil:
-	// never.
-	Own func() bool
 }
 
 // Probe runs a program and returns its stdout: Run's, or a test's. env,
@@ -140,35 +134,13 @@ func (s *Service) Environment(ctx context.Context, maxAge time.Duration) model.S
 	return s.env.Status()
 }
 
-// agent is the agent named name as it runs now (Agent.Own), and whether
-// it is known.
+// agent is the agent named name, and whether it is known.
 func (s *Service) agent(name string) (Agent, bool) {
 	i := slices.IndexFunc(s.agents, func(a Agent) bool { return a.Name == name })
 	if i < 0 {
 		return Agent{}, false
 	}
-	return now(s.agents[i]), true
-}
-
-// WithOwn are the agents that can run through Nushi's own agent (an Own),
-// by name, in the order they're listed.
-func (s *Service) WithOwn() []string {
-	var out []string
-	for _, a := range s.agents {
-		if a.Own != nil {
-			out = append(out, a.Name)
-		}
-	}
-	return out
-}
-
-// now is a as it runs now: through Nushi's own agent, with no adapter,
-// when its Own says so.
-func now(a Agent) Agent {
-	if a.Own != nil && a.Own() {
-		a.Adapter = nil
-	}
-	return a
+	return s.agents[i], true
 }
 
 // List finds every agent, all at once, and tells the chats which are ready.
@@ -176,7 +148,7 @@ func (s *Service) List(ctx context.Context) []Status {
 	out := make([]Status, len(s.agents))
 	var wg sync.WaitGroup
 	for i, a := range s.agents {
-		wg.Go(func() { out[i] = s.find(ctx, now(a)) })
+		wg.Go(func() { out[i] = s.find(ctx, a) })
 	}
 	wg.Wait()
 	s.logFound(out)
@@ -276,8 +248,6 @@ func versionIn(out string) string {
 
 // Run finds what starting the agent named name takes, or says why it
 // can't start. It asks no CLI anything, so it's quick.
-// An agent running through Nushi's own (Agent.Own) has no Program: its
-// Harness starts that agent instead, as Own said when Run asked it.
 func (s *Service) Run(name string) (model.AgentRun, error) {
 	a, ok := s.agent(name)
 	if !ok {

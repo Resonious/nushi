@@ -2962,7 +2962,6 @@ class Agent extends $pb.GeneratedMessage {
     $core.bool? ready,
     $core.int? awake,
     $core.bool? mcpUserOnly,
-    $core.bool? goAgentSwitch,
     $core.String? signIn,
     $core.String? expires,
     McpShape? mcpShape,
@@ -2981,7 +2980,6 @@ class Agent extends $pb.GeneratedMessage {
     if (ready != null) result.ready = ready;
     if (awake != null) result.awake = awake;
     if (mcpUserOnly != null) result.mcpUserOnly = mcpUserOnly;
-    if (goAgentSwitch != null) result.goAgentSwitch = goAgentSwitch;
     if (signIn != null) result.signIn = signIn;
     if (expires != null) result.expires = expires;
     if (mcpShape != null) result.mcpShape = mcpShape;
@@ -3015,7 +3013,6 @@ class Agent extends $pb.GeneratedMessage {
     ..aOB(12, _omitFieldNames ? '' : 'ready')
     ..aI(13, _omitFieldNames ? '' : 'awake')
     ..aOB(15, _omitFieldNames ? '' : 'mcpUserOnly')
-    ..aOB(16, _omitFieldNames ? '' : 'goAgentSwitch')
     ..aOS(17, _omitFieldNames ? '' : 'signIn')
     ..aOS(18, _omitFieldNames ? '' : 'expires')
     ..aOM<McpShape>(19, _omitFieldNames ? '' : 'mcpShape',
@@ -3183,27 +3180,14 @@ class Agent extends $pb.GeneratedMessage {
   @$pb.TagNumber(15)
   void clearMcpUserOnly() => $_clearField(15);
 
-  /// Nushi's Go agent can run it in place of its adapter, as
-  /// Settings.go_agents picks by its name (Settings.codex_go_agent before
-  /// API 142): Settings › Agents shows that switch under it (API 138, ADR
-  /// 0142).
-  @$pb.TagNumber(16)
-  $core.bool get goAgentSwitch => $_getBF(13);
-  @$pb.TagNumber(16)
-  set goAgentSwitch($core.bool value) => $_setBool(13, value);
-  @$pb.TagNumber(16)
-  $core.bool hasGoAgentSwitch() => $_has(13);
-  @$pb.TagNumber(16)
-  void clearGoAgentSwitch() => $_clearField(16);
-
   /// What the user runs in a terminal to sign it in ("codex login"); empty
   /// when Nushi doesn't know (API 139).
   @$pb.TagNumber(17)
-  $core.String get signIn => $_getSZ(14);
+  $core.String get signIn => $_getSZ(13);
   @$pb.TagNumber(17)
-  set signIn($core.String value) => $_setString(14, value);
+  set signIn($core.String value) => $_setString(13, value);
   @$pb.TagNumber(17)
-  $core.bool hasSignIn() => $_has(14);
+  $core.bool hasSignIn() => $_has(13);
   @$pb.TagNumber(17)
   void clearSignIn() => $_clearField(17);
 
@@ -3211,26 +3195,26 @@ class Agent extends $pb.GeneratedMessage {
   /// deletes sessions after 30 days by default"); empty when nothing does
   /// (API 142).
   @$pb.TagNumber(18)
-  $core.String get expires => $_getSZ(15);
+  $core.String get expires => $_getSZ(14);
   @$pb.TagNumber(18)
-  set expires($core.String value) => $_setString(15, value);
+  set expires($core.String value) => $_setString(14, value);
   @$pb.TagNumber(18)
-  $core.bool hasExpires() => $_has(15);
+  $core.bool hasExpires() => $_has(14);
   @$pb.TagNumber(18)
   void clearExpires() => $_clearField(18);
 
   /// What its MCP config has, which Settings › MCP servers offers by (API
   /// 157); unset from an older daemon, where mcp_user_only says it.
   @$pb.TagNumber(19)
-  McpShape get mcpShape => $_getN(16);
+  McpShape get mcpShape => $_getN(15);
   @$pb.TagNumber(19)
   set mcpShape(McpShape value) => $_setField(19, value);
   @$pb.TagNumber(19)
-  $core.bool hasMcpShape() => $_has(16);
+  $core.bool hasMcpShape() => $_has(15);
   @$pb.TagNumber(19)
   void clearMcpShape() => $_clearField(19);
   @$pb.TagNumber(19)
-  McpShape ensureMcpShape() => $_ensure(16);
+  McpShape ensureMcpShape() => $_ensure(15);
 }
 
 /// An agent's adapter.
@@ -8233,8 +8217,6 @@ class Settings extends $pb.GeneratedMessage {
     $core.bool? keepTranscripts,
     $core.int? transcriptDays,
     $core.bool? checkUpdates,
-    $core.bool? codexGoAgent,
-    $core.Iterable<$core.MapEntry<$core.String, $core.bool>>? goAgents,
   }) {
     final result = Settings._();
     if (sleepAfterMinutes != null) result.sleepAfterMinutes = sleepAfterMinutes;
@@ -8242,8 +8224,6 @@ class Settings extends $pb.GeneratedMessage {
     if (keepTranscripts != null) result.keepTranscripts = keepTranscripts;
     if (transcriptDays != null) result.transcriptDays = transcriptDays;
     if (checkUpdates != null) result.checkUpdates = checkUpdates;
-    if (codexGoAgent != null) result.codexGoAgent = codexGoAgent;
-    if (goAgents != null) result.goAgents.addEntries(goAgents);
     return result;
   }
 
@@ -8265,12 +8245,6 @@ class Settings extends $pb.GeneratedMessage {
     ..aOB(3, _omitFieldNames ? '' : 'keepTranscripts')
     ..aI(4, _omitFieldNames ? '' : 'transcriptDays')
     ..aOB(5, _omitFieldNames ? '' : 'checkUpdates')
-    ..aOB(7, _omitFieldNames ? '' : 'codexGoAgent')
-    ..m<$core.String, $core.bool>(8, _omitFieldNames ? '' : 'goAgents',
-        entryClassName: 'Settings.GoAgentsEntry',
-        keyFieldType: $pb.PbFieldType.OS,
-        valueFieldType: $pb.PbFieldType.OB,
-        packageName: const $pb.PackageName('nushi.v1'))
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8348,31 +8322,6 @@ class Settings extends $pb.GeneratedMessage {
   $core.bool hasCheckUpdates() => $_has(4);
   @$pb.TagNumber(5)
   void clearCheckUpdates() => $_clearField(5);
-
-  /// Codex's chats run through Nushi's Go agent (codex-acp-go's codexacp,
-  /// ADR 0142), which needs no Node and nothing set up, instead of the
-  /// codex-acp adapter; off by default. A Codex chat's agent reads it each
-  /// time it starts (a new chat, a reopened or woken one), so chats already
-  /// running keep theirs until then. SetSettings leaves it as it is when not
-  /// given (API 138). Since API 142 it is go_agents["codex"], kept for an
-  /// older app: SetSettings takes whichever of the two differs from what
-  /// is set, as an older app sends go_agents back as it got it.
-  @$pb.TagNumber(7)
-  $core.bool get codexGoAgent => $_getBF(5);
-  @$pb.TagNumber(7)
-  set codexGoAgent($core.bool value) => $_setBool(5, value);
-  @$pb.TagNumber(7)
-  $core.bool hasCodexGoAgent() => $_has(5);
-  @$pb.TagNumber(7)
-  void clearCodexGoAgent() => $_clearField(7);
-
-  /// The agents whose chats run through Nushi's Go agent instead of their
-  /// adapter, by Agent.name: one entry for each agent with a
-  /// go_agent_switch, off by default. An agent's chats read it each time
-  /// their agent starts. SetSettings changes only the agents it names, and
-  /// refuses one without the switch (API 142, ADR 0142).
-  @$pb.TagNumber(8)
-  $pb.PbMap<$core.String, $core.bool> get goAgents => $_getMap(6);
 }
 
 class ListTranscriptsRequest extends $pb.GeneratedMessage {
