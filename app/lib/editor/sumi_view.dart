@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/replies.dart' show ReplyBox;
 import 'package:nushi/controls/menu.dart' show Menu;
 import 'package:nushi/controls/transcript_find.dart' show FindBar;
 import 'package:nushi/editor/blame.dart';
@@ -13,6 +14,7 @@ import 'package:nushi/editor/go_to_line.dart';
 import 'package:nushi/editor/line_changes.dart';
 import 'package:nushi/editor/line_follow.dart';
 import 'package:nushi/editor/source_menu.dart';
+import 'package:nushi/editor/source_reply.dart';
 import 'package:nushi/editor/source_spans.dart' show defaultTabSize;
 import 'package:nushi/editor/sumi_find.dart';
 import 'package:nushi/editor/sumi_keys.dart';
@@ -44,7 +46,8 @@ part 'sumi_view_save.dart';
 /// that differ from it have change marks in the gutter (ADR 0131), with
 /// [blame] a Blame column left of the numbers (issue #78);
 /// pretty-printed JSON's lines aren't the file's, so it has neither.
-/// With [menu] a right-click opens its menu; under a [FindSlot] ⌘F finds
+/// With [menu] a right-click opens its menu, and text selected with the
+/// pointer has Reply over it (`SourceReply`); under a [FindSlot] ⌘F finds
 /// in every line. In the Files pane it opens at the file's kept place
 /// (`file_places.dart`) with its folds (`file_folds.dart`; not for
 /// pretty-printed JSON, whose lines aren't the file's).
@@ -412,11 +415,15 @@ class _CodeTextViewState extends State<CodeTextView>
     return findFrame(
       menu == null
           ? _code(context)
-          : CodeTextMenu(
+          : SourceReply(
               controller: _controller,
               actions: menu,
-              onFind: find?.open,
-              builder: (context, tap) => _code(context, onSecondaryTap: tap),
+              child: CodeTextMenu(
+                controller: _controller,
+                actions: menu,
+                onFind: find?.open,
+                builder: (context, tap) => _code(context, onSecondaryTap: tap),
+              ),
             ),
     );
   }

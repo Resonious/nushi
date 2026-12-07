@@ -132,13 +132,23 @@ Right-click in a file's text in the Files pane to get an editor's menu.
 
 - **Copy**: the selected text.
 - **Copy path**: the file's path with a line, as `docs/roadmap.md:12`: the selection's first line, or the line you clicked.
-- **Quote in reply**: the selected lines go into the chat's message box as a quote, with the file and line numbers. Type your message under it and send.
+- **Quote in reply**: the selected text goes into the chat's message box as a quote, with the file and line numbers. Type your message under it and send.
 - **Find…** (⌘F): find in the file.
 - **Fold all** and **Unfold all**, in a file that shows read-only (see below).
 - **Show blame** or **Hide blame**: turns Blame on or off, as the clock button does.
 - **Show in Finder** (Show in Folder on Linux, Show in Explorer on Windows) and **Open in your editor**, your default text editor.
 
 While you're editing, **Cut** and **Paste** are there too. Copy, Cut and Quote in reply need a selection. Right-clicking inside your selection keeps it; in a read-only file, right-clicking outside it moves the cursor there, as in any text field.
+
+## Reply to part of a file
+
+Select text in a file in the Files pane, as you would in the chat, to comment on just that part.
+
+1. Select the text with the mouse. **Reply** shows over it.
+2. Click **Reply** (or press **R** in a file that shows read-only), and write your comment.
+3. Press Return. The selected text, its file and line numbers, and your comment go into the chat's message box as one quote, to send with your next message.
+
+You stay in the file, so you can select more and add another. Esc closes the box without adding anything. Reply isn't offered in an archived chat, which has no message box.
 
 ## Find in a file
 

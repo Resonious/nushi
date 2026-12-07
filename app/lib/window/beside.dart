@@ -102,6 +102,12 @@ class Beside extends StatefulWidget {
   static bool railHeldOf(BuildContext context) =>
       _scope(context)?.held ?? false;
 
+  /// Whether the pane around [context] hides [main] (the chat, its box):
+  /// lying over it in a room too narrow for both, or over all ([cover]).
+  /// For an event's handler: it registers no dependency.
+  static bool hidesMainOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_PaneScope>()?.hides ?? false;
+
   static _BesideScope? _scope(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_BesideScope>();
 
@@ -425,7 +431,14 @@ class _BesideState extends State<Beside> {
                   left: true,
                   locked: p.name == cover,
                   onDrag: (w) => _dragged(p.name, w),
-                  child: CardFloors(floor: _floor, pane: true, child: p.child),
+                  child: CardFloors(
+                    floor: _floor,
+                    pane: true,
+                    child: _PaneScope(
+                      hides: over || p.name == cover,
+                      child: p.child,
+                    ),
+                  ),
                 ),
                 shadow: over && i == 0,
               ),

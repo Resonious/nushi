@@ -139,15 +139,16 @@ final class ShownFile {
   /// show.
   Future<void> reveal() => native.desktop.reveal(abs);
 
-  /// What its source's right-click menu does (issue 75): a quote goes to
-  /// the chat's box as a reply card, the chat's transcript showing.
+  /// What its source's right-click menu and Reply do (issue 75): a quote
+  /// goes to the chat's box as a reply card, the file staying in sight
+  /// (the pane shows only on the Chat tab, beside the box); none in an
+  /// archived chat or one whose session is gone, which have no box, as
+  /// the transcript offers no Reply there.
   late final menu = SourceActions(
     folder: chat.folder,
     path: path,
-    onQuote: (r) {
-      chat.draft.addReply(r);
-      chat.tab.value = ChatTab.chat;
-    },
+    onQuote: chat.draft.addReply,
+    quotable: () => !chat.archived && !chat.sessionGone,
     onReveal: reveal,
     onOpen: () => native.desktop.openAsText(abs),
     blame: blameEntry,
