@@ -269,9 +269,7 @@ void main() {
   }, variant: onMac);
 
   testWidgets('Reply quotes a selection as Markdown, whatever the setting; '
-      'the box and the sent message show the quote as Markdown', (
-    tester,
-  ) async {
+      'the sent message shows the quote as Markdown', (tester) async {
     copySelectionAs.value = CopyForm.shown;
     const quote = '- Run **the linter** with `FAST=1` set.\n- Then `make test`';
     final d = await _app(tester, [
@@ -281,7 +279,16 @@ void main() {
     await tester.tap(find.text('Reply').last);
     await tester.pump();
     expect(tester.widget<ReplyBox>(find.byType(ReplyBox)).quote, quote);
-    _expectMarkdownIn(find.byType(ReplyBox));
+    // Cut short in the box: the words it shows, run on.
+    expect(
+      find.descendant(
+        of: find.byType(ReplyBox),
+        matching: find.text(
+          '• Run the linter with FAST=1 set. • Then make test',
+        ),
+      ),
+      findsOne,
+    );
     await closeView(tester, d);
 
     final sent = await _app(tester, [

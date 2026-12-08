@@ -8,7 +8,8 @@ import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';
 
 // A reply's quote: shown whole as Markdown, but with no picture or
-// diagram drawn in it.
+// diagram drawn in it; cut short (a card's, the Reply box's) as the words
+// it shows on as many lines, an ellipsis saying more follows.
 
 const _image =
     'See ![a dot](data:image/png;base64,'
@@ -62,5 +63,38 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.byType(MermaidBlock), findsNothing);
+  });
+
+  testWidgets('a quote cut short shows its words on as many lines, an '
+      'ellipsis after; a code block its code', (tester) async {
+    await tester.pumpWidget(
+      themed(
+        const SizedBox(
+          width: 200,
+          child: Column(
+            children: [
+              QuoteBlock(
+                '- first long item here\n- second item\n- third item\n'
+                '- fourth item',
+                maxLines: 2,
+              ),
+              QuoteBlock('```sh\nmake lint\n```\n\nThen more.', maxLines: 1),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final list = tester.widget<Text>(find.textContaining('first long item'));
+    expect(
+      list.data,
+      '• first long item here • second item • third item '
+      '• fourth item',
+    );
+    expect(list.maxLines, 2);
+    expect(list.overflow, TextOverflow.ellipsis);
+    final code = tester.widget<Text>(find.textContaining('make lint'));
+    expect(code.data, 'make lint Then more.');
+    expect(code.maxLines, 1);
   });
 }

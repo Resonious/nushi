@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:markdown_view/markdown_view.dart' show markdownWords;
 import 'package:nushi/composer/composer_parts.dart';
 import 'package:nushi/composer/run_text.dart';
 import 'package:nushi/composer/sent_commands.dart';
@@ -121,7 +122,10 @@ String withReplies(List<Reply> replies, String text) => [
 /// Quoted text, dimmed, on the quotes' soft fill, no bar down its side
 /// (ADR 0111); in a user message's band's colors when [band]. It is
 /// Markdown, as a selection quotes it and the agent reads it, so it shows
-/// as Markdown; with [maxLines], cut at as many of its lines.
+/// as Markdown. With [maxLines] (a card's, the Reply box's), it is cut
+/// short: the words it shows, run on, on as many lines and an ellipsis,
+/// as a cut through Markdown's blocks would slice a line or show only a
+/// code block's bar.
 class QuoteBlock extends StatelessWidget {
   const new(
     this.text, {
@@ -138,21 +142,16 @@ class QuoteBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = NushiTheme.of(context).t;
-    Widget quote = AgentMarkdown(text, typed: band, quoted: true, size: size);
-    if (maxLines case final lines?) {
-      // Its body's lines are 1.5 its size (AgentMarkdown).
-      final line = MediaQuery.textScalerOf(context).scale(size) * 1.5;
-      quote = ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: line * lines),
-        child: UnconstrainedBox(
-          alignment: Alignment.topLeft,
-          constrainedAxis: Axis.horizontal,
-          clipBehavior: Clip.hardEdge,
-          child: quote,
-        ),
-      );
-    }
+    final theme = NushiTheme.of(context);
+    final t = theme.t;
+    final quote = maxLines == null
+        ? AgentMarkdown(text, typed: band, quoted: true, size: size)
+        : Text(
+            markdownWords(text, lineBreaks: true),
+            maxLines: maxLines,
+            overflow: TextOverflow.ellipsis,
+            style: theme.ui(band ? t.userBandMuted : t.textMuted, size: size),
+          );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(

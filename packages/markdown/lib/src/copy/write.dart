@@ -101,6 +101,13 @@ bool _showsLinesAs(String written, String shown) {
   return listEquals(lines(again), lines(shown));
 }
 
+/// The words [markdown] shows, on one line: a bullet as `•`, a code
+/// block as its code, an image or other widget as nothing; for a preview
+/// cut to a few lines.
+String markdownWords(String markdown, {bool lineBreaks = false}) => _squeezed(
+  SlotText.of(markdown, MarkdownConfig(lineBreaks: lineBreaks)).text,
+);
+
 bool _isSpace(int c) => c == 0x20 || c == 0x09 || c == 0x0A;
 
 /// One selection's writing.
