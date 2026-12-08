@@ -29,6 +29,7 @@ import (
 	"github.com/afrase/nushi/internal/daemon"
 	"github.com/afrase/nushi/internal/features/terminals"
 	"github.com/afrase/nushi/internal/filelock"
+	"github.com/afrase/nushi/internal/freehand"
 	"github.com/afrase/nushi/internal/logs"
 	"github.com/afrase/nushi/internal/mcpserver"
 	"github.com/afrase/nushi/internal/pi"
@@ -47,6 +48,10 @@ func main() {
 			f.Main()
 			return
 		}
+	}
+	if len(os.Args) > 1 && os.Args[1] == freehand.Command { // and Freehand
+		freehand.Main()
+		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == claude.AgentCommand { // and Claude, through its Go agent (ADR 0066)
 		if runClaudeAgent() != nil {

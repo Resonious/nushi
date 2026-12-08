@@ -99,12 +99,12 @@ Nushi runs your `opencode acp`. Nothing to set up once `opencode` is on your log
 
 ### Freehand
 
-[Freehand](https://github.com/microsoft/FreeHand) runs through your `freehand acp`. Nothing to set up once `freehand` is on your login shell's `PATH`. Nushi needs Freehand 0.1.3 or newer.
+[Freehand](https://github.com/microsoft/FreeHand) runs through Nushi's thin wrapper `nushid freehand-acp` over your `freehand acp`. Nothing to set up once `freehand` is on your login shell's `PATH`. Nushi needs Freehand 0.1.3 or newer.
 
 - It uses Freehand's own config and login in `~/.freehand` (or `$FREEHAND_HOME`): sign in with `freehand login` in a terminal.
 - **Freehand has no permission prompts and no sandbox**: every command runs with your permissions without asking.
 - Freehand has no project configuration. A folder's `AGENTS.md`, `CLAUDE.md` and project skills load only once you've trusted the folder in a terminal `freehand`.
-- Freehand doesn't list, fork or delete sessions over ACP, and exposes no model or mode selector there. A Freehand chat gets none of Nushi's tools ([MCP servers and skills](mcp-and-skills.md)).
+- Model and reasoning effort come from Freehand's configured provider (`freehand models`, or the active connection's saved model list) and apply to the chat's session without changing your global Freehand config. Freehand doesn't list, fork or delete sessions over ACP, and a Freehand chat gets none of Nushi's tools ([MCP servers and skills](mcp-and-skills.md)).
 - A Freehand chat resumes in a terminal with `freehand --resume <session id>`.
 
 ## Setting up adapters

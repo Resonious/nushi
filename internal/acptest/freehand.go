@@ -1,11 +1,12 @@
 package acptest
 
-// Freehand makes an Agent answer as freehand 0.1.3 (`freehand acp`) does
-// where Nushi's features follow it (docs/facts/freehand.md): it names
-// itself "fake-freehand", advertises loadSession, image, embeddedContext
-// and http MCP with no sessionCapabilities (no list, fork, delete or
-// close), and returns invalid params (-32602) "Session not found." for a
-// session it doesn't have.
+// Freehand makes an Agent answer as `nushid freehand-acp` (wrapping
+// freehand 0.1.3 `freehand acp`) does where Nushi's features follow it
+// (docs/facts/freehand.md): it names itself "fake-freehand", advertises
+// loadSession, image, embeddedContext and http MCP with no
+// sessionCapabilities (no list, fork, delete or close), offers model and
+// reasoning_effort config options, and returns invalid params (-32602)
+// "Session not found." for a session it doesn't have.
 
 func freehandInit() map[string]any {
 	return map[string]any{
@@ -18,4 +19,45 @@ func freehandInit() map[string]any {
 		},
 		"authMethods": []any{},
 	}
+}
+
+func freehandSession(id string) map[string]any {
+	return map[string]any{
+		"sessionId":     id,
+		"configOptions": freehandOptions("", ""),
+	}
+}
+
+func freehandOptions(set, value string) []map[string]any {
+	opts := []map[string]any{
+		{
+			"id":           "model",
+			"name":         "Model",
+			"category":     "model",
+			"type":         "select",
+			"currentValue": "fh-alpha",
+			"options": []map[string]any{
+				{"value": "fh-alpha", "name": "FH Alpha"},
+				{"value": "fh-beta", "name": "FH Beta"},
+			},
+		},
+		{
+			"id":           "reasoning_effort",
+			"name":         "Reasoning effort",
+			"category":     "thought_level",
+			"type":         "select",
+			"currentValue": "high",
+			"options": []map[string]any{
+				{"value": "low", "name": "Low"},
+				{"value": "medium", "name": "Medium"},
+				{"value": "high", "name": "High"},
+			},
+		},
+	}
+	for _, o := range opts {
+		if o["id"] == set {
+			o["currentValue"] = value
+		}
+	}
+	return opts
 }

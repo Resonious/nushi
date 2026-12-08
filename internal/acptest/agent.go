@@ -304,6 +304,9 @@ func (a *Agent) answer(f frame) {
 		if a.Codex {
 			result = codexSession(id)
 		}
+		if a.Freehand {
+			result = freehandSession(id)
+		}
 	case "session/load":
 		time.Sleep(a.LoadDelay)
 		updates, ok := a.History.get(p.Cwd, p.SessionID)
@@ -320,6 +323,9 @@ func (a *Agent) answer(f frame) {
 			}
 		}
 		opened, result = p.SessionID, map[string]any{}
+		if a.Freehand {
+			result = map[string]any{"configOptions": freehandOptions("", "")}
+		}
 	case "session/close", "session/delete":
 		a.mu.Lock()
 		delete(a.cwds, p.SessionID)
@@ -353,12 +359,16 @@ func (a *Agent) answer(f frame) {
 // optionsSet answers session/set_config_option: with every option, as
 // ACP requires (the plain agent has none).
 func (a *Agent) optionsSet(params json.RawMessage) map[string]any {
-	if !a.Codex {
-		return map[string]any{"configOptions": []map[string]any{}}
-	}
 	var set struct{ ConfigID, Value string }
 	_ = json.Unmarshal(params, &set)
-	return map[string]any{"configOptions": codexOptions(set.ConfigID, set.Value)}
+	switch {
+	case a.Codex:
+		return map[string]any{"configOptions": codexOptions(set.ConfigID, set.Value)}
+	case a.Freehand:
+		return map[string]any{"configOptions": freehandOptions(set.ConfigID, set.Value)}
+	default:
+		return map[string]any{"configOptions": []map[string]any{}}
+	}
 }
 
 // list answers session/list a page at a time (the cursor is the next

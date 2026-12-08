@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -10,10 +11,12 @@ import (
 	nushiv1 "github.com/afrase/nushi/internal/gen/nushi/v1"
 )
 
-// A Freehand chat, on the fake shaped like freehand 0.1.3 (`freehand acp`):
-// listed after PiG with its resume and sign-in commands; no fork, rewind,
-// context ask, client MCP or session delete; prompts, tool calls, reopen
-// via session/load and delete work cleanly.
+// A Freehand chat, on the fake shaped like `nushid freehand-acp` wrapping
+// freehand 0.1.3 (`freehand acp`): listed after PiG with its resume and
+// sign-in commands; model and reasoning effort options are offered and
+// remembered across new chats; no fork, rewind, context ask, client MCP or
+// session delete; prompts, tool calls, reopen via session/load and delete
+// work cleanly.
 func TestAFreehandChat(t *testing.T) {
 	ctx := context.Background()
 	dataDir := t.TempDir()
@@ -28,9 +31,23 @@ func TestAFreehandChat(t *testing.T) {
 	}
 
 	id := a.start(&nushiv1.StartChatRequest{Agent: "freehand", Folder: t.TempDir()})
-	if st := a.get(id).Status; st.CanFork || st.CanRewind || st.CanAskContext {
+	snap := a.get(id)
+	if st := snap.Status; st.CanFork || st.CanRewind || st.CanAskContext {
 		t.Errorf("status = %v, want no fork, rewind or context ask", st)
 	}
+	var optIDs []string
+	for _, o := range snap.Config {
+		optIDs = append(optIDs, o.Id+"/"+o.Category)
+	}
+	if got := strings.Join(optIDs, " "); got != "model/model reasoning_effort/thought_level" {
+		t.Errorf("options = %q, want model and reasoning_effort", got)
+	}
+	must(a.c.SetConfigOption(ctx, connect.NewRequest(&nushiv1.SetConfigOptionRequest{ChatId: id, ConfigId: "model", Value: "fh-beta"})))
+	second := a.start(&nushiv1.StartChatRequest{Agent: "freehand", Folder: t.TempDir()})
+	if got := configValue(a.get(second).Config, "model"); got != "fh-beta" {
+		t.Errorf("new Freehand chat started on model %q, want fh-beta", got)
+	}
+
 	a.say(id, "run a tool")
 	if got := transcript(a.get(id).Items); got != "USER_MESSAGE:run a tool:\nTOOL_CALL:output of run a tool:completed\nAGENT_MESSAGE:Ran it.:" {
 		t.Errorf("transcript:\n%s", got)
@@ -44,12 +61,21 @@ func TestAFreehandChat(t *testing.T) {
 	}
 
 	// Freehand has no session/delete, so DeleteChat leaves its history.
-	snap := a.get(id)
+	snap = a.get(id)
 	plan := must(a.c.PlanDeleteChat(ctx, connect.NewRequest(&nushiv1.PlanDeleteChatRequest{ChatId: id})))
 	must(a.c.DeleteChat(ctx, connect.NewRequest(&nushiv1.DeleteChatRequest{ChatId: id})))
 	if plan.DeletesHistory || history.Deleted(snap.Chat.SessionId) {
 		t.Errorf("Delete should keep Freehand's session (plan %v)", plan)
 	}
+}
+
+func configValue(opts []*nushiv1.ConfigOption, id string) string {
+	for _, o := range opts {
+		if o.Id == id {
+			return o.Current
+		}
+	}
+	return ""
 }
 
 // A session Freehand no longer has (its error is invalid params -32602

@@ -1,14 +1,18 @@
-// Package freehand knows what Freehand (freehand 0.1.3, `freehand acp`,
-// github.com/microsoft/FreeHand) does beyond ACP: how to start it, where
-// its home folder is, its folder trust, and its session/load not-found
-// error, as its Harness; the chats feature, which knows nothing of
-// freehand, takes that through its interfaces. What it does is in
-// docs/facts/freehand.md.
+// Package freehand runs Freehand (freehand 0.1.3, `freehand acp`,
+// github.com/microsoft/FreeHand) as one of Nushi's agents. Freehand speaks
+// ACP v1 over stdio, but 0.1.3 exposes no model or reasoning-effort config
+// options over ACP, so Nushi runs it through a thin bridge (`nushid
+// freehand-acp`) that proxies `freehand acp`, lists models via `freehand
+// models`, and updates a session's config.json before reloading it. What
+// Freehand does is in docs/facts/freehand.md.
 package freehand
 
 import (
 	"cmp"
+	"context"
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -18,32 +22,12 @@ import (
 	acp "github.com/afrase/acp-go/unstable"
 
 	"github.com/afrase/nushi/internal/agentproc"
+	"github.com/afrase/nushi/internal/batchfile"
 	"github.com/afrase/nushi/internal/model"
 )
 
-// Harness is freehand as Nushi runs it, for the chats feature's
-// interfaces. Nothing here reads freehand's files.
-type Harness struct{}
-
-// Info is what Harness is. Freehand speaks ACP v1 (`freehand acp`) with
-// loadSession, images and embedded context, and no session/list, fork,
-// delete or config options. It accepts client MCP servers, but exposes
-// them only through its bash tool with no permission prompt or structured
-// MCP tool call, so ClientMCP stays off (ADR 0068, docs/facts/freehand.md).
-func (Harness) Info() model.HarnessInfo {
-	return model.HarnessInfo{Name: "freehand", Title: "Freehand", Resume: "freehand --resume"}
-}
-
-// Start starts the user's freehand (r's CLI) as an ACP agent, in dir (the
-// daemon's folder) and r's environment (the login shell's, ADR 0048), its
-// stderr to log. Closing its input cancels active turns and cleans up its
-// running commands. Freehand reads its own config and credentials
-// (~/.freehand, the environment); Nushi never does.
-func (Harness) Start(dir string, r model.AgentRun, client acp.Client, log *slog.Logger) (*agentproc.Agent, error) {
-	cmd := exec.Command(r.CLI, "acp") //nolint:gosec,noctx // lives until Stop or Close, not a context; the freehand found on PATH
-	cmd.Dir, cmd.Env = dir, r.Env
-	return agentproc.Start(cmd, client, log)
-}
+// Command is the nushid subcommand that runs the bridge.
+const Command = "freehand-acp"
 
 // CLI is freehand's program, Min the oldest Nushi takes (`freehand acp`
 // ships in 0.1.3: docs/facts/freehand.md).
@@ -54,6 +38,32 @@ const (
 
 // Tested are the freehand versions Nushi was built against.
 var Tested = []string{"0.1.3"}
+
+// Harness is freehand as Nushi runs it, for the chats feature's
+// interfaces. Nothing here reads freehand's files.
+type Harness struct{}
+
+// Info is what Harness is. Freehand speaks ACP v1 (`freehand acp`) with
+// loadSession, images and embedded context, and no session/list, fork or
+// delete; the bridge adds model and reasoning-effort config options. It
+// accepts client MCP servers, but exposes them only through its bash tool
+// with no permission prompt or structured MCP tool call, so ClientMCP
+// stays off (ADR 0068, docs/facts/freehand.md).
+func (Harness) Info() model.HarnessInfo {
+	return model.HarnessInfo{Name: "freehand", Title: "Freehand", Resume: "freehand --resume"}
+}
+
+// Start starts the bridge (`nushid freehand-acp`) in dir and r's
+// environment (the login shell's, ADR 0048), its stderr to log. Closing
+// its input shuts down `freehand acp`, which cancels active turns and
+// cleans up running commands.
+func (Harness) Start(dir string, r model.AgentRun, client acp.Client, log *slog.Logger) (*agentproc.Agent, error) {
+	cmd, err := agentproc.SelfCommand(Command, dir, r.Env)
+	if err != nil {
+		return nil, err
+	}
+	return agentproc.Start(cmd, client, log)
+}
 
 // Home is Freehand's data and config folder: $FREEHAND_HOME, else
 // ~/.freehand.
@@ -69,4 +79,34 @@ func Home() string {
 func (Harness) Gone(err error) bool {
 	e, ok := errors.AsType[*acp.Error](err)
 	return ok && e.Code == acp.ErrorCodeInvalidParams && strings.Contains(e.Message, "Session not found")
+}
+
+// warnTo is where warnf writes: the bridge's stderr, a buffer in a test.
+var warnTo io.Writer = os.Stderr
+
+func warnf(format string, args ...any) {
+	_, _ = fmt.Fprintf(warnTo, "freehand-acp: "+format+"\n", args...)
+}
+
+// Main runs the bridge on stdin and stdout: the Command.
+func Main() {
+	bin, err := exec.LookPath(CLI)
+	cfg := Config{Home: Home(), Problem: err}
+	if err == nil {
+		cfg.StartChild = func(client acp.Client) (*acp.AgentConn, error) {
+			cmd := exec.Command(bin, "acp") //nolint:noctx // lives until Shutdown or Close; the freehand found on PATH
+			cmd.Stderr = os.Stderr
+			batchfile.Guard(cmd)
+			return acp.Start(
+				cmd,
+				func(*acp.AgentConn) acp.Client { return client },
+				acp.WithWriteLimit(model.MaxAgentMessage),
+				acp.WithReadLimit(agentproc.MaxRead),
+			)
+		}
+		cfg.ListModels = func(ctx context.Context) ([]modelEntry, error) {
+			return listModels(ctx, bin)
+		}
+	}
+	Serve(os.Stdin, os.Stdout, cfg)
 }

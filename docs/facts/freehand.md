@@ -12,7 +12,7 @@ What Nushi depends on, from reading `microsoft/FreeHand`'s source at 0.1.3 (`mai
 
 **initialize (read)**
 - `protocolVersion` 1, `agentInfo` `{"name": "freehand", "version": "0.1.3"}`, `agentCapabilities`: `loadSession: true`, `promptCapabilities: {image: true, embeddedContext: true}`, `mcpCapabilities: {http: true, sse: false}`, `authMethods: []`.
-- No `sessionCapabilities` (no `session/list`, `fork`, `close`, `delete`, or `resume`) and no `configOptions`, `modes` or `models`.
+- No `sessionCapabilities` (no `session/list`, `fork`, `close`, `delete`, or `resume`) and no `configOptions`, `modes` or `models` from `freehand acp` itself. Nushi runs Freehand through a thin wrapper (`nushid freehand-acp`) that proxies `freehand acp`, lists models with `freehand models` (or the active connection's saved `models` in `config.json`), exposes `model` and `reasoning_effort` config options, and updates `$FREEHAND_HOME/sessions/<id>/config.json` before reloading the session in `freehand acp` (suppressing the duplicate replay updates; if a future Freehand returns native `configOptions`, the wrapper passes them through unchanged).
 - Sign-in is in a terminal: `freehand login`. Nushi does not read `auth.json`.
 
 **Sessions (read)**

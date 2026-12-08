@@ -19,7 +19,7 @@ Read this to find your way in the code, and before you add a package or a file, 
 
 ## Repository map
 
-- `cmd/nushid`: main and the daemon's real leaves (`leaves.go`); the subcommands `ante-acp`, `pi-acp`, `pig-acp` (Nushi's bridges), `claude-acp` (Claude's Go agent), `codex-acp` (Codex's Go agent, off by default; ADR 0142), `tools-mcp` (a chat's tools), `-login`, `-version`.
+- `cmd/nushid`: main and the daemon's real leaves (`leaves.go`); the subcommands `ante-acp`, `pi-acp`, `pig-acp`, `freehand-acp` (Nushi's bridges), `claude-acp` (Claude's Go agent), `codex-acp` (Codex's Go agent, off by default; ADR 0142), `tools-mcp` (a chat's tools), `-login`, `-version`.
 - `internal/features/`: `chats` (sessions, turns, queue, rewind, move, sleep, worktrees, side chats, subagents), `agents` (finding, setting up, removing), `trust` (the trust card), `mcp`, `skills`, `terminals`, `memory`, `remote` (pairing, devices, `push.go`), `jira`, `github`, `preview` (the agent's `show` tool, ADR 0068), `servers` (a folder's dev servers, ADR 0098), `restart` (the daemon stopped for a newer build once idle, ADR 0056), `updates`, `usage` (what each turn used, its cost per turn from the agents' running totals, and the limits agents report; ADR 0136).
 - `internal/api`: the Connect handlers (`api.Version`); generated code in `internal/gen` and `app/lib/gen`.
 - `internal/daemon`: the daemon's one composition (`Start`, from its `Leaves`), which main and `internal/e2e` share; `daemontest` the leaves as fakes.
