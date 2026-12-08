@@ -46,7 +46,7 @@ const (
 	// fit with room to spare.
 	maxBlameOutput = 16 << 20
 	// maxAuthor and maxSubject cap the text anyone who made a commit
-	// chose, as GetGitHubCommits caps a commit's (docs/security.md).
+	// chose, as GetGitHubCommits caps a commit's (docs/security/git.md).
 	maxAuthor  = 256
 	maxSubject = 1 << 10
 )

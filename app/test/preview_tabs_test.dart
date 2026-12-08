@@ -382,8 +382,9 @@ void main() {
     }
   }
 
-  // A name is anyone's: a bidi override in it shows (docs/security.md), so
-  // invoice\u202efdp.sh can't read as invoicehs.pdf.
+  // A name is anyone's: a bidi override in it shows
+  // (docs/security/daemon.md), so invoice\u202efdp.sh can't read as
+  // invoicehs.pdf.
   const bidi = 'docs/invoice\u202efdp.sh';
   const shown = 'invoice\ufffdfdp.sh';
 

@@ -7,7 +7,7 @@ name: Sign the Mac app
 # inside out, checks the app and its new zip, deletes the keychain, and uploads the zip and its .sha256 as the artifact
 # `artifact` names (none for CI). The secrets reach the import step's environment only. Without a secret or a test
 # certificate the zip goes on as the build made it, signed ad hoc, unless packaging/signing-cert.sha256 is there, which
-# fails it. security.md's Release signing says who holds the key and what is left exposed.
+# fails it. docs/security/updates-and-releases.md says who holds the key and what is left exposed.
 on:
   workflow_call:
     inputs:

@@ -205,9 +205,10 @@ func (s *Service) find(id string) *server {
 // Pick says which entry Start starts: by Name (without case, the first
 // of it) or, with Name "", by Index (List's). With Hash, only while the
 // entry is the one listed with it (Row.Hash): the user runs what the menu
-// showed, never what the file says since (docs/security.md). Agent says
-// the chat's agent starts it (its preview_start, ADR 0100): only by a
-// name fit for its text, and once it answers the Mac is asked to show it.
+// showed, never what the file says since
+// (docs/security/terminals-and-servers.md). Agent says the chat's agent
+// starts it (its preview_start, ADR 0100): only by a name fit for its
+// text, and once it answers the Mac is asked to show it.
 type Pick struct {
 	Name  string
 	Index int

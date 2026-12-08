@@ -162,10 +162,11 @@ enum RuleLists {
   }
 }
 
-/// A file's preview sends and keeps no cookies (docs/security.md): WebKit
-/// takes a `file:` page's frames and requests as first party, so in the one
-/// store browser tabs share with previews they'd carry the tabs' logins. A
-/// content rule list strips cookies both ways, for that web view only.
+/// A file's preview sends and keeps no cookies
+/// (docs/security/web-views.md): WebKit takes a `file:` page's frames and
+/// requests as first party, so in the one store browser tabs share with
+/// previews they'd carry the tabs' logins. A content rule list strips
+/// cookies both ways, for that web view only.
 enum PreviewCookies {
   private static let rules = #"[{"trigger":{"url-filter":".*"},"action":{"type":"block-cookies"}}]"#
 
@@ -179,11 +180,12 @@ enum PreviewCookies {
   }
 }
 
-/// A browser tab's block on this Mac and the local network (docs/security.md):
-/// a content rule list, made by lib/browser/browser_local.dart, that blocks every load
-/// of a local address unless the page on top is local, or a site let through.
-/// One list at a time per web view: a new one (the sites changed) takes the
-/// old one's place once it's compiled, so there's never a moment without.
+/// A browser tab's block on this Mac and the local network
+/// (docs/security/web-views.md): a content rule list, made by
+/// lib/browser/browser_local.dart, that blocks every load of a local address
+/// unless the page on top is local, or a site let through. One list at a
+/// time per web view: a new one (the sites changed) takes the old one's
+/// place once it's compiled, so there's never a moment without.
 /// Only the rules asked for last are put on: older ones that finish
 /// compiling after them (the sites changed twice quickly) are dropped, so a
 /// site taken off stays off.
@@ -213,7 +215,8 @@ enum LocalNetwork {
 
 /// What a browser tab's ⋯ menu asks of WebKit (lib/browser/browser_menu.dart): the
 /// page in sight as a PNG, and every site's data gone from WebKit's default
-/// store, the one browser tabs and file previews share (docs/security.md).
+/// store, the one browser tabs and file previews share
+/// (docs/security/web-views.md).
 enum BrowserData {
   /// The plugin's web view as it's on screen, the part in sight only, as
   /// PNG data, or an error.

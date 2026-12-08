@@ -9,8 +9,8 @@ import 'package:xml/xml.dart';
 // An SVG image in Markdown (issue 69): someone else's file, drawn by
 // flutter_svg, which runs no script, only after it passes [svgRefusal]:
 // it loads nothing outside itself and holds nothing a browser would run.
-// One that doesn't pass shows as its alt text. docs/security.md says what
-// is refused.
+// One that doesn't pass shows as its alt text.
+// docs/security/running-agents.md says what is refused.
 
 /// The largest SVG drawn in Markdown.
 const int maxSvgBytes = 1 << 20;

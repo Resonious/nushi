@@ -674,7 +674,8 @@ void main() {
   testWidgets('a row shows a bidi override in its name and its tooltip', (
     tester,
   ) async {
-    // invoice\u202efdp.sh would read as invoicehs.pdf (docs/security.md).
+    // invoice\u202efdp.sh would read as invoicehs.pdf
+    // (docs/security/daemon.md).
     const name = 'invoice\u202efdp.sh';
     await tester.pumpWidget(
       themed(

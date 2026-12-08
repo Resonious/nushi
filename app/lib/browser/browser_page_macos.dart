@@ -107,9 +107,9 @@ Future<void> _committed(MethodCall call) async {
 /// no window a script opens by itself (a link with a target loads in the
 /// tab), and like a file's preview no script message handlers, so nothing
 /// from the page reaches Nushi. It shares WebKit's default data store with
-/// file previews (docs/security.md). It tells [tab] its address (as a load
-/// commits, [PageAddress]) and title as the page moves, and loads nothing
-/// if it can't see the commits or block the local network
+/// file previews (docs/security/web-views.md). It tells [tab] its address
+/// (as a load commits, [PageAddress]) and title as the page moves, and loads
+/// nothing if it can't see the commits or block the local network
 /// ([blockLocalNetwork]) before its first load.
 class BrowserPage implements BrowserHost {
   new(this.tab) : _page = PageAddress(tab) {
@@ -139,7 +139,7 @@ class BrowserPage implements BrowserHost {
     // No setOnSSlAuthError: a certificate WebKit doesn't trust fails the
     // page (WebKit's default handling), with no way past it (ADR 0094).
     // The camera and microphone, refused: the plugin's default asks macOS,
-    // and Nushi declares neither (docs/security.md).
+    // and Nushi declares neither (docs/security/web-views.md).
     unawaited(_c.setOnPlatformPermissionRequest((r) => unawaited(r.deny())));
     // The Swift side stands in front of the plugin's navigation delegate,
     // so it goes on once that's set; the native view exists once a call to

@@ -205,7 +205,8 @@ void main() {
 
   // A file's preview shares WebKit's store with browser tabs, and WebKit
   // takes a file: page's frames as first party: it asks the Swift side to
-  // strip its web view's cookies before anything loads (docs/security.md).
+  // strip its web view's cookies before anything loads
+  // (docs/security/web-views.md).
   testWidgets('a file’s preview asks for its web view’s cookies off', (
     tester,
   ) async {
@@ -316,7 +317,7 @@ void main() {
 
   // Browser tabs load any site now (ADR 0094) and share WebKit's store
   // with file previews: a site a tab signed in to must never load as a
-  // preview's main frame, a press or not (docs/security.md).
+  // preview's main frame, a press or not (docs/security/web-views.md).
   test('a file’s preview loads no site in its view, what a browser tab '
       'would', () {
     const p = '/repo/out/page.html';

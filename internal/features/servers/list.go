@@ -192,7 +192,8 @@ func (sv *server) row() Row {
 }
 
 // flagged is the keys of env that change what a command runs, whatever
-// it says (docs/security.md): NODE_OPTIONS, PATH, DYLD_* and LD_*.
+// it says (docs/security/terminals-and-servers.md): NODE_OPTIONS, PATH,
+// DYLD_* and LD_*.
 func flagged(env map[string]string) []string {
 	var out []string
 	for k := range env {

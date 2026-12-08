@@ -6,8 +6,8 @@ name: Release
 # until it is published. Run it by hand to rebuild an existing release's files. The app (macOS), the Linux app (on each
 # architecture: Flutter doesn't cross-build), the relays (Linux, with the web app) build in parallel jobs, beside the
 # check; publish attaches them once all are built and the commit is checked, then casks writes the casks, undraft
-# makes the release public and tap pushes them (security.md's Releases says what runs with which token; its Release
-# signing, how the sign job signs the app on a runner of its own). A published
+# makes the release public and tap pushes them (docs/security/updates-and-releases.md says what runs with which
+# token, and how the sign job signs the app on a runner of its own). A published
 # release is a draft while it builds (draft makes it one at once, undraft public again once its files and casks are
 # there), so neither the update check nor the casks offer it without its files; one whose run fails stays a draft
 # (withdraw makes sure). CI builds, installs and starts the Linux app, and builds the relays with the web app, with
