@@ -1,0 +1,20 @@
+# The open maps kept in hand-written Go, which tools/go-rules allows: each
+# line is a file, the declaration in it that holds a map[string]any, and
+# why it stays one (docs/agents/conventions.md's Typed messages, not maps).
+# Anything else a message builds or reads is a struct. A map stays only
+# where unknown keys must survive a round trip (another tool's file Nushi
+# edits, an agent's _meta passed through), or the library's own type is
+# one, behind a named type read through small typed functions. Test files
+# and test helper packages (*test) are left out.
+
+internal/model/meta.go Meta: ACP's _meta; acp-go's Meta fields are map[string]any, the library's own type, and _meta is open by the protocol
+internal/features/mcp/change.go serverConfig: an MCP server's config, of any key the agent takes, which must reach the agent's file as it came
+internal/features/mcp/change.go serverConfig.object: an object nested in that config, as encoding/json decodes one
+internal/antemcp/antemcp.go serverConfig: a server's config in Ante's file, of any key Ante takes, written back as a decoded object always was
+internal/codexskills/config.go table: Codex's config.toml as decoded, of any keys, compared whole before and after an edit
+internal/ompskills/config.go settings: omp's config.yml as decoded, of any keys and shapes, compared whole before and after an edit
+internal/opencode/config.go Config: opencode's config, of any keys, which the trust card walks whole and the skills page compares whole
+internal/opencodetrust/config.go object: an object of opencode's config, read as written (a struct would match keys in any case)
+internal/claudetrust/claudetrust.go hasHooksKey: anyone's front matter, walked whole as yaml.v3 decodes any document, for a hooks key at any depth
+internal/store/shape.go remove: a state file's JSON of any shape, walked to take out the one value of the wrong shape
+tools/claude-record/play.go object: scenarios' and the agent's JSON, which the recorder walks whole without knowing its keys

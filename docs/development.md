@@ -44,6 +44,7 @@ tools/linux-smoke.sh dist/nushi-1.2.0-linux-amd64.tar.gz  # install and start it
 
 `make lint` runs:
 
+- `tools/go-rules` (first in `make lint-go`): a `map[string]any` (or `map[string]interface{}`) in hand-written Go fails, named with its line and declaration, unless `tools/go-rules/open-maps.txt` names that declaration with why the open map stays, and so does an entry there that names none any more; so does a func named `Main` outside package `main` ([`agents/conventions.md`](agents/conventions.md)'s Go). Test files, test helper packages (a folder named `*test`), `testdata`, generated code and the app are left out;
 - golangci-lint (with gofmt and goimports) and govulncheck;
 - `make lint-linux`: every Go package linted (golangci-lint, which type-checks it, tests included, and vets it) with `GOOS=linux CGO_ENABLED=0`, so macOS-only code outside a `_darwin.go` file fails (ADR 0097) and the `_linux.go` files, which the Mac's lint never sees, are linted (ADR 0101);
 - `make lint-windows`: every Go package built, vetted and linted (golangci-lint on amd64) with `GOOS=windows CGO_ENABLED=0`, tests included, so a Unix-only call outside a `_unix.go` or `_unix_test.go` file fails and the `_windows.go` files and their tests are checked on any OS (ADR 0124);
