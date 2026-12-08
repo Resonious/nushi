@@ -42,6 +42,11 @@ internal/opencode/config.go ParseConfig: reads opencode's config into a Config
 internal/opencodeskills/switch.go policies: the policies list of opencode's config
 internal/opencodeskills/switch.go withPolicies: the config with a new policies list, every other key kept
 internal/opencodetrust/config.go *: the trust card's walk over opencode's config for what it runs, whose keys a struct would match in any case
+internal/freehand/config.go sessionConfig: a Freehand session's config.json, of any key, which a model or effort pick writes back with every key it held
+internal/freehand/config.go sessionConfig.text: a string in that config
+internal/freehand/config.go sessionConfig.object: an object nested in that config, as encoding/json decodes one
+internal/freehand/config.go sessionConfig.value: a value in that config as decoded, copied on or compared whole
+internal/freehand/config.go sessionConfig.set: a key of that config changed, every other key kept
 
 # Anyone's document of any shape, walked whole.
 internal/claudetrust/claudetrust.go hasHooksKey: anyone's front matter, walked whole as yaml.v3 decodes any document, for a hooks key at any depth

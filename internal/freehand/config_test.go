@@ -149,8 +149,8 @@ func TestSessionConfigBytes(t *testing.T) {
 	// A pick that moves a session with a transcript to another provider
 	// is refused, and writes nothing.
 	testcheck.Write(t, filepath.Join(home, "sessions", sid, "transcript.json"), `{"items":[{"role":"user"}]}`)
-	_, _, _, err = b.prepareSessionConfig(sid, "model", "claude-birch-2")
-	if e, ok := errors.AsType[*acp.Error](err); !ok || e.Code != acp.ErrorCodeInvalidParams {
-		t.Errorf("provider switch mid-session = %v", err)
+	_, prev, _, err = b.prepareSessionConfig(sid, "model", "claude-birch-2")
+	if e, ok := errors.AsType[*acp.Error](err); !ok || e.Code != acp.ErrorCodeInvalidParams || prev != nil {
+		t.Errorf("provider switch mid-session = %v, %q", err, prev)
 	}
 }

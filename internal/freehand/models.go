@@ -2,6 +2,7 @@ package freehand
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -145,11 +146,11 @@ func readModelsCache(home string) modelsCache {
 // savedConnectionModels returns the explicit model list configured on the
 // session's active connection in $FREEHAND_HOME/config.json, if any and if
 // the connection still matches the session's provider/gateway.
-func savedConnectionModels(home string, sessionCfg map[string]any) []string {
+func savedConnectionModels(home string, sessionCfg sessionConfig) []string {
 	if home == "" {
 		return nil
 	}
-	connID, _ := sessionCfg["connection_id"].(string)
+	connID := sessionCfg.text("connection_id")
 	if connID == "" {
 		return nil
 	}
@@ -159,8 +160,8 @@ func savedConnectionModels(home string, sessionCfg map[string]any) []string {
 	}
 	var settings struct {
 		Connections map[string]struct {
-			Models []string       `json:"models"`
-			Config map[string]any `json:"config"`
+			Models []string      `json:"models"`
+			Config sessionConfig `json:"config"`
 		} `json:"connections"`
 	}
 	if json.Unmarshal(raw, &settings) != nil {
@@ -170,10 +171,12 @@ func savedConnectionModels(home string, sessionCfg map[string]any) []string {
 	if !ok || len(profile.Models) == 0 || profile.Config == nil {
 		return nil
 	}
-	if !sameJSON(sessionCfg["gateway"], profile.Config["gateway"]) {
+	gateway, _ := sessionCfg.value("gateway")
+	savedGateway, _ := profile.Config.value("gateway")
+	if !sameJSON(gateway, savedGateway) {
 		return nil
 	}
-	if sessionCfg["gateway"] == nil && !sameConnection(sessionCfg, profile.Config) {
+	if gateway == nil && !sameConnection(sessionCfg, profile.Config) {
 		return nil
 	}
 	var out []string
@@ -193,19 +196,13 @@ func sameJSON(a, b any) bool {
 	return errA == nil && errB == nil && bytes.Equal(ab, bb)
 }
 
-func sameConnection(a, b map[string]any) bool {
-	str := func(m map[string]any, k, def string) string {
-		if v, _ := m[k].(string); v != "" {
-			return v
-		}
-		return def
+func sameConnection(a, b sessionConfig) bool {
+	normBase := func(c sessionConfig) string {
+		return strings.TrimRight(c.text("api_base"), "/")
 	}
-	normBase := func(m map[string]any) string {
-		return strings.TrimRight(str(m, "api_base", ""), "/")
-	}
-	return str(a, "provider", "openai-responses") == str(b, "provider", "openai-responses") &&
+	return cmp.Or(a.text("provider"), "openai-responses") == cmp.Or(b.text("provider"), "openai-responses") &&
 		normBase(a) == normBase(b) &&
-		str(a, "api_key_env", "") == str(b, "api_key_env", "")
+		a.text("api_key_env") == b.text("api_key_env")
 }
 
 // effortsFor returns the reasoning effort levels Freehand offers for model
@@ -321,14 +318,13 @@ func absInt(x int) int {
 
 // gatewayRoute mirrors Freehand's session.gateway_route for a gateway
 // config object (with non-empty api_base).
-func gatewayRoute(model string, gw map[string]any) (provider, apiBase string, ok bool) {
-	base, _ := gw["api_base"].(string)
-	base = strings.TrimRight(base, "/")
+func gatewayRoute(model string, gw sessionConfig) (provider, apiBase string, ok bool) {
+	base := strings.TrimRight(gw.text("api_base"), "/")
 	if base == "" {
 		return "", "", false
 	}
 	if strings.Contains(model, "claude-") {
-		anthBase, _ := gw["anthropic_api_base"].(string)
+		anthBase := gw.text("anthropic_api_base")
 		if anthBase == "" {
 			anthBase = strings.TrimSuffix(base, "/v1")
 		}

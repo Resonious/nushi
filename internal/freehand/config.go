@@ -15,6 +15,43 @@ import (
 	"github.com/afrase/nushi/internal/regularfile"
 )
 
+// sessionConfig is a Freehand session's config.json, and a connection's
+// config in $FREEHAND_HOME/config.json, which has the same keys. It is
+// Freehand's own file, of any key, and a pick writes it back with every
+// key it held (TestSessionConfigBytes), so it stays a map, read and
+// changed only through the methods below (tools/go-rules/open-maps.txt).
+type sessionConfig map[string]any
+
+// text is the string under key, "" when key holds none.
+func (c sessionConfig) text(key string) string {
+	s, _ := c[key].(string)
+	return s
+}
+
+// object is the object under key: the same map, so a change to it is a
+// change to c; nil when key holds none.
+func (c sessionConfig) object(key string) sessionConfig {
+	o, _ := c[key].(map[string]any) // as encoding/json decodes an object
+	return o
+}
+
+// value is what key holds, as encoding/json decoded it, and whether key
+// is there at all.
+func (c sessionConfig) value(key string) (any, bool) {
+	v, ok := c[key]
+	return v, ok
+}
+
+// set puts v under key.
+func (c sessionConfig) set(key string, v any) {
+	c[key] = v
+}
+
+// keys are c's keys, sorted.
+func (c sessionConfig) keys() []string {
+	return slices.Sorted(maps.Keys(c))
+}
+
 // prepareSessionConfig reads $FREEHAND_HOME/sessions/<sid>/config.json,
 // applies the model or reasoning_effort change, and returns the path,
 // previous bytes (for rollback), and updated JSON bytes.
@@ -34,7 +71,7 @@ func (b *bridge) prepareSessionConfig(sid, key, value string) (cfgPath string, p
 	if err != nil {
 		return "", nil, nil, &acp.Error{Code: acp.ErrorCodeInvalidParams, Message: "Session not found."}
 	}
-	var cfg map[string]any
+	var cfg sessionConfig
 	if err := json.Unmarshal(prev, &cfg); err != nil || cfg == nil {
 		return "", nil, nil, &acp.Error{Code: acp.ErrorCodeInternalError, Message: "Session config is invalid JSON."}
 	}
@@ -50,68 +87,62 @@ func (b *bridge) prepareSessionConfig(sid, key, value string) (cfgPath string, p
 	return filepath.Join(sessionsDir, sid, "config.json"), prev, next, nil
 }
 
-func applyConfigChange(root *os.Root, sid string, cfg map[string]any, cache modelsCache, key, value string) error {
+func applyConfigChange(root *os.Root, sid string, cfg sessionConfig, cache modelsCache, key, value string) error {
 	switch key {
 	case "model":
-		if gw, ok := cfg["gateway"].(map[string]any); ok {
+		if gw := cfg.object("gateway"); gw != nil {
 			if prov, base, routed := gatewayRoute(value, gw); routed {
-				oldProv, _ := cfg["provider"].(string)
+				oldProv := cfg.text("provider")
 				if oldProv != "" && oldProv != prov && sessionHasTranscript(root, sid) {
 					return &acp.Error{
 						Code:    acp.ErrorCodeInvalidParams,
 						Message: fmt.Sprintf("Switching from %s to %s mid-session isn't supported over ACP; start a new chat.", oldProv, prov),
 					}
 				}
-				cfg["provider"] = prov
-				cfg["api_base"] = base
+				cfg.set("provider", prov)
+				cfg.set("api_base", base)
 			}
 		}
-		cfg["model"] = value
+		cfg.set("model", value)
 		applyModelOptions(cfg, cache, value)
-		apiBase, _ := cfg["api_base"].(string)
-		offered := effortsFor(cache, apiBase, value)
-		if cur, _ := cfg["reasoning_effort"].(string); cur != "" {
+		offered := effortsFor(cache, cfg.text("api_base"), value)
+		if cur := cfg.text("reasoning_effort"); cur != "" {
 			if fitted := fitEffort(cur, offered); fitted != "" {
-				cfg["reasoning_effort"] = fitted
+				cfg.set("reasoning_effort", fitted)
 			}
 		}
 		return nil
 	case "reasoning_effort":
-		modelName, _ := cfg["model"].(string)
-		apiBase, _ := cfg["api_base"].(string)
-		offered := effortsFor(cache, apiBase, modelName)
+		modelName := cfg.text("model")
+		offered := effortsFor(cache, cfg.text("api_base"), modelName)
 		if len(offered) == 0 || !slices.Contains(offered, value) {
 			return &acp.Error{
 				Code:    acp.ErrorCodeInvalidParams,
 				Message: fmt.Sprintf("%s does not accept reasoning effort %q.", modelName, value),
 			}
 		}
-		cfg["reasoning_effort"] = value
+		cfg.set("reasoning_effort", value)
 		return nil
 	default:
 		return &acp.Error{Code: acp.ErrorCodeInvalidParams, Message: fmt.Sprintf("unsupported config option %q", key)}
 	}
 }
 
-func applyModelOptions(cfg map[string]any, cache modelsCache, modelName string) {
-	if defaults, ok := cfg["model_defaults"].(map[string]any); ok {
-		for _, k := range []string{"context_window", "max_output_tokens", "request_extra", "service_tier", "reasoning_effort"} {
-			if v, exists := defaults[k]; exists {
-				cfg[k] = v
-			}
+func applyModelOptions(cfg sessionConfig, cache modelsCache, modelName string) {
+	defaults := cfg.object("model_defaults")
+	for _, k := range []string{"context_window", "max_output_tokens", "request_extra", "service_tier", "reasoning_effort"} {
+		if v, exists := defaults.value(k); exists {
+			cfg.set(k, v)
 		}
 	}
-	if allOpts, ok := cfg["model_options"].(map[string]any); ok {
-		if perModel, ok := allOpts[modelName].(map[string]any); ok {
-			for k, v := range perModel {
-				if v != nil {
-					cfg[k] = v
-				}
-			}
+	perModel := cfg.object("model_options").object(modelName)
+	for _, k := range perModel.keys() {
+		if v, _ := perModel.value(k); v != nil {
+			cfg.set(k, v)
 		}
 	}
 	if m, ok := cache.Models[modelName]; ok && m.ContextWindow > 0 {
-		cfg["context_window"] = m.ContextWindow
+		cfg.set("context_window", m.ContextWindow)
 	}
 }
 
@@ -130,7 +161,7 @@ func sessionHasTranscript(root *os.Root, sid string) bool {
 	return json.Unmarshal(raw, &bare) == nil && len(bare) > 0
 }
 
-func (b *bridge) readSessionConfig(sid string) map[string]any {
+func (b *bridge) readSessionConfig(sid string) sessionConfig {
 	if err := validateSessionID(sid); err != nil || b.cfg.Home == "" {
 		return nil
 	}
@@ -147,7 +178,7 @@ func (b *bridge) readSessionConfig(sid string) map[string]any {
 	if err != nil {
 		return nil
 	}
-	var cfg map[string]any
+	var cfg sessionConfig
 	if json.Unmarshal(raw, &cfg) != nil {
 		return nil
 	}
@@ -159,9 +190,9 @@ func (b *bridge) buildOptions(ctx context.Context, sid string) []acp.SessionConf
 	if cfg == nil {
 		return nil
 	}
-	currentModel, _ := cfg["model"].(string)
-	apiBase, _ := cfg["api_base"].(string)
-	currentEffort, _ := cfg["reasoning_effort"].(string)
+	currentModel := cfg.text("model")
+	apiBase := cfg.text("api_base")
+	currentEffort := cfg.text("reasoning_effort")
 	cache := readModelsCache(b.cfg.Home)
 
 	var entries []modelEntry
@@ -176,11 +207,9 @@ func (b *bridge) buildOptions(ctx context.Context, sid string) []acp.SessionConf
 	} else {
 		entries = slices.Clone(b.discoveredModels(ctx))
 	}
-	if opts, ok := cfg["model_options"].(map[string]any); ok {
-		for _, id := range slices.Sorted(maps.Keys(opts)) {
-			if id != "" && !slices.ContainsFunc(entries, func(e modelEntry) bool { return e.ID == id }) {
-				entries = append(entries, modelEntry{ID: id, Name: id})
-			}
+	for _, id := range cfg.object("model_options").keys() {
+		if id != "" && !slices.ContainsFunc(entries, func(e modelEntry) bool { return e.ID == id }) {
+			entries = append(entries, modelEntry{ID: id, Name: id})
 		}
 	}
 	if currentModel != "" && !slices.ContainsFunc(entries, func(e modelEntry) bool { return e.ID == currentModel }) {
