@@ -122,7 +122,7 @@ func (p *proc) stopped() error {
 
 // call sends a command and waits for its response; its data goes into out
 // (unless nil).
-func (p *proc) call(ctx context.Context, cmd map[string]any, out any) error {
+func (p *proc) call(ctx context.Context, cmd command, out any) error {
 	_, err := p.callWritten(ctx, cmd, out, func() {})
 	return err
 }
@@ -131,15 +131,14 @@ func (p *proc) call(ctx context.Context, cmd map[string]any, out any) error {
 // response, and calls written once cmd has gone to pi (or failed to):
 // what must reach pi after it waits for that (a Stop's abort after its
 // turn's prompt).
-func (p *proc) callWritten(ctx context.Context, cmd map[string]any, out any, written func()) (after int, err error) {
+func (p *proc) callWritten(ctx context.Context, cmd command, out any, written func()) (after int, err error) {
 	p.mu.Lock()
 	p.next++
 	id := "n" + strconv.Itoa(p.next)
 	ch := make(chan response, 1)
 	p.waiting[id] = ch
 	p.mu.Unlock()
-	cmd["id"] = id
-	err = p.write(cmd)
+	err = p.write(cmd.withID(id))
 	written()
 	if err != nil {
 		p.mu.Lock()
@@ -148,7 +147,7 @@ func (p *proc) callWritten(ctx context.Context, cmd map[string]any, out any, wri
 		return 0, err
 	}
 	start := time.Now()
-	defer func() { debugf("rpc %v took=%s", cmd["type"], time.Since(start).Round(time.Millisecond)) }()
+	defer func() { debugf("rpc %v took=%s", cmd.kind(), time.Since(start).Round(time.Millisecond)) }()
 	select {
 	case resp, ok := <-ch:
 		switch {

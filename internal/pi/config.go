@@ -27,7 +27,7 @@ type state struct {
 func (s *session) options(ctx context.Context, st *state) ([]acp.SessionConfigOption, error) {
 	if st == nil {
 		st = &state{}
-		if err := s.p.call(ctx, map[string]any{"type": "get_state"}, st); err != nil {
+		if err := s.p.call(ctx, getState, st); err != nil {
 			return nil, err
 		}
 	}
@@ -41,10 +41,10 @@ func (s *session) options(ctx context.Context, st *state) ([]acp.SessionConfigOp
 	var levels struct {
 		Levels []string `json:"levels"`
 	}
-	if err := s.p.call(ctx, map[string]any{"type": "get_available_models"}, &models); err != nil {
+	if err := s.p.call(ctx, getAvailableModels, &models); err != nil {
 		return nil, err
 	}
-	if err := s.p.call(ctx, map[string]any{"type": "get_available_thinking_levels"}, &levels); err != nil {
+	if err := s.p.call(ctx, getAvailableThinkingLevels, &levels); err != nil {
 		return nil, err
 	}
 	type value = acp.SessionConfigSelectOption
@@ -79,11 +79,11 @@ func (s *session) setOption(ctx context.Context, id, value string) ([]acp.Sessio
 		if !ok {
 			return nil, fmt.Errorf("no model %q", value)
 		}
-		if err := s.p.call(ctx, map[string]any{"type": "set_model", "provider": provider, "modelId": model}, nil); err != nil {
+		if err := s.p.call(ctx, setModelCmd{ModelID: model, Provider: provider}, nil); err != nil {
 			return nil, err
 		}
 	case "thinking":
-		if err := s.p.call(ctx, map[string]any{"type": "set_thinking_level", "level": value}, nil); err != nil {
+		if err := s.p.call(ctx, setThinkingLevelCmd{Level: value}, nil); err != nil {
 			return nil, err
 		}
 	default:
@@ -118,7 +118,7 @@ func (b *bridge) usage(s *session) {
 			Window int64  `json:"contextWindow"`
 		} `json:"contextUsage"`
 	}
-	if s.p.call(ctx, map[string]any{"type": "get_session_stats"}, &st) != nil || st.Context.Window == 0 {
+	if s.p.call(ctx, getSessionStats, &st) != nil || st.Context.Window == 0 {
 		return
 	}
 	s.mu.Lock()
@@ -147,7 +147,7 @@ func (b *bridge) commands(s *session) {
 			Description string `json:"description"`
 		} `json:"commands"`
 	}
-	if s.p.call(ctx, map[string]any{"type": "get_commands"}, &r) != nil {
+	if s.p.call(ctx, getCommands, &r) != nil {
 		return
 	}
 	cmds := slices.Clone(ownCommands)

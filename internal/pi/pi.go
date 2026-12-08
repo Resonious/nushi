@@ -323,11 +323,11 @@ func tilde(p string) string {
 // ForkAt says how to fork a session at a message, if the agent is the
 // bridge: its own meta, which cuts after the turn that has the message
 // (pi forks before a message of the user's).
-func (h Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) map[string]any {
+func (h Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) meta {
 	if init.AgentInfo == nil || init.AgentInfo.Name != h.AgentName() {
 		return nil
 	}
-	return func(messageID string) map[string]any {
-		return map[string]any{"pi": map[string]any{"afterMessage": messageID}}
+	return func(messageID string) meta {
+		return piMeta(forkMeta{AfterMessage: messageID})
 	}
 }

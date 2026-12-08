@@ -53,7 +53,7 @@ func (s *session) ask(r uiRequest) {
 	default:
 		return // nothing to answer
 	}
-	answer := map[string]any{"type": "extension_ui_response", "id": r.ID, "cancelled": true}
+	var answer uiResponse = uiCancelled{Cancelled: true, ID: r.ID, Type: uiResponseType}
 	if s.b.elicits.Load() {
 		ctx, cancel := s.b.ctx, context.CancelFunc(func() {})
 		if r.Timeout > 0 {
@@ -70,9 +70,9 @@ func (s *session) ask(r uiRequest) {
 			if v := resp.Accept.Content["answer"].String; v != nil {
 				got = *v
 			}
-			answer = map[string]any{"type": "extension_ui_response", "id": r.ID, "value": got}
+			answer = uiValue{ID: r.ID, Type: uiResponseType, Value: got}
 			if r.Method == "confirm" {
-				answer = map[string]any{"type": "extension_ui_response", "id": r.ID, "confirmed": got == "Yes"}
+				answer = uiConfirmed{Confirmed: got == "Yes", ID: r.ID, Type: uiResponseType}
 			}
 		}
 	}

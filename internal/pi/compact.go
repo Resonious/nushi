@@ -67,15 +67,11 @@ func (s *session) runOwn(ctx context.Context, name, arg string) (*acp.PromptResp
 		var err error
 		switch {
 		case name == "compact":
-			cmd := map[string]any{"type": "compact"}
-			if arg != "" {
-				cmd["customInstructions"] = arg
-			}
-			_, err = s.p.callWritten(ctx, cmd, nil, sent)
+			_, err = s.p.callWritten(ctx, compactCmd{CustomInstructions: arg}, nil, sent)
 		case arg == "":
 			err = errors.New("give the name after /name")
 		default:
-			_, err = s.p.callWritten(ctx, map[string]any{"type": "set_session_name", "name": arg}, nil, sent)
+			_, err = s.p.callWritten(ctx, setSessionNameCmd{Name: arg}, nil, sent)
 		}
 		if err != nil && name == "compact" {
 			// pi writes compaction_end before its answer, but the answer

@@ -157,7 +157,7 @@ func (d Dirs) list(cwd, cursor string) acp.ListSessionsResponse {
 	for _, s := range page {
 		title, messages := summary(s.file)
 		resp.Sessions = append(resp.Sessions, acp.SessionInfo{SessionID: acp.SessionID(s.ID), Cwd: s.Cwd, Title: title,
-			UpdatedAt: s.updated.UTC().Format(time.RFC3339), Meta: map[string]any{"messageCount": messages}})
+			UpdatedAt: s.updated.UTC().Format(time.RFC3339), Meta: listMeta(messages)})
 	}
 	if next := from + len(page); next < len(found) {
 		resp.NextCursor = strconv.Itoa(next)
@@ -225,7 +225,7 @@ func branch(ctx context.Context, p *proc) ([]entry, error) {
 		Entries []entry `json:"entries"`
 		Leaf    *string `json:"leafId"`
 	}
-	if err := p.call(ctx, map[string]any{"type": "get_entries"}, &r); err != nil {
+	if err := p.call(ctx, getEntries, &r); err != nil {
 		return nil, err
 	}
 	byID := map[string]entry{}
@@ -246,8 +246,8 @@ func branch(ctx context.Context, p *proc) ([]entry, error) {
 }
 
 // sentMeta is a replayed message's _meta: when pi saved it (model.SentMeta).
-func sentMeta(m *message) map[string]any {
-	return map[string]any{model.SentMeta: time.UnixMilli(m.Timestamp).UTC().Format(time.RFC3339Nano)}
+func sentMeta(m *message) meta {
+	return meta{model.SentMeta: time.UnixMilli(m.Timestamp).UTC().Format(time.RFC3339Nano)}
 }
 
 // replay sends the client the conversation of the session pi opened:
@@ -353,7 +353,7 @@ func (b *bridge) fork(ctx context.Context, id acp.SessionID, cwd, after string) 
 }
 
 func (b *bridge) forkOn(ctx context.Context, p *proc, cwd, after string) (*session, []acp.SessionConfigOption, error) {
-	cmd := map[string]any{"type": "clone"}
+	var cmd command = cloneCmd
 	if after != "" {
 		entries, err := branch(ctx, p)
 		if err != nil {
@@ -367,7 +367,7 @@ func (b *bridge) forkOn(ctx context.Context, p *proc, cwd, after string) (*sessi
 		}
 		for _, e := range entries[i+1:] {
 			if e.Message != nil && e.Message.Role == "user" {
-				cmd = map[string]any{"type": "fork", "entryId": e.ID}
+				cmd = forkCmd{EntryID: e.ID}
 				break
 			}
 		}
