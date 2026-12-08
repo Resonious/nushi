@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in Nushi doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a chat with ...
+        2. Click ...
+  - type: input
+    id: version
+    attributes:
+      label: Nushi version
+      description: From Settings, or `nushid -version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options:
+        - macOS
+        - Linux
+        - Windows
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      description: Only if it matters.
+      options:
+        - Claude
+        - Codex
+        - Ante
+        - oh-my-pi
+        - OpenCode
+        - Pi
+        - PiG
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or a screenshot
+      description: Remove tokens, private paths and private code before pasting. The daemon's log is nushid.log (Settings › Logs).
