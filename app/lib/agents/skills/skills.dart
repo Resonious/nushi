@@ -161,7 +161,9 @@ class _SkillsViewState extends State<SkillsView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [pickers, search],
                     )
+                  // At the top: level with the pickers' first line.
                   : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(child: pickers),
                         const SizedBox(width: 12),
@@ -207,8 +209,13 @@ class _SkillsViewState extends State<SkillsView> {
       if (list.loaded && r.noSkills.isNotEmpty)
         Text(r.noSkills, style: muted)
       else ...[
-        if (list.loaded && !any)
-          Text('No skills or plugins match', style: muted),
+        // Only for a search (an empty list shows its groups' None); a
+        // group's own space under it, so it doesn't run into the next.
+        if (list.loaded && query.isNotEmpty && !any)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Text('No skills or plugins match', style: muted),
+          ),
         if (list.loaded)
           for (final MapEntry(key: from, value: skills) in groups.entries)
             if (from == 'shared')

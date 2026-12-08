@@ -8,6 +8,7 @@ import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// [path] with the home folder as "~".
@@ -70,6 +71,33 @@ class FolderMenuField extends StatelessWidget {
   final String folder;
   final ValueChanged<String> onShow;
 
+  bool get _scratch =>
+      daemon.chats.values.any((c) => c.scratch && c.folder == folder);
+
+  static TextStyle _nameStyle(NushiTheme theme, ControlSize size) =>
+      theme.ui(theme.t.text, size: size.text, weight: FontWeight.w500);
+
+  /// The narrowest this field is worth drawing at where [context] is: its
+  /// name whole and a few of its path's letters ([_NameAndPath.least]).
+  double leastWidth(BuildContext context) {
+    final theme = NushiTheme.of(context);
+    final size = ControlSize.of(context);
+    final (name, dir) = folderParts(folder, scratch: _scratch);
+    final named = textWidth(
+      context,
+      name,
+      _nameStyle(theme, size),
+      merge: false,
+    );
+    return MenuField.chrome(size) +
+        size.icon +
+        _iconGap +
+        named +
+        (dir.isEmpty ? 0 : _NameAndPath.gap + _NameAndPath.least);
+  }
+
+  static const _iconGap = 6.0;
+
   Future<void> _choose() async {
     final f = await getDirectoryPath(confirmButtonText: 'Show');
     if (f != null) onShow(f);
@@ -80,9 +108,7 @@ class FolderMenuField extends StatelessWidget {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     final size = ControlSize.of(context);
-    final scratch = daemon.chats.values.any(
-      (c) => c.scratch && c.folder == folder,
-    );
+    final scratch = _scratch;
     final (name, dir) = folderParts(folder, scratch: scratch);
     return MenuField(
       tooltip: scratch ? '' : tildePath(folder),
@@ -95,16 +121,12 @@ class FolderMenuField extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.folder_outlined, size: size.icon, color: t.textSecondary),
-          const SizedBox(width: 6),
+          const SizedBox(width: _iconGap),
           Flexible(
             child: _NameAndPath(
               name,
               dir,
-              nameStyle: theme.ui(
-                t.text,
-                size: size.text,
-                weight: FontWeight.w500,
-              ),
+              nameStyle: _nameStyle(theme, size),
               pathStyle: theme.ui(t.textMuted, size: size.text - 1),
             ),
           ),
@@ -114,9 +136,10 @@ class FolderMenuField extends StatelessWidget {
   }
 }
 
-/// A folder's [name], then its [path] muted, cut in the middle ("~/Dev…
-/// /site") so its start and end both stay; with no room for a few of the
-/// path's letters, the name alone, cut at its end.
+/// A folder's [name], then its [path] muted, cut in the middle as
+/// [pathThatFits] cuts it ("~/…/clients/site"), its start and end kept;
+/// where fewer than six of its letters would show, the name alone, cut at
+/// its end (the field's tooltip says the whole folder).
 class _NameAndPath extends StatelessWidget {
   const new(
     this.name,
@@ -130,14 +153,14 @@ class _NameAndPath extends StatelessWidget {
   final TextStyle nameStyle;
   final TextStyle pathStyle;
 
-  static const _gap = 6.0;
+  static const gap = 6.0;
 
-  /// Below this, the path isn't worth showing.
-  static const _least = 40.0;
+  /// The room for the path a field wants at least ([FolderMenuField
+  /// .leastWidth]): a few folders' letters.
+  static const least = 80.0;
 
   @override
   Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
     final nameText = Text(
       name,
       style: nameStyle,
@@ -147,16 +170,23 @@ class _NameAndPath extends StatelessWidget {
     if (path.isEmpty) return nameText;
     return LayoutBuilder(
       builder: (context, box) {
-        final room = box.maxWidth - _width(name, nameStyle, scaler) - _gap;
-        if (room < _least) return nameText;
+        final room = box.maxWidth - textWidth(context, name, nameStyle) - gap;
+        // pathThatFits cuts a path that ends in its slash; this one's
+        // drawn without.
+        final slashed = path.endsWith('/') ? path : '$path/';
+        final fit = room <= 0
+            ? ''
+            : pathThatFits(context, slashed, pathStyle, room, least: 6);
+        final shown = path.endsWith('/') ? fit : _unslash(fit);
+        if (shown.isEmpty) return nameText;
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(name, style: nameStyle, maxLines: 1),
-            const SizedBox(width: _gap),
+            const SizedBox(width: gap),
             Flexible(
               child: Text(
-                cutMiddle(path, pathStyle, room, scaler: scaler),
+                shown,
                 style: pathStyle,
                 maxLines: 1,
                 softWrap: false,
@@ -170,44 +200,7 @@ class _NameAndPath extends StatelessWidget {
   }
 }
 
-double _width(String text, TextStyle style, TextScaler scaler) {
-  final p = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: TextDirection.ltr,
-    textScaler: scaler,
-    maxLines: 1,
-  )..layout();
-  final w = p.width;
-  p.dispose();
-  return w;
-}
-
-/// [text] as wide as [max] at most in [style]: whole if it fits, else its
-/// start and end with "…" between, as much of each as fits.
-String cutMiddle(
-  String text,
-  TextStyle style,
-  double max, {
-  TextScaler scaler = TextScaler.noScaling,
-}) {
-  if (_width(text, style, scaler) <= max) return text;
-  String cut(int keep) {
-    final head = (keep + 1) ~/ 2;
-    return '${text.substring(0, head)}…'
-        '${text.substring(text.length - (keep - head))}';
-  }
-
-  var (lo, hi) = (0, text.length - 1);
-  while (lo < hi) {
-    final mid = (lo + hi + 1) ~/ 2;
-    if (_width(cut(mid), style, scaler) <= max) {
-      lo = mid;
-    } else {
-      hi = mid - 1;
-    }
-  }
-  return cut(lo);
-}
+String _unslash(String s) => s.endsWith('/') ? s.substring(0, s.length - 1) : s;
 
 /// The chat's folder (in a worktree, its repository's): its name, then its
 /// parent path, dimmed, on one line or, [stacked], on two. A click offers
