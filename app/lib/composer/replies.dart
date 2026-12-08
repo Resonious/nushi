@@ -133,6 +133,7 @@ class QuoteBlock extends StatelessWidget {
     this.maxLines,
     this.size = 12,
     this.band = false,
+    this.markdown = true,
   });
 
   final String text;
@@ -140,16 +141,19 @@ class QuoteBlock extends StatelessWidget {
   final double size;
   final bool band;
 
+  /// Whether [text] is Markdown; else it shows as written (a file's).
+  final bool markdown;
+
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
-    final quote = maxLines == null
+    final quote = maxLines == null && markdown
         ? AgentMarkdown(text, typed: band, quoted: true, size: size)
         : Text(
-            markdownWords(text, lineBreaks: true),
+            markdown ? markdownWords(text, lineBreaks: true) : text,
             maxLines: maxLines,
-            overflow: TextOverflow.ellipsis,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
             style: theme.ui(band ? t.userBandMuted : t.textMuted, size: size),
           );
     return Container(
@@ -362,10 +366,15 @@ class ReplyBox extends StatefulWidget {
     super.key,
     this.onCancel,
     this.onTyped,
+    this.quoteIsMarkdown = true,
   });
 
   final String quote;
   final void Function(Reply) onReply;
+
+  /// Whether [quote] is Markdown (a transcript's selection) or text shown
+  /// as written (a file's, which the source view quotes).
+  final bool quoteIsMarkdown;
 
   /// Whether the reply holds text (spaces aside), each time that changes,
   /// and false when a box with text goes: on touch the transcript keeps a
@@ -442,7 +451,16 @@ class _ReplyBoxState extends State<ReplyBox> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              QuoteBlock(widget.quote.trim(), maxLines: 2),
+              QuoteBlock(
+                widget.quoteIsMarkdown
+                    ? widget.quote.trim()
+                    // A file's first line keeps its indent.
+                    : widget.quote
+                          .replaceFirst(RegExp(r'^(?:[ \t]*\n)+'), '')
+                          .trimRight(),
+                maxLines: 2,
+                markdown: widget.quoteIsMarkdown,
+              ),
               // In a short window the field gives way, and scrolls.
               Flexible(
                 child: Row(

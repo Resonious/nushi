@@ -195,6 +195,7 @@ class _SourceReplyState extends State<SourceReply> {
                 : RepaintBoundary(
                     child: ReplyBox(
                       quote: reply.shown,
+                      quoteIsMarkdown: false,
                       onReply: (r) => widget.actions.quote(context, (
                         quote: reply.card.quote,
                         text: r.text,
