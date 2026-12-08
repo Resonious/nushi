@@ -36,7 +36,7 @@ class _CopySelectionAreaState extends State<CopySelectionArea> {
   }
 
   KeyEventResult _key(FocusNode _, KeyEvent e) =>
-      copyKeys(e, form: copySelectionAs.value, text: _text, control: true);
+      copyKeys(e, form: copyForm(), text: _text, control: true);
 
   @override
   Widget build(BuildContext context) => SelectionArea(
@@ -47,7 +47,7 @@ class _CopySelectionAreaState extends State<CopySelectionArea> {
           anchors: region.contextMenuAnchors,
           buttonItems: selectionMenuItems(
             region,
-            form: copySelectionAs.value,
+            form: copyForm(),
             text: _text,
           ),
         ),

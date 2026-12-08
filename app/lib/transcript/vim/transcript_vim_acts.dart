@@ -32,12 +32,11 @@ abstract interface class VimSelection {
 /// toast, the Reply box, the side chat.
 extension _Acts on TranscriptVim {
   /// `y` and ⌘C: the selection to the clipboard in the setting's form
-  /// ([copySelectionAs]), or with [other] (⇧⌘C) in the other, the
+  /// ([copyForm]), or with [other] (⇧⌘C) in the other, the
   /// "Copied" toast, then Normal with the cursor at the selection's
   /// start.
   void _yank({bool other = false}) {
-    final form = copySelectionAs.value;
-    final text = _selection?.copyText(other ? form.other : form) ?? '';
+    final text = _selection?.copyText(copyForm(other: other)) ?? '';
     if (text.isEmpty) return _flash(VimHint.nothing);
     _copy(text);
     final w = _walk();
@@ -61,7 +60,7 @@ extension _Acts on TranscriptVim {
     if (w == null || at == null || root == null) return;
     final (from, to) = lineEnds(w, at, linesDown(w, at, count - 1));
     selectSpots(root, w, anchor: from, cursor: to, anchorFirst: true);
-    final text = _selection?.copyText(copySelectionAs.value) ?? '';
+    final text = _selection?.copyText(copyForm()) ?? '';
     clearSpots(root);
     if (text.isEmpty) return _flash(VimHint.nothing);
     _copy(text);

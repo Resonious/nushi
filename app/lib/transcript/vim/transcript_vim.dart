@@ -16,7 +16,7 @@ import 'package:nushi/keys/vim_bindings.dart';
 import 'package:nushi/keys/vim_key_names.dart' show vimKeysText;
 import 'package:nushi/motion/bottom_follower.dart';
 import 'package:nushi/settings/settings.dart'
-    show copySelectionAs, vimBindings, vimKeys, vimKeysOn;
+    show copyForm, vimBindings, vimKeys, vimKeysOn;
 import 'package:nushi/transcript/copy_selection.dart' show CopyForm;
 import 'package:nushi/transcript/vim/transcript_cursor.dart';
 import 'package:nushi/transcript/vim/transcript_flat.dart';

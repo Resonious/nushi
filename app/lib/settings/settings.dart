@@ -497,6 +497,14 @@ final Pref<CopyForm> copySelectionAs = _enum(
   CopyForm.markdown,
 );
 
+/// The form a copy of a selection takes: the setting's
+/// ([copySelectionAs]), or the other with [other] (⇧⌘C, the menu's second
+/// Copy). Every copy of a selection reads it here.
+CopyForm copyForm({bool other = false}) {
+  final form = copySelectionAs.value;
+  return other ? form.other : form;
+}
+
 /// Whether the transcript takes Vim keys (off at first; desktop only, read
 /// as [vimKeysOn]): with it on, Esc in the message box puts a cursor in
 /// the transcript to move and select from the keyboard, and Control+C

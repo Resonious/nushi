@@ -215,7 +215,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
 
   /// The form ⌘C and the menu's Copy copy in, the setting's
   /// ([copySelectionAs]); ⇧⌘C and the second Copy give the other.
-  CopyForm get _form => copySelectionAs.value;
+  CopyForm get _form => copyForm();
 
   /// The selection as Markdown, whatever the setting: what Reply quotes
   /// and a side chat gets, since the agent reads a quote as Markdown.
