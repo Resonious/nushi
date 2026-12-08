@@ -95,14 +95,11 @@ func (Harness) Gone(err error) bool {
 // takes (`_meta.jetbrains.air.fork`, ADR 0020), which codex-acp honored
 // for any client and codexacp reads the same. Codex cuts the fork after
 // the whole turn that has the message.
-func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) map[string]any {
+func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) meta {
 	if init.AgentInfo == nil || init.AgentInfo.Name != codexacp.Name {
 		return nil
 	}
-	return func(messageID string) map[string]any {
-		return map[string]any{"jetbrains": map[string]any{"air": map[string]any{
-			"fork": map[string]any{"version": 1, "messageId": messageID}}}}
-	}
+	return forkAtMeta
 }
 
 // ToolCall reads a command's output, which the agent sends a client
@@ -112,25 +109,23 @@ func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) map[s
 // in a fence, after "Exit code N" when it failed. Only the output's last
 // 64 KiB is kept, said so above it. A call without either is left as it
 // is. An MCP call gets its server and tool, and kind "other" (readMCP).
-func (Harness) ToolCall(it *model.Item, meta map[string]any, input json.RawMessage) (ownText bool) {
+func (Harness) ToolCall(it *model.Item, m meta, input json.RawMessage) (ownText bool) {
 	readMCP(it, input)
-	out, _ := meta["terminal_output_delta"].(map[string]any)
-	exit, ok := meta["terminal_exit"].(map[string]any)
-	if out == nil && !ok {
+	t := readTerminal(m)
+	if !t.HasOutput && !t.Exited {
 		return false
 	}
-	data, _ := out["data"].(string)
-	it.Output = keep(it.Output + data)
+	it.Output = keep(it.Output + t.Output)
 	body, cut := strings.CutPrefix(it.Output, notShown+"\n")
 	it.Text = toolcall.Fence(body)
 	if cut {
 		it.Text = notShown + "\n\n" + it.Text
 	}
-	switch code, isCode := exit["exit_code"].(float64); {
-	case isCode && code != 0:
-		it.Text = fmt.Sprintf("Exit code %d\n\n%s", int(code), it.Text)
-	case ok && !isCode && exit["signal"] != nil:
-		it.Text = fmt.Sprintf("Ended by signal %v\n\n%s", exit["signal"], it.Text)
+	switch {
+	case t.ExitCode != nil && *t.ExitCode != 0:
+		it.Text = fmt.Sprintf("Exit code %d\n\n%s", int(*t.ExitCode), it.Text)
+	case t.Exited && t.ExitCode == nil && t.Signal != nil:
+		it.Text = fmt.Sprintf("Ended by signal %s\n\n%s", *t.Signal, it.Text)
 	}
 	return true
 }
