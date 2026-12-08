@@ -421,7 +421,8 @@ class _Line {
 
   /// Emphasis and strike from [at] to [end], stepping over [skip] (in
   /// order): CommonMark's delimiter runs, flanking rules and nesting, an
-  /// opener matching only a closer of its own character and length.
+  /// opener matching only a closer of its own character and length. A
+  /// strike is one tilde each side or two, as GFM's in the transcript.
   void _emphasis(int at, int end, List<_Region> skip) {
     final pos = <int>[];
     final keys = <int>[];
@@ -449,7 +450,7 @@ class _Line {
         j++;
       }
       final n = j - i;
-      if (which == 2 ? n == 2 : n <= 3) {
+      if (which == 2 ? n <= 2 : n <= 3) {
         final prev = i > 0 ? t.codeUnitAt(i - 1) : _newline;
         final next = j < t.length ? t.codeUnitAt(j) : _newline;
         final left =

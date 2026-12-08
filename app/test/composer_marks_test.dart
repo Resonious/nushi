@@ -25,7 +25,10 @@ void main() {
     ('italic, underscores', 'an _odd_ one', ['italic _|odd|_']),
     ('bold italic', '***loud***', ['boldItalic ***|loud|***']),
     ('strike', 'was ~~old~~ new', ['strike ~~|old|~~']),
-    ('one tilde is text', 'about ~5 or ~6~', []),
+    ('one tilde strikes too', 'about ~5 or ~6~', ['strike ~|6|~']),
+    ('one tilde each side', '~one~ tilde', ['strike ~|one|~']),
+    ('tildes in a word', 'x~~y~~z', ['strike ~~|y|~~']),
+    ('spaced tildes are text', '~ a ~', []),
     ('inline code', 'run `make` now', ['code `|make|`']),
     ('double backticks hold markers', '``**x**`` y', ['code ``|**x**|``']),
     (

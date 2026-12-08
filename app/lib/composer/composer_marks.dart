@@ -20,7 +20,7 @@ enum MarkKind {
   /// `***both***` or `___both___`.
   boldItalic,
 
-  /// `~~struck~~`.
+  /// `~~struck~~` or `~struck~`.
   strike,
 
   /// `[text](url)`: its open marker is the `[`, its close one `](url)`.
