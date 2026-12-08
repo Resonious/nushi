@@ -3,8 +3,10 @@ package freehand
 import (
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	acp "github.com/afrase/acp-go/unstable"
@@ -56,4 +58,29 @@ func TestHome(t *testing.T) {
 	if got := Home(); got != custom {
 		t.Errorf("FREEHAND_HOME Home = %s, want %s", got, custom)
 	}
+}
+
+// With no freehand on PATH, initialize says so in the words the other
+// bridges use for a missing CLI, not Go's exec error.
+func TestServeBridgeWithoutFreehand(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("FREEHAND_HOME", t.TempDir())
+	old := warnTo
+	t.Cleanup(func() { warnTo = old })
+
+	cToBReader, cToBWriter := io.Pipe()
+	bToCReader, bToCWriter := io.Pipe()
+	served := make(chan struct{})
+	go func() {
+		defer close(served)
+		ServeBridge(cToBReader, bToCWriter, io.Discard)
+	}()
+	conn := acp.NewAgentConn(bToCReader, cToBWriter, func(*acp.AgentConn) acp.Client { return &recordingClient{} })
+	_, err := conn.Initialize(t.Context(), &acp.InitializeRequest{ProtocolVersion: 1})
+	if err == nil || !strings.Contains(err.Error(), "Freehand isn't installed: there's no freehand on PATH") {
+		t.Errorf("initialize = %v", err)
+	}
+	_ = conn.Close()
+	_ = cToBWriter.Close()
+	<-served
 }

@@ -101,6 +101,9 @@ func warnf(format string, args ...any) {
 func ServeBridge(in io.Reader, out, errOut io.Writer) {
 	warnTo = errOut
 	bin, err := exec.LookPath(CLI)
+	if err != nil {
+		err = errors.New("Freehand isn't installed: there's no freehand on PATH")
+	}
 	cfg := Config{Home: Home(), Problem: err}
 	var started atomic.Pointer[agentproc.Piped]
 	if err == nil {
