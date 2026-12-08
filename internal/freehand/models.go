@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/afrase/nushi/internal/procgroup"
 	"github.com/afrase/nushi/internal/regularfile"
@@ -76,6 +77,15 @@ func listModels(ctx context.Context, bin string, timeout time.Duration) ([]model
 	return parseModelsOutput(out.String()), nil
 }
 
+// modelSlug says id can be a slug in `freehand models`' lines: one word
+// (no space, which the line's format puts between slug and name), with
+// no control character and no parenthesis (which marks the name).
+func modelSlug(id string) bool {
+	return id != "" && !strings.ContainsFunc(id, func(r rune) bool {
+		return unicode.IsSpace(r) || unicode.IsControl(r) || r == '(' || r == ')'
+	})
+}
+
 type limitedWriter struct {
 	w    io.Writer
 	left int64
@@ -94,7 +104,11 @@ func (l *limitedWriter) Write(p []byte) (int, error) {
 }
 
 // parseModelsOutput reads `freehand models` stdout: one model per line,
-// either "<slug>" or "<slug>  (<display name>)".
+// either "<slug>" or "<slug>  (<display name>)". That format isn't
+// recorded in docs/facts/freehand.md, so a line whose slug isn't one
+// (modelSlug) is skipped: a heading, a sentence or a warning is left out
+// of the picker rather than offered as a model to write to a session's
+// config.json.
 func parseModelsOutput(out string) []modelEntry {
 	var models []modelEntry
 	seen := map[string]bool{}
@@ -110,7 +124,7 @@ func parseModelsOutput(out string) []modelEntry {
 				name = disp
 			}
 		}
-		if id == "" || seen[id] {
+		if !modelSlug(id) || seen[id] {
 			continue
 		}
 		seen[id] = true

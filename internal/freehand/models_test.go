@@ -20,6 +20,31 @@ func TestParseModelsOutput(t *testing.T) {
 	}
 }
 
+// What `freehand models` prints isn't recorded (docs/facts/freehand.md),
+// so a line that isn't one slug, alone or before "  (<name>)", is no
+// model: a heading, a sentence, a bullet, a table row or a warning is
+// left out of the picker rather than offered as a model to write to the
+// session's config.json.
+func TestParseModelsOutputSkipsWhatIsNoSlug(t *testing.T) {
+	out := "Available models:\n" +
+		"meadow-1\n" +
+		"- meadow-9\n" +
+		"meadow-4 (Meadow Four)\n" +
+		"No credentials found for this connection\n" +
+		"warning: \x1b[33mcache is stale\x1b[0m\n" +
+		"meadow\x07bell\n" +
+		"meadow-5\tMeadow Five\n" +
+		"  (Nameless)\n" +
+		"oak/meadow-2@default  (Meadow Two)\n"
+	want := []modelEntry{
+		{ID: "meadow-1", Name: "meadow-1"},
+		{ID: "oak/meadow-2@default", Name: "Meadow Two"},
+	}
+	if got := parseModelsOutput(out); !slices.Equal(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
 func TestEffortsForAndFit(t *testing.T) {
 	cache := modelsCache{
 		Efforts: map[string]map[string]string{
