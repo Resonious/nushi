@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,6 +76,30 @@ List<(double, double)> _lines(WidgetTester tester, String text) {
         (r.top, r.height),
   ];
 }
+
+/// A Japanese font and the emoji font from the Mac, loaded once and set
+/// as the box's text's fallback, so a render draws `日本語 🎉` rather than
+/// empty boxes (a test has no system fallback). Nothing where the Mac's
+/// fonts aren't there.
+Future<void> _renderFonts(WidgetTester tester) async {
+  const fonts = {
+    'Render CJK': '/System/Library/Fonts/Hiragino Sans GB.ttc',
+    'Apple Color Emoji': '/System/Library/Fonts/Apple Color Emoji.ttc',
+  };
+  if (!_fontsLoaded) {
+    for (final MapEntry(key: family, value: path) in fonts.entries) {
+      final file = File(path);
+      if (!file.existsSync()) return;
+      final loader = FontLoader(family)
+        ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+      await tester.runAsync(loader.load);
+    }
+    _fontsLoaded = true;
+  }
+  NushiTheme.debugUiFallback = fonts.keys.toList();
+}
+
+bool _fontsLoaded = false;
 
 void main() {
   setUpAll(loadFonts);
@@ -388,6 +414,7 @@ void main() {
       renderTest('composer with Markdown, ${b.name}, ${width.toInt()}', (
         tester,
       ) async {
+        await _renderFonts(tester);
         final (d, chat) = await spellBox(
           tester,
           FakeSpeller({}),
@@ -396,9 +423,21 @@ void main() {
           height: 420,
         );
         await typed(tester, _sample);
-        await _select(tester, const TextSelection.collapsed(offset: 40));
         final name = 'composer-md-${b.name}-${width.toInt()}';
-        await render(tester, find.byKey(const Key('window')), name);
+        Future<void> at(int caret, String suffix) async {
+          await _select(tester, TextSelection.collapsed(offset: caret));
+          await render(tester, find.byKey(const Key('window')), '$name$suffix');
+        }
+
+        await at(40, ''); // in "parser"
+        await at(_sample.length, '-end'); // scrolled to the closing fence
+        if (width > 1000) {
+          await at(_sample.indexOf('**parser**') + 10, '-after-bold');
+          await at(_sample.indexOf('guide](') + 2, '-in-link');
+          await at(_sample.indexOf('make check') + 4, '-in-code');
+          await at(_sample.indexOf('~~drop') + 4, '-in-strike');
+        }
+        await _select(tester, const TextSelection.collapsed(offset: 40));
         await _styled(tester, chat.draft.text, false);
         await render(tester, find.byKey(const Key('window')), '$name-plain');
         await closeView(tester, d);
