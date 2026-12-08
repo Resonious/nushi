@@ -406,6 +406,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('notes', findRichText: true).first);
     await tester.pump();
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(find.text('Start Claude here?'), findsOne);

@@ -283,8 +283,19 @@ class _NewChatState extends State<_NewChat> {
                           style: theme.ui(t.text, weight: FontWeight.w600),
                         ),
                       ),
-                      for (final (i, name) in agents.indexed)
-                        _row(theme, t, i, name),
+                      if (agents.isNotEmpty)
+                        Flexible(
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final (i, name) in agents.indexed)
+                                  _row(theme, t, i, name),
+                              ],
+                            ),
+                          ),
+                        ),
                       if (agents.isEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),

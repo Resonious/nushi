@@ -15,6 +15,7 @@ const _agents = [
   'pi',
   'pig',
   'opencode',
+  'freehand',
   'gemini',
 ];
 
@@ -31,7 +32,7 @@ void main() {
   test('each agent’s color is at least 3:1 on the sidebar, a selected row '
       'and the header, in every theme', () {
     for (final (name, t) in everySet) {
-      for (final a in [..._agents, 'freehand']) {
+      for (final a in _agents) {
         final color = agentColor(a, t);
         final colors = [?color, if (a == 'omp') t.ompPlug];
         for (final c in colors) {
@@ -65,7 +66,7 @@ void main() {
     // Each mark in its colors on the sidebar's surface, then in the
     // header's ink, then muted as an archived chat's.
     testWidgets('golden, the agents’ marks, $name', (tester) async {
-      viewport(tester, const Size(220, 84), ratio: 2);
+      viewport(tester, const Size(246, 84), ratio: 2);
       final t = tokens;
       await tester.pumpWidget(
         MaterialApp(
