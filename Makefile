@@ -226,8 +226,8 @@ lint: lint-go lint-dart lint-linux lint-windows
 	tools/ci-changes.sh --self-test
 
 # Go's: on macOS (the keychain's cgo needs its SDK). tools/go-rules first:
-# no map[string]any outside tools/go-rules/open-maps.txt, no Main outside
-# package main (docs/agents/conventions.md's Go).
+# no map[string]any, by any name, outside tools/go-rules/open-maps.txt, no
+# Main or os.Exit outside package main (docs/agents/conventions.md's Go).
 lint-go: $(GOLANGCI) $(GOVULNCHECK)
 	go run ./tools/go-rules
 	$(GOLANGCI) run ./...
