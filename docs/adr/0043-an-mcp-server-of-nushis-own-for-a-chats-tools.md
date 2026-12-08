@@ -12,7 +12,7 @@ A chat started from a Jira issue should let its agent read the issue, comment on
 - The agents' writes are kept (`jira-writes.json`: which comment or move, which chat and agent, when) and the issue view says whose they were; the log says which tool ran for which chat and whether it worked, never its arguments or result.
 
 ## Consequences
-- Claude and Codex get the tools. Ante (its `serve` protocol takes no MCP servers), oh-my-pi (ignores a client's in ACP mode) and PiG (RPC mode has none) don't, nor does opencode (it takes them, but asks nothing before their tools run: ADR [0068](0068-an-agent-opens-a-preview.md)'s note of 2026-11-10): their chats on an issue know of it only what the user tells them (Nushi writes nothing about the issue into the box).
+- Claude and Codex get the tools. Ante (its `serve` protocol takes no MCP servers), oh-my-pi (ignores a client's in ACP mode) and PiG (RPC mode has none) don't, nor does opencode (it takes them, but asks nothing before their tools run: ADR [0068](0068-an-agent-opens-a-preview.md)'s note of 2026-11-10): their chats on an issue know of it only what the user tells them (amended 2026-12-08: a chat started on an issue opens with the issue's link in the box as a draft, which the user sends or not; Nushi puts nothing else there and sends nothing).
 - The key is visible to the agent and, since Claude Code passes MCP servers on its command line, to `ps`; anything running as the user can already read Nushi's token file (ADR 0024). The key reaches one issue's four tools for as long as the daemon runs, never the Jira token.
 - A second tool set (review comments) is another `tools.Set`; the server, the key and the transport stay.
 
