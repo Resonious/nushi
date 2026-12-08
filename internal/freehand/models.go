@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/afrase/nushi/internal/procgroup"
 	"github.com/afrase/nushi/internal/regularfile"
 )
 
@@ -54,12 +55,14 @@ var hostProviders = []struct{ suffix, name string }{
 	{"aiplatform.googleapis.com", "google-vertex-anthropic"},
 }
 
-// listModels runs `freehand models` and parses its output. Freehand uses
-// its own configured provider and credentials; Nushi never reads auth.json.
-func listModels(ctx context.Context, bin string) ([]modelEntry, error) {
-	ctx, cancel := context.WithTimeout(ctx, modelsTimeout)
+// listModels runs `freehand models`, for timeout at most (modelsTimeout),
+// and parses its output. Freehand uses its own configured provider and
+// credentials; Nushi never reads auth.json.
+func listModels(ctx context.Context, bin string, timeout time.Duration) ([]modelEntry, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "models")
+	procgroup.Bound(cmd) // what it starts ends with it; on Windows, batchfile.Guard too
 	var out, errBuf bytes.Buffer
 	cmd.Stdout = &limitedWriter{w: &out, left: modelsMaxOutput}
 	cmd.Stderr = &limitedWriter{w: &errBuf, left: 64 << 10}

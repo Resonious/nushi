@@ -396,7 +396,7 @@ Nushi runs your `opencode acp`, 2.0.0 or newer, found and started as every agent
 
 Nushi runs your `freehand acp`, 0.1.3 or newer, through its thin ACP wrapper `nushid freehand-acp`, found and started as every agent is. Freehand 0.1.3 has no ACP config options, so the wrapper offers the model and reasoning-effort pickers itself.
 
-- **Runs:** `freehand models`, 10 s at most, its output capped at 4 MiB.
+- **Runs:** `freehand models`, 10 s at most, in a process group of its own that is killed whole at the time limit, its output capped at 4 MiB.
 - **Limits:** at most once every 30 s in one bridge. Each chat runs a bridge of its own, so every chat that starts or reopens runs `freehand models` once.
 - **Reads:** `$FREEHAND_HOME/config.json` and `$FREEHAND_HOME/models.json`, regular files only, 64 MiB at most.
 - **Reads:** never `auth.json`.

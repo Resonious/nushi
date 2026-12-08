@@ -123,7 +123,7 @@ func ServeBridge(in io.Reader, out, errOut io.Writer) {
 			return conn, nil
 		}
 		cfg.ListModels = func(ctx context.Context) ([]modelEntry, error) {
-			return listModels(ctx, bin)
+			return listModels(ctx, bin, modelsTimeout)
 		}
 	}
 	Serve(in, out, cfg)
