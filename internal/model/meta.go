@@ -2,6 +2,7 @@ package model
 
 import (
 	"encoding/json"
+	"maps"
 	"time"
 )
 
@@ -10,10 +11,10 @@ import (
 // may put any key in it, and objects in it decode as this same type. A
 // key is written and read through one typed pair of functions: Nushi's
 // own keys here (ListedMeta and MessageCount, SentAtMeta and SentAt,
-// ForkAfterMeta), a harness's own key through Keyed and ReadKeyed, and an
+// ForkAfterMeta), a harness's own key through Keyed and ReadKeyed, an
 // agent's keys through its harness's readers (claude's readClaudeCode,
-// codex's readTerminal), never by indexing at the call site; chats only
-// passes a _meta on, or merges a harness's into a request's. An alias, so
+// codex's readTerminal), two joined by Merged, never by indexing at the
+// call site (tools/go-rules holds it). An alias, so
 // it is acp's type itself and goes into the library's fields as it is.
 type Meta = map[string]any
 
@@ -115,4 +116,32 @@ func ReadKeyed[T any](m Meta, key string) T {
 		_ = json.Unmarshal(raw, &out) // a field of another shape is left empty
 	}
 	return out
+}
+
+// Merged is a and b in a new map, objects in both (as Meta, which a
+// harness's SessionMeta and UltracodeMeta nest, Decoded) merged key by
+// key, b's values winning otherwise: chats' one way to join two _meta
+// objects it passes on.
+func Merged(a, b Meta) Meta {
+	out := maps.Clone(a)
+	if out == nil {
+		out = Meta{}
+	}
+	for k, v := range b {
+		am, aok := out[k].(Meta)
+		bm, bok := v.(Meta)
+		if aok && bok {
+			out[k] = Merged(am, bm)
+		} else {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// Has says m holds key, whatever its value: for a key whose presence is
+// the word (an auth method's client-supplied mark).
+func Has(m Meta, key string) bool {
+	_, ok := m[key]
+	return ok
 }

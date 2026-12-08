@@ -89,3 +89,24 @@ func TestKeyed(t *testing.T) {
 		t.Errorf("a field of another type: %v", got)
 	}
 }
+
+// Two _meta objects merge key by key, objects in both merged in turn and
+// b's values winning otherwise, into a new map; a key's presence reads
+// whatever its value.
+func TestMergedAndHas(t *testing.T) {
+	a := Meta{"claudeCode": Meta{"options": Meta{"env": Meta{"A": "1"}}}, "x": 1.0}
+	b := Meta{"claudeCode": Meta{"options": Meta{"settings": Meta{"ultracode": true}}}, "x": "two"}
+	got, _ := overWire(t, Merged(a, b))
+	if want := `{"claudeCode":{"options":{"env":{"A":"1"},"settings":{"ultracode":true}}},"x":"two"}`; got != want {
+		t.Errorf("merged %s, want %s", got, want)
+	}
+	if a["x"] != 1.0 || len(a["claudeCode"].(Meta)["options"].(Meta)) != 1 {
+		t.Errorf("a changed: %v", a)
+	}
+	if got, _ := overWire(t, Merged(nil, nil)); got != `{}` {
+		t.Errorf("nil merged %s", got)
+	}
+	if !Has(Meta{"k": nil}, "k") || Has(Meta{"k": 1}, "j") || Has(nil, "k") {
+		t.Error("Has")
+	}
+}
