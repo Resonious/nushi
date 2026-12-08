@@ -195,6 +195,26 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets('an image shown as its words is copied as shown within its '
+      'line, and as Markdown as an image', (tester) async {
+    final copied = clipboardCopies(tester);
+    final d = await _app(tester, [
+      agentSays('a', 'See ![diagram](docs/plan.png) for details.'),
+    ]);
+    await _select(tester, 'See', 'details.');
+    await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
+    expect(copied.last, 'See ![diagram](docs/plan.png) for details.');
+    await press(
+      tester,
+      LogicalKeyboardKey.keyC,
+      cmd: true,
+      shift: true,
+      settle: false,
+    );
+    expect(copied.last, 'See [image: diagram] for details.');
+    await closeView(tester, d);
+  }, variant: onMac);
+
   testWidgets('the menu has Copy and Copy as shown; a linked file keeps '
       'its code span', (tester) async {
     final copied = clipboardCopies(tester);

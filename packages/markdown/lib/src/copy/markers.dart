@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:markdown_view/src/streaming_markdown.dart';
+import 'package:markdown_view/src/tags.dart';
 
 // Marks in the render tree of what drawn Markdown was made from, read only
 // when a selection is copied: a copy as Markdown parses a body's text again
@@ -100,6 +101,10 @@ class RenderMarkdownAtom extends RenderProxyBox {
 
   /// The element of the parse it draws.
   md.Element element;
+
+  /// Whether it draws an image, Markdown's or HTML's: within a line, as its
+  /// words when it can't be shown.
+  bool get image => element.tag == 'img' || element.tag == htmlImageTag;
 }
 
 /// Marks [child] as drawing [code] (a code block's, its tabs as written):
