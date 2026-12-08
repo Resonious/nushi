@@ -209,7 +209,7 @@ List<SpanPaint> _flat(List<SpanPaint> paints) {
     if (open.isEmpty) continue;
     var style = paints[open.first].$3;
     for (final i in open.skip(1)) {
-      style = style.merge(paints[i].$3);
+      style = _over(style, paints[i].$3);
     }
     flat.add((from, to, style));
   }
@@ -244,10 +244,21 @@ TextSpan paintedSpan(
         next[l]++;
       }
       if (next[l] < layer.length && layer[next[l]].$1 <= from) {
-        painted = painted?.merge(layer[next[l]].$3) ?? layer[next[l]].$3;
+        final over = layer[next[l]].$3;
+        painted = painted == null ? over : _over(painted, over);
       }
     }
     spans.add(TextSpan(text: text.substring(from, to), style: painted));
   }
   return TextSpan(style: style, children: spans);
+}
+
+/// [above] merged over [below], their lines kept both: a flagged word's or
+/// a composed one's underline doesn't take a strike's line through away,
+/// as a plain merge would.
+TextStyle _over(TextStyle below, TextStyle above) {
+  final merged = below.merge(above);
+  final (a, b) = (below.decoration, above.decoration);
+  if (a == null || b == null || a == b) return merged;
+  return merged.copyWith(decoration: TextDecoration.combine([a, b]));
 }

@@ -334,6 +334,36 @@ void main() {
     expect(_styleAt(tester, 4)!.fontWeight, FontWeight.w600);
   });
 
+  spellTest('a misspelt or composed word in strike keeps its line through', (
+    tester,
+  ) async {
+    final (_, chat) = await spellBox(tester, FakeSpeller({}));
+    await typed(tester, 'a ~~chekc~~ b ');
+    // Typed, a word after a tilde isn't checked (it reads as a path), so
+    // the flag is put on by hand: what's drawn is what's tested.
+    final text = chat.draft.text
+      ..mark(const [(start: 4, end: 9, word: 'chekc')], 'a ~~chekc~~ b ');
+    tester.element(find.byType(EditableText)).markNeedsBuild();
+    await tester.pump();
+    expect(text.marks, hasLength(1));
+    final flaggedStyle = _styleAt(tester, 5)!;
+    expect(
+      flaggedStyle.decoration!.contains(TextDecoration.lineThrough),
+      isTrue,
+    );
+    expect(flaggedStyle.decoration!.contains(TextDecoration.underline), isTrue);
+    expect(flaggedStyle.decorationStyle, TextDecorationStyle.dotted);
+    chat.draft.text.value = const TextEditingValue(
+      text: 'a ~~かな~~ b',
+      selection: TextSelection.collapsed(offset: 6),
+      composing: TextRange(start: 4, end: 6),
+    );
+    await tester.pump();
+    final composed = _styleAt(tester, 4)!;
+    expect(composed.decoration!.contains(TextDecoration.lineThrough), isTrue);
+    expect(composed.decoration!.contains(TextDecoration.underline), isTrue);
+  });
+
   testWidgets('a review comment box draws its Markdown too', (tester) async {
     final text = ComposerText()..text = 'Use **one** pass, not _two_.';
     addTearDown(text.dispose);
