@@ -52,10 +52,8 @@ func (Harness) Info() model.HarnessInfo {
 	}
 }
 
-// meta is an ACP _meta object: acp-go's Meta fields, and the harness's
-// InitMeta that goes in one, are map[string]any, the library's own type,
-// open by the protocol.
-type meta = map[string]any
+// meta is an ACP _meta object (model.Meta says why it is an open map).
+type meta = model.Meta
 
 // childUpdatesKey is initialize's _meta key that asks opencode for a
 // subagent's updates apart from its parent's (Info).

@@ -1,13 +1,15 @@
 package pi
 
-import "encoding/json"
+import (
+	"encoding/json"
 
-// meta is an ACP _meta object. acp-go's Meta fields, and so the Harness
-// methods that read them, are map[string]any, the library's own type:
-// _meta is open by the protocol, any agent may put any key in it. The
-// bridge's own keys sit under "pi", written as forkMeta (piMeta) and read
-// back as one (readMeta), never indexed in place.
-type meta = map[string]any
+	"github.com/afrase/nushi/internal/model"
+)
+
+// meta is an ACP _meta object (model.Meta says why it is an open map).
+// The bridge's own keys sit under "pi", written as forkMeta (piMeta) and
+// read back as one (readMeta), never indexed in place.
+type meta = model.Meta
 
 // forkMeta is the client's _meta of a ForkSession (Harness.ForkAt): the
 // message whose turn the fork ends after.

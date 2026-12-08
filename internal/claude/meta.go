@@ -1,14 +1,16 @@
 package claude
 
-import "encoding/json"
+import (
+	"encoding/json"
 
-// meta is an ACP _meta object. acp-go's Meta fields, and so the Harness
-// methods that read them, are map[string]any, the library's own type:
-// _meta is open by the protocol, any agent may put any key in it. What
-// claude-acp-go puts under "claudeCode" is read here as one struct
+	"github.com/afrase/nushi/internal/model"
+)
+
+// meta is an ACP _meta object (model.Meta says why it is an open map).
+// What claude-acp-go puts under "claudeCode" is read here as one struct
 // (readClaudeCode), and what Nushi sends it is written from structs
 // (hostOptionsMeta, forkAtMeta), never indexed in place.
-type meta = map[string]any
+type meta = model.Meta
 
 // claudeCodeMeta is what Nushi reads of the _meta.claudeCode claude-acp-go
 // puts on an update (docs/facts/claude.md). A key that is missing or of
@@ -47,16 +49,16 @@ type toolResponse struct {
 }
 
 // readClaudeCode reads m's claudeCode key as it comes off the wire:
-// objects as encoding/json decodes them, map[string]any.
+// objects as encoding/json decodes them, the same type as meta.
 func readClaudeCode(m meta) claudeCodeMeta {
-	cc, _ := m["claudeCode"].(map[string]any)
-	task, _ := cc["task"].(map[string]any)
+	cc, _ := m["claudeCode"].(meta)
+	task, _ := cc["task"].(meta)
 	out := claudeCodeMeta{
 		Kind: metaText(cc, "kind"), Level: metaText(cc, "level"), ParentToolUseID: metaText(cc, "parentToolUseId"),
 		Timestamp: metaText(cc, "timestamp"), ToolName: metaText(cc, "toolName"),
 		Task: taskMeta{ID: metaText(task, "id"), Type: metaText(task, "type"), Status: metaText(task, "status"), Summary: metaText(task, "summary")},
 	}
-	if resp, _ := cc["toolResponse"].(map[string]any); resp != nil {
+	if resp, _ := cc["toolResponse"].(meta); resp != nil {
 		out.ToolResponse = &toolResponse{
 			AgentID: metaText(resp, "agentId"), BackgroundTaskID: metaText(resp, "backgroundTaskId"), ResolvedModel: metaText(resp, "resolvedModel"),
 			RunID: metaText(resp, "runId"), Summary: metaText(resp, "summary"), TaskID: metaText(resp, "taskId"), TaskType: metaText(resp, "taskType"),
@@ -68,14 +70,14 @@ func readClaudeCode(m meta) claudeCodeMeta {
 }
 
 // metaText is the string under key in a decoded object, "" when there is none.
-func metaText(o map[string]any, key string) string {
+func metaText(o meta, key string) string {
 	s, _ := o[key].(string)
 	return s
 }
 
 // metaNumber is the number under key in a decoded object, nil when there is
 // none.
-func metaNumber(o map[string]any, key string) *float64 {
+func metaNumber(o meta, key string) *float64 {
 	if f, ok := o[key].(float64); ok {
 		return &f
 	}

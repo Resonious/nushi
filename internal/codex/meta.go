@@ -3,14 +3,15 @@ package codex
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/afrase/nushi/internal/model"
 )
 
-// meta is an ACP _meta object. acp-go's Meta fields, and so the Harness
-// methods that read them, are map[string]any, the library's own type:
-// _meta is open by the protocol. What the Go agent puts on a command's
-// call is read here as one struct (readTerminal), and the fork _meta
-// Nushi sends it is written from one (forkAtMeta), never indexed in place.
-type meta = map[string]any
+// meta is an ACP _meta object (model.Meta says why it is an open map).
+// What the Go agent puts on a command's call is read here as one struct
+// (readTerminal), and the fork _meta Nushi sends it is written from one
+// (forkAtMeta), never indexed in place.
+type meta = model.Meta
 
 // terminal is what a command's call says in its _meta, as codex-acp did:
 // a piece of its output (terminal_output_delta) and how it ended
@@ -28,10 +29,11 @@ type terminal struct {
 }
 
 // readTerminal reads m's terminal keys as they come off the wire: objects
-// as encoding/json decodes them, map[string]any, and numbers as float64.
+// as encoding/json decodes them, the same type as meta, and numbers as
+// float64.
 func readTerminal(m meta) terminal {
-	out, _ := m["terminal_output_delta"].(map[string]any)
-	exit, exited := m["terminal_exit"].(map[string]any)
+	out, _ := m["terminal_output_delta"].(meta)
+	exit, exited := m["terminal_exit"].(meta)
 	t := terminal{HasOutput: out != nil, Exited: exited}
 	t.Output, _ = out["data"].(string)
 	if code, ok := exit["exit_code"].(float64); ok {

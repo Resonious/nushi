@@ -1,13 +1,15 @@
 package ante
 
-import "encoding/json"
+import (
+	"encoding/json"
 
-// meta is an ACP _meta object. acp-go's Meta fields, and so the Harness
-// methods that read them, are map[string]any, the library's own type:
-// _meta is open by the protocol, any agent may put any key in it. The
-// bridge's own keys sit under "ante", written as the structs below
+	"github.com/afrase/nushi/internal/model"
+)
+
+// meta is an ACP _meta object (model.Meta says why it is an open map).
+// The bridge's own keys sit under "ante", written as the structs below
 // (anteMeta) and read back as one (readMeta), never indexed in place.
-type meta = map[string]any
+type meta = model.Meta
 
 // toolMeta is the bridge's _meta of an Agent call and of each step of
 // one: the Agent call it is a step of ("" for none) and its tool.
