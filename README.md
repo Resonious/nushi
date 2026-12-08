@@ -64,6 +64,8 @@ Then open Nushi: **Settings › Agents** shows the agents it found. To install f
 - [Jira](docs/jira.md) and [GitHub](docs/github.md)
 - [Remote access and the phone](docs/remote.md): pairing, and running your own relay
 - [Development](docs/development.md): building, testing, and the decisions in [`docs/adr/`](docs/adr/README.md)
+- [Contributing](CONTRIBUTING.md): setting up, checking a change, and opening a pull request
+- [Security policy](SECURITY.md): supported versions and how to report a vulnerability privately
 
 Nushi isn't affiliated with Anthropic, OpenAI, or the maker of any agent it runs.
 
