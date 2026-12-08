@@ -8,6 +8,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/keys/composing.dart';
 import 'package:nushi/keys/keys.dart';
+import 'package:nushi/spelling/spell_check.dart';
 import 'package:nushi/theme/theme.dart';
 import 'package:nushi/transcript/cards.dart';
 import 'package:nushi/transcript/questions/question_answered.dart';
@@ -99,7 +100,7 @@ class _QuestionCardState extends State<QuestionCard> {
     super.initState();
     for (final f in widget.item.fields) {
       if (f.options.isEmpty) {
-        (_text[f.id] ??= TextEditingController()).addListener(_typed);
+        (_text[f.id] ??= ComposerText()).addListener(_typed);
       }
     }
     for (final q in _qs) {
