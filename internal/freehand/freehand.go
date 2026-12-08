@@ -18,11 +18,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	acp "github.com/afrase/acp-go/unstable"
 
 	"github.com/afrase/nushi/internal/agentproc"
-	"github.com/afrase/nushi/internal/batchfile"
 	"github.com/afrase/nushi/internal/model"
 )
 
@@ -93,25 +93,41 @@ func warnf(format string, args ...any) {
 // client goes. Its own lines and freehand's stderr go to errOut (the
 // process's stderr), which the daemon logs with the chat's attributes. A
 // freehand not found is initialize's error.
+//
+// `freehand acp` stays in the bridge's process group (agentproc.Pipe), so
+// the daemon's stop of the bridge, which kills its group, ends Freehand
+// and what it started too. It is killed once its connection ends, and
+// before ServeBridge returns.
 func ServeBridge(in io.Reader, out, errOut io.Writer) {
 	warnTo = errOut
 	bin, err := exec.LookPath(CLI)
 	cfg := Config{Home: Home(), Problem: err}
+	var started atomic.Pointer[agentproc.Piped]
 	if err == nil {
 		cfg.StartChild = func(client acp.Client) (*acp.AgentConn, error) {
-			cmd := exec.Command(bin, "acp") //nolint:noctx // lives until Shutdown or Close; the freehand found on PATH
-			cmd.Stderr = errOut
-			batchfile.Guard(cmd)
-			return acp.Start(
-				cmd,
+			p, err := agentproc.Pipe(bin, []string{"acp"}, "", nil, errOut, false) // lives until its connection ends; the freehand found on PATH
+			if err != nil {
+				return nil, err
+			}
+			started.Store(p)
+			conn := acp.NewAgentConn(
+				p.Out, p.In,
 				func(*acp.AgentConn) acp.Client { return client },
 				acp.WithWriteLimit(model.MaxAgentMessage),
 				acp.WithReadLimit(agentproc.MaxRead),
 			)
+			go func() {
+				<-conn.Done()
+				p.Kill()
+			}()
+			return conn, nil
 		}
 		cfg.ListModels = func(ctx context.Context) ([]modelEntry, error) {
 			return listModels(ctx, bin)
 		}
 	}
 	Serve(in, out, cfg)
+	if p := started.Load(); p != nil {
+		p.Kill()
+	}
 }
