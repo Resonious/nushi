@@ -51,7 +51,7 @@ Settings › Skills (or ⋯ › Skills…, which opens that chat's agent) lists 
 | PiG | "in your settings" or "in .pig/settings.json" |
 | Ante, oh-my-pi | "by name, everywhere" |
 | OpenCode | "in your OpenCode config" (a `skill.use` deny in your `opencode.json`, by name, everywhere) |
-| Freehand | none — Freehand has no setting to turn a skill off |
+| Freehand | no switch (Freehand has no setting to turn a skill off) |
 
 OpenCode reads some policies before your config's, and the earliest decides: those in the system's config folder, in an MDM profile, or in a config your sign-in delivers (your organization's). An allow there keeps a skill loading though Nushi shows it as off.
 
