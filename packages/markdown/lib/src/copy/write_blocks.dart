@@ -85,6 +85,7 @@ extension on _Writer {
     'ul' || 'ol' => _list(e),
     'hr' => '---',
     'pre' => _codeBlock(e),
+    'table' => _table(e),
     _ => flow(e.children ?? const []),
   };
 
@@ -215,14 +216,4 @@ String _prefixed(String text, String first, String rest) {
       else
         '$rest$line',
   ].join('\n');
-}
-
-extension on _Writer {
-  /// A code block: its selected code, as shown.
-  String _codeBlock(md.Element pre) {
-    final x = body.extentOf(pre)!;
-    final a = start > x.start ? start : x.start;
-    final b = end < x.end ? end : x.end;
-    return body.text.substring(a, b);
-  }
 }

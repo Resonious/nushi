@@ -2,10 +2,13 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:markdown_view/src/copy/escape.dart';
 import 'package:markdown_view/src/copy/slot_text.dart';
 import 'package:markdown_view/src/copy/slots.dart';
+import 'package:markdown_view/src/fence.dart';
+import 'package:markdown_view/src/heal.dart';
 import 'package:markdown_view/src/streaming_markdown.dart';
 import 'package:markdown_view/src/tags.dart';
 
 part 'write_blocks.dart';
+part 'write_code_tables.dart';
 part 'write_inline.dart';
 
 // A selection in one body written back as Markdown, from the parse the
