@@ -63,7 +63,7 @@ func TestPiDoesntOutliveTheBridge(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		Serve(toBridgeR, fromBridgeW, Config{Flavor: PiG, Dirs: Dirs{Sessions: sessions}, Version: PiG.Version,
-			Spawn: func(cwd string, args ...string) (agentproc.Program, error) { return spawn(exe, cwd, args) }})
+			Spawn: func(cwd string, args ...string) (agentproc.Program, error) { return spawn(exe, cwd, args, os.Stderr) }})
 		_ = fromBridgeW.Close()
 		close(done)
 	}()

@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"os"
+
 	"github.com/afrase/nushi/internal/ante"
 	"github.com/afrase/nushi/internal/claude"
 	"github.com/afrase/nushi/internal/codex"
@@ -15,15 +18,15 @@ import (
 // in TestSubcommands, never in another check of os.Args in main.
 var subcommands = map[string]func() int{
 	ante.Command: func() int { // the bridge Nushi runs Ante through
-		ante.Main()
+		ante.ServeBridge(os.Stdin, os.Stdout, os.Stderr)
 		return 0
 	},
 	pi.Pi.Command(): func() int { // and Pi
-		pi.Pi.Main()
+		pi.Pi.ServeBridge(os.Stdin, os.Stdout, os.Stderr)
 		return 0
 	},
 	pi.PiG.Command(): func() int { // and PiG
-		pi.PiG.Main()
+		pi.PiG.ServeBridge(os.Stdin, os.Stdout, os.Stderr)
 		return 0
 	},
 	claude.AgentCommand: func() int { // Claude, through its Go agent (ADR 0066)
@@ -33,8 +36,8 @@ var subcommands = map[string]func() int{
 		return failed(runCodexAgent())
 	},
 	mcpserver.Command: func() int { // a chat's agent's MCP server of Nushi's tools
-		mcpserver.Main()
-		return 0
+		return mcpserver.ServeDaemon(context.Background(), os.Getenv(mcpserver.SocketEnv), os.Getenv(mcpserver.KeyEnv),
+			os.Stdin, os.Stdout, os.Stderr)
 	},
 }
 

@@ -86,8 +86,8 @@ func (h Harness) Start(dir string, r model.AgentRun, client acp.Client, log *slo
 	return agentproc.Start(cmd, client, log)
 }
 
-// logTo is where the bridge's own lines go: its stderr, which the daemon
-// logs with the chat's attributes.
+// logTo is where the bridge's own lines go: its stderr (ServeBridge's
+// errOut), which the daemon logs with the chat's attributes.
 var (
 	logMu   sync.Mutex
 	logTo   io.Writer = os.Stderr
@@ -105,9 +105,16 @@ func warnf(format string, args ...any) { logf(logName+": "+format, args...) }
 // debugf writes a line the daemon logs at DEBUG (acp's stderr lines).
 func debugf(format string, args ...any) { logf(agentproc.DebugPrefix+logName+": "+format, args...) }
 
-// Main runs the bridge for f on stdin and stdout: the Command.
-func (f Flavor) Main() {
-	logName = f.Command()
+// ServeBridge is f's Command: it finds f's program and runs the bridge
+// for the client on in and out (the process's stdin and stdout) until
+// the client goes. Its own lines and each program's stderr go to errOut
+// (the process's stderr), which the daemon logs with the chat's
+// attributes. It has no failure to return: one that stops the program
+// running (not installed, too old) is initialize's error.
+func (f Flavor) ServeBridge(in io.Reader, out, errOut io.Writer) {
+	logMu.Lock()
+	logTo, logName = errOut, f.Command()
+	logMu.Unlock()
 	cfg := Config{Flavor: f, Dirs: f.DirsFromEnv()}
 	bin, err := exec.LookPath(f.CLI)
 	if err != nil {
@@ -116,8 +123,8 @@ func (f Flavor) Main() {
 		cfg.Version, err = f.version(bin)
 	}
 	cfg.Problem = err
-	cfg.Spawn = func(cwd string, args ...string) (agentproc.Program, error) { return spawn(bin, cwd, args) }
-	Serve(os.Stdin, os.Stdout, cfg)
+	cfg.Spawn = func(cwd string, args ...string) (agentproc.Program, error) { return spawn(bin, cwd, args, errOut) }
+	Serve(in, out, cfg)
 }
 
 // version reads the program's version (ReadVersion), and says so when it
@@ -236,10 +243,10 @@ func (f Flavor) check(v string) error {
 
 // spawn starts the program with args in cwd, in the bridge's process
 // group, so the daemon's stop of the bridge ends it and what it started
-// (what a closed session's pi left lives until then), its stderr to the
-// bridge's (its last line kept); its start and exit go to the log.
-func spawn(bin, cwd string, args []string) (agentproc.Program, error) {
-	p, err := agentproc.Pipe(bin, args, cwd, nil, os.Stderr, false) // the user's pi (ADR 0039)
+// (what a closed session's pi left lives until then), its stderr to stderr
+// (the bridge's; its last line kept); its start and exit go to the log.
+func spawn(bin, cwd string, args []string, stderr io.Writer) (agentproc.Program, error) {
+	p, err := agentproc.Pipe(bin, args, cwd, nil, stderr, false) // the user's pi (ADR 0039)
 	if err != nil {
 		return agentproc.Program{}, err
 	}

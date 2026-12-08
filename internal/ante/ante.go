@@ -81,21 +81,28 @@ func warnf(format string, args ...any) {
 	_, _ = fmt.Fprintf(warnTo, "ante-acp: "+format+"\n", args...)
 }
 
-// warnTo is where warnf writes: the bridge's stderr, a buffer in a test.
+// warnTo is where warnf writes: the bridge's stderr (ServeBridge's
+// errOut), a buffer in a test.
 var warnTo io.Writer = os.Stderr
 
-// Main runs the bridge on stdin and stdout: the Command.
-func Main() {
+// ServeBridge is the Command: it finds ante and runs the bridge for the
+// client on in and out (the process's stdin and stdout) until the client
+// goes. Its own lines and each host's stderr go to errOut (the process's
+// stderr), which the daemon logs with the chat's attributes. It has no
+// failure to return: one that stops Ante running (not installed, too old)
+// is initialize's error.
+func ServeBridge(in io.Reader, out, errOut io.Writer) {
+	warnTo = errOut
 	cfg := Config{Home: Home()}
 	bin, err := binary()
 	if err == nil {
 		cfg.Version, err = version(bin)
 	}
 	cfg.Problem = err
-	cfg.Spawn = bridged(bin)
+	cfg.Spawn = bridged(bin, errOut)
 	cfg.Catalog = func() ([]provider, error) { return catalog(bin) }
 	cfg.Stored = func() ([]string, error) { return stored(bin) }
-	Serve(os.Stdin, os.Stdout, cfg)
+	Serve(in, out, cfg)
 }
 
 // Home is Ante's own folder: $ANTE_HOME, else ~/.ante.

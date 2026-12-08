@@ -15,7 +15,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"os"
 	"slices"
 	"sync"
 	"time"
@@ -30,17 +29,22 @@ const (
 	KeyEnv    = "NUSHI_TOOLS_KEY"
 )
 
-// Main serves MCP on stdin and stdout until stdin ends.
-func Main() {
-	socket, key := os.Getenv(SocketEnv), os.Getenv(KeyEnv)
+// ServeDaemon is the Command: it serves MCP on in and out (the process's
+// stdin and stdout) until in ends, with the tools of the daemon on socket
+// that key grants (SocketEnv's and KeyEnv's values, which the daemon
+// gives it). It says on errOut (its stderr) why it stopped short, and
+// returns the process's exit code: 2 without a socket or a key, 1 when
+// serving failed, else 0.
+func ServeDaemon(ctx context.Context, socket, key string, in io.Reader, out, errOut io.Writer) int {
 	if socket == "" || key == "" {
-		fmt.Fprintln(os.Stderr, "nushid tools-mcp: Nushi starts this for an agent, with its socket and a key")
-		os.Exit(2) //nolint:revive // a command's own exit
+		_, _ = fmt.Fprintln(errOut, "nushid tools-mcp: Nushi starts this for an agent, with its socket and a key")
+		return 2
 	}
-	if err := Serve(context.Background(), os.Stdin, os.Stdout, NewDaemon(socket, key)); err != nil {
-		fmt.Fprintln(os.Stderr, "nushid tools-mcp:", err)
-		os.Exit(1) //nolint:revive // as above
+	if err := Serve(ctx, in, out, NewDaemon(socket, key)); err != nil {
+		_, _ = fmt.Fprintln(errOut, "nushid tools-mcp:", err)
+		return 1
 	}
+	return 0
 }
 
 // Tools is where the tools come from: the daemon (or a test's fake).
