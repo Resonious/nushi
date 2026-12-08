@@ -33,12 +33,10 @@ func Generated(path string) bool {
 	return strings.Contains(base, ".connect.")
 }
 
-// Run is a check's main, which exits with what it returns: check over
-// each root the command line names (app/lib when none), each use printed
-// and then hint, and 1 if there's one; an error, named for the command,
-// is 2.
-func Run(command, hint string, check func(root string) ([]Use, error)) int {
-	roots := os.Args[1:]
+// Run is a check's main, whose exit code it returns: check over each of
+// roots (the command line's, app/lib when none), each use printed and
+// then hint, and 1 if there's one; an error, named for the command, is 2.
+func Run(command, hint string, roots []string, check func(root string) ([]Use, error)) int {
 	if len(roots) == 0 {
 		roots = []string{"app/lib"}
 	}
