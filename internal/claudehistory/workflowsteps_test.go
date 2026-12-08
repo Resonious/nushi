@@ -1,6 +1,7 @@
 package claudehistory
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -148,5 +149,21 @@ func TestWorkflowAgentStepsReadAtOnce(t *testing.T) {
 	testcheck.NoErr(t, err)
 	if len(items) != 100 || items[99].Status != "completed" {
 		t.Errorf("%d steps, the last %+v", len(items), items[len(items)-1])
+	}
+}
+
+// A step's title takes the first of its input's keys that holds text,
+// matched as written: another case, a number or a blank is passed over.
+func TestToolTitle(t *testing.T) {
+	for _, tc := range []struct{ input, want string }{
+		{`{"command":"go test\n./..."}`, "Bash go test"},
+		{`{"Description":"no","description":"  ","command":7,"file_path":null,"path":"a.go"}`, "Bash a.go"},
+		{`{"Query":"no"}`, "Bash"},
+		{`["not","an","object"]`, "Bash"},
+		{``, "Bash"},
+	} {
+		if got := toolTitle("Bash", json.RawMessage(tc.input)); got != tc.want {
+			t.Errorf("toolTitle(%s) = %q, want %q", tc.input, got, tc.want)
+		}
 	}
 }

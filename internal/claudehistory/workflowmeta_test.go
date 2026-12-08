@@ -36,6 +36,16 @@ phase('Map')
 	}
 }
 
+// A key written twice takes its last value, as JavaScript does; a key is
+// matched as written, and a value of another type is none.
+func TestMetaKeysAsWritten(t *testing.T) {
+	m, err := readMeta(`export const meta = { name: 'first', Name: 'other', description: 3, name: 'last', phases: ['Map', { title: 'Go', Title: 'no' }] }`)
+	testcheck.NoErr(t, err)
+	if want := (scriptMeta{Name: "last", Phases: []metaPhase{{Title: "Go"}}}); !reflect.DeepEqual(m, want) {
+		t.Errorf("got %+v", m)
+	}
+}
+
 // Code in the literal, or no literal, is no meta: nothing of it is run.
 func TestMetaThatIsCode(t *testing.T) {
 	for _, script := range []string{
