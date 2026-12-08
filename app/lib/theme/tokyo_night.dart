@@ -85,6 +85,7 @@ const tokyoNightDark = Tokens(
   ompPlug: Color(0xFFF97316),
   pi: Color(0xFF4D9ABF),
   pig: Color(0xFFFFA8B7),
+  freehand: Color(0xFFE570E1),
   monogramText: Color(0xFF16161E),
   avatars: [
     Color(0xFF7AA2F7), // blue
@@ -210,6 +211,7 @@ const tokyoNightLight = Tokens(
   ompPlug: Color(0xFFB14C09),
   pi: Color(0xFF2B7196),
   pig: Color(0xFFB93E59),
+  freehand: Color(0xFF9B2298),
   monogramText: Color(0xFFE1E2E7),
   hover: Color(0x1C294890),
   pressed: Color(0x2D294890),

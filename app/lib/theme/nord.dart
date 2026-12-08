@@ -72,6 +72,7 @@ const nordDark = Tokens(
   ompPlug: Color(0xFFFD771F),
   pi: Color(0xFF5AA7CC),
   pig: Color(0xFFFFA8B7),
+  freehand: Color(0xFFE570E1),
   monogramText: Color(0xFF2E3440),
   avatars: [
     Color(0xFF81A1C1), // blue
@@ -172,6 +173,7 @@ const nordLight = Tokens(
   ompPlug: Color(0xFFB95008),
   pi: Color(0xFF2B769E),
   pig: Color(0xFFC24A64),
+  freehand: Color(0xFFA428A1),
   monogramText: Color(0xFFFFFFFF),
   avatars: [
     Color(0xFF4C6F99), // blue

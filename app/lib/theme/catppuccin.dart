@@ -69,6 +69,7 @@ const catppuccinDark = Tokens(
   ompPlug: Color(0xFFF97316),
   pi: Color(0xFF4D9ABF),
   pig: Color(0xFFFFA8B7),
+  freehand: Color(0xFFE570E1),
   monogramText: Color(0xFF11111B),
   avatars: [
     Color(0xFF89B4FA), // blue
@@ -169,6 +170,7 @@ const catppuccinLight = Tokens(
   ompPlug: Color(0xFFB95008),
   pi: Color(0xFF2B769E),
   pig: Color(0xFFC24A64),
+  freehand: Color(0xFFA428A1),
   monogramText: Color(0xFFFFFFFF),
   hover: Color(0x1C4C4F69),
   pressed: Color(0x2A4C4F69),

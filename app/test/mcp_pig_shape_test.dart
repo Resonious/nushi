@@ -131,7 +131,7 @@ void main() {
 
   test('no MCP widget tests an agent’s name: what differs comes from '
       'the shape or the agent’s words', () {
-    final named = RegExp("'(claude|ante|pig|pi|codex|omp|opencode)'");
+    final named = RegExp("'(claude|ante|pig|pi|codex|omp|opencode|freehand)'");
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || f.path.startsWith('lib/gen/')) continue;
       final name = f.uri.pathSegments.last;

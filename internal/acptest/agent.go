@@ -1,7 +1,8 @@
 // Package acptest is a fake ACP agent for tests, shaped like Claude's
 // agent (or like Codex's adapter, with Agent.Codex: codex.go; like omp,
-// with Agent.Omp: omp.go; or like opencode, with Agent.Opencode:
-// opencode.go), behind a login with Agent.SignIn (signin.go). It answers
+// with Agent.Omp: omp.go; like opencode, with Agent.Opencode:
+// opencode.go; or like Freehand, with Agent.Freehand: freehand.go), behind
+// a login with Agent.SignIn (signin.go). It answers
 // prompts by script, keyed on the prompt's text:
 //
 //   - containing "permission": a tool call that asks permission (options
@@ -80,6 +81,7 @@ type Agent struct {
 	Codex    bool    // answers as codex-acp does (codex.go)
 	Omp      bool    // answers as omp does (omp.go)
 	Opencode bool    // answers as opencode does (opencode.go)
+	Freehand bool    // answers as freehand does (freehand.go)
 	Images   bool    // says it takes images in prompts (as plain agents don't)
 	SignIn   *SignIn // when set, it takes no session until signed in (signin.go)
 	// For the log: what it writes to its stderr, how long session/load
@@ -195,6 +197,9 @@ func (a *Agent) noSession(id string) *rpcError {
 	if a.Opencode {
 		return &rpcError{Code: -32602, Message: "Invalid params: session not found: " + id, Data: map[string]any{"sessionId": id}}
 	}
+	if a.Freehand {
+		return &rpcError{Code: -32602, Message: "Session not found."}
+	}
 	return &rpcError{Code: -32002, Message: "Resource not found: " + id, Data: map[string]any{"uri": id}}
 }
 
@@ -230,6 +235,23 @@ func (a *Agent) update(session string, update map[string]any) {
 }
 
 // live sends an update that the session's history doesn't keep.
+func (a *Agent) initResult() any {
+	switch {
+	case a.Codex:
+		return a.withSignIn(codexInit())
+	case a.Omp:
+		return a.withSignIn(ompInit())
+	case a.Freehand:
+		return a.withSignIn(freehandInit())
+	}
+	caps := map[string]any{"fork": map[string]any{}, "delete": map[string]any{}, "close": map[string]any{}, "list": map[string]any{}}
+	agentCaps := map[string]any{"loadSession": true, "sessionCapabilities": caps}
+	if a.Images {
+		agentCaps["promptCapabilities"] = map[string]any{"image": true}
+	}
+	return a.withSignIn(map[string]any{"protocolVersion": 1, "agentCapabilities": agentCaps})
+}
+
 func (a *Agent) live(session string, update map[string]any) {
 	p, _ := json.Marshal(map[string]any{"sessionId": session, "update": update})
 	a.send(frame{Method: "session/update", Params: p})
@@ -258,19 +280,7 @@ func (a *Agent) answer(f frame) {
 	opened := "" // the session this request opened
 	switch f.Method {
 	case "initialize":
-		caps := map[string]any{"fork": map[string]any{}, "delete": map[string]any{}, "close": map[string]any{}, "list": map[string]any{}}
-		agentCaps := map[string]any{"loadSession": true, "sessionCapabilities": caps}
-		if a.Images {
-			agentCaps["promptCapabilities"] = map[string]any{"image": true}
-		}
-		result = map[string]any{"protocolVersion": 1, "agentCapabilities": agentCaps}
-		if a.Codex {
-			result = codexInit()
-		}
-		if a.Omp {
-			result = ompInit()
-		}
-		result = a.withSignIn(result)
+		result = a.initResult()
 	case "session/list":
 		var req struct{ Cwd, Cursor string }
 		_ = json.Unmarshal(f.Params, &req)

@@ -5,8 +5,8 @@
 // features from it, and the e2e tests run its harnesses on fake agents. What
 // each agent does is in its own packages: internal/claude*, internal/codex*,
 // internal/ante* (Ante's bridge too, ADR 0030), internal/omp*,
-// internal/opencode* and internal/pi (Pi's and PiG's bridge, ADR 0039,
-// 0078).
+// internal/opencode*, internal/pi (Pi's and PiG's bridge, ADR 0039, 0078)
+// and internal/freehand*.
 package knownagents
 
 import (
@@ -32,6 +32,8 @@ import (
 	"github.com/afrase/nushi/internal/features/mcp"
 	"github.com/afrase/nushi/internal/features/skills"
 	"github.com/afrase/nushi/internal/features/trust"
+	"github.com/afrase/nushi/internal/freehand"
+	"github.com/afrase/nushi/internal/freehandskills"
 	"github.com/afrase/nushi/internal/model"
 	"github.com/afrase/nushi/internal/omp"
 	"github.com/afrase/nushi/internal/ompskills"
@@ -130,6 +132,11 @@ func All(projects string, goAgent func(name string) bool) []Agent {
 		},
 		piFlavor(pi.Pi),
 		piFlavor(pi.PiG),
+		{
+			Harness: freehand.Harness{}, Local: freehand.Harness{},
+			Agent:  agents.Agent{CLI: freehand.CLI, Min: freehand.Min, Tested: freehand.Tested, SignIn: "freehand login"},
+			Skills: freehandskills.Freehand{}, Trust: freehand.Trust{},
+		},
 	}
 	for i := range all {
 		info := all[i].Harness.Info()

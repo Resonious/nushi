@@ -1,6 +1,6 @@
 # Agents
 
-Nushi runs seven coding agents over the [Agent Client Protocol](https://agentclientprotocol.com): Claude, Codex, Ante, oh-my-pi, OpenCode, Pi and PiG. Each is your own CLI, with its own login, settings and history: Nushi offers the ones you have installed, and never brings a copy of one ([ADR 0037](adr/0037-agents-you-set-up.md)).
+Nushi runs eight coding agents over the [Agent Client Protocol](https://agentclientprotocol.com): Claude, Codex, Ante, oh-my-pi, OpenCode, Pi, PiG and Freehand. Each is your own CLI, with its own login, settings and history: Nushi offers the ones you have installed, and never brings a copy of one ([ADR 0037](adr/0037-agents-you-set-up.md)).
 
 ## Finding them
 
@@ -10,7 +10,7 @@ Settings › Agents shows each agent as Nushi finds it on your login shell's `PA
 
 Agents start with your login shell's environment, as a new terminal has it, however the daemon was started ([ADR 0048](adr/0048-agents-start-with-the-login-shells-environment.md)).
 
-- The daemon runs your shell (fish, zsh, bash…) as a login, interactive shell and reads what it exports, fish's universal variables included. The daemon takes it as its own too, so what it runs itself (`claude mcp`, `gh`) finds the same programs and folders as the agents. Agents' own folders (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `ANTE_HOME`, `OPENCODE_CONFIG_DIR`, `PI_CODING_AGENT_DIR` and the like) are looked up in it each time Nushi reads their history, skills, trust or MCP servers, never kept from the start.
+- The daemon runs your shell (fish, zsh, bash…) as a login, interactive shell and reads what it exports, fish's universal variables included. The daemon takes it as its own too, so what it runs itself (`claude mcp`, `gh`) finds the same programs and folders as the agents. Agents' own folders (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `ANTE_HOME`, `OPENCODE_CONFIG_DIR`, `PI_CODING_AGENT_DIR`, `FREEHAND_HOME` and the like) are looked up in it each time Nushi reads their history, skills, trust or MCP servers, never kept from the start.
 - It reads it again when you open Settings › Agents (if it's over a minute old) or press Reload there. A variable you add reaches the agents started after that, with no restart; a chat whose agent runs keeps what it started with.
 - The last line of Settings › Agents says when it was read, or why it couldn't be ("Couldn't read your shell's environment: fish took over 5s"). Agents then get the last one read, else what your shell exports as a plain login shell (`-l -c`, without `.zshrc` or fish's interactive blocks), else what the daemon was started with.
 - While it's read, `NUSHI_RESOLVING_ENVIRONMENT=1` is set, so your config can skip what only a terminal wants: `if not set -q NUSHI_RESOLVING_ENVIRONMENT; …`.
@@ -96,6 +96,16 @@ Nushi runs your `opencode acp`. Nothing to set up once `opencode` is on your log
 - A folder's `.pig` settings, extensions and MCP servers load only once you've trusted the folder in PiG (`/trust` in a terminal `pig`).
 - Settings › MCP servers lists and changes PiG's servers, yours and the folder's ([MCP servers and skills](mcp-and-skills.md)).
 - A PiG chat resumes in a terminal with `pig --session <session id>`. Delete moves its session file to the Trash, as PiG does.
+
+### Freehand
+
+[Freehand](https://github.com/microsoft/FreeHand) runs through your `freehand acp`. Nothing to set up once `freehand` is on your login shell's `PATH`. Nushi needs Freehand 0.1.3 or newer.
+
+- It uses Freehand's own config and login in `~/.freehand` (or `$FREEHAND_HOME`): sign in with `freehand login` in a terminal.
+- **Freehand has no permission prompts and no sandbox**: every command runs with your permissions without asking.
+- Freehand has no project configuration. A folder's `AGENTS.md`, `CLAUDE.md` and project skills load only once you've trusted the folder in a terminal `freehand`.
+- Freehand doesn't list, fork or delete sessions over ACP, and exposes no model or mode selector there. A Freehand chat gets none of Nushi's tools ([MCP servers and skills](mcp-and-skills.md)).
+- A Freehand chat resumes in a terminal with `freehand --resume <session id>`.
 
 ## Setting up adapters
 

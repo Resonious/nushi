@@ -4,7 +4,7 @@ How to work in Nushi's code, for every agent (Claude Code reads it through `CLAU
 
 ## What Nushi is
 
-An agentic development environment for macOS and Linux: coding agents (Claude, Codex, Ante, Pi, PiG, oh-my-pi, OpenCode) run as chats. The daemon, `nushid` (Go, `cmd/nushid`), runs each agent as the user's own CLI over the Agent Client Protocol and keeps chats, worktrees and terminals; the app (Flutter, `app/`) is the window, talking to it over Connect RPC (`proto/nushi/v1/nushi.proto`); the phone is the same app on the web, through the relay. The parts, the layering and the repository map: [`docs/agents/architecture.md`](docs/agents/architecture.md).
+An agentic development environment for macOS and Linux: coding agents (Claude, Codex, Ante, Pi, PiG, oh-my-pi, OpenCode, Freehand) run as chats. The daemon, `nushid` (Go, `cmd/nushid`), runs each agent as the user's own CLI over the Agent Client Protocol and keeps chats, worktrees and terminals; the app (Flutter, `app/`) is the window, talking to it over Connect RPC (`proto/nushi/v1/nushi.proto`); the phone is the same app on the web, through the relay. The parts, the layering and the repository map: [`docs/agents/architecture.md`](docs/agents/architecture.md).
 
 **Principles**: Chats belong to the agent: its history is the source of truth, and a chat resumes in a terminal (and a terminal's session opens in Nushi); Nushi keeps a read-only copy of each transcript as shown, for what the agent no longer replays (ADR 0047). The harness owns permissions: the agent's own mode is the only control, its prompts and questions (Claude's AskUserQuestion) are answerable cards, and Nushi never answers them. Nushi is unopinionated: options and warnings, few enforced flows.
 

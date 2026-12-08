@@ -117,7 +117,7 @@ func TestEveryAgentIsWhole(t *testing.T) {
 			t.Errorf("%s: _meta %v, %v, %v, only Claude's sessions and opencode's initialize have any", n, info.InitMeta, info.SessionMeta, info.UltracodeMeta)
 		}
 	}
-	if !slices.Equal(names, []string{"claude", "codex", "ante", "omp", "opencode", "pi", "pig"}) {
+	if !slices.Equal(names, []string{"claude", "codex", "ante", "omp", "opencode", "pi", "pig", "freehand"}) {
 		t.Errorf("agents %v", names)
 	}
 }
@@ -177,6 +177,7 @@ func TestEachHarnessHasWhatItHasAndNoMore(t *testing.T) {
 		"opencode": {[]string{"ChildSessions", "CommandHider", "GoneReader", "SubagentOutput", "ToolReader"}, nil},
 		"pi":       {[]string{"ContextAsker", "Forker", "GoneReader"}, nil},
 		"pig":      {[]string{"ContextAsker", "Forker", "GoneReader"}, nil},
+		"freehand": {[]string{"GoneReader"}, nil},
 	}
 	for _, a := range All("", nil) {
 		w := want[a.Agent.Name]

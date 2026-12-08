@@ -8,6 +8,7 @@ import (
 	"github.com/afrase/nushi/internal/codex"
 	"github.com/afrase/nushi/internal/features/chats"
 	"github.com/afrase/nushi/internal/features/skills"
+	"github.com/afrase/nushi/internal/freehand"
 	"github.com/afrase/nushi/internal/omp"
 	"github.com/afrase/nushi/internal/opencode"
 	"github.com/afrase/nushi/internal/pi"
@@ -75,6 +76,8 @@ var (
 	_ chats.Forker       = pi.Harness{}
 	_ chats.ContextAsker = pi.Harness{}
 	_ chats.GoneReader   = pi.Harness{}
+
+	_ chats.GoneReader = freehand.Harness{}
 
 	// The app shows these by what the daemon says, not by the agent's name.
 	_ skills.BuiltIn = claudeskills.Claude{}

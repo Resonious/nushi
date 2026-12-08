@@ -73,6 +73,7 @@ const solarizedDark = Tokens(
   ompPlug: Color(0xFFF97316),
   pi: Color(0xFF4D9ABF),
   pig: Color(0xFFFFA8B7),
+  freehand: Color(0xFFE570E1),
   monogramText: Color(0xFF002B36),
   hover: Color(0x18B4C0C0),
   pressed: Color(0x29B4C0C0),
@@ -176,6 +177,7 @@ const solarizedLight = Tokens(
   ompPlug: Color(0xFFC2540A),
   pi: Color(0xFF2F7DA6),
   pig: Color(0xFFC24A64),
+  freehand: Color(0xFFA428A1),
   monogramText: Color(0xFFFFFFFF),
   avatars: [
     Color(0xFF1F6FA8), // blue

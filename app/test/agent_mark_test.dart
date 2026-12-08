@@ -31,7 +31,7 @@ void main() {
   test('each agent’s color is at least 3:1 on the sidebar, a selected row '
       'and the header, in every theme', () {
     for (final (name, t) in everySet) {
-      for (final a in _agents) {
+      for (final a in [..._agents, 'freehand']) {
         final color = agentColor(a, t);
         final colors = [?color, if (a == 'omp') t.ompPlug];
         for (final c in colors) {

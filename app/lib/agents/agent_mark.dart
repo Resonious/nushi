@@ -70,6 +70,7 @@ Color? agentColor(String agent, Tokens t) => switch (agent) {
   'ante' => t.ante,
   'pi' => t.pi,
   'pig' => t.pig,
+  'freehand' => t.freehand,
   _ => null,
 };
 
@@ -139,7 +140,9 @@ class _PathWriter implements PathProxy {
 /// (`ante.png` in AntigmaLabs/ante), oh-my-pi's from its repository
 /// (`assets/icon.svg`), Pi's from pi.dev's `logo.svg`, PiG's from its pig
 /// sprite, OpenCode's from its repository (`packages/identity/mark.svg`
-/// in anomalyco/opencode), all in one color.
+/// in anomalyco/opencode), Freehand's script f from its repository
+/// (`src/freehand/web/logo-on-dark.svg` in microsoft/FreeHand), all in
+/// one color.
 /// docs/user/agent-marks.md has their terms.
 final Map<String, (Path, Rect)> _marks = {
   'claude': (_svgPath(_claude), const Rect.fromLTWH(0, 0, 1200, 1200)),
@@ -149,6 +152,10 @@ final Map<String, (Path, Rect)> _marks = {
   'pi': (_svgPath(_pi), const Rect.fromLTRB(165, 165, 635, 635)),
   'pig': (_pig(), const Rect.fromLTRB(1, 0, 15, 12)),
   'opencode': (_svgPath(_opencode), const Rect.fromLTRB(128, 96, 384, 416)),
+  'freehand': (
+    _svgPath(_freehand),
+    const Rect.fromLTRB(-3.4, -9.5, 183.3, 251.3),
+  ),
 };
 
 /// Ante's pixel ghost, its pixels as runs of the 262×266 PNG.
@@ -261,6 +268,38 @@ const _pi =
     'M165.29 165.29H517.36V400H400V282.65H165.29Z'
     'M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z'
     'M517.36 400H634.72V634.72H517.36Z';
+
+/// Freehand's script f, from `src/freehand/web/logo-on-dark.svg` in
+/// microsoft/FreeHand (MIT), in one color here.
+const _freehand =
+    'M10.1 167.37Q6.14 168.52 2.52 166.53Q-1.11 164.53 -2.25 160.57'
+    'Q-3.4 156.6 -1.41 152.98Q0.58 149.36 4.55 148.21'
+    'Q27.17 141.6 51.02 123.24Q51.86 108.67 52.62 91.19'
+    'Q52.71 89.07 52.76 88Q52.8 87 52.89 84.98Q53.8 64.24 54.43 53.86'
+    'Q54.49 52.81 54.61 50.67Q55.63 32.59 58.04 24'
+    'Q62.71 7.45 74.16 -1.48Q84.48 -9.52 97.4 -9.08'
+    'Q110.56 -8.63 119.97 0.43Q127.37 7.55 130.91 19'
+    'Q138.19 42.51 123.19 71.27Q110.88 94.89 88.05 117.33'
+    'Q87.46 128.81 86.94 136.69Q86.62 141.51 86.27 146.1'
+    'Q93.83 143.09 102.1 140.37Q133.49 130.04 171.48 124.77'
+    'Q175.58 124.21 178.87 126.7Q182.16 129.2 182.73 133.29'
+    'Q183.29 137.39 180.8 140.68Q178.3 143.97 174.21 144.54'
+    'Q144.04 148.72 118.23 156.28Q99.44 161.79 84.2 168.71'
+    'Q82.51 184.18 80.33 196.03Q76.99 214.26 73.02 224.02'
+    'Q68.2 235.91 59.6 242.9Q49.24 251.32 36.79 250.6'
+    'Q27.75 250.07 21.33 244.74Q11.56 236.63 12.05 221.59'
+    'Q12.44 209.95 18.46 198.04Q25.15 184.78 38.94 173.15'
+    'Q43.08 169.65 47.76 166.36Q48.57 158.57 49.33 148.76'
+    'Q29.33 161.75 10.1 167.37Z'
+    'M89.5 86.3Q107.69 64.26 112.34 44.43Q113.85 37.96 113.41 32.6'
+    'Q112.9 26.41 110.34 20.92Q108.94 17.93 107.1 15.92'
+    'Q102.83 11.23 99.52 14.06Q95.52 17.49 92.97 29.67'
+    'Q91.97 34.45 91.46 44.39Q91.42 45.25 91.39 45.68'
+    'L91 53.41L90.56 62.36Q90.21 69.82 89.57 84.76Q89.54 85.53 89.5 86.3Z'
+    'M43.57 196.34Q37.07 203.82 34.19 211.89Q32.41 216.87 32.06 220.98'
+    'Q31.51 227.48 33.3 228.44Q33.49 228.32 33.79 228.02'
+    'Q34.99 226.8 36.35 223.94Q38.2 220.02 39.73 214.44'
+    'Q41.5 207.98 43.57 196.34Z';
 
 const _claude =
     'M234 800.2L468.6 668.5L472.6 657.1L468.6 650.7L457.2 650.7L418 648.3'

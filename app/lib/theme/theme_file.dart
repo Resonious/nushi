@@ -280,6 +280,7 @@ Tokens _rebuild(
     ompPlug: pick('ompPlug', t.ompPlug),
     pi: pick('pi', t.pi),
     pig: pick('pig', t.pig),
+    freehand: pick('freehand', t.freehand),
     monogramText: pick('monogramText', t.monogramText),
     hover: pick('hover', t.hover),
     pressed: pick('pressed', t.pressed),

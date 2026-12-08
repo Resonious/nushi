@@ -127,6 +127,8 @@ String switchWhere(String agent, Skill s) => switch (agent) {
   // A deny policy for its name in your global opencode.json or .jsonc,
   // whichever folder the skill comes from.
   'opencode' => 'in your OpenCode config',
+  // Freehand has no off switch; NoSwitch disables the control with why.
+  'freehand' => '',
   _ => 'by name, everywhere',
 };
 

@@ -296,6 +296,10 @@ String _about(String agent, String from) => switch ((agent, from)) {
   ('opencode', 'project') =>
     'In this folder: .opencode/skills, .opencode/skill and Claude’s '
         '.claude/skills, here and in every folder above it.',
+  ('freehand', 'user') => 'In every folder: skills in your Freehand folder.',
+  ('freehand', 'project') =>
+    'In this folder: .freehand/skills here and in the repository’s root, '
+        'once Freehand trusts the folder.',
   (_, 'user') => 'In every folder.',
   (_, 'project') => 'In this folder.',
   (_, 'system') => 'The agent’s own.',

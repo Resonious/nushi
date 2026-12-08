@@ -67,6 +67,7 @@ const vividLight = Tokens(
   ompPlug: Color(0xFFC2540A),
   pi: Color(0xFF2F7DA6),
   pig: Color(0xFFC24A64),
+  freehand: Color(0xFFA428A1),
   monogramText: Color(0xFFFFFFFF),
   avatars: [
     Color(0xFF2A5CC8), // blue
@@ -165,6 +166,7 @@ const vividDark = Tokens(
   ompPlug: Color(0xFFF97316),
   pi: Color(0xFF4D9ABF),
   pig: Color(0xFFFFA8B7),
+  freehand: Color(0xFFE570E1),
   monogramText: Color(0xFF1E1F22),
   avatars: [
     Color(0xFF7AA3F9), // blue

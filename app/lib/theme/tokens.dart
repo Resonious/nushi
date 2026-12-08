@@ -92,6 +92,7 @@ class Tokens {
     required this.ompPlug,
     required this.pi,
     required this.pig,
+    required this.freehand,
     required this.monogramText,
     required this.avatars,
     required this.syntax,
@@ -352,7 +353,8 @@ class Tokens {
   // The agents' marks' colors, from their own logos (`agent_mark.dart`,
   // docs/user/agent-marks.md): Claude's, Anthropic's own; Ante's ghost,
   // its gradient's gold; oh-my-pi's plug (its π is white, so the text's
-  // color); Pi's, the blue of its middle piece; PiG's pig, its pink. The
+  // color); Pi's, the blue of its middle piece; PiG's pig, its pink;
+  // Freehand's script f, its logo's magenta. The
   // dark ones are the logos' own, the light ones darker shades of them;
   // each is at least 3:1 on base, raised, selected and the window, where
   // the sidebar's rows are (`agent_mark_test`).
@@ -363,6 +365,7 @@ class Tokens {
   final Color ompPlug;
   final Color pi;
   final Color pig;
+  final Color freehand;
   final Color monogramText;
 
   /// People's colors (a Jira assignee's avatar), each under
@@ -498,6 +501,7 @@ class Tokens {
     ompPlug: Color(0xFFC2540A),
     pi: Color(0xFF2F7DA6),
     pig: Color(0xFFC24A64),
+    freehand: Color(0xFFA428A1),
     monogramText: Color(0xFFFFFFFF),
     avatars: [
       Color(0xFF2A5CC8), // blue
@@ -584,6 +588,7 @@ class Tokens {
     ompPlug: Color(0xFFF97316),
     pi: Color(0xFF4D9ABF),
     pig: Color(0xFFFFA8B7),
+    freehand: Color(0xFFE570E1),
     monogramText: Color(0xFF1E1F22),
     avatars: [
       Color(0xFF7AA3F9), // blue

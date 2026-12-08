@@ -104,5 +104,15 @@
     "signIn": "",
     "expires": "",
     "adapter": ""
+  },
+  {
+    "name": "freehand",
+    "title": "Freehand",
+    "mcpUserOnly": false,
+    "mcpShape": null,
+    "goAgentSwitch": false,
+    "signIn": "freehand login",
+    "expires": "",
+    "adapter": ""
   }
 ]
