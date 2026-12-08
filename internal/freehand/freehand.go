@@ -88,14 +88,19 @@ func warnf(format string, args ...any) {
 	_, _ = fmt.Fprintf(warnTo, "freehand-acp: "+format+"\n", args...)
 }
 
-// Main runs the bridge on stdin and stdout: the Command.
-func Main() {
+// ServeBridge is the Command: it finds freehand and runs the bridge for
+// the client on in and out (the process's stdin and stdout) until the
+// client goes. Its own lines and freehand's stderr go to errOut (the
+// process's stderr), which the daemon logs with the chat's attributes. A
+// freehand not found is initialize's error.
+func ServeBridge(in io.Reader, out, errOut io.Writer) {
+	warnTo = errOut
 	bin, err := exec.LookPath(CLI)
 	cfg := Config{Home: Home(), Problem: err}
 	if err == nil {
 		cfg.StartChild = func(client acp.Client) (*acp.AgentConn, error) {
 			cmd := exec.Command(bin, "acp") //nolint:noctx // lives until Shutdown or Close; the freehand found on PATH
-			cmd.Stderr = os.Stderr
+			cmd.Stderr = errOut
 			batchfile.Guard(cmd)
 			return acp.Start(
 				cmd,
@@ -108,5 +113,5 @@ func Main() {
 			return listModels(ctx, bin)
 		}
 	}
-	Serve(os.Stdin, os.Stdout, cfg)
+	Serve(in, out, cfg)
 }

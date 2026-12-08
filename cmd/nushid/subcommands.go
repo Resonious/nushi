@@ -32,7 +32,7 @@ var subcommands = map[string]func() int{
 		return 0
 	},
 	freehand.Command: func() int { // and Freehand
-		freehand.Main()
+		freehand.ServeBridge(os.Stdin, os.Stdout, os.Stderr)
 		return 0
 	},
 	claude.AgentCommand: func() int { // Claude, through its Go agent (ADR 0066)
