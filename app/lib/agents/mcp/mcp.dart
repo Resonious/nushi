@@ -6,7 +6,7 @@ import 'package:nushi/agents/mcp/mcp_actions.dart';
 import 'package:nushi/agents/mcp/mcp_agent.dart';
 import 'package:nushi/agents/mcp/mcp_form.dart';
 import 'package:nushi/agents/mcp/mcp_servers.dart';
-import 'package:nushi/controls/folder_button.dart';
+import 'package:nushi/agents/scope_line.dart';
 import 'package:nushi/controls/menu.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -109,18 +109,7 @@ class _Lists extends StatelessWidget {
               ),
           ],
           children: [
-            Row(
-              children: [
-                Text('In ', style: theme.ui(t.textSecondary, size: 12)),
-                Flexible(
-                  child: FolderMenuField(
-                    daemon,
-                    folder,
-                    onShow: daemon.showMcp,
-                  ),
-                ),
-              ],
-            ),
+            ScopeLine(daemon: daemon, folder: folder, onFolder: daemon.showMcp),
             const SizedBox(height: 12),
             // Each agent's part, even one alone: whose servers these
             // are. One alone doesn't fold: it's all the page holds.

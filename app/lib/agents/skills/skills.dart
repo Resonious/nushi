@@ -1,13 +1,12 @@
 import 'dart:async';
 
 import 'package:nushi/agents/agents.dart';
+import 'package:nushi/agents/scope_line.dart';
 import 'package:nushi/agents/skills/skills_list.dart';
 import 'package:nushi/agents/skills/skills_new.dart';
 import 'package:nushi/agents/skills/skills_plugins.dart';
 import 'package:nushi/agents/skills/skills_rows.dart';
 import 'package:nushi/agents/skills/skills_shared.dart';
-import 'package:nushi/controls/folder_button.dart';
-import 'package:nushi/controls/menu.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -102,7 +101,6 @@ class _SkillsViewState extends State<SkillsView> {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     final daemon = widget.daemon;
-    final small = theme.ui(t.textSecondary, size: 12);
     final agent = _agent;
     if (agent == null) {
       return SettingsPage(
@@ -130,40 +128,17 @@ class _SkillsViewState extends State<SkillsView> {
         children: [
           LayoutBuilder(
             builder: (context, box) {
-              final pickers = Row(
-                children: [
-                  Text('For ', style: small),
-                  MenuField(
-                    compact: true,
-                    tooltip: 'Whose skills',
-                    entries: [
-                      for (final a in knownAgents.values)
-                        MenuEntry(
-                          a.title,
-                          checked: a.name == agent,
-                          onPick: () => _pickAgent(a.name),
-                        ),
-                    ],
-                    label: Text(
-                      agentTitle(agent),
-                      style: theme.ui(t.text, size: 12),
-                    ),
-                  ),
-                  Text('  in ', style: small),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FolderMenuField(
-                        daemon,
-                        widget.folder,
-                        onShow: daemon.showSkills,
-                      ),
-                    ),
-                  ),
-                ],
+              final pickers = ScopeLine(
+                daemon: daemon,
+                folder: widget.folder,
+                onFolder: daemon.showSkills,
+                agent: agent,
+                onAgent: _pickAgent,
+                agentTooltip: 'Whose skills',
               );
+              // As high as the pickers beside it.
               final search = SizedBox(
-                height: 26,
+                height: ControlSize.of(context).height,
                 child: TextField(
                   controller: _search,
                   style: theme.ui(t.text, size: 12),

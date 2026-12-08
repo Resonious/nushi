@@ -59,9 +59,10 @@ List<MenuEntry> folderEntries(
   ];
 }
 
-/// A settings page's folder field (MCP servers', Skills'): [folder]'s name
-/// and parent, a menu of the recent folders and Choose folder…, each
-/// picked one [onShow]n.
+/// A settings page's folder field (MCP servers', Skills'; `ScopeLine`):
+/// a filled [MenuField] with [folder]'s name and, muted after it, its
+/// parent, cut in the middle when the field is short; a menu of the
+/// recent folders and Choose folder…, each picked one [onShow]n.
 class FolderMenuField extends StatelessWidget {
   const new(this.daemon, this.folder, {required this.onShow, super.key});
 
@@ -78,27 +79,134 @@ class FolderMenuField extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
-    final (name, dir) = folderParts(
-      folder,
-      scratch: daemon.chats.values.any((c) => c.scratch && c.folder == folder),
+    final size = ControlSize.of(context);
+    final scratch = daemon.chats.values.any(
+      (c) => c.scratch && c.folder == folder,
     );
+    final (name, dir) = folderParts(folder, scratch: scratch);
     return MenuField(
-      compact: true,
+      tooltip: scratch ? '' : tildePath(folder),
       entries: folderEntries(
         daemon,
         checked: folder,
         onPick: (f) => f == null ? _choose() : onShow(f),
       ),
-      label: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: name, style: theme.ui(t.text, size: 12)),
-            TextSpan(text: '  $dir', style: theme.ui(t.textMuted, size: 12)),
-          ],
-        ),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.folder_outlined, size: size.icon, color: t.textSecondary),
+          const SizedBox(width: 6),
+          Flexible(
+            child: _NameAndPath(
+              name,
+              dir,
+              nameStyle: theme.ui(
+                t.text,
+                size: size.text,
+                weight: FontWeight.w500,
+              ),
+              pathStyle: theme.ui(t.textMuted, size: size.text - 1),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// A folder's [name], then its [path] muted, cut in the middle ("~/Dev…
+/// /site") so its start and end both stay; with no room for a few of the
+/// path's letters, the name alone, cut at its end.
+class _NameAndPath extends StatelessWidget {
+  const new(
+    this.name,
+    this.path, {
+    required this.nameStyle,
+    required this.pathStyle,
+  });
+
+  final String name;
+  final String path;
+  final TextStyle nameStyle;
+  final TextStyle pathStyle;
+
+  static const _gap = 6.0;
+
+  /// Below this, the path isn't worth showing.
+  static const _least = 40.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final nameText = Text(
+      name,
+      style: nameStyle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (path.isEmpty) return nameText;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room = box.maxWidth - _width(name, nameStyle, scaler) - _gap;
+        if (room < _least) return nameText;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(name, style: nameStyle, maxLines: 1),
+            const SizedBox(width: _gap),
+            Flexible(
+              child: Text(
+                cutMiddle(path, pathStyle, room, scaler: scaler),
+                style: pathStyle,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.clip,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+double _width(String text, TextStyle style, TextScaler scaler) {
+  final p = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
+  final w = p.width;
+  p.dispose();
+  return w;
+}
+
+/// [text] as wide as [max] at most in [style]: whole if it fits, else its
+/// start and end with "…" between, as much of each as fits.
+String cutMiddle(
+  String text,
+  TextStyle style,
+  double max, {
+  TextScaler scaler = TextScaler.noScaling,
+}) {
+  if (_width(text, style, scaler) <= max) return text;
+  String cut(int keep) {
+    final head = (keep + 1) ~/ 2;
+    return '${text.substring(0, head)}…'
+        '${text.substring(text.length - (keep - head))}';
+  }
+
+  var (lo, hi) = (0, text.length - 1);
+  while (lo < hi) {
+    final mid = (lo + hi + 1) ~/ 2;
+    if (_width(cut(mid), style, scaler) <= max) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return cut(lo);
 }
 
 /// The chat's folder (in a worktree, its repository's): its name, then its
