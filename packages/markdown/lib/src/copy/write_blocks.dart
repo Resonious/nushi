@@ -121,9 +121,27 @@ extension on _Writer {
             (c) => c is md.Element && c.tag == 'p',
           ),
     );
-    return [for (final li in items) _item(li, list, loose: loose)]
-        .where((s) => s.isNotEmpty)
-        .join(loose ? '\n\n' : '\n');
+    final out = <String>[];
+    // An item whose own text isn't taken writes only its nested list, at
+    // column 0. A numbered one there runs on into this list's next items,
+    // which Markdown then numbers from the nested list's start: they take
+    // the other delimiter (`)` for `.`) to start a list of their own.
+    String? clamped;
+    var after = false;
+    for (final li in items) {
+      var s = _item(li, list, loose: loose);
+      if (s.isEmpty) continue;
+      if (list.tag == 'ol' && markedItems.contains(li)) {
+        if (clamped != null && (after || _itemStart.hasMatch(s))) {
+          s = _otherMarkers(s, clamped);
+          after = true;
+        }
+      } else if (list.tag == 'ol') {
+        clamped = _lastItemLine(s);
+      }
+      out.add(s);
+    }
+    return out.join(loose ? '\n\n' : '\n');
   }
 
   String _item(md.Element li, md.Element list, {required bool loose}) {
@@ -201,6 +219,15 @@ String _otherMarkers(String list, String before) {
             ),
       )
       .join('\n');
+}
+
+/// The last numbered item's line at column 0 of [written], or null when
+/// it ends in none.
+String? _lastItemLine(String written) {
+  final line = written
+      .split('\n')
+      .lastWhere(_itemStart.hasMatch, orElse: () => '');
+  return line.startsWith(RegExp(r'\d')) ? line : null;
 }
 
 /// [text] with [first] before its first line and [rest] before each

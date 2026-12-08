@@ -18,6 +18,15 @@ const _nested = '''
 - Plant
 ''';
 
+const _nestedNumbers = '''
+1. Alpha step
+2. Beta step
+   1. Beta one
+   2. Beta two
+   3. Beta three
+3. Gamma step
+''';
+
 void main() {
   testRows([
     // The reported case, its bullet taken too.
@@ -108,6 +117,24 @@ void main() {
       _nested,
       'Pull [[roots\n• Rake soil\n• Plant]]',
       '- roots\n- Rake soil\n- Plant',
+    ),
+    row(
+      'Nested numbers: the clamped parent takes the other delimiter',
+      _nestedNumbers,
+      '[[Beta two\n3. Beta three\n3. Gamma]] step',
+      '2. Beta two\n3. Beta three\n3) Gamma',
+    ),
+    row(
+      'Nested numbers: from the last nested item',
+      _nestedNumbers,
+      'Beta [[three\n3. Gamma]] step',
+      '3. three\n3) Gamma',
+    ),
+    row(
+      'Nested numbers three deep: each clamped level its own delimiter',
+      '1. Top\n   1. Mid\n      1. Low one\n      2. Low two\n   2. Mid two\n2. Top two\n',
+      'Low [[two\n2. Mid two\n2. Top]] two',
+      '2. two\n2) Mid two\n2. Top',
     ),
     row(
       'Nested: from the top down',
