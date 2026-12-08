@@ -144,8 +144,9 @@ class _Blocks {
       return;
     }
     _quoted(at, p, end);
+    final continues = _paragraph;
     _paragraph = true;
-    final text = _prefixes(from, end, base);
+    final text = _prefixes(from, end, base, continues);
     if (text >= 0) readInline(t, text, end, out);
   }
 
@@ -198,32 +199,16 @@ class _Blocks {
 
   /// Reads a heading's `#`s or a list's marker from [i] ([base] columns
   /// into what the quote holds) into [out], and gives where the line's
-  /// text starts; -1 if a fence opened after a list item's marker.
-  int _prefixes(int i, int to, int base) {
-    // A heading: up to three spaces, one to six #, a space.
-    var j = i;
-    while (j < to && j - i < 3 && t.codeUnitAt(j) == _space) {
-      j++;
-    }
-    var hashes = 0;
-    while (j + hashes < to && t.codeUnitAt(j + hashes) == _hash) {
-      hashes++;
-    }
-    if (hashes >= 1 &&
-        hashes <= 6 &&
-        j + hashes < to &&
-        _isBlank(t.codeUnitAt(j + hashes))) {
-      final text = j + hashes + 1;
-      out.add((
-        kind: MarkKind.heading,
-        start: i,
-        end: to,
-        open: text - i,
-        close: 0,
-      ));
+  /// text starts; -1 if there's none to read: a rule, or a fence opened
+  /// after a list item's marker. A numbered item other than 1 doesn't
+  /// start a list where a paragraph [continues], as Markdown reads it.
+  int _prefixes(int i, int to, int base, bool continues) {
+    if (_rule(i, to)) {
       _paragraph = false;
-      return text;
+      return -1;
     }
+    final heading = _heading(i, to);
+    if (heading >= 0) return heading;
     // A list item's marker, after any indent.
     final (columns, first) = _indent(i, to);
     var m = first;
@@ -236,6 +221,7 @@ class _Blocks {
         m++;
       }
       if (m == first || m >= to || !_endsNumber(t.codeUnitAt(m))) return i;
+      if (continues && _item == 0 && t.substring(first, m) != '1') return i;
       m++;
     }
     if (m >= to || !_isBlank(t.codeUnitAt(m))) return i;
@@ -251,13 +237,84 @@ class _Blocks {
     final (after, text) = _indent(m, to);
     final spaced = text < to && after <= 4;
     _item = base + columns + (m - first) + (spaced ? after : 1);
-    if (spaced) {
-      if (_opening(text, to) case final fence?) {
-        _open(fence, text, to);
-        return -1;
+    if (!spaced) return m + 1;
+    if (_opening(text, to) case final fence?) {
+      _open(fence, text, to);
+      return -1;
+    }
+    final inner = _heading(text, to);
+    return inner >= 0 ? inner : m + 1;
+  }
+
+  /// A heading from [i]: up to three spaces, one to six `#`, then a space
+  /// or the line's end. Its closing `#`s (after a space, before only
+  /// spaces) are a marker too. Gives where its text starts, or -1.
+  int _heading(int i, int to) {
+    var j = i;
+    while (j < to && j - i < 3 && t.codeUnitAt(j) == _space) {
+      j++;
+    }
+    var hashes = 0;
+    while (j + hashes < to && t.codeUnitAt(j + hashes) == _hash) {
+      hashes++;
+    }
+    final after = j + hashes;
+    if (hashes < 1 ||
+        hashes > 6 ||
+        after < to && !_isBlank(t.codeUnitAt(after)) && !_isCr(t, after)) {
+      return -1;
+    }
+    final text = after < to && _isBlank(t.codeUnitAt(after))
+        ? after + 1
+        : after;
+    var end = to;
+    while (end > text && _isBlank(t.codeUnitAt(end - 1))) {
+      end--;
+    }
+    var run = end;
+    while (run > text && t.codeUnitAt(run - 1) == _hash) {
+      run--;
+    }
+    var close = 0;
+    if (run < end) {
+      if (run == text) {
+        close = to - text;
+      } else if (_isBlank(t.codeUnitAt(run - 1))) {
+        close = to - run + 1;
       }
     }
-    return m + 1;
+    out.add((
+      kind: MarkKind.heading,
+      start: i,
+      end: to,
+      open: text - i,
+      close: close,
+    ));
+    _paragraph = false;
+    return text;
+  }
+
+  /// Whether the line from [i] is a thematic break: up to three spaces,
+  /// then three or more of one of `*`, `-`, `_`, with only blanks
+  /// between. Not a list item, and nothing in it is read.
+  bool _rule(int i, int to) {
+    var j = i;
+    while (j < to && j - i < 3 && t.codeUnitAt(j) == _space) {
+      j++;
+    }
+    if (j >= to) return false;
+    final c = t.codeUnitAt(j);
+    if (c != _star && c != _dash && c != _under) return false;
+    var count = 0;
+    for (; j < to; j++) {
+      final d = t.codeUnitAt(j);
+      if (d == c) {
+        count++;
+      } else if (!_isBlank(d) && !_isCr(t, j)) {
+        return false;
+      }
+    }
+    return count >= 3;
   }
 
   /// The columns of blanks from [from], a tab to the next multiple of
@@ -318,6 +375,7 @@ const _star = 0x2A;
 const _plus = 0x2B;
 const _dash = 0x2D;
 const _gt = 0x3E;
+const _under = 0x5F;
 const _tick = 0x60;
 const _tilde = 0x7E;
 
@@ -326,3 +384,8 @@ bool _isBlank(int c) => c == _space || c == 0x09;
 bool _isDigit(int c) => c >= 0x30 && c <= 0x39;
 
 bool _endsNumber(int c) => c == 0x2E || c == _closeParen;
+
+/// A carriage return ending a line, as a line of a pasted CRLF text ends.
+bool _isCr(String t, int i) =>
+    t.codeUnitAt(i) == 0x0D &&
+    (i + 1 == t.length || t.codeUnitAt(i + 1) == 0x0A);
