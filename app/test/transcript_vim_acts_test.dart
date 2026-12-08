@@ -9,6 +9,8 @@ import 'package:nushi/composer/replies.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/copy_selection.dart';
 import 'package:nushi/transcript/vim/transcript_vim.dart';
 
 import 'fake_daemon.dart';
@@ -83,6 +85,45 @@ void main() {
     await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
     expect(copies, hasLength(1));
     expect(vim.mode, VimMode.normal);
+    await closeView(tester, d);
+  }, variant: macAndLinux);
+
+  testWidgets("y and ⌘C copy in the setting's form, ⇧⌘C (Ctrl+Shift+C on "
+      'Linux) in the other; in Normal ⇧⌘C copies nothing', (tester) async {
+    final copies = clipboardCopies(tester);
+    final (d, _, vim) = await _typed(tester, 'jjwVj');
+    await press(
+      tester,
+      LogicalKeyboardKey.keyC,
+      cmd: true,
+      shift: true,
+      settle: false,
+    );
+    expect(copies, ['first item\n\n• second item']);
+    expect(vim.mode, VimMode.normal);
+    await press(
+      tester,
+      LogicalKeyboardKey.keyC,
+      cmd: true,
+      shift: true,
+      settle: false,
+    );
+    expect(copies, hasLength(1));
+    await vimType(tester, 'Vjy');
+    expect(copies.last, '- first item\n- second item');
+
+    copySelectionAs.value = CopyForm.shown;
+    await vimType(tester, 'Vjy');
+    expect(copies.last, 'first item\n\n• second item');
+    await vimType(tester, 'Vj');
+    await press(
+      tester,
+      LogicalKeyboardKey.keyC,
+      cmd: true,
+      shift: true,
+      settle: false,
+    );
+    expect(copies.last, '- first item\n- second item');
     await closeView(tester, d);
   }, variant: macAndLinux);
 
@@ -169,6 +210,27 @@ void main() {
     expect(vim.mode, VimMode.off);
     expect(vimSelected(tester), '');
     await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('r and s take the selection as Markdown, whatever the '
+      'setting', (tester) async {
+    copySelectionAs.value = CopyForm.shown;
+    final (d, _, _) = await _typed(tester, 'jjwVj', fork: true);
+    await vimType(tester, 'r');
+    expect(
+      tester.widget<ReplyBox>(find.byType(ReplyBox)).quote,
+      '- first item\n- second item',
+    );
+    await closeView(tester, d);
+
+    final (side, _, _) = await _typed(tester, 'jjwVj', fork: true);
+    await vimType(tester, 's');
+    await tester.pumpAndSettle();
+    expect(
+      side.chats['c']!.side.value?.draft.text.text,
+      '> - first item\n> - second item\n\n',
+    );
+    await closeView(tester, side);
   }, variant: onMac);
 
   testWidgets('s where the chat has no side chat says so and changes '

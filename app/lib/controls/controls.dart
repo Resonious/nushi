@@ -9,6 +9,7 @@ import 'package:nushi/controls/widgets.dart' show tryOrShow;
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/motion/spinner.dart';
+import 'package:nushi/text/text_width.dart';
 import 'package:nushi/theme/theme.dart';
 
 export 'package:nushi/controls/line_icons.dart';

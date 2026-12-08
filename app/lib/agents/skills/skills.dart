@@ -1,13 +1,13 @@
 import 'dart:async';
 
+import 'package:nushi/agents/agent_tabs.dart';
 import 'package:nushi/agents/agents.dart';
+import 'package:nushi/agents/scope_bar.dart';
 import 'package:nushi/agents/skills/skills_list.dart';
 import 'package:nushi/agents/skills/skills_new.dart';
 import 'package:nushi/agents/skills/skills_plugins.dart';
 import 'package:nushi/agents/skills/skills_rows.dart';
 import 'package:nushi/agents/skills/skills_shared.dart';
-import 'package:nushi/controls/folder_button.dart';
-import 'package:nushi/controls/menu.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -16,14 +16,14 @@ import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// Settings › Skills, beside MCP servers and in its style (ADRs 0051,
-/// 0052): an agent picker (until one is picked, the agent a new chat would
-/// start with, else the first the daemon lists; "Reading…" until it has), a
-/// folder picker and a search box, then the agent's skills by where they
-/// come from (yours, the project's, the shared .agents/skills with the
-/// agents that load each, the agent's own, Claude's plugins' and built-in
-/// ones), each with its description, cost and switch, and Claude's
-/// plugins. What changed in a terminal shows when the view opens or on
-/// Refresh.
+/// 0052): the installed agents' tabs (until one is picked, the agent a new
+/// chat would start with, else the first the daemon lists; "Reading…"
+/// until it has), the folder's path bar and a search box, then the
+/// agent's skills by where they come from (yours, the project's, the
+/// shared .agents/skills with the agents that load each, the agent's own,
+/// Claude's plugins' and built-in ones), each with its description, cost
+/// and switch, and Claude's plugins. What changed in a terminal shows
+/// when the view opens or on Refresh.
 class SkillsView extends StatefulWidget {
   const new({required this.daemon, required this.folder, super.key});
 
@@ -102,7 +102,6 @@ class _SkillsViewState extends State<SkillsView> {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     final daemon = widget.daemon;
-    final small = theme.ui(t.textSecondary, size: 12);
     final agent = _agent;
     if (agent == null) {
       return SettingsPage(
@@ -128,75 +127,32 @@ class _SkillsViewState extends State<SkillsView> {
           ),
         ],
         children: [
-          LayoutBuilder(
-            builder: (context, box) {
-              final pickers = Row(
-                children: [
-                  Text('For ', style: small),
-                  MenuField(
-                    compact: true,
-                    tooltip: 'Whose skills',
-                    entries: [
-                      for (final a in knownAgents.values)
-                        MenuEntry(
-                          a.title,
-                          checked: a.name == agent,
-                          onPick: () => _pickAgent(a.name),
-                        ),
-                    ],
-                    label: Text(
-                      agentTitle(agent),
-                      style: theme.ui(t.text, size: 12),
-                    ),
-                  ),
-                  Text('  in ', style: small),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FolderMenuField(
-                        daemon,
-                        widget.folder,
-                        onShow: daemon.showSkills,
-                      ),
-                    ),
-                  ),
-                ],
-              );
-              final search = SizedBox(
-                height: 26,
-                child: TextField(
-                  controller: _search,
-                  style: theme.ui(t.text, size: 12),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'Search skills and plugins',
-                    prefixIcon: Icon(
-                      Icons.search,
-                      size: 14,
-                      color: t.textMuted,
-                    ),
-                    prefixIconConstraints: const BoxConstraints(minWidth: 26),
-                  ),
+          ScopeBar(
+            daemon: daemon,
+            folder: widget.folder,
+            onFolder: daemon.showSkills,
+            tabs: AgentTabs(
+              agents: installedAgents(agent),
+              value: agent,
+              onPick: _pickAgent,
+            ),
+            // As high as the path bar beside it.
+            search: SizedBox(
+              height: ControlSize.of(context).height,
+              child: TextField(
+                controller: _search,
+                style: theme.ui(t.text, size: 12),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Search skills and plugins',
+                  prefixIcon: Icon(Icons.search, size: 14, color: t.textMuted),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 26),
                 ),
-              );
-              // Narrow, the search goes under the pickers.
-              return box.maxWidth < 600
-                  ? Column(
-                      spacing: 8,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [pickers, search],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(child: pickers),
-                        const SizedBox(width: 12),
-                        SizedBox(width: 240, child: search),
-                      ],
-                    );
-            },
+              ),
+            ),
           ),
           // The groups' own space is under them.
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           ..._sections(context, _search.text.trim().toLowerCase()),
         ],
       ),
@@ -232,8 +188,13 @@ class _SkillsViewState extends State<SkillsView> {
       if (list.loaded && r.noSkills.isNotEmpty)
         Text(r.noSkills, style: muted)
       else ...[
-        if (list.loaded && !any)
-          Text('No skills or plugins match', style: muted),
+        // Only for a search (an empty list shows its groups' None); a
+        // group's own space under it, so it doesn't run into the next.
+        if (list.loaded && query.isNotEmpty && !any)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Text('No skills or plugins match', style: muted),
+          ),
         if (list.loaded)
           for (final MapEntry(key: from, value: skills) in groups.entries)
             if (from == 'shared')

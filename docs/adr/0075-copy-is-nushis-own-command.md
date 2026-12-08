@@ -16,4 +16,4 @@ Reported: selecting text and copying "sometimes doesn't copy it correctly", so a
 Each message's hover row has a Copy too ([ADR 0076](0076-messages-as-bubbles-with-actions-on-hover.md)).
 
 ## Alternatives considered
-- Copying rendered text: it loses the formatting this is for.
+- Copying rendered text: it loses the formatting this is for. Amended by [0161](0161-a-selection-copies-as-markdown.md): a selection copies as Markdown, written back from its parse.

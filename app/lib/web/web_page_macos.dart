@@ -15,7 +15,7 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 /// cookies: the Swift side adds a content rule list to it. WebKit takes a
 /// `file:` page's frames and requests as first party, and file previews
 /// share WebKit's store with browser tabs, so without it a page the agent
-/// wrote would carry what a tab signed in to (docs/security.md).
+/// wrote would carry what a tab signed in to (docs/security/web-views.md).
 Future<void> Function(int id) blockCookies = (id) =>
     const MethodChannel('nushi/browser').invokeMethod<void>('noCookies', id);
 

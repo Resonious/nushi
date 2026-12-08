@@ -178,3 +178,17 @@ func (issueSet) Instructions(g tools.Grant) string { return "For " + g.Issue.Key
 func (issueSet) Call(_ context.Context, g tools.Grant, _ string, _ json.RawMessage) (string, error) {
 	return g.Chat + " " + g.Issue.Key, nil
 }
+
+// Started without the daemon's socket or a key, as no agent of Nushi's
+// starts it, it says so and exits 2, serving nothing.
+func TestServeDaemonWithoutKey(t *testing.T) {
+	for _, tc := range []struct{ socket, key string }{{"", "k"}, {"/nowhere.sock", ""}} {
+		var out, errOut strings.Builder
+		if code := ServeDaemon(t.Context(), tc.socket, tc.key, strings.NewReader("{}\n"), &out, &errOut); code != 2 {
+			t.Errorf("ServeDaemon(%q, %q) = %d, want 2", tc.socket, tc.key, code)
+		}
+		if out.Len() != 0 || !strings.Contains(errOut.String(), "with its socket and a key") {
+			t.Errorf("ServeDaemon(%q, %q) wrote %q, said %q", tc.socket, tc.key, out.String(), errOut.String())
+		}
+	}
+}

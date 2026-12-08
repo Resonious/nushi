@@ -32,6 +32,7 @@ type Store interface {
 	Devices() ([]model.Device, error)
 	SaveDevices([]model.Device) error
 	VAPIDKey() (model.VAPIDKey, bool, error)
+	SaveVAPIDKey(model.VAPIDKey) error
 	// SetAside is the name a file was set aside as when it was read, as it
 	// didn't parse, or "".
 	SetAside(name string) string
@@ -116,8 +117,15 @@ type Service struct {
 	// device counts, as nothing says which weren't.
 	told map[string]bool
 	// reset is set while remote access has started over and no phone has
-	// been paired since (startOver); it's kept in remote-key.json.
+	// been paired since (startOver), or after a reset by hand until the
+	// devices it names have paired again or moved (Reset); it's kept in
+	// remote-key.json.
 	reset *model.RemoteReset
+	// unfinished is set while a reset by hand is unfinished, and vapid
+	// holds the VAPID key it still has to save (Reset); it is kept in
+	// remote-key.json.
+	unfinished *model.ResetFinish
+	vapid      model.VAPIDKey
 	// yield ends the waits at ids given up when the own id's fails
 	// (giveWay), and giveUp ends it.
 	yield  context.Context //nolint:containedctx // a signal the waits share, as long as the service
@@ -150,6 +158,13 @@ func newService(st Store, dialer *relay.Dialer, serve func(net.Conn), awake func
 		if err := st.SaveDevices([]model.Device{}); err != nil {
 			return nil, err
 		}
+	}
+	if k.Finish != nil { // a reset by hand stopped halfway: its key is saved
+		devices = keptOnly(devices, k.Finish)
+		if err := finishReset(st, &k, devices, model.VAPIDKey{}); err != nil {
+			return nil, err
+		}
+		slog.Info("remote access reset finished at start", "kept", len(devices))
 	}
 	if !ok {
 		key, err := noiseconn.NewKey()
@@ -240,7 +255,13 @@ func (s *Service) Get() model.Remote {
 }
 
 func (s *Service) snapshot() model.Remote {
-	r := model.Remote{RemoteSettings: s.settings, State: s.state, Error: s.err, Rendezvous: s.id, Key: s.key.Public, Reset: s.reset}
+	r := model.Remote{RemoteSettings: s.settings, State: s.state, Error: s.err, Rendezvous: s.id, Key: s.key.Public}
+	if n := s.notice(); n != nil {
+		reset := *n
+		reset.PairAgain, reset.Unfinished, reset.NotMoved = slices.Clone(n.PairAgain), s.unfinished != nil, s.notMovedLocked()
+		reset.Kept = nil
+		r.Reset = &reset
+	}
 	for _, d := range s.devices {
 		for _, id := range s.conns {
 			d.Connected = d.Connected || id == d.ID

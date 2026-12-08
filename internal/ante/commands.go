@@ -93,23 +93,19 @@ func (s *session) refreshedLocked(ev event) {
 // opOf is the op that runs a prompt: a skill's command runs the skill
 // (Ante sends its instructions, the arguments in them, to the model),
 // /compact compacts, anything else is the user's input.
-func (s *session) opOf(text string) any {
+func (s *session) opOf(text string) op {
 	if name, arg, ok := slash(text); ok {
 		s.mu.Lock()
 		skill := slices.ContainsFunc(s.info.Skills, func(sk skill) bool { return sk.Name == name })
 		s.mu.Unlock()
 		switch {
 		case name == "compact":
-			c := map[string]any{}
-			if arg != "" {
-				c["instructions"] = arg
-			}
-			return map[string]any{"Compact": c}
+			return compact{compactWith{Instructions: arg}}
 		case skill && !isOwn(name):
-			return map[string]any{"SlashCommand": map[string]any{"name": name, "args": arg}}
+			return slashCommand{skillCall{Args: arg, Name: name}}
 		}
 	}
-	return map[string]any{"UserInput": text}
+	return userInput{text}
 }
 
 // setting runs /model or /effort as a turn of its own, after the running
@@ -144,12 +140,12 @@ func (s *session) change(ctx context.Context, name, arg string) (string, error) 
 	in := s.info
 	efforts := s.b.efforts(in)
 	s.mu.Unlock()
-	model := map[string]any{"id": in.Model.ID}
+	model := modelChoice{ID: in.Model.ID}
 	switch {
 	case name == "model" && arg == "":
 		return "Model: " + in.Model.ID, nil
 	case name == "model":
-		model["id"] = arg
+		model.ID = arg
 	case len(efforts) == 0 && arg == "":
 		return in.Model.ID + " takes no effort setting", nil
 	case len(efforts) == 0:
@@ -159,7 +155,7 @@ func (s *session) change(ctx context.Context, name, arg string) (string, error) 
 	case !slices.Contains(efforts, arg): // Ante answers an unknown one with an Error for no op
 		return "", fmt.Errorf("no effort %q: %s takes %s", arg, in.Model.ID, strings.Join(efforts, ", "))
 	default:
-		model["effort"] = arg
+		model.Effort = &arg
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()

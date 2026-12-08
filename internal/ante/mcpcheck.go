@@ -22,7 +22,7 @@ func Server(bin string, env []string, stderr io.Writer) Spawn { return server(bi
 // the daemon's stop of the bridge ends it and the MCP servers it started
 // too (agentproc.Pipe). What a closed session's host left lives until
 // then.
-func bridged(bin string) Spawn { return server(bin, nil, os.Stderr, false) }
+func bridged(bin string, stderr io.Writer) Spawn { return server(bin, nil, stderr, false) }
 
 func server(bin string, env []string, stderr io.Writer, own bool) Spawn {
 	return func(cwd string) (agentproc.Program, error) {
@@ -66,7 +66,7 @@ func CheckMCP(ctx context.Context, spawn Spawn) (map[string]string, error) {
 		}
 		<-h.exited
 	}()
-	if err := h.send(map[string]any{"StartSession": map[string]any{"cwd": dir}}); err != nil {
+	if err := h.send(startSession{sessionIn{Cwd: dir}}); err != nil {
 		return nil, err
 	}
 	w := warmup{out: map[string]string{}}
@@ -83,7 +83,7 @@ func CheckMCP(ctx context.Context, spawn Spawn) (map[string]string, error) {
 			}
 			if w.listed && !w.old && !w.asked {
 				w.asked = true
-				if err := h.send("ContextReport"); err != nil {
+				if err := h.send(opContextReport); err != nil {
 					return nil, err
 				}
 			}

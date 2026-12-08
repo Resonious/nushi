@@ -65,7 +65,7 @@ func TestADevicesCallsAreItsOwn(t *testing.T) {
 	rs, err := remote.New(st, &relay.Dialer{}, func(net.Conn) {}, func() func() { return func() {} }, func(model.Event) {})
 	testcheck.NoErr(t, err)
 	t.Cleanup(rs.Close)
-	rs.UsePush(remote.Push{Key: "key"}, false)
+	rs.UsePush(remote.Push{}, false)
 	c := asDevice(t, ForDevices(Services{Remote: rs}), "d1")
 	ctx := context.Background()
 
@@ -99,7 +99,7 @@ func TestADevicesCallsAreItsOwn(t *testing.T) {
 // either here or in macOnly, so what a phone may do is a decision, not a
 // default.
 var deviceMay = []string{
-	"Ping", "ListChats", "GetChat", "GetChatItems", "GetChatImage", "StartChat", "ListAgents", "SetUpAgent", "RemoveAgent",
+	"Ping", "ListChats", "GetChat", "GetChatItems", "GetChatImage", "StartChat", "ListAgents",
 	"ListAgentSessions", "OpenAgentSession", "SearchAgentSessions", "MoveChat", "SendPrompt", "RewindChat", "Unqueue",
 	"CancelTurn", "StopTask", "ForkChat", "CloseSideChat", "ForkAsChat", "KeepSideChat", "ArchiveSideChat",
 	"RestoreSideChat", "RenameChat", "PinChats", "SetChatColor", "PinMessage", "RenameBranch", "SwitchBranch",

@@ -44,7 +44,7 @@ func (c *Client) Viewed(ctx context.Context, repo string, number int) (viewed, c
 				} `json:"pullRequest"`
 			} `json:"repository"`
 		}
-		vars := map[string]any{"owner": owner, "name": name, "number": number, "after": after}
+		vars := pageVars{After: after, Name: name, Number: number, Owner: owner}
 		if _, err := c.graphql(ctx, viewedQuery, vars, &data); err != nil {
 			return nil, nil, err
 		}
@@ -86,6 +86,6 @@ func (c *Client) SetViewed(ctx context.Context, pull, path string, viewed bool) 
 	if !viewed {
 		doc = unmarkViewedMutation
 	}
-	_, err := c.graphql(ctx, doc, map[string]any{"pull": pull, "path": path}, new(any))
+	_, err := c.graphql(ctx, doc, viewedVars{Path: path, Pull: pull}, new(any))
 	return err
 }

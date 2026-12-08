@@ -14,11 +14,12 @@ import 'fake_daemon.dart' show loadFonts;
 import 'harness.dart';
 import 'right_panes_fixture.dart';
 
-// The panes lying over the transcript (ADR 0123): narrower than they need
-// at their least, they still run the pane's full height with their own top
-// rows, and the chat (its header, transcript and terminal) keeps its least
-// width under them, covered at its right. The layout is the same either
-// side of that line.
+// A pane lying over the transcript (ADR 0123): narrower than it needs at
+// its least, it still runs the pane's full height with its own top row,
+// and the chat (its header, transcript and terminal) keeps its least width
+// under it, covered at its right. The layout is the same either side of
+// that line. Two or more never lie over it together: the ones opened
+// earliest give way (its amendment of 2026-12-07).
 
 const PanesOpen _three = (
   side: true,
@@ -29,13 +30,13 @@ const PanesOpen _three = (
   browser: 1,
 );
 
-const PanesOpen _filesBrowser = (
+const PanesOpen _files = (
   side: false,
   files: true,
   subagent: false,
   command: false,
   previews: 1,
-  browser: 1,
+  browser: 0,
 );
 
 final Finder _transcript = find.byWidgetPredicate(
@@ -62,24 +63,23 @@ bool _shadowed(WidgetTester tester, Type pane) => tester
 void main() {
   setUpAll(loadFonts);
 
-  testWidgets('over the transcript: the panes from the top with their own '
+  testWidgets('over the transcript: the pane from the top with its own '
       "rows, the chat's header, transcript and terminal at its least under "
-      "them, the first one's shadow on it", (tester) async {
-    // 1400 for the chat: under the 1460 the three need at their least,
-    // and with the sidebar hidden room for all three past the title
-    // buttons (1100 of 1211), so none is squeezed.
-    browserFakes();
+      'it, its shadow on it', (tester) async {
+    // 800 for the chat: under the 860 Files needs at its least, and with
+    // the sidebar hidden room for it past the title buttons, so it isn't
+    // squeezed.
     final (d, _) = await panesApp(
       tester,
-      width: windowFor(1400, sidebar: false),
+      width: windowFor(800, sidebar: false),
       terminal: true,
-      open: _three,
+      open: _files,
     );
     final area = tester.getRect(find.byType(Pane));
     final header = tester.getRect(find.byType(ChatHeader));
     const least = ChatView.leastBesideWide;
     // The header, at the pane's top and its least wide; never across the
-    // panes.
+    // pane.
     expect(header.top, area.top);
     expect(header.left, area.left);
     expect(header.width, least);
@@ -94,45 +94,63 @@ void main() {
     final terminal = tester.getRect(find.byType(TerminalPanel));
     expect(terminal.left, area.left);
     expect(terminal.width, least);
-    // The panes, each at its least, left to right to the pane's right
-    // edge, from its top to its bottom, each top row level with the
-    // header.
-    final types = [SideChat, FilesPane, BrowserPane];
-    final panes = [for (final t in types) tester.getRect(find.byType(t))];
-    for (final (i, w) in [300.0, 500.0, 300.0].indexed) {
-      expect(panes[i].width, w);
-      expect(panes[i].top, area.top);
-      expect(panes[i].bottom, area.bottom);
-      if (i > 0) expect(panes[i].left, panes[i - 1].right);
-      final row = tester.getRect(_topRow(types[i]));
-      expect(row.top, header.top);
-      expect(row.bottom, header.bottom);
-    }
-    expect(panes.last.right, area.right);
-    // They cover the chat's right.
-    expect(panes.first.left, area.left + 1400 - 1100);
-    expect(panes.first.left, lessThan(header.right));
-    expect(_shadowed(tester, SideChat), isTrue);
-    expect(_shadowed(tester, FilesPane), isFalse);
-    expect(_shadowed(tester, BrowserPane), isFalse);
+    // The pane at its least, to the pane's right edge, from its top to its
+    // bottom, its top row level with the header.
+    final pane = tester.getRect(find.byType(FilesPane));
+    expect(pane.width, 500);
+    expect(pane.top, area.top);
+    expect(pane.bottom, area.bottom);
+    expect(pane.right, area.right);
+    final row = tester.getRect(_topRow(FilesPane));
+    expect(row.top, header.top);
+    expect(row.bottom, header.bottom);
+    // It covers the chat's right.
+    expect(pane.left, area.left + 800 - 500);
+    expect(pane.left, lessThan(header.right));
+    expect(_shadowed(tester, FilesPane), isTrue);
     expect(tester.takeException(), isNull);
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets('stepped a point at a time across the line, the panes and '
-      'the header move a point at most, and the header never spans them', (
+  testWidgets('three panes in a chat under their least: the ones opened '
+      'earliest give way, the rest beside the transcript, not over it', (
     tester,
   ) async {
-    // Files and the browser need 1160 of the chat at their least: the
-    // line is at a window of 1428 with the sidebar.
-    final line = windowFor(1160, sidebar: true);
+    // 1400 for the chat: under the 1460 the three need at their least.
     browserFakes();
+    final (d, _) = await panesApp(
+      tester,
+      width: windowFor(1400, sidebar: false),
+      open: _three,
+    );
+    expect(find.byType(SideChat), findsNothing);
+    final area = tester.getRect(find.byType(Pane));
+    final files = tester.getRect(find.byType(FilesPane));
+    final browser = tester.getRect(find.byType(BrowserPane));
+    expect(
+      files.left - area.left,
+      greaterThanOrEqualTo(ChatView.leastBesideWide),
+    );
+    expect(browser.left, files.right);
+    expect(browser.right, area.right);
+    expect(_shadowed(tester, FilesPane), isFalse);
+    expect(tester.takeException(), isNull);
+    await closeView(tester, d);
+  }, variant: onMac);
+
+  testWidgets('stepped a point at a time across the line, the pane and '
+      'the header move a point at most, and the header never spans it', (
+    tester,
+  ) async {
+    // Files needs 860 of the chat at its least: the line is at a window of
+    // 1128 with the sidebar.
+    final line = windowFor(860, sidebar: true);
     final (d, _) = await panesApp(
       tester,
       width: line + 4,
       sidebar: true,
       terminal: true,
-      open: _filesBrowser,
+      open: _files,
     );
     Rect? files;
     Rect? header;
@@ -145,10 +163,7 @@ void main() {
       expect(f.top, area.top, reason: 'at $w');
       expect(f.bottom, area.bottom, reason: 'at $w');
       expect(h.top, area.top, reason: 'at $w');
-      expect(
-        h.right,
-        lessThanOrEqualTo(tester.getRect(find.byType(BrowserPane)).left),
-      );
+      expect(h.right, lessThanOrEqualTo(f.right));
       if (files != null) {
         expect((f.left - files.left).abs(), lessThanOrEqualTo(1), reason: '$w');
         expect((h.width - header!.width).abs(), lessThanOrEqualTo(1));

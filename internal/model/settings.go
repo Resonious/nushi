@@ -11,7 +11,4 @@ type SettingsChange struct {
 	KeepTranscripts *bool
 	TranscriptDays  *int // 0: for good
 	CheckUpdates    *bool
-	// GoAgents turns each named agent's Go agent on or off; the agents it
-	// doesn't name are left.
-	GoAgents map[string]bool
 }

@@ -60,11 +60,6 @@ const (
 	NushiServiceStartChatProcedure = "/nushi.v1.NushiService/StartChat"
 	// NushiServiceListAgentsProcedure is the fully-qualified name of the NushiService's ListAgents RPC.
 	NushiServiceListAgentsProcedure = "/nushi.v1.NushiService/ListAgents"
-	// NushiServiceSetUpAgentProcedure is the fully-qualified name of the NushiService's SetUpAgent RPC.
-	NushiServiceSetUpAgentProcedure = "/nushi.v1.NushiService/SetUpAgent"
-	// NushiServiceRemoveAgentProcedure is the fully-qualified name of the NushiService's RemoveAgent
-	// RPC.
-	NushiServiceRemoveAgentProcedure = "/nushi.v1.NushiService/RemoveAgent"
 	// NushiServiceSignInAgentProcedure is the fully-qualified name of the NushiService's SignInAgent
 	// RPC.
 	NushiServiceSignInAgentProcedure = "/nushi.v1.NushiService/SignInAgent"
@@ -176,6 +171,12 @@ const (
 	// NushiServiceCommitStagedProcedure is the fully-qualified name of the NushiService's CommitStaged
 	// RPC.
 	NushiServiceCommitStagedProcedure = "/nushi.v1.NushiService/CommitStaged"
+	// NushiServiceGetHunksProcedure is the fully-qualified name of the NushiService's GetHunks RPC.
+	NushiServiceGetHunksProcedure = "/nushi.v1.NushiService/GetHunks"
+	// NushiServiceStageHunksProcedure is the fully-qualified name of the NushiService's StageHunks RPC.
+	NushiServiceStageHunksProcedure = "/nushi.v1.NushiService/StageHunks"
+	// NushiServicePushBranchProcedure is the fully-qualified name of the NushiService's PushBranch RPC.
+	NushiServicePushBranchProcedure = "/nushi.v1.NushiService/PushBranch"
 	// NushiServiceGetFileProcedure is the fully-qualified name of the NushiService's GetFile RPC.
 	NushiServiceGetFileProcedure = "/nushi.v1.NushiService/GetFile"
 	// NushiServiceGetBlameProcedure is the fully-qualified name of the NushiService's GetBlame RPC.
@@ -315,6 +316,12 @@ const (
 	// NushiServiceRevokeDeviceProcedure is the fully-qualified name of the NushiService's RevokeDevice
 	// RPC.
 	NushiServiceRevokeDeviceProcedure = "/nushi.v1.NushiService/RevokeDevice"
+	// NushiServiceResetRemoteProcedure is the fully-qualified name of the NushiService's ResetRemote
+	// RPC.
+	NushiServiceResetRemoteProcedure = "/nushi.v1.NushiService/ResetRemote"
+	// NushiServiceMarkDeviceKnownProcedure is the fully-qualified name of the NushiService's
+	// MarkDeviceKnown RPC.
+	NushiServiceMarkDeviceKnownProcedure = "/nushi.v1.NushiService/MarkDeviceKnown"
 	// NushiServiceGetPushKeyProcedure is the fully-qualified name of the NushiService's GetPushKey RPC.
 	NushiServiceGetPushKeyProcedure = "/nushi.v1.NushiService/GetPushKey"
 	// NushiServiceSetPushSubscriptionProcedure is the fully-qualified name of the NushiService's
@@ -541,13 +548,6 @@ type NushiServiceClient interface {
 	// this Mac now: its CLI on the login shell's PATH and its version. Each
 	// CLI is only asked what it is, with file writes and the network denied.
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
-	// Sets up an agent's adapter (Agent.adapter): installs it into Nushi's
-	// data folder from the lockfile Nushi pins, or updates it to the pinned
-	// version. The agent's awake chats sleep just before the new one
-	// replaces the old. Returns once it's done (5 minutes at most).
-	SetUpAgent(context.Context, *connect.Request[v1.SetUpAgentRequest]) (*connect.Response[v1.SetUpAgentResponse], error)
-	// Removes an agent's adapter; its awake chats sleep first.
-	RemoveAgent(context.Context, *connect.Request[v1.RemoveAgentRequest]) (*connect.Response[v1.RemoveAgentResponse], error)
 	// Signs an agent in through its own login (ACP authenticate), one of
 	// the ways an AgentSignIn offers: a short-lived process of the agent,
 	// started as a chat's would be, runs it (Codex opens the browser and
@@ -732,6 +732,19 @@ type NushiServiceClient interface {
 	// Commits what's staged as the user's git commit would, hooks and signing
 	// included, if it's still what GetDiff said (index). (API 98)
 	CommitStaged(context.Context, *connect.Request[v1.CommitStagedRequest]) (*connect.Response[v1.CommitStagedResponse], error)
+	// Says which of a file's change blocks are staged, for a file whose
+	// FileChange.hunks is set. (API 164)
+	GetHunks(context.Context, *connect.Request[v1.GetHunksRequest]) (*connect.Response[v1.GetHunksResponse], error)
+	// Stages the change blocks the user pressed, or unstages them, leaving
+	// the rest: the index alone is written, never the work tree, and only on
+	// the user's own ask (ADR 0079). (API 164)
+	StageHunks(context.Context, *connect.Request[v1.StageHunksRequest]) (*connect.Response[v1.StageHunksResponse], error)
+	// Pushes the folder's branch, and nothing else, as the user's own git
+	// push: hooks run and their credential helper answers. To its upstream
+	// (a branch of the same name), or with none to the only remote or
+	// origin, setting it. Never a force, tags, another branch or a detached
+	// HEAD. Only the user's own ask (ADR 0079). (API 164)
+	PushBranch(context.Context, *connect.Request[v1.PushBranchRequest]) (*connect.Response[v1.PushBranchResponse], error)
 	// Reads one of a folder's files as it is now, as a change that changes
 	// nothing (status "unchanged", the text on both sides): a file a review
 	// names that isn't among the changes. Only a regular file inside the
@@ -941,6 +954,15 @@ type NushiServiceClient interface {
 	ConfirmPairing(context.Context, *connect.Request[v1.ConfirmPairingRequest]) (*connect.Response[v1.ConfirmPairingResponse], error)
 	// Unpairs a phone and drops its connections.
 	RevokeDevice(context.Context, *connect.Request[v1.RevokeDeviceRequest]) (*connect.Response[v1.RevokeDeviceResponse], error)
+	// Starts remote access over for a lost or stolen device (ADR 0159): new
+	// Noise, listen and VAPID keys; every device unpaired but those connected
+	// now and paired before `lost`, which move over their open channel; a
+	// pairing under way ended. While a reset is unfinished, finishes it.
+	// Mac only (API 164).
+	ResetRemote(context.Context, *connect.Request[v1.ResetRemoteRequest]) (*connect.Response[v1.ResetRemoteResponse], error)
+	// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+	// 0159). Mac only (API 164).
+	MarkDeviceKnown(context.Context, *connect.Request[v1.MarkDeviceKnownRequest]) (*connect.Response[v1.MarkDeviceKnownResponse], error)
 	// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
 	// pushManager.subscribe.
 	GetPushKey(context.Context, *connect.Request[v1.GetPushKeyRequest]) (*connect.Response[v1.GetPushKeyResponse], error)
@@ -1174,18 +1196,6 @@ func NewNushiServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+NushiServiceListAgentsProcedure,
 			connect.WithSchema(nushiServiceMethods.ByName("ListAgents")),
-			connect.WithClientOptions(opts...),
-		),
-		setUpAgent: connect.NewClient[v1.SetUpAgentRequest, v1.SetUpAgentResponse](
-			httpClient,
-			baseURL+NushiServiceSetUpAgentProcedure,
-			connect.WithSchema(nushiServiceMethods.ByName("SetUpAgent")),
-			connect.WithClientOptions(opts...),
-		),
-		removeAgent: connect.NewClient[v1.RemoveAgentRequest, v1.RemoveAgentResponse](
-			httpClient,
-			baseURL+NushiServiceRemoveAgentProcedure,
-			connect.WithSchema(nushiServiceMethods.ByName("RemoveAgent")),
 			connect.WithClientOptions(opts...),
 		),
 		signInAgent: connect.NewClient[v1.SignInAgentRequest, v1.SignInAgentResponse](
@@ -1444,6 +1454,24 @@ func NewNushiServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+NushiServiceCommitStagedProcedure,
 			connect.WithSchema(nushiServiceMethods.ByName("CommitStaged")),
+			connect.WithClientOptions(opts...),
+		),
+		getHunks: connect.NewClient[v1.GetHunksRequest, v1.GetHunksResponse](
+			httpClient,
+			baseURL+NushiServiceGetHunksProcedure,
+			connect.WithSchema(nushiServiceMethods.ByName("GetHunks")),
+			connect.WithClientOptions(opts...),
+		),
+		stageHunks: connect.NewClient[v1.StageHunksRequest, v1.StageHunksResponse](
+			httpClient,
+			baseURL+NushiServiceStageHunksProcedure,
+			connect.WithSchema(nushiServiceMethods.ByName("StageHunks")),
+			connect.WithClientOptions(opts...),
+		),
+		pushBranch: connect.NewClient[v1.PushBranchRequest, v1.PushBranchResponse](
+			httpClient,
+			baseURL+NushiServicePushBranchProcedure,
+			connect.WithSchema(nushiServiceMethods.ByName("PushBranch")),
 			connect.WithClientOptions(opts...),
 		),
 		getFile: connect.NewClient[v1.GetFileRequest, v1.GetFileResponse](
@@ -1744,6 +1772,18 @@ func NewNushiServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+NushiServiceRevokeDeviceProcedure,
 			connect.WithSchema(nushiServiceMethods.ByName("RevokeDevice")),
+			connect.WithClientOptions(opts...),
+		),
+		resetRemote: connect.NewClient[v1.ResetRemoteRequest, v1.ResetRemoteResponse](
+			httpClient,
+			baseURL+NushiServiceResetRemoteProcedure,
+			connect.WithSchema(nushiServiceMethods.ByName("ResetRemote")),
+			connect.WithClientOptions(opts...),
+		),
+		markDeviceKnown: connect.NewClient[v1.MarkDeviceKnownRequest, v1.MarkDeviceKnownResponse](
+			httpClient,
+			baseURL+NushiServiceMarkDeviceKnownProcedure,
+			connect.WithSchema(nushiServiceMethods.ByName("MarkDeviceKnown")),
 			connect.WithClientOptions(opts...),
 		),
 		getPushKey: connect.NewClient[v1.GetPushKeyRequest, v1.GetPushKeyResponse](
@@ -2122,8 +2162,6 @@ type nushiServiceClient struct {
 	getChatImage            *connect.Client[v1.GetChatImageRequest, v1.GetChatImageResponse]
 	startChat               *connect.Client[v1.StartChatRequest, v1.StartChatResponse]
 	listAgents              *connect.Client[v1.ListAgentsRequest, v1.ListAgentsResponse]
-	setUpAgent              *connect.Client[v1.SetUpAgentRequest, v1.SetUpAgentResponse]
-	removeAgent             *connect.Client[v1.RemoveAgentRequest, v1.RemoveAgentResponse]
 	signInAgent             *connect.Client[v1.SignInAgentRequest, v1.SignInAgentResponse]
 	listAgentSessions       *connect.Client[v1.ListAgentSessionsRequest, v1.ListAgentSessionsResponse]
 	openAgentSession        *connect.Client[v1.OpenAgentSessionRequest, v1.OpenAgentSessionResponse]
@@ -2167,6 +2205,9 @@ type nushiServiceClient struct {
 	stageFiles              *connect.Client[v1.StageFilesRequest, v1.StageFilesResponse]
 	writeCommitMessage      *connect.Client[v1.WriteCommitMessageRequest, v1.WriteCommitMessageResponse]
 	commitStaged            *connect.Client[v1.CommitStagedRequest, v1.CommitStagedResponse]
+	getHunks                *connect.Client[v1.GetHunksRequest, v1.GetHunksResponse]
+	stageHunks              *connect.Client[v1.StageHunksRequest, v1.StageHunksResponse]
+	pushBranch              *connect.Client[v1.PushBranchRequest, v1.PushBranchResponse]
 	getFile                 *connect.Client[v1.GetFileRequest, v1.GetFileResponse]
 	getBlame                *connect.Client[v1.GetBlameRequest, v1.GetBlameResponse]
 	watchChatFile           *connect.Client[v1.WatchChatFileRequest, v1.WatchChatFileResponse]
@@ -2217,6 +2258,8 @@ type nushiServiceClient struct {
 	startPairing            *connect.Client[v1.StartPairingRequest, v1.StartPairingResponse]
 	confirmPairing          *connect.Client[v1.ConfirmPairingRequest, v1.ConfirmPairingResponse]
 	revokeDevice            *connect.Client[v1.RevokeDeviceRequest, v1.RevokeDeviceResponse]
+	resetRemote             *connect.Client[v1.ResetRemoteRequest, v1.ResetRemoteResponse]
+	markDeviceKnown         *connect.Client[v1.MarkDeviceKnownRequest, v1.MarkDeviceKnownResponse]
 	getPushKey              *connect.Client[v1.GetPushKeyRequest, v1.GetPushKeyResponse]
 	setPushSubscription     *connect.Client[v1.SetPushSubscriptionRequest, v1.SetPushSubscriptionResponse]
 	setDeviceView           *connect.Client[v1.SetDeviceViewRequest, v1.SetDeviceViewResponse]
@@ -2332,16 +2375,6 @@ func (c *nushiServiceClient) StartChat(ctx context.Context, req *connect.Request
 // ListAgents calls nushi.v1.NushiService.ListAgents.
 func (c *nushiServiceClient) ListAgents(ctx context.Context, req *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error) {
 	return c.listAgents.CallUnary(ctx, req)
-}
-
-// SetUpAgent calls nushi.v1.NushiService.SetUpAgent.
-func (c *nushiServiceClient) SetUpAgent(ctx context.Context, req *connect.Request[v1.SetUpAgentRequest]) (*connect.Response[v1.SetUpAgentResponse], error) {
-	return c.setUpAgent.CallUnary(ctx, req)
-}
-
-// RemoveAgent calls nushi.v1.NushiService.RemoveAgent.
-func (c *nushiServiceClient) RemoveAgent(ctx context.Context, req *connect.Request[v1.RemoveAgentRequest]) (*connect.Response[v1.RemoveAgentResponse], error) {
-	return c.removeAgent.CallUnary(ctx, req)
 }
 
 // SignInAgent calls nushi.v1.NushiService.SignInAgent.
@@ -2557,6 +2590,21 @@ func (c *nushiServiceClient) WriteCommitMessage(ctx context.Context, req *connec
 // CommitStaged calls nushi.v1.NushiService.CommitStaged.
 func (c *nushiServiceClient) CommitStaged(ctx context.Context, req *connect.Request[v1.CommitStagedRequest]) (*connect.Response[v1.CommitStagedResponse], error) {
 	return c.commitStaged.CallUnary(ctx, req)
+}
+
+// GetHunks calls nushi.v1.NushiService.GetHunks.
+func (c *nushiServiceClient) GetHunks(ctx context.Context, req *connect.Request[v1.GetHunksRequest]) (*connect.Response[v1.GetHunksResponse], error) {
+	return c.getHunks.CallUnary(ctx, req)
+}
+
+// StageHunks calls nushi.v1.NushiService.StageHunks.
+func (c *nushiServiceClient) StageHunks(ctx context.Context, req *connect.Request[v1.StageHunksRequest]) (*connect.Response[v1.StageHunksResponse], error) {
+	return c.stageHunks.CallUnary(ctx, req)
+}
+
+// PushBranch calls nushi.v1.NushiService.PushBranch.
+func (c *nushiServiceClient) PushBranch(ctx context.Context, req *connect.Request[v1.PushBranchRequest]) (*connect.Response[v1.PushBranchResponse], error) {
+	return c.pushBranch.CallUnary(ctx, req)
 }
 
 // GetFile calls nushi.v1.NushiService.GetFile.
@@ -2807,6 +2855,16 @@ func (c *nushiServiceClient) ConfirmPairing(ctx context.Context, req *connect.Re
 // RevokeDevice calls nushi.v1.NushiService.RevokeDevice.
 func (c *nushiServiceClient) RevokeDevice(ctx context.Context, req *connect.Request[v1.RevokeDeviceRequest]) (*connect.Response[v1.RevokeDeviceResponse], error) {
 	return c.revokeDevice.CallUnary(ctx, req)
+}
+
+// ResetRemote calls nushi.v1.NushiService.ResetRemote.
+func (c *nushiServiceClient) ResetRemote(ctx context.Context, req *connect.Request[v1.ResetRemoteRequest]) (*connect.Response[v1.ResetRemoteResponse], error) {
+	return c.resetRemote.CallUnary(ctx, req)
+}
+
+// MarkDeviceKnown calls nushi.v1.NushiService.MarkDeviceKnown.
+func (c *nushiServiceClient) MarkDeviceKnown(ctx context.Context, req *connect.Request[v1.MarkDeviceKnownRequest]) (*connect.Response[v1.MarkDeviceKnownResponse], error) {
+	return c.markDeviceKnown.CallUnary(ctx, req)
 }
 
 // GetPushKey calls nushi.v1.NushiService.GetPushKey.
@@ -3159,13 +3217,6 @@ type NushiServiceHandler interface {
 	// this Mac now: its CLI on the login shell's PATH and its version. Each
 	// CLI is only asked what it is, with file writes and the network denied.
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
-	// Sets up an agent's adapter (Agent.adapter): installs it into Nushi's
-	// data folder from the lockfile Nushi pins, or updates it to the pinned
-	// version. The agent's awake chats sleep just before the new one
-	// replaces the old. Returns once it's done (5 minutes at most).
-	SetUpAgent(context.Context, *connect.Request[v1.SetUpAgentRequest]) (*connect.Response[v1.SetUpAgentResponse], error)
-	// Removes an agent's adapter; its awake chats sleep first.
-	RemoveAgent(context.Context, *connect.Request[v1.RemoveAgentRequest]) (*connect.Response[v1.RemoveAgentResponse], error)
 	// Signs an agent in through its own login (ACP authenticate), one of
 	// the ways an AgentSignIn offers: a short-lived process of the agent,
 	// started as a chat's would be, runs it (Codex opens the browser and
@@ -3350,6 +3401,19 @@ type NushiServiceHandler interface {
 	// Commits what's staged as the user's git commit would, hooks and signing
 	// included, if it's still what GetDiff said (index). (API 98)
 	CommitStaged(context.Context, *connect.Request[v1.CommitStagedRequest]) (*connect.Response[v1.CommitStagedResponse], error)
+	// Says which of a file's change blocks are staged, for a file whose
+	// FileChange.hunks is set. (API 164)
+	GetHunks(context.Context, *connect.Request[v1.GetHunksRequest]) (*connect.Response[v1.GetHunksResponse], error)
+	// Stages the change blocks the user pressed, or unstages them, leaving
+	// the rest: the index alone is written, never the work tree, and only on
+	// the user's own ask (ADR 0079). (API 164)
+	StageHunks(context.Context, *connect.Request[v1.StageHunksRequest]) (*connect.Response[v1.StageHunksResponse], error)
+	// Pushes the folder's branch, and nothing else, as the user's own git
+	// push: hooks run and their credential helper answers. To its upstream
+	// (a branch of the same name), or with none to the only remote or
+	// origin, setting it. Never a force, tags, another branch or a detached
+	// HEAD. Only the user's own ask (ADR 0079). (API 164)
+	PushBranch(context.Context, *connect.Request[v1.PushBranchRequest]) (*connect.Response[v1.PushBranchResponse], error)
 	// Reads one of a folder's files as it is now, as a change that changes
 	// nothing (status "unchanged", the text on both sides): a file a review
 	// names that isn't among the changes. Only a regular file inside the
@@ -3559,6 +3623,15 @@ type NushiServiceHandler interface {
 	ConfirmPairing(context.Context, *connect.Request[v1.ConfirmPairingRequest]) (*connect.Response[v1.ConfirmPairingResponse], error)
 	// Unpairs a phone and drops its connections.
 	RevokeDevice(context.Context, *connect.Request[v1.RevokeDeviceRequest]) (*connect.Response[v1.RevokeDeviceResponse], error)
+	// Starts remote access over for a lost or stolen device (ADR 0159): new
+	// Noise, listen and VAPID keys; every device unpaired but those connected
+	// now and paired before `lost`, which move over their open channel; a
+	// pairing under way ended. While a reset is unfinished, finishes it.
+	// Mac only (API 164).
+	ResetRemote(context.Context, *connect.Request[v1.ResetRemoteRequest]) (*connect.Response[v1.ResetRemoteResponse], error)
+	// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+	// 0159). Mac only (API 164).
+	MarkDeviceKnown(context.Context, *connect.Request[v1.MarkDeviceKnownRequest]) (*connect.Response[v1.MarkDeviceKnownResponse], error)
 	// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
 	// pushManager.subscribe.
 	GetPushKey(context.Context, *connect.Request[v1.GetPushKeyRequest]) (*connect.Response[v1.GetPushKeyResponse], error)
@@ -3788,18 +3861,6 @@ func NewNushiServiceHandler(svc NushiServiceHandler, opts ...connect.HandlerOpti
 		NushiServiceListAgentsProcedure,
 		svc.ListAgents,
 		connect.WithSchema(nushiServiceMethods.ByName("ListAgents")),
-		connect.WithHandlerOptions(opts...),
-	)
-	nushiServiceSetUpAgentHandler := connect.NewUnaryHandler(
-		NushiServiceSetUpAgentProcedure,
-		svc.SetUpAgent,
-		connect.WithSchema(nushiServiceMethods.ByName("SetUpAgent")),
-		connect.WithHandlerOptions(opts...),
-	)
-	nushiServiceRemoveAgentHandler := connect.NewUnaryHandler(
-		NushiServiceRemoveAgentProcedure,
-		svc.RemoveAgent,
-		connect.WithSchema(nushiServiceMethods.ByName("RemoveAgent")),
 		connect.WithHandlerOptions(opts...),
 	)
 	nushiServiceSignInAgentHandler := connect.NewUnaryHandler(
@@ -4058,6 +4119,24 @@ func NewNushiServiceHandler(svc NushiServiceHandler, opts ...connect.HandlerOpti
 		NushiServiceCommitStagedProcedure,
 		svc.CommitStaged,
 		connect.WithSchema(nushiServiceMethods.ByName("CommitStaged")),
+		connect.WithHandlerOptions(opts...),
+	)
+	nushiServiceGetHunksHandler := connect.NewUnaryHandler(
+		NushiServiceGetHunksProcedure,
+		svc.GetHunks,
+		connect.WithSchema(nushiServiceMethods.ByName("GetHunks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	nushiServiceStageHunksHandler := connect.NewUnaryHandler(
+		NushiServiceStageHunksProcedure,
+		svc.StageHunks,
+		connect.WithSchema(nushiServiceMethods.ByName("StageHunks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	nushiServicePushBranchHandler := connect.NewUnaryHandler(
+		NushiServicePushBranchProcedure,
+		svc.PushBranch,
+		connect.WithSchema(nushiServiceMethods.ByName("PushBranch")),
 		connect.WithHandlerOptions(opts...),
 	)
 	nushiServiceGetFileHandler := connect.NewUnaryHandler(
@@ -4358,6 +4437,18 @@ func NewNushiServiceHandler(svc NushiServiceHandler, opts ...connect.HandlerOpti
 		NushiServiceRevokeDeviceProcedure,
 		svc.RevokeDevice,
 		connect.WithSchema(nushiServiceMethods.ByName("RevokeDevice")),
+		connect.WithHandlerOptions(opts...),
+	)
+	nushiServiceResetRemoteHandler := connect.NewUnaryHandler(
+		NushiServiceResetRemoteProcedure,
+		svc.ResetRemote,
+		connect.WithSchema(nushiServiceMethods.ByName("ResetRemote")),
+		connect.WithHandlerOptions(opts...),
+	)
+	nushiServiceMarkDeviceKnownHandler := connect.NewUnaryHandler(
+		NushiServiceMarkDeviceKnownProcedure,
+		svc.MarkDeviceKnown,
+		connect.WithSchema(nushiServiceMethods.ByName("MarkDeviceKnown")),
 		connect.WithHandlerOptions(opts...),
 	)
 	nushiServiceGetPushKeyHandler := connect.NewUnaryHandler(
@@ -4744,10 +4835,6 @@ func NewNushiServiceHandler(svc NushiServiceHandler, opts ...connect.HandlerOpti
 			nushiServiceStartChatHandler.ServeHTTP(w, r)
 		case NushiServiceListAgentsProcedure:
 			nushiServiceListAgentsHandler.ServeHTTP(w, r)
-		case NushiServiceSetUpAgentProcedure:
-			nushiServiceSetUpAgentHandler.ServeHTTP(w, r)
-		case NushiServiceRemoveAgentProcedure:
-			nushiServiceRemoveAgentHandler.ServeHTTP(w, r)
 		case NushiServiceSignInAgentProcedure:
 			nushiServiceSignInAgentHandler.ServeHTTP(w, r)
 		case NushiServiceListAgentSessionsProcedure:
@@ -4834,6 +4921,12 @@ func NewNushiServiceHandler(svc NushiServiceHandler, opts ...connect.HandlerOpti
 			nushiServiceWriteCommitMessageHandler.ServeHTTP(w, r)
 		case NushiServiceCommitStagedProcedure:
 			nushiServiceCommitStagedHandler.ServeHTTP(w, r)
+		case NushiServiceGetHunksProcedure:
+			nushiServiceGetHunksHandler.ServeHTTP(w, r)
+		case NushiServiceStageHunksProcedure:
+			nushiServiceStageHunksHandler.ServeHTTP(w, r)
+		case NushiServicePushBranchProcedure:
+			nushiServicePushBranchHandler.ServeHTTP(w, r)
 		case NushiServiceGetFileProcedure:
 			nushiServiceGetFileHandler.ServeHTTP(w, r)
 		case NushiServiceGetBlameProcedure:
@@ -4934,6 +5027,10 @@ func NewNushiServiceHandler(svc NushiServiceHandler, opts ...connect.HandlerOpti
 			nushiServiceConfirmPairingHandler.ServeHTTP(w, r)
 		case NushiServiceRevokeDeviceProcedure:
 			nushiServiceRevokeDeviceHandler.ServeHTTP(w, r)
+		case NushiServiceResetRemoteProcedure:
+			nushiServiceResetRemoteHandler.ServeHTTP(w, r)
+		case NushiServiceMarkDeviceKnownProcedure:
+			nushiServiceMarkDeviceKnownHandler.ServeHTTP(w, r)
 		case NushiServiceGetPushKeyProcedure:
 			nushiServiceGetPushKeyHandler.ServeHTTP(w, r)
 		case NushiServiceSetPushSubscriptionProcedure:
@@ -5107,14 +5204,6 @@ func (UnimplementedNushiServiceHandler) ListAgents(context.Context, *connect.Req
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.ListAgents is not implemented"))
 }
 
-func (UnimplementedNushiServiceHandler) SetUpAgent(context.Context, *connect.Request[v1.SetUpAgentRequest]) (*connect.Response[v1.SetUpAgentResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.SetUpAgent is not implemented"))
-}
-
-func (UnimplementedNushiServiceHandler) RemoveAgent(context.Context, *connect.Request[v1.RemoveAgentRequest]) (*connect.Response[v1.RemoveAgentResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.RemoveAgent is not implemented"))
-}
-
 func (UnimplementedNushiServiceHandler) SignInAgent(context.Context, *connect.Request[v1.SignInAgentRequest]) (*connect.Response[v1.SignInAgentResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.SignInAgent is not implemented"))
 }
@@ -5285,6 +5374,18 @@ func (UnimplementedNushiServiceHandler) WriteCommitMessage(context.Context, *con
 
 func (UnimplementedNushiServiceHandler) CommitStaged(context.Context, *connect.Request[v1.CommitStagedRequest]) (*connect.Response[v1.CommitStagedResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.CommitStaged is not implemented"))
+}
+
+func (UnimplementedNushiServiceHandler) GetHunks(context.Context, *connect.Request[v1.GetHunksRequest]) (*connect.Response[v1.GetHunksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.GetHunks is not implemented"))
+}
+
+func (UnimplementedNushiServiceHandler) StageHunks(context.Context, *connect.Request[v1.StageHunksRequest]) (*connect.Response[v1.StageHunksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.StageHunks is not implemented"))
+}
+
+func (UnimplementedNushiServiceHandler) PushBranch(context.Context, *connect.Request[v1.PushBranchRequest]) (*connect.Response[v1.PushBranchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.PushBranch is not implemented"))
 }
 
 func (UnimplementedNushiServiceHandler) GetFile(context.Context, *connect.Request[v1.GetFileRequest]) (*connect.Response[v1.GetFileResponse], error) {
@@ -5485,6 +5586,14 @@ func (UnimplementedNushiServiceHandler) ConfirmPairing(context.Context, *connect
 
 func (UnimplementedNushiServiceHandler) RevokeDevice(context.Context, *connect.Request[v1.RevokeDeviceRequest]) (*connect.Response[v1.RevokeDeviceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.RevokeDevice is not implemented"))
+}
+
+func (UnimplementedNushiServiceHandler) ResetRemote(context.Context, *connect.Request[v1.ResetRemoteRequest]) (*connect.Response[v1.ResetRemoteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.ResetRemote is not implemented"))
+}
+
+func (UnimplementedNushiServiceHandler) MarkDeviceKnown(context.Context, *connect.Request[v1.MarkDeviceKnownRequest]) (*connect.Response[v1.MarkDeviceKnownResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nushi.v1.NushiService.MarkDeviceKnown is not implemented"))
 }
 
 func (UnimplementedNushiServiceHandler) GetPushKey(context.Context, *connect.Request[v1.GetPushKeyRequest]) (*connect.Response[v1.GetPushKeyResponse], error) {

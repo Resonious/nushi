@@ -408,7 +408,7 @@ List<AppAction> chatActions(
       chat: chat?.id,
       switch (chat?.side.value) {
         null => 'Side chat',
-        _ when chat!.sideHidden.value => 'Show the side chat',
+        _ when sideChipShows(chat!) => 'Show the side chat',
         _ => 'Hide the side chat',
       },
       enabled: live && (chat.canFork || chat.side.value != null),

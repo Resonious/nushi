@@ -21,22 +21,25 @@ import (
 )
 
 // launch finds the server a port and starts its program, directly (no
-// shell), as resolve has it, with PORT. Its errors are StartErrors.
+// shell), as resolve has it, with PORT; one with NoPort gets neither.
+// Its errors are StartErrors.
 func (s *Service) launch(ctx context.Context, sv *server) error {
 	e := sv.entry
 	if err := launchfile.CheckCwd(sv.folder, e.Cwd); err != nil { // again: the folder may have changed since it was read
 		return refuse("its folder", err)
 	}
-	port, err := s.pickPort(ctx, sv)
-	if err != nil {
-		return refuse("its port", err)
-	}
-	args := e.Args
-	if port != e.Port {
-		args = withPort(e.Args, port)
-	}
+	port, args := 0, e.Args
 	program, env := resolve(e, s.Env.Environ())
-	env = shellenv.Merge(env, []string{"PORT=" + strconv.Itoa(port)})
+	if !e.NoPort {
+		var err error
+		if port, err = s.pickPort(ctx, sv); err != nil {
+			return refuse("its port", err)
+		}
+		if port != e.Port {
+			args = withPort(e.Args, port)
+		}
+		env = shellenv.Merge(env, []string{"PORT=" + strconv.Itoa(port)})
+	}
 	if program == "" {
 		return refuse("its program isn't found", fmt.Errorf("%s isn't a program on the login shell's PATH", e.Command))
 	}
@@ -54,7 +57,9 @@ func (s *Service) launch(ctx context.Context, sv *server) error {
 	}
 	s.mu.Lock()
 	sv.proc, sv.leader, sv.port, sv.program = proc, leader, port, program
-	sv.url = scheme + "://localhost:" + strconv.Itoa(port)
+	if port != 0 {
+		sv.url = scheme + "://localhost:" + strconv.Itoa(port)
+	}
 	sv.tree = []model.Process{leader}
 	stopping := sv.stopping != "" // stopped while it started
 	s.mu.Unlock()
@@ -70,8 +75,13 @@ func (s *Service) launch(ctx context.Context, sv *server) error {
 // backoff from 100 ms to a second: then it's running, whoever answers (a
 // container's port proxy answers from outside the server's processes,
 // ADR 0098). Past ReadyWithin it's running but not answering, and
-// still looked at, so a late answer counts.
+// still looked at, so a late answer counts. One with no port has nothing
+// to answer on: it runs while its program does.
 func (s *Service) await(sv *server) {
+	if sv.entry.NoPort {
+		s.ready(sv)
+		return
+	}
 	wait := 100 * time.Millisecond
 	late := time.After(s.ReadyWithin)
 	for {
@@ -96,7 +106,7 @@ func (s *Service) await(sv *server) {
 func (s *Service) ready(sv *server) {
 	s.set(sv, Running, "")
 	s.unreserve(sv)
-	slog.Info("dev server answers", "server", sv.id)
+	slog.Info("dev server ready", "server", sv.id, "port", sv.port)
 	s.mu.Lock()
 	to, url := sv.showTo, sv.url
 	s.mu.Unlock()
@@ -253,7 +263,7 @@ func (s *Service) reap(sv *server) {
 	switch {
 	case why != "":
 	case by != "":
-	case sv.state == Starting:
+	case sv.state == Starting && !sv.entry.NoPort:
 		why = fmt.Sprintf("it ended (exit code %d) before answering on port %d", code, sv.port)
 	default:
 		why = fmt.Sprintf("it ended (exit code %d)", code)

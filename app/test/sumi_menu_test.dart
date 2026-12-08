@@ -28,6 +28,7 @@ final class _Menu {
 
   final CodeTextController controller;
   final MenuEntry? Function()? blame;
+  bool quotable = true; // whether the chat has a box to quote into
   final quoted = <Reply>[];
   final focus = FocusNode(debugLabel: 'code view');
   int found = 0;
@@ -35,10 +36,14 @@ final class _Menu {
   late final actions = SourceActions(
     folder: '/work/sample',
     path: '/work/sample/cmd/reader.go',
-    onQuote: quoted.add,
+    onQuote: (r) {
+      quoted.add(r);
+      return true;
+    },
     onReveal: () {},
     onOpen: () {},
     blame: blame,
+    quotable: () => quotable,
   );
 
   /// The menu over a code view of [controller], with Find….
@@ -130,6 +135,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(m.quoted.single.quote, contains('cmd/reader.go'));
     expect(m.quoted.single.quote, contains('\treturn 42'));
+    // A chat with no box (archived, or its session gone) offers none.
+    m.quotable = false;
+    await m.press(tester, 4);
+    expect(menuItemOn(tester, 'Quote in reply'), isFalse);
+    expect(menuItemOn(tester, 'Copy'), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     c.selectAll();
     await m.press(tester, 4);
     await tester.tap(menuItem('Copy path'));

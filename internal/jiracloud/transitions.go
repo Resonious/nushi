@@ -74,39 +74,84 @@ func (c *Client) Transitions(ctx context.Context, key string) ([]model.JiraTrans
 // Transition moves an issue through t, with values for its fields (by
 // id: an option's id, a user's account id, text as Markdown).
 func (c *Client) Transition(ctx context.Context, key string, t model.JiraTransition, values map[string]string) error {
-	body := map[string]any{"transition": map[string]string{"id": t.ID}}
-	fields := map[string]any{}
+	body := transitionBody{Transition: idRef{ID: t.ID}}
 	for _, f := range t.Fields {
 		v, ok := values[f.ID]
 		if !ok || v == "" {
 			continue
 		}
-		fields[f.ID] = fieldValue(f, v)
-	}
-	if len(fields) > 0 {
-		body["fields"] = fields
+		if body.Fields == nil {
+			body.Fields = map[string]fieldValue{}
+		}
+		body.Fields[f.ID] = valueOf(f, v)
 	}
 	return c.do(ctx, http.MethodPost, "/rest/api/3/issue/{}/transitions", []string{key}, nil, body, nil)
 }
 
-// fieldValue is v as Jira takes a field of f's type.
-func fieldValue(f model.JiraField, v string) any {
+// transitionBody is a transition's request: the transition, and the
+// values of its screen's fields by their ids (Jira's, a custom field's
+// customfield_10010 too), left out when none is filled.
+type transitionBody struct {
+	Fields     map[string]fieldValue `json:"fields,omitempty"`
+	Transition idRef                 `json:"transition"`
+}
+
+// fieldValue is a field's value in the shape Jira takes for its type:
+// one of the types below.
+type fieldValue interface{ fieldValue() }
+
+// idRef names an option, a priority, a resolution, a version… (or a
+// transition) by its id.
+type idRef struct {
+	ID string `json:"id"`
+}
+
+// idRefs are the ids of an array field's items.
+type idRefs []idRef
+
+// userRef names a user by account id.
+type userRef struct {
+	AccountID string `json:"accountId"`
+}
+
+// docValue is a text field's value: an ADF document.
+type docValue adf.Node
+
+// numberValue is a number field's value.
+type numberValue float64
+
+// wordsValue is an array of strings' value (labels).
+type wordsValue []string
+
+// textValue is a plain string's, a date's or a date-time's value.
+type textValue string
+
+func (idRef) fieldValue()       {}
+func (idRefs) fieldValue()      {}
+func (userRef) fieldValue()     {}
+func (docValue) fieldValue()    {}
+func (numberValue) fieldValue() {}
+func (wordsValue) fieldValue()  {}
+func (textValue) fieldValue()   {}
+
+// valueOf is v as Jira takes a field of f's type.
+func valueOf(f model.JiraField, v string) fieldValue {
 	switch f.Type {
 	case "text":
-		return adf.FromMarkdown(v)
+		return docValue(adf.FromMarkdown(v))
 	case "number":
 		if n, err := strconv.ParseFloat(v, 64); err == nil {
-			return n
+			return numberValue(n)
 		}
 	case "user":
-		return map[string]string{"accountId": v}
+		return userRef{AccountID: v}
 	case "array:string":
-		return strings.Fields(v)
+		return wordsValue(strings.Fields(v))
 	case "string", "date", "datetime":
-		return v
+		return textValue(v)
 	}
 	if strings.HasPrefix(f.Type, "array:") {
-		return []map[string]string{{"id": v}}
+		return idRefs{{ID: v}}
 	}
-	return map[string]string{"id": v} // option, priority, resolution, version…
+	return idRef{ID: v} // option, priority, resolution, version…
 }

@@ -77,6 +77,13 @@ func (plainEnv) Environ() []string {
 	return []string{"PATH=/usr/bin:/bin", "HOME=" + os.Getenv("HOME")}
 }
 
+// busy says whether a server is alive: starting, running or ending.
+func busy(s *Service) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.alive) > 0
+}
+
 // setup is a service whose chat "c" runs in a folder of its own, its
 // launch file's configurations as given (each a JSON object, the fake
 // server's path for its runtimeExecutable as $SERVER).
@@ -347,5 +354,43 @@ func TestTheRecordFollowsTheServers(t *testing.T) {
 	testcheck.NoErr(t, s.Stop("c", r.ServerID))
 	if ps := rec.of(owner); ps != nil {
 		t.Errorf("the server's processes are still recorded: %+v", ps)
+	}
+}
+
+// A server with no port runs while its program does: no port is picked,
+// PORT isn't set, nothing is dialed, and it never shows as not answering.
+func TestAServerWithNoPort(t *testing.T) {
+	s, _, _ := setup(t, `{"name": "worker", "runtimeExecutable": "$SERVER", "runtimeArgs": ["-never"], "nushi": {"noPort": true}}`)
+	_, err := s.Start(t.Context(), "c", Pick{Name: "worker"})
+	testcheck.NoErr(t, err)
+	// -never listens on nothing: a dial would keep it starting, so
+	// reaching running shows none was made.
+	r := row(t, s, "worker", Running)
+	if r.Port != 0 || r.URL != "" || !r.NoPort {
+		t.Errorf("running: %+v", r)
+	}
+	if !testcheck.Eventually(func() bool { return strings.Contains(output(s), "fakeserver starting") }) {
+		t.Fatalf("never started: %q", output(s))
+	}
+	if first, _, _ := strings.Cut(output(s), "\n"); !strings.HasSuffix(strings.TrimSpace(first), "PORT") {
+		t.Errorf("PORT was set: %q", first)
+	}
+	s.mu.Lock()
+	held := len(s.reserved)
+	s.mu.Unlock()
+	if held != 0 {
+		t.Errorf("%d ports reserved", held)
+	}
+	testcheck.NoErr(t, s.Stop("c", r.ServerID))
+	row(t, s, "worker", Stopped)
+}
+
+// One that ends is failed with its exit, naming no port.
+func TestAServerWithNoPortThatEnds(t *testing.T) {
+	s, _, _ := setup(t, `{"name": "worker", "runtimeExecutable": "$SERVER", "runtimeArgs": ["-exit", "3"], "nushi": {"noPort": true}}`)
+	_, err := s.Start(t.Context(), "c", Pick{Name: "worker"})
+	testcheck.NoErr(t, err)
+	if r := row(t, s, "worker", Failed); r.Error != "it ended (exit code 3)" {
+		t.Errorf("failed: %q", r.Error)
 	}
 }

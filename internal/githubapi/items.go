@@ -182,7 +182,7 @@ const (
 // from: review-requested:@me is me or a team of mine,
 // user-review-requested:@me me by name. Every name in them was checked
 // (InboxFilter.Check).
-func inboxSearches(f InboxFilter, today time.Time) map[string]any {
+func inboxSearches(f InboxFilter, today time.Time) inboxVars {
 	q := []string{"is:open", "archived:false", "sort:updated-desc"}
 	if len(f.Repos) <= repoQualifiers {
 		for _, r := range f.Repos {
@@ -207,23 +207,19 @@ func inboxSearches(f InboxFilter, today time.Time) map[string]any {
 	if f.Teams {
 		review = "review-requested:@me"
 	}
-	all := map[string]string{
-		"review":   "is:pr " + open + " " + review,
-		"mine":     "is:pr " + open + " author:@me",
-		"assigned": "is:issue " + open + " assignee:@me",
+	rs, ms, as := "is:pr "+open+" "+review, "is:pr "+open+" author:@me", "is:issue "+open+" assignee:@me"
+	if f.Days == 0 {
+		return inboxVars{Assigned: as, Mine: ms, Review: rs}
 	}
-	out := map[string]any{}
-	for name, s := range all {
-		out[name] = s
-		if f.Days > 0 {
-			out[name+"All"] = s
-			if !slices.Contains(f.Wide, name) {
-				since := today.UTC().AddDate(0, 0, -f.Days).Format(time.DateOnly)
-				out[name] = s + " updated:>=" + since
-			}
+	since := " updated:>=" + today.UTC().AddDate(0, 0, -f.Days).Format(time.DateOnly)
+	dated := func(section, s string) string {
+		if slices.Contains(f.Wide, section) {
+			return s
 		}
+		return s + since
 	}
-	return out
+	return inboxVars{Assigned: dated("assigned", as), AssignedAll: as, Mine: dated("mine", ms), MineAll: ms,
+		Review: dated("review", rs), ReviewAll: rs}
 }
 
 // Inbox runs the three searches as one query (about two points).

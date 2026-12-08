@@ -419,7 +419,7 @@ func (s *session) prompt(ctx context.Context, text string, images []image) (*acp
 		// pi's answer is waited for even once the prompt is answered (a
 		// Stop ends its ctx): it says pi has taken it (take), which a
 		// Stop's abort waits for.
-		after, err := s.p.callWritten(context.WithoutCancel(ctx), map[string]any{"type": "prompt", "message": text, "images": images}, &r, t.wrote)
+		after, err := s.p.callWritten(context.WithoutCancel(ctx), promptCmd{Images: images, Message: text}, &r, t.wrote)
 		t.take()
 		s.mu.Lock()
 		for s.handled < after { // the events pi sent first, before the turn ends
@@ -539,7 +539,7 @@ func (s *session) cancel(seq uint64) {
 			(*hold)()
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), wait)
-		after, err := s.p.callWritten(ctx, map[string]any{"type": "abort"}, nil, s.abortSent) // a dead pi has no run to abort
+		after, err := s.p.callWritten(ctx, abortCmd, nil, s.abortSent) // a dead pi has no run to abort
 		cancel()
 		if errors.Is(err, context.DeadlineExceeded) { // its pump ends the turn as pi goes
 			warnf("the program answered no Stop in %s, so it is killed", wait)

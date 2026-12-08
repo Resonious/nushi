@@ -219,7 +219,7 @@ func settingsRuns(path string) ([]model.FolderRun, error) {
 			}
 		}
 	}
-	var env map[string]any
+	var env map[string]json.RawMessage // the names alone are shown
 	if json.Unmarshal(s["env"], &env) == nil && len(env) > 0 {
 		out = append(out, model.FolderRun{File: path, What: "Environment variables", Command: strings.Join(slices.Sorted(maps.Keys(env)), " ")})
 	}
@@ -270,7 +270,9 @@ func skillHooks(path string) ([]byte, bool) {
 var closing = regexp.MustCompile(`\n---[ \t\r]*(\n|\z)`)
 
 // hasHooksKey says a decoded YAML value has a key reading hooks, in any
-// case, at any depth.
+// case, at any depth. The front matter is anyone's YAML, walked whole, so
+// it is read as yaml.v3 decodes any document: a mapping is its
+// map[string]any, or map[any]any when a key isn't a string.
 func hasHooksKey(v any) bool {
 	switch v := v.(type) {
 	case map[string]any:

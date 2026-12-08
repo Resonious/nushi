@@ -65,6 +65,9 @@ type Store struct {
 	// summary's CompactEnd the last word, "nothing" to compact an Info
 	// alone, and "fail" a CompactEnd without a summary, then an Error.
 	Ante04 bool
+	// Ops, when set, gets each line the hosts read, as read: the ops a
+	// test pins the bytes of.
+	Ops io.Writer
 
 	mu         sync.Mutex
 	sessions   map[string]*saved
@@ -112,6 +115,11 @@ func (st *Store) Serve(r io.Reader, w io.Writer) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(nil, 1<<26)
 	for sc.Scan() {
+		if st.Ops != nil {
+			st.mu.Lock()
+			_, _ = st.Ops.Write(append(sc.Bytes(), '\n'))
+			st.mu.Unlock()
+		}
 		var m struct {
 			Op json.RawMessage `json:"op"`
 			ID string          `json:"id"`

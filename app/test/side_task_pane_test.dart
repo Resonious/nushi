@@ -153,8 +153,9 @@ void main() {
     c.archived = false;
     side.pane.value = null;
     expect(names(), ['side', 'browser']);
-    // Where they'd lie over the transcript, the side chat's task pane and
-    // the chat's own don't both show: the one opened last does.
+    // Where they'd lie over the transcript, the ones opened earliest give
+    // way (`placedPanes`); a task opened in the side chat keeps the side
+    // chat with it.
     List<String> narrow() => [
       for (final p in openPanes(c, d, room: 1000)) p.name,
     ];
@@ -163,15 +164,27 @@ void main() {
     side.pane.value = 'sw';
     expect(names(), ['side', 'sideWorkflow', 'subagent']);
     expect(narrow(), ['side', 'sideWorkflow']);
+    // The chat's own opened last: the side chat gives way, its task's pane
+    // with it.
     c.pane.value = null;
     c.pane.value = 'a';
-    expect(narrow(), ['side', 'subagent']);
+    expect(narrow(), ['subagent']);
     side.pane.value = 'sa';
     expect(narrow(), ['side', 'sideSubagent']);
     // A browser tab shown is opened last too.
     c.openBrowserTab('http://localhost:3000');
-    expect(narrow(), ['side', 'browser']);
+    expect(narrow(), ['browser']);
+    // Only the side chat and its task's pane, over the transcript: the
+    // task's, opened last, shows.
+    c.browser.shown.value = null;
+    side.pane.value = 'sw';
+    expect(
+      [for (final p in openPanes(c, d, room: 700)) p.name],
+      ['sideWorkflow'],
+    );
     // With room for all, all show.
+    c.openBrowserTab('http://localhost:3000');
+    side.pane.value = 'sa';
     expect(
       [for (final p in openPanes(c, d, room: 1600)) p.name],
       ['side', 'sideSubagent', 'browser'],
@@ -299,7 +312,7 @@ void main() {
   }, variant: onMac);
 
   testWidgets('narrowed, the widest gives first, the transcript keeping its '
-      'least; narrower, they lie over it at their least', (tester) async {
+      'least; narrower, the side chat gives way', (tester) async {
     final (d, _, c, side) = await _app(tester, width: 1100);
     await _openWorkflow(tester);
     final area = _area(tester);
@@ -317,55 +330,53 @@ void main() {
 
     viewport(tester, const Size(800, 900));
     await tester.pumpAndSettle();
-    // 300 + 280 at their least leave less than 360: over the transcript.
+    // 300 + 280 at their least leave less than 360: the side chat, opened
+    // first, gives way, and the workflow's pane is beside the transcript.
+    expect(find.byType(SideChat), findsNothing);
+    final alone = tester.getRect(_workflow(side, 'sw'));
+    expect(alone.right, closeTo(_area(tester).right, 2));
     expect(
-      tester.getRect(find.byType(SideChat)).width,
-      closeTo(ChatPanes.side.min, 1),
-    );
-    expect(
-      tester.getRect(_workflow(side, 'sw')).width,
-      closeTo(ChatPanes.sideWorkflow.min, 1),
-    );
-    expect(
-      tester.getRect(_workflow(side, 'sw')).right,
-      closeTo(_area(tester).right, 2),
+      alone.left - _area(tester).left,
+      greaterThanOrEqualTo(ChatView.leastBesideWide - 1),
     );
     await closeView(tester, d);
   }, variant: onMac);
 
-  for (final width in [720.0, 830.0, 900.0]) {
-    testWidgets('in a ${width.round()} window, both task panes open, the one '
-        'opened last shows, and nothing overflows', (tester) async {
+  for (final width in [720.0, 830.0]) {
+    testWidgets('in a ${width.round()} window, the side chat with its task '
+        "and the chat's own task, the one opened last shows, and nothing "
+        'overflows', (tester) async {
       final (d, _, c, side) = await _app(tester, width: width);
-      c.pane.value = 'a';
-      await tester.pumpAndSettle();
-      expect(_subagent(c, 'a'), findsOne);
       await _openWorkflow(tester);
-      // Three over the transcript would narrow below what their rows hold:
-      // the chat's own gives way, still open for when there's room.
+      // The side chat and its workflow need 580 beside the transcript's
+      // 360: the side chat, opened first, gives way, still open.
       final pane = _workflow(side, 'sw');
       expect(pane, findsOne);
-      expect(find.byType(SubagentPane), findsNothing);
-      expect(c.pane.value, 'a');
-      expect(
-        tester.getRect(pane).left,
-        closeTo(tester.getRect(find.byType(SideChat)).right, 2),
-      );
-      expect(tester.getRect(pane).right, closeTo(_area(tester).right, 2));
-      // Its card pressed again, the chat's own takes the place back, and
-      // the side chat's card back again.
+      expect(find.byType(SideChat), findsNothing);
+      // Its chip says so, where the pane over the header leaves it room.
+      expect(sideChipShows(c), isTrue);
+      expect(c.side.value, side);
+      // The chat's own task: it shows, the side chat's gives way.
       c.openPane('a');
       await tester.pumpAndSettle();
       expect(_subagent(c, 'a'), findsOne);
       expect(find.byType(WorkflowPane), findsNothing);
-      await _openWorkflow(tester);
-      expect(pane, findsOne);
+      expect(side.pane.value, 'sw');
+      // The chat menu's Show the side chat (its chip, where the header has
+      // room): it shows with what fits beside it.
+      await tester.tap(find.byTooltip('Chat menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show the side chat'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SideChat), findsOne);
       expect(find.byType(SubagentPane), findsNothing);
-      // Widened, both show.
+      expect(c.pane.value, 'a');
+      // Widened, all show.
       viewport(tester, const Size(1700, 900));
       await tester.pumpAndSettle();
       expect(_subagent(c, 'a'), findsOne);
       expect(pane, findsOne);
+      expect(find.byType(SideChat), findsOne);
       await closeView(tester, d);
     }, variant: onMac);
   }

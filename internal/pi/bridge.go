@@ -143,9 +143,7 @@ func (b *bridge) LoadSession(ctx context.Context, req *acp.LoadSessionRequest) (
 }
 
 func (b *bridge) ForkSession(ctx context.Context, req *acp.ForkSessionRequest) (*acp.ForkSessionResponse, error) {
-	pi, _ := req.Meta["pi"].(map[string]any)
-	after, _ := pi["afterMessage"].(string)
-	return b.fork(ctx, req.SessionID, req.Cwd, after)
+	return b.fork(ctx, req.SessionID, req.Cwd, readMeta(req.Meta).AfterMessage)
 }
 
 func (b *bridge) ListSessions(_ context.Context, req *acp.ListSessionsRequest) (*acp.ListSessionsResponse, error) {
@@ -235,9 +233,7 @@ func (b *bridge) ExtMethod(ctx context.Context, method string, params json.RawMe
 		}
 		return steering.Response{Outcome: outcome}, nil
 	case ContextMethod:
-		var req struct {
-			SessionID acp.SessionID `json:"sessionId"`
-		}
+		var req contextParams
 		if err := json.Unmarshal(params, &req); err != nil {
 			return nil, &acp.Error{Code: acp.ErrorCodeInvalidParams, Message: err.Error()}
 		}
@@ -291,7 +287,7 @@ func (b *bridge) open(ctx context.Context, cwd, file string, how opening) (*sess
 // as no answer carries them.
 func (b *bridge) start(ctx context.Context, p *proc, cwd string, how opening) (*session, []acp.SessionConfigOption, error) {
 	var st state
-	if err := p.call(ctx, map[string]any{"type": "get_state"}, &st); err != nil {
+	if err := p.call(ctx, getState, &st); err != nil {
 		return nil, nil, err
 	}
 	s := newSession(b, p, st.SessionID, cwd, st.SessionFile)

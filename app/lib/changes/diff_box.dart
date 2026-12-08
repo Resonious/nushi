@@ -2,14 +2,15 @@ import 'dart:math';
 
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter/foundation.dart';
+import 'package:nushi/changes/changes_find.dart';
 import 'package:nushi/changes/diff_box_find.dart';
 import 'package:nushi/changes/diff_comment_button.dart';
 import 'package:nushi/changes/diff_places.dart';
 import 'package:nushi/changes/diff_presses.dart';
+import 'package:nushi/changes/hunk_stage.dart';
 import 'package:nushi/changes/review.dart';
 import 'package:nushi/changes/review_cards.dart';
 import 'package:nushi/changes/sent_comments.dart';
-import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/editor/syntax.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -81,7 +82,9 @@ typedef DiffNote = ({String id, bool old, int line});
 /// the pointer, [DiffCommentButton]) opens a box for a comment on those
 /// lines, and the chat's comments made in that view show under their
 /// lines. Else [notes] show under their lines, as [note] builds each, and
-/// a click or a drag on line numbers (or the +) goes to [onLines].
+/// a click or a drag on line numbers (or the +) goes to [onLines]. With
+/// [staging], a file whose blocks stage one at a time (`hunks` set) has a
+/// Stage or Unstage control on each ([BlockStageButtons]).
 class DiffBox extends StatefulWidget {
   const new(
     this.change, {
@@ -94,6 +97,7 @@ class DiffBox extends StatefulWidget {
     this.onLines,
     this.line = 0,
     this.find,
+    this.staging,
   });
 
   final FileChange change;
@@ -112,7 +116,10 @@ class DiffBox extends StatefulWidget {
   final int line;
 
   /// ⌘F: its hits in this file are marked, and this box finds them.
-  final Find? find;
+  final ChangesFind? find;
+
+  /// Uncommitted's block staging, in the chat's own folder.
+  final BlockStaging? staging;
 
   @override
   State<DiffBox> createState() => _DiffBoxState();
@@ -246,6 +253,7 @@ class _DiffBoxState extends State<DiffBox> {
     if (tooLongToDiff(d)) {
       _controller?.dispose();
       _controller = null;
+      _noDiffToFind();
       return;
     }
     final args = (d.oldText, d.newText, d.path);
@@ -257,6 +265,20 @@ class _DiffBoxState extends State<DiffBox> {
       if (!mounted || _of != d) return;
       setState(() => _view(_diffed = diff));
     }).ignore();
+  }
+
+  /// No diff to find in, as for a file not shown: the last box's hits are
+  /// gone, and a search it left unfinished is over, so ⏎ goes on to the
+  /// next file. Not while building: telling the bar rebuilds it.
+  void _noDiffToFind() {
+    final f = widget.find;
+    if (f == null || f.hits.isEmpty && !f.looking) return;
+    final change = widget.change;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _controller == null && identical(widget.change, change)) {
+        f.took(const [], 0, more: false);
+      }
+    });
   }
 
   void _view(TextDiff diff) {
@@ -334,6 +356,7 @@ class _DiffBoxState extends State<DiffBox> {
     _keepDraft(widget.review);
     reviews.removeListener(_commentsChanged);
     widget.find?.removeListener(_showFind);
+    _found.leave();
     _controller?.dispose();
     _comment.dispose();
     super.dispose();
@@ -592,6 +615,14 @@ class _DiffBoxState extends State<DiffBox> {
     // has none (no pointer hovers there).
     final commentable =
         !kIsWeb && (widget.review != null || widget.onLines != null);
+    final commenting = commentable
+        ? DiffCommentButton(
+            controller: c,
+            unified: unified,
+            theme: _theme,
+            child: view,
+          )
+        : view;
     final diff = Listener(
       onPointerUp: _pointerUp,
       // diff_view's views have no scrollbar; one at the right edge, for
@@ -601,14 +632,16 @@ class _DiffBoxState extends State<DiffBox> {
         notificationPredicate: (n) =>
             n.context != null &&
             Scrollable.maybeOf(n.context!)?.widget.controller == scroll,
-        child: commentable
-            ? DiffCommentButton(
-                controller: c,
-                unified: unified,
-                theme: _theme,
-                child: view,
-              )
-            : view,
+        child: switch (widget.staging) {
+          final staging? when d.hunks.isNotEmpty => BlockStageButtons(
+            controller: c,
+            unified: unified,
+            file: d,
+            staging: staging,
+            child: commenting,
+          ),
+          _ => commenting,
+        },
       ),
     );
     if (!widget.fit) return diff;

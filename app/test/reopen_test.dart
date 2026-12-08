@@ -23,7 +23,9 @@ final _notices = [
     id: 'n1',
     kind: ItemKind.ITEM_KIND_NOTICE,
     status: 'not_ready',
-    text: "Couldn't reopen the chat: Claude isn't set up: Settings › Agents",
+    text:
+        "Couldn't reopen the chat: Claude isn't installed: "
+        "there's no claude on PATH",
   ),
   Item(
     id: 'n2',
@@ -105,7 +107,7 @@ void main() {
       );
       expect(find.text("Couldn't start"), findsOneWidget);
       expect(find.text('Asleep'), findsOneWidget);
-      for (final label in ['Set up…', 'Move…', 'Try again']) {
+      for (final label in ['Agents…', 'Move…', 'Try again']) {
         expect(find.text(label), findsOneWidget);
       }
       await expectLater(
@@ -151,7 +153,7 @@ void main() {
     d.dispose();
   });
 
-  testWidgets('Set up… opens Settings › Agents on the chat’s agent', (
+  testWidgets('Agents… opens Settings › Agents on the chat’s agent', (
     tester,
   ) async {
     viewport(tester, const Size(900, 700));
@@ -162,7 +164,7 @@ void main() {
       fake,
       (d) => ItemView(_notices[0], chat, d, live: false, still: true),
     );
-    await tester.tap(find.text('Set up…'));
+    await tester.tap(find.text('Agents…'));
     await tester.pumpAndSettle();
     expect(
       d.settingsOpen,

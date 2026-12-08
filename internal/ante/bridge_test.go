@@ -43,6 +43,9 @@ type client struct {
 	updates []acp.SessionNotification
 	asked   []acp.RequestPermissionRequest
 	forms   []acp.CreateElicitationRequest
+	// answer, when set, is the answer to a form; else Blue, noted "and
+	// green".
+	answer *acp.CreateElicitationResponse
 }
 
 func (c *client) SessionUpdate(_ context.Context, n *acp.SessionNotification) error {
@@ -62,7 +65,11 @@ func (c *client) RequestPermission(_ context.Context, r *acp.RequestPermissionRe
 func (c *client) CreateElicitation(_ context.Context, r *acp.CreateElicitationRequest) (*acp.CreateElicitationResponse, error) {
 	c.mu.Lock()
 	c.forms = append(c.forms, *r)
+	answer := c.answer
 	c.mu.Unlock()
+	if answer != nil {
+		return answer, nil
+	}
 	blue, green := "Blue", "and green"
 	return &acp.CreateElicitationResponse{Accept: &acp.ElicitationAcceptAction{Content: map[string]acp.ElicitationContentValue{
 		"q0": {String: &blue}, "q0_other": {String: &green}}}}, nil
@@ -455,6 +462,9 @@ func TestList(t *testing.T) {
 	if len(got) != 2 || got[0].SessionID != newer || got[0].Title != "Fix the tests" || got[0].Meta != nil ||
 		got[1].Title != "hello" || got[1].Meta["messageCount"] != 2 || got[1].UpdatedAt != "2026-10-24T01:59:41.407206Z" || got[1].Cwd != resolved {
 		t.Errorf("list(%s) = %+v", link, got)
+	}
+	if len(got) == 2 && testcheck.JSON(t, got[1].Meta) != `{"messageCount":2}` {
+		t.Errorf("meta on the wire %s", testcheck.JSON(t, got[1].Meta))
 	}
 	if all := b.list("").Sessions; len(all) != 3 || all[0].SessionID != elsewhere {
 		t.Errorf("list() = %+v, want the three sessions, the newest first", all)

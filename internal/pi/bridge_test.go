@@ -49,6 +49,8 @@ type client struct {
 	// asking, when set, gets a channel for each question, which is
 	// answered once the test closes it.
 	asking chan chan struct{}
+	// answer, when set, is the answer to a form; else "Blue".
+	answer *acp.CreateElicitationResponse
 }
 
 func (c *client) SessionUpdate(_ context.Context, n *acp.SessionNotification) error {
@@ -65,12 +67,15 @@ func (c *client) RequestPermission(context.Context, *acp.RequestPermissionReques
 func (c *client) CreateElicitation(_ context.Context, r *acp.CreateElicitationRequest) (*acp.CreateElicitationResponse, error) {
 	c.mu.Lock()
 	c.forms = append(c.forms, *r)
-	asking := c.asking
+	asking, answer := c.asking, c.answer
 	c.mu.Unlock()
 	if asking != nil {
 		held := make(chan struct{})
 		asking <- held
 		<-held
+	}
+	if answer != nil {
+		return answer, nil
 	}
 	blue := "Blue"
 	return &acp.CreateElicitationResponse{Accept: &acp.ElicitationAcceptAction{Content: map[string]acp.ElicitationContentValue{"answer": {String: &blue}}}}, nil

@@ -6,6 +6,7 @@
 library;
 
 import 'package:diff_view/diff_view.dart';
+import 'package:find/find.dart' show Query;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes/diff_find.dart';
 
@@ -17,14 +18,18 @@ void main() {
       path: 'f',
     );
     final doc = diff.document;
-    final hits = findInDiff(
+    final haystack = DiffHaystack(
       diff.lines.lineAt,
       doc.oldLineCount,
       doc.newLineCount,
-      'OFFICE',
     );
+    final q = Query('OFFICE');
     expect(
-      [for (final h in hits.steps) (h.side, h.line, h.start, h.length)],
+      [
+        for (var i = 0; i < haystack.length; i++)
+          for (final (start, end) in q.hitsIn(haystack.textOf(i)))
+            (haystack.sideOf(i), haystack.lineOf(i), start, end - start),
+      ],
       [(PaneSide.old, 0, 10, 6), (PaneSide.neu, 0, 10, 6)],
     );
   });

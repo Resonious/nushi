@@ -41,11 +41,17 @@ type Entry struct {
 	Cwd string
 	// Port is the port the server is to listen on: the entry's, its
 	// localhost url's, the command's (env PORT, --port or -p, a
-	// localhost:N or :NNNN in the arguments), else 3000 with a command.
-	// Zero only for an entry attaching to an address that isn't local
-	// with no port or env PORT.
-	Port int
-	Env  map[string]string
+	// localhost:N or :NNNN in the arguments), else 3000 with a command
+	// (PortGuessed). Zero for an entry attaching to an address that isn't
+	// local with no port or env PORT, and for one with NoPort.
+	Port        int
+	PortGuessed bool
+	// NoPort is the entry's "nushi": {"noPort": true}: a server that
+	// listens on no port (a worker), running while its program does.
+	NoPort bool
+	// NoTab is its "nushi": {"noTab": true}: its start opens no tab.
+	NoTab bool
+	Env   map[string]string
 	// AutoPort is the entry's autoPort: nil when unset.
 	AutoPort *bool
 	// URL is where the server's page opens instead of
@@ -111,6 +117,10 @@ func (p place) resolve(c config, e *Entry) error {
 	if err != nil {
 		return err
 	}
+	o, err := c.own(command != "", port)
+	if err != nil {
+		return err
+	}
 	var to target
 	if c.url != nil {
 		var s string
@@ -134,15 +144,8 @@ func (p place) resolve(c config, e *Entry) error {
 	if to.local && port != 0 && to.port != port {
 		return errors.New(`"url" is a localhost address on another port than the entry's: it must be the entry's own server`)
 	}
-	switch {
-	case port != 0:
-	case to.local && to.port != 0:
-		port = to.port
-	default:
-		port = c.commandPort()
-		if port == 0 && command != "" {
-			port = 3000
-		}
+	if !o.noPort {
+		port, e.PortGuessed = c.portOf(port, to, command != "")
 	}
 	if port < 0 || port > 65535 {
 		return errors.New("the port the command names isn't from 1 to 65535")
@@ -150,7 +153,7 @@ func (p place) resolve(c config, e *Entry) error {
 	if err := checkEnv(c.env); err != nil {
 		return err
 	}
-	e.Port, e.Env, e.AutoPort, e.URL = port, c.env, autoPort, to.href
+	e.Port, e.Env, e.AutoPort, e.URL, e.NoPort, e.NoTab = port, c.env, autoPort, to.href, o.noPort, o.noTab
 	if e.Name == "" {
 		e.NameDerived = true
 		if command != "" {
@@ -160,6 +163,22 @@ func (p place) resolve(c config, e *Entry) error {
 		}
 	}
 	return nil
+}
+
+// portOf is the port of an entry that has one: its own (written), else
+// its localhost url's, else its command's, else 3000 with a command, a
+// guess (guessed).
+func (c config) portOf(written int, to target, hasCommand bool) (port int, guessed bool) {
+	switch {
+	case written != 0:
+		return written, false
+	case to.local && to.port != 0:
+		return to.port, false
+	}
+	if port = c.commandPort(); port == 0 && hasCommand {
+		return 3000, true
+	}
+	return port, false
 }
 
 // checkEnv refuses an env name a variable can't have. One with "=" sets
@@ -260,9 +279,11 @@ func utf16Len(s string) int {
 	return n
 }
 
-// hash is a SHA-256 of what e resolves to.
+// hash is a SHA-256 of what e resolves to: what runs, and how it's
+// checked (NoPort, left out when false so other entries keep their hash).
+// NoTab changes neither, so a running server needs no restart for it.
 func hash(e Entry) string {
-	b, _ := json.Marshal(struct { // strings, ints and a bool: it can't fail
+	b, _ := json.Marshal(struct { // strings, ints and bools: it can't fail
 		Name, Command string
 		Args          []string
 		Cwd           string
@@ -270,7 +291,8 @@ func hash(e Entry) string {
 		Env           map[string]string
 		AutoPort      *bool
 		URL           string
-	}{e.Name, e.Command, e.Args, e.Cwd, e.Port, e.Env, e.AutoPort, e.URL})
+		NoPort        bool `json:",omitempty"`
+	}{e.Name, e.Command, e.Args, e.Cwd, e.Port, e.Env, e.AutoPort, e.URL, e.NoPort})
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
 }

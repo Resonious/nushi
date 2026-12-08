@@ -29,12 +29,11 @@ func ValidTaskID(id string) bool { return taskID.MatchString(id) }
 // another kind, or with ids not shaped as Claude's, is none: the call then
 // shows as a plain one. Its transcriptDir and scriptPath are never used:
 // the reader finds the files from the session (claudehistory).
-func workflowCall(resp map[string]any) *model.Workflow {
-	if s, _ := resp["taskType"].(string); s != "local_workflow" {
+func workflowCall(resp *toolResponse) *model.Workflow {
+	if resp.TaskType != "local_workflow" {
 		return nil
 	}
-	str := func(k string) string { s, _ := resp[k].(string); return s }
-	return launched(str("runId"), str("taskId"), str("workflowName"), str("summary"))
+	return launched(resp.RunID, resp.TaskID, resp.WorkflowName, resp.Summary)
 }
 
 func launched(run, task, name, summary string) *model.Workflow {

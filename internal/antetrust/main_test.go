@@ -8,4 +8,4 @@ import (
 
 // What a folder brings Ante is looked for up to the home folder (~/.ante),
 // which must be the test's, never the user's.
-func TestMain(m *testing.M) { testcheck.Main(m) }
+func TestMain(m *testing.M) { testcheck.RunInTempHome(m) }

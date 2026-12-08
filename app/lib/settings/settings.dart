@@ -22,6 +22,7 @@ import 'package:nushi/projects/tile_look.dart';
 import 'package:nushi/projects/tile_picture.dart';
 import 'package:nushi/settings/fonts.dart';
 import 'package:nushi/sidebar/arrangement.dart';
+import 'package:nushi/transcript/copy_selection.dart' show CopyForm;
 import 'package:nushi/transcript/folds.dart' show foldsKept;
 import 'package:nushi/usage/usage_range.dart';
 import 'package:nushi/window/where_you_were.dart';
@@ -106,6 +107,11 @@ final Pref<bool> indentGuides = _plain('indentGuides', true);
 /// line, until it's at the top (off at first), as Claude desktop's Scroll
 /// past end.
 final Pref<bool> scrollPastEnd = _plain('scrollPastEnd', false);
+
+/// Whether the Files pane shows Blame (issue #78; off at first): the
+/// path row's button and the source's right-click menu turn it on or off
+/// for every file shown there, in every chat, until it's turned off.
+final Pref<bool> filesBlame = _plain('filesBlame', false);
 
 /// The columns between tab stops in the Files pane's source and editor
 /// (ADR 0096): 2, 4 (at first) or 8, Claude desktop's Tab size. Anything
@@ -481,6 +487,24 @@ final Pref<bool> checkSpelling = _plain('checkSpelling', true);
 /// Return always sends.
 final Pref<bool> enterStartsLine = _plain('enterStartsLine', false);
 
+/// The form a selection copies in with ⌘C, Vim's `y` and the menu's Copy:
+/// Markdown at first (code keeps its backticks, a list its markers) or as
+/// shown; ⇧⌘C and the menu's second Copy give the other. The phone has no
+/// row for it and keeps the first.
+final Pref<CopyForm> copySelectionAs = _enum(
+  'copySelectionAs',
+  CopyForm.values,
+  CopyForm.markdown,
+);
+
+/// The form a copy of a selection takes: the setting's
+/// ([copySelectionAs]), or the other with [other] (⇧⌘C, the menu's second
+/// Copy). Every copy of a selection reads it here.
+CopyForm copyForm({bool other = false}) {
+  final form = copySelectionAs.value;
+  return other ? form.other : form;
+}
+
 /// Whether the transcript takes Vim keys (off at first; desktop only, read
 /// as [vimKeysOn]): with it on, Esc in the message box puts a cursor in
 /// the transcript to move and select from the keyboard, and Control+C
@@ -714,6 +738,7 @@ List<Pref<Object?>> get allPrefs => [
   previewTabs,
   indentGuides,
   scrollPastEnd,
+  filesBlame,
   tabSize,
   filesTreeSide,
   lastJiraSite,
@@ -769,6 +794,7 @@ List<Pref<Object?>> get allPrefs => [
   dockBadge,
   checkSpelling,
   enterStartsLine,
+  copySelectionAs,
   vimKeys,
   vimBindings,
   planCollapsed,

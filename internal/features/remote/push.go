@@ -19,8 +19,10 @@ import (
 
 // Push is how remote access notifies devices through Web Push (ADR 0054).
 type Push struct {
-	Key   string // the VAPID public key, as browsers take it
-	Send  func(ctx context.Context, subject string, s webpush.Subscription, m webpush.Message) error
+	// Keys are the VAPID key pair pushes are signed with; a reset by hand
+	// swaps them (Reset), under the service's lock.
+	Keys  webpush.Keys
+	Send  func(ctx context.Context, keys webpush.Keys, subject string, s webpush.Subscription, m webpush.Message) error
 	Agent func(chatID string) (title string, ok bool) // a stored chat's agent, as people read it ("Claude")
 }
 
@@ -50,7 +52,7 @@ func (s *Service) PushKey() string {
 	if s.push == nil {
 		return ""
 	}
-	return s.push.Key
+	return s.push.Keys.PublicKey()
 }
 
 // SetPush keeps device's push subscription (nil: none), after checking
@@ -155,9 +157,12 @@ func (s *Service) connectedLocked(device string) bool {
 // chat but its id.
 type payload struct {
 	Title string `json:"title"`          // "Claude finished"
-	Kind  string `json:"kind"`           // "finished", "failed", "question", "permission", "test"
+	Kind  string `json:"kind"`           // "finished", "failed", "question", "permission", "test", "paired"
 	Agent string `json:"agent,omitzero"` // "Claude"
 	Chat  string `json:"chat,omitzero"`  // the chat to open
+	// device is the device a "paired" push is about: its topic's, so two
+	// pairings don't take one place. Never sent.
+	device string
 }
 
 // TestPush sends device a test notification and says how it went.
@@ -175,7 +180,7 @@ func (s *Service) send(ctx context.Context, device string, p payload) error {
 		return errors.New("notifications are off on that device")
 	}
 	sub := *s.devices[i].Push
-	send, subject := s.push.Send, subjectOf(s.settings.Relay)
+	send, keys, subject := s.push.Send, s.push.Keys, subjectOf(s.settings.Relay)
 	s.mu.Unlock()
 	body, _ := json.Marshal(p)
 	// A prompt or question goes stale: an hour; a turn's end can wait, and
@@ -185,14 +190,21 @@ func (s *Service) send(ctx context.Context, device string, p payload) error {
 	if ended {
 		slot = "ended"
 	}
-	topic := sha256.Sum256([]byte(p.Chat + "\x00" + slot))
-	if ended {
+	about := p.Chat
+	if p.Kind == "paired" {
+		about = p.device
+	}
+	topic := sha256.Sum256([]byte(about + "\x00" + slot))
+	switch {
+	case ended:
 		ttl = 4 * time.Hour
+	case p.Kind == "paired":
+		ttl = 24 * time.Hour // a phone away for a day still hears of it
 	}
 	m := webpush.Message{Payload: body, Topic: base64.RawURLEncoding.EncodeToString(topic[:24]), Urgent: !ended, TTL: ttl}
 	ctx, cancel := context.WithTimeout(ctx, s.timing.push)
 	defer cancel()
-	err := send(ctx, subject, webpush.Subscription{Endpoint: sub.Endpoint, P256DH: sub.P256DH, Auth: sub.Auth}, m)
+	err := send(ctx, keys, subject, webpush.Subscription{Endpoint: sub.Endpoint, P256DH: sub.P256DH, Auth: sub.Auth}, m)
 	if errors.Is(err, webpush.ErrGone) {
 		s.mu.Lock()
 		// Only if it's still the subscription that's gone.
@@ -241,7 +253,7 @@ type outbox struct {
 
 // add puts p in line, unless the same chat's push of its kind waits.
 func (ob *outbox) add(p payload) {
-	if !slices.ContainsFunc(ob.waiting, func(w payload) bool { return w.Chat == p.Chat && w.Kind == p.Kind }) {
+	if !slices.ContainsFunc(ob.waiting, func(w payload) bool { return w.Chat == p.Chat && w.Kind == p.Kind && w.device == p.device }) {
 		ob.waiting = append(ob.waiting, p)
 	}
 }
@@ -253,7 +265,10 @@ func (s *Service) Follow(e model.Event) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	if n.asked == nil {
-		n.asked, n.finishing, n.outbox = map[string]map[string]bool{}, map[string]chan struct{}{}, map[string]*outbox{}
+		n.asked, n.finishing = map[string]map[string]bool{}, map[string]chan struct{}{}
+	}
+	if n.outbox == nil { // queue may have made it first, for a pairing's push
+		n.outbox = map[string]*outbox{}
 	}
 	chat := e.ChatID
 	if chat == "" {
@@ -384,11 +399,38 @@ func (s *Service) notify(chatID, kind, words string) {
 	}
 }
 
+// announce pushes a new pairing to every other device with notifications
+// on, whoever allowed it (ADR 0159): "New device paired: <name>". It can
+// be replaced on a phone by a later push from someone holding the old
+// VAPID key, or the test push, while today's phone gives every push one
+// tag; the Mac's own mark (Device.Unconfirmed) is the one to trust.
+func (s *Service) announce(device, name string) {
+	s.mu.Lock()
+	var to []string
+	for _, d := range s.devices {
+		if d.Push != nil && d.ID != device {
+			to = append(to, d.ID)
+		}
+	}
+	on := s.push != nil
+	s.mu.Unlock()
+	if !on {
+		return
+	}
+	p := payload{Kind: "paired", Title: "New device paired: " + name, device: device}
+	for _, d := range to {
+		s.queue(d, p)
+	}
+}
+
 // queue sends p to device, one push at a time per device: one that comes
 // while another is in flight waits its turn (outbox).
 func (s *Service) queue(device string, p payload) {
 	n := &s.notes
 	n.mu.Lock()
+	if n.outbox == nil { // before Follow's first event: a pairing's push
+		n.outbox = map[string]*outbox{}
+	}
 	if ob := n.outbox[device]; ob != nil {
 		ob.add(p)
 		n.mu.Unlock()

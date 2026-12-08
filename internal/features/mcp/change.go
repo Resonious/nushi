@@ -14,8 +14,31 @@ import (
 	"github.com/afrase/nushi/internal/model"
 )
 
-func decode(config string) (map[string]any, error) {
-	var cfg map[string]any
+// serverConfig is an MCP server's config, as the app sends it and the
+// agent's file holds it: JSON with any key the agent takes (Claude's,
+// Ante's, PiG's, each its own), all of which must reach the agent as they
+// came. So it stays an open object rather than a struct of the few keys
+// Nushi masks. Masking is a walk over those keys by name (masked,
+// unmasked): object and text read a nested object or a string as JSON
+// decodes it, and a masked value is written back under its key.
+type serverConfig map[string]any
+
+// object is the object under key: the same map, so a change to it is a
+// change to c; nil when key holds none.
+func (c serverConfig) object(key string) serverConfig {
+	o, _ := c[key].(map[string]any) // as encoding/json decodes an object
+	return o
+}
+
+// text is the string under key, and whether key holds one.
+func (c serverConfig) text(key string) (string, bool) {
+	s, ok := c[key].(string)
+	return s, ok
+}
+
+// decode reads a server's config, which must be a JSON object.
+func decode(config string) (serverConfig, error) {
+	var cfg serverConfig
 	if err := json.Unmarshal([]byte(config), &cfg); err != nil || cfg == nil {
 		return nil, errors.New("the config isn't a JSON object")
 	}

@@ -36,3 +36,15 @@ func TestSavedMCPCallsAreReadAgain(t *testing.T) {
 		t.Errorf("a call read before: %+v", items[5])
 	}
 }
+
+// A read of another chat (chats_list, chat_read; ADR 0158) is none of
+// Nushi's calls that show or start something, and writes nothing.
+func TestAReadOfAChatIsNoShowOrWrite(t *testing.T) {
+	for _, tool := range []string{"chats_list", "chat_read"} {
+		it := model.Item{ID: "r", Kind: model.ToolCall, Title: "mcp__nushi__" + tool, ToolKind: "other", Status: "completed",
+			MCPServer: ToolsServer, MCPTool: tool, Input: `{"id":"chat-1"}`}
+		if isShow(it) || isPreviewStart(it) || isServerTool(it) || len(writtenBy([]model.Item{it})) > 0 {
+			t.Errorf("%s read as a show, a dev server's call or a write", tool)
+		}
+	}
+}

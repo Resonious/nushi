@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 )
 
@@ -246,33 +245,4 @@ func (s *Service) AgentPids() map[string]int {
 		c.mu.Unlock()
 	}
 	return pids
-}
-
-// awakeOf returns the chats of the agent named agent whose agent runs
-// (side chats are their chat's).
-func (s *Service) awakeOf(agent string) []string {
-	open := s.openChats()
-	var ids []string
-	for _, c := range open {
-		c.mu.Lock()
-		if c.agent != nil && c.parent == nil && c.kind.Name == agent {
-			ids = append(ids, c.id)
-		}
-		c.mu.Unlock()
-	}
-	return ids
-}
-
-// Awake counts the chats of the agent named agent whose agent runs.
-func (s *Service) Awake(agent string) int { return len(s.awakeOf(agent)) }
-
-// SleepAgent puts every awake chat of the agent named agent to sleep, as
-// Sleep does, before its program changes; one that can't sleep (it's
-// reopening) is left.
-func (s *Service) SleepAgent(agent string) {
-	for _, id := range s.awakeOf(agent) {
-		if err := s.Sleep(id); err != nil {
-			slog.Warn("chat not put to sleep", "chat", id, "err", err)
-		}
-	}
 }

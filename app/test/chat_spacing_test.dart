@@ -8,6 +8,7 @@ import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/chat_files.dart' show fileChanged;
 import 'package:nushi/chats/chat_header.dart';
 import 'package:nushi/chats/chat_view.dart';
+import 'package:nushi/chats/side_chat.dart';
 import 'package:nushi/composer/composer.dart';
 import 'package:nushi/composer/composer_plus.dart';
 import 'package:nushi/composer/pickers.dart';
@@ -383,6 +384,45 @@ void main() {
       final longest = headerFolds(400, pull: false, panel: true, files: false);
       expect(folds.name, isTrue);
       expect(folds.more - longest.more, 40 - headerName);
+    });
+
+    test("a side chat's chip is its icon alone before the pane buttons "
+        'fold, and goes into ⋯ last', () {
+      HeaderFolds at(double width) => headerFolds(
+        width,
+        pull: false,
+        panel: false,
+        files: true,
+        side: true,
+      );
+      final steps = [
+        for (var w = 200.0; w <= 700; w += 2)
+          (
+            w: w,
+            words: at(w).sideWords,
+            buttons: at(w).buttons,
+            side: at(w).side,
+          ),
+      ];
+      // Each part folds once and stays folded narrower.
+      for (final (i, s) in steps.indexed.skip(1)) {
+        final narrower = steps[i - 1];
+        expect(!s.words || narrower.words, isTrue, reason: '${s.w}');
+        expect(!s.buttons || narrower.buttons, isTrue, reason: '${s.w}');
+        expect(!s.side || narrower.side, isTrue, reason: '${s.w}');
+      }
+      // Beside a pane at the transcript's least (360, 1280 with the
+      // sidebar) the buttons stay, the chip its icon.
+      expect(at(360).sideWords, isTrue);
+      expect(at(360).buttons, isFalse);
+      // The chip says less before the buttons fold, and goes after them.
+      final words = steps.lastWhere((s) => s.words).w;
+      final buttons = steps.lastWhere((s) => s.buttons).w;
+      final side = steps.lastWhere((s) => s.side).w;
+      expect(words, greaterThan(buttons));
+      expect(buttons, greaterThan(side));
+      // Folded, it gives back what it took.
+      expect(at(side).saved - at(side + 2).saved, SideChip.iconWidth);
     });
 
     test('a wider app font folds the row sooner, by what its words take '

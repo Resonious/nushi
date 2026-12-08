@@ -73,7 +73,7 @@ func (w writer) block(n Node) string {
 	case "paragraph":
 		return strings.TrimRight(w.inline(n.Content), " ")
 	case "heading":
-		level, _ := strconv.Atoi(n.attr("level"))
+		level, _ := strconv.Atoi(n.Attrs.Level.String())
 		return strings.Repeat("#", min(max(level, 1), 6)) + " " + w.inline(n.Content)
 	case "bulletList", "taskList", "decisionList":
 		if w.alt {
@@ -81,7 +81,7 @@ func (w writer) block(n Node) string {
 		}
 		return w.list(n, func(int) string { return "- " })
 	case "orderedList":
-		start, err := strconv.Atoi(n.attr("order"))
+		start, err := strconv.Atoi(n.Attrs.Order.String())
 		if err != nil {
 			start = 1
 		}
@@ -91,12 +91,12 @@ func (w writer) block(n Node) string {
 		}
 		return w.list(n, func(i int) string { return strconv.Itoa(start+i) + delim })
 	case "codeBlock":
-		return mdwrite.Fence(textOf(n), n.attr("language"))
+		return mdwrite.Fence(textOf(n), n.Attrs.Language.String())
 	case "blockquote":
 		return mdwrite.Quote(w.blocks(n.Content, "\n\n"))
 	case "panel":
 		body := w.blocks(n.Content, "\n\n")
-		if label := panels[n.attr("panelType")]; label != "" {
+		if label := panels[n.Attrs.PanelType.String()]; label != "" {
 			body = "**" + label + ":** " + body
 		}
 		return mdwrite.Quote(body)
@@ -111,9 +111,9 @@ func (w writer) block(n Node) string {
 		}
 		return strings.Join(out, " ")
 	case "expand", "nestedExpand":
-		return "**" + mdwrite.Escape(cmp.Or(n.attr("title"), "Details")) + "**\n\n" + w.blocks(n.Content, "\n\n")
+		return "**" + mdwrite.Escape(cmp.Or(n.Attrs.Title.String(), "Details")) + "**\n\n" + w.blocks(n.Content, "\n\n")
 	case "blockCard", "embedCard":
-		return Link(n.attr("url"), n.attr("url"))
+		return Link(n.Attrs.URL.String(), n.Attrs.URL.String())
 	}
 	return w.unknown(n, true)
 }
@@ -128,10 +128,10 @@ func (w writer) unknown(n Node, block bool) string {
 		return w.inline(n.Content)
 	case n.Text != "":
 		return mdwrite.Escape(n.Text)
-	case n.attr("text") != "":
-		return mdwrite.Escape(n.attr("text"))
+	case n.Attrs.Text.String() != "":
+		return mdwrite.Escape(n.Attrs.Text.String())
 	}
-	return "\\[" + mdwrite.Escape(cmp.Or(n.attr("extensionKey"), n.Type)) + "\\]"
+	return "\\[" + mdwrite.Escape(cmp.Or(n.Attrs.ExtensionKey.String(), n.Type)) + "\\]"
 }
 
 // list renders a list's items, each after its marker, what follows the
@@ -146,7 +146,7 @@ func (w writer) list(n Node, marker func(int) string) string {
 		switch it.Type {
 		case "taskItem":
 			box := "[ ] "
-			if it.attr("state") == "DONE" {
+			if it.Attrs.State.String() == "DONE" {
 				box = "[x] "
 			}
 			m += box
@@ -229,9 +229,9 @@ func (w writer) cell(c Node) string {
 func (w writer) mediaRef(m Node) string {
 	name, ref := "", ""
 	if w.media != nil {
-		name, ref = w.media(m.attr("id"))
+		name, ref = w.media(m.Attrs.ID.String())
 	}
-	name = cmp.Or(name, m.attr("alt"), "attachment")
+	name = cmp.Or(name, m.Attrs.Alt.String(), "attachment")
 	if !strings.HasPrefix(ref, AttachmentScheme) {
 		return "\\[" + mdwrite.Escape(name) + "\\]"
 	}
@@ -247,15 +247,15 @@ func (w writer) inline(nodes []Node) string {
 		case "hardBreak":
 			b.WriteString("\\\n")
 		case "mention":
-			b.WriteString("@" + mdwrite.Escape(strings.TrimPrefix(cmp.Or(n.attr("text"), n.attr("id")), "@")))
+			b.WriteString("@" + mdwrite.Escape(strings.TrimPrefix(cmp.Or(n.Attrs.Text.String(), n.Attrs.ID.String()), "@")))
 		case "emoji":
 			b.WriteString(emoji(n))
 		case "status":
-			b.WriteString(mdwrite.Code(n.attr("text")))
+			b.WriteString(mdwrite.Code(n.Attrs.Text.String()))
 		case "date":
-			b.WriteString(date(n.attr("timestamp")))
+			b.WriteString(date(n.Attrs.Timestamp.String()))
 		case "inlineCard":
-			b.WriteString(Link(n.attr("url"), n.attr("url")))
+			b.WriteString(Link(n.Attrs.URL.String(), n.Attrs.URL.String()))
 		case "media", "mediaInline":
 			b.WriteString(w.mediaRef(n))
 		default:
@@ -272,10 +272,10 @@ var atlassianEmoji = map[string]string{"check_mark": "✅", "cross_mark": "❌",
 	"star_yellow": "⭐", "thumbs_up": "👍", "thumbs_down": "👎"}
 
 func emoji(n Node) string {
-	if t := n.attr("text"); isEmoji(t) {
+	if t := n.Attrs.Text.String(); isEmoji(t) {
 		return t
 	}
-	short := n.attr("shortName")
+	short := n.Attrs.ShortName.String()
 	if e, ok := atlassianEmoji[strings.Trim(short, ":")]; ok {
 		return e
 	}
@@ -333,7 +333,7 @@ func marked(n Node) string {
 		case "strike":
 			s = "~~" + s + "~~"
 		case "link":
-			href = m.attr("href")
+			href = m.Attrs.Href.quoted()
 		}
 	}
 	if mdwrite.SafeLink(href) {

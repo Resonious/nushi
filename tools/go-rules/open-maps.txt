@@ -1,0 +1,53 @@
+# The open maps kept in hand-written Go, which tools/go-rules allows: each
+# line is a file, the declaration in it that declares, builds or touches a
+# map[string]any (by any name), or * for every declaration of a file that
+# is all such functions, and why (docs/agents/conventions.md's Typed
+# messages, not maps). Anything else a message builds or reads is a
+# struct. A map stays only where unknown keys must survive a round trip
+# (another tool's file Nushi edits, an agent's _meta passed through), or
+# the library's own type is one, behind a named type, built and read only
+# by the functions named here. A type named here may be named anywhere to
+# pass a value on. Test files and the test helper packages (go-rules'
+# helpers) are left out.
+
+# ACP's _meta: acp-go's Meta fields are map[string]any, the library's own
+# type, and _meta is open by the protocol.
+internal/model/meta.go *: model.Meta and the typed pairs that build and read Nushi's own _meta keys, merge two and test a key
+internal/claude/meta.go *: claude's readers of the keys claude-acp-go puts in _meta, key by key so a string keeps its bytes
+internal/codex/meta.go readTerminal: codex's reader of the terminal keys its Go agent puts in a command's _meta
+
+# Another tool's config, which Nushi reads or edits and must leave with
+# every key it holds.
+internal/features/mcp/change.go serverConfig: an MCP server's config, of any key the agent takes, which must reach the agent's file as it came
+internal/features/mcp/change.go serverConfig.object: an object nested in that config, as encoding/json decodes one
+internal/features/mcp/change.go serverConfig.text: a string in that config, as encoding/json decodes one
+internal/features/mcp/mask.go *: masking a server's config and putting its hidden values back, a walk over its keys by name
+internal/antemcp/antemcp.go serverConfig: a server's config in Ante's file, of any key Ante takes, written back as a decoded object always was
+internal/antemcp/antemcp.go serverConfig.text: a string in that config
+internal/antemcp/antemcp.go normalize: drops null keys and Nushi's type word from that config, every other key kept
+internal/codexskills/config.go table: Codex's config.toml as decoded, of any keys, compared whole before and after an edit
+internal/codexskills/config.go decode: reads config.toml into a table
+internal/codexskills/config.go list: the skills list of that table
+internal/codexskills/config.go stringKey: a string of an entry, one of another type read as unset
+internal/codexskills/config.go boolKey: a bool of an entry, one of another type read as unset
+internal/codexskills/config.go only: compares the table before and after an edit, the skills list aside
+internal/ompskills/config.go settings: omp's config.yml as decoded, of any keys and shapes, compared whole before and after an edit
+internal/ompskills/config.go readYAML: reads config.yml into settings
+internal/ompskills/config.go skills: the skills settings of that file
+internal/ompskills/config.go boolKey: a switch, one of another type read as unset
+internal/ompskills/config.go listKey: a list, one of another shape read as none
+internal/ompskills/config.go only: compares the file before and after an edit, the one list aside
+internal/opencode/config.go Config: opencode's config, of any keys, which the trust card walks whole and the skills page compares whole
+internal/opencode/config.go ParseConfig: reads opencode's config into a Config
+internal/opencodeskills/switch.go policies: the policies list of opencode's config
+internal/opencodeskills/switch.go withPolicies: the config with a new policies list, every other key kept
+internal/opencodetrust/config.go *: the trust card's walk over opencode's config for what it runs, whose keys a struct would match in any case
+
+# Anyone's document of any shape, walked whole.
+internal/claudetrust/claudetrust.go hasHooksKey: anyone's front matter, walked whole as yaml.v3 decodes any document, for a hooks key at any depth
+internal/store/shape.go remove: a state file's JSON of any shape, walked to take out the one value of the wrong shape
+tools/claude-record/play.go object: scenarios' and the agent's JSON, which the recorder walks whole without knowing its keys
+tools/claude-record/play.go merged: joins a scenario's _meta to Nushi's, key by key
+tools/claude-record/play.go player.capture: takes a value out of the agent's answer for a later step
+tools/claude-record/play.go player.params: a step's params with the values captured put in
+tools/claude-record/conn.go matches: compares a message the agent sent with a scenario's expectation, key by key

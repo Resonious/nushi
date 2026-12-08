@@ -48,8 +48,17 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
     if (language == openMark) language = '';
     var code = unmarked(element.textContent);
     if (code.endsWith('\n')) code = code.substring(0, code.length - 1);
-    return custom?.call(language, code, open: open) ??
-        CodeBlockView(language: language, code: code, style: style, open: open);
+    return MarkdownAtom(
+      element,
+      child:
+          custom?.call(language, code, open: open) ??
+          CodeBlockView(
+            language: language,
+            code: code,
+            style: style,
+            open: open,
+          ),
+    );
   }
 }
 
@@ -165,7 +174,11 @@ class CodeBlockView extends StatelessWidget {
       builder: (context) {
         final selection = SelectionContainer.maybeOf(context);
         // Inside the scroll: it clips the marks with the text.
-        final marked = Marks(background: style.codeBackground, child: body);
+        // Marked with the code as written: tabs show as spaces.
+        final marked = Marks(
+          background: style.codeBackground,
+          child: MarkdownCodeText(code, child: body),
+        );
         final scroll = SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.all(10),

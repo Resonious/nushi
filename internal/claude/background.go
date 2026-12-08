@@ -176,13 +176,9 @@ var taskSummary = regexp.MustCompile(`" (?:completed \(exit code (-?\d+)\)|faile
 // (local_workflow, v0.8.0 on) the same way, the end in its snapshot's
 // words (completed, failed, killed), a failed run's summary masked. Any
 // other type is a task Nushi doesn't read.
-func (Harness) Task(meta map[string]any) (model.TaskUpdate, bool) {
-	cc, _ := meta["claudeCode"].(map[string]any)
-	task, _ := cc["task"].(map[string]any)
-	id, _ := task["id"].(string)
-	kind, _ := task["type"].(string)
-	status, _ := task["status"].(string)
-	summary, _ := task["summary"].(string)
+func (Harness) Task(m meta) (model.TaskUpdate, bool) {
+	task := readClaudeCode(m).Task
+	id, kind, status, summary := task.ID, task.Type, task.Status, task.Summary
 	if id == "" {
 		return model.TaskUpdate{}, false
 	}

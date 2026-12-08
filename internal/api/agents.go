@@ -36,24 +36,16 @@ func (s *server) ListAgents(ctx context.Context, req *connect.Request[nushiv1.Li
 		st := found[info.Name]
 		m := s.MCP[info.Name]
 		a := &nushiv1.Agent{Name: info.Name, Title: info.Title, Resume: info.Resume, Mcp: k.MCP, DeleteArchives: info.DeleteArchives,
-			Path: st.Path, Version: st.Version, Problem: st.Problem, SignedIn: st.SignedIn, Ready: st.Ready, Awake: int32(st.Awake),
-			McpUserOnly: m != nil && m.UserOnly(), GoAgentSwitch: st.Own != nil, SignIn: st.SignIn, Expires: info.Expires}
+			Path: st.Path, Version: st.Version, Problem: st.Problem, SignedIn: st.SignedIn, Ready: st.Ready,
+			McpUserOnly: m != nil && m.UserOnly(), SignIn: st.SignIn, Expires: info.Expires}
 		if m != nil {
 			sh := m.Shape()
 			a.McpShape = &nushiv1.McpShape{Scopes: sh.Scopes, OffSwitch: sh.Switch, Approval: sh.Approval, Sse: sh.SSE,
 				UserSwitch: userSwitch[sh.UserSwitch], CheckedScopes: sh.Checked, ProjectSwitchShared: sh.ProjectShared}
 		}
-		if ad := st.Adapter; ad != nil {
-			a.Adapter = &nushiv1.Adapter{Package: ad.Package, Pinned: st.Pinned, Installed: st.Installed, Packages: int32(st.Packages),
-				DownloadBytes: ad.Download, DiskBytes: ad.Disk, Folder: st.Folder}
-		}
 		resp.Agents = append(resp.Agents, a)
 	}
 	return connect.NewResponse(resp), nil
-}
-
-func (s *server) SetUpAgent(ctx context.Context, req *connect.Request[nushiv1.SetUpAgentRequest]) (*connect.Response[nushiv1.SetUpAgentResponse], error) {
-	return done[nushiv1.SetUpAgentResponse](s.Agents.SetUp(ctx, req.Msg.Agent), refused)
 }
 
 func (s *server) SignInAgent(ctx context.Context, req *connect.Request[nushiv1.SignInAgentRequest]) (*connect.Response[nushiv1.SignInAgentResponse], error) {
@@ -139,10 +131,6 @@ func untypedWhy(err error) string {
 		}
 	}
 	return strings.TrimPrefix(err.Error(), "start agent: ")
-}
-
-func (s *server) RemoveAgent(_ context.Context, req *connect.Request[nushiv1.RemoveAgentRequest]) (*connect.Response[nushiv1.RemoveAgentResponse], error) {
-	return done[nushiv1.RemoveAgentResponse](s.Agents.Remove(req.Msg.Agent), refused)
 }
 
 func (s *server) ListAgentSessions(ctx context.Context, req *connect.Request[nushiv1.ListAgentSessionsRequest]) (*connect.Response[nushiv1.ListAgentSessionsResponse], error) {

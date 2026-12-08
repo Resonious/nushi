@@ -3,9 +3,11 @@ part of 'package:nushi/editor/sumi_view.dart';
 // A file being edited saves when the focus leaves its code view for
 // somewhere that takes the keys (the prompt box, a terminal, another
 // editor or pane), and when the view goes (another tab or chat); not for
-// a menu, the palette, a dialog, find, a read-only code view, or a
-// selection in the transcript or a preview, which wait for where the
-// focus goes next (ADR 0096, spec SV2).
+// a menu, the palette, a dialog, find, a file's reply box over a selection
+// (`SourceReply`'s, which gives the focus back; the transcript's and a
+// pull request's take the keys), a read-only code view, or a selection
+// in the transcript or a preview, which wait for where the focus goes
+// next (ADR 0096, spec SV2).
 
 /// The save on leaving of [CodeTextView.editing]: its editor's focus,
 /// followed once it leaves until it lands somewhere that takes the keys.
@@ -66,9 +68,10 @@ mixin _SaveOnLeave on State<CodeTextView> {
 /// Whether the focus at [focus] only passes on its way somewhere (an
 /// editor whose page is [route] waits to see where): nothing, a scope
 /// (after a click on what takes no focus), another page (a dialog, the
-/// palette), a menu, find, a read-only code view, or a selection in a
-/// transcript or preview (spec SV2). An editable code view, a field or a
-/// terminal takes the keys.
+/// palette), a menu, find, a file's reply box over a selection, a
+/// read-only code view, or a selection in a transcript or preview (spec
+/// SV2). An editable code view, a field (the transcript's reply box
+/// among them) or a terminal takes the keys.
 bool passing(FocusNode? focus, ModalRoute<Object?>? route) {
   if (focus == null || focus is FocusScopeNode) return true;
   final at = focus.context;
@@ -76,7 +79,9 @@ bool passing(FocusNode? focus, ModalRoute<Object?>? route) {
   if (ModalRoute.of(at) != route) return true;
   if (at.findAncestorWidgetOfExactType<Menu>() != null ||
       at.findAncestorWidgetOfExactType<MenuAnchor>() != null ||
-      at.findAncestorWidgetOfExactType<FindBar>() != null) {
+      at.findAncestorWidgetOfExactType<FindBar>() != null ||
+      (at.findAncestorWidgetOfExactType<ReplyBox>() != null &&
+          at.findAncestorWidgetOfExactType<SourceReply>() != null)) {
     return true;
   }
   if (at.findAncestorStateOfType<EditableTextState>() != null) return false;

@@ -87,9 +87,10 @@ MarksWord? marksWord(
 
 /// The shown file's [marksWord] as a [NotePill], kept current; a quiet
 /// "Comparing…" while the first answer takes more than a moment; a
-/// failure's pill shows the daemon's words. While its Blame is on, what
-/// Blame has to say comes first, the same way: "Blaming…", or why there
-/// is no blame (issue #78).
+/// failure's pill shows the daemon's words. While Blame is on (issue #78)
+/// "Blaming…" and Blame's failure come first; why a file has no blame
+/// comes only where the marks have nothing to say, as Blame stays on for
+/// every file opened and the marks' word is the one asked for there.
 class MarksNote extends StatelessWidget {
   const new({required this.shown, super.key});
 
@@ -110,8 +111,9 @@ class MarksNote extends StatelessWidget {
       if (shown.kind == PreviewKind.image || shown.kind == PreviewKind.pdf) {
         return const SizedBox.shrink();
       }
-      if (_blame(context, shown.blame, reformatted: shown.reformatted)
-          case final note?) {
+      final blame = shown.blame;
+      final reformatted = shown.reformatted;
+      if (_blaming(context, blame, reformatted: reformatted) case final note?) {
         return note;
       }
       final chat = shown.chat;
@@ -134,9 +136,12 @@ class MarksNote extends StatelessWidget {
         lines,
         wrote: wrote,
         rendered: !shown.showsSource && shown.switches,
-        reformatted: shown.reformatted,
+        reformatted: reformatted,
       );
-      if (word == null) return const SizedBox.shrink();
+      if (word == null) {
+        return _noBlame(blame, reformatted: reformatted) ??
+            const SizedBox.shrink();
+      }
       final failed = lines.none == NoMarks.failed && lines.error.isNotEmpty;
       return NotePill(
         word.label,
@@ -152,16 +157,15 @@ class MarksNote extends StatelessWidget {
     },
   );
 
-  /// What Blame says while it's on: "Blaming…" while its first answer
-  /// takes a moment, or why there's none; null to say nothing.
-  static Widget? _blame(
+  /// What Blame says first while it's on: "Blaming…" while its first
+  /// answer takes a moment, or that it failed; null to say nothing, and
+  /// for a source shown [reformatted], which shows no blame.
+  static Widget? _blaming(
     BuildContext context,
     FileBlame blame, {
     required bool reformatted,
   }) {
-    if (blame.on && reformatted) {
-      return NotePill(NoBlame.reformatted.label, tip: NoBlame.reformatted.tip);
-    }
+    if (reformatted) return null;
     if (blame.slow) {
       final theme = NushiTheme.of(context);
       return Text(
@@ -170,18 +174,23 @@ class MarksNote extends StatelessWidget {
         style: theme.ui(theme.t.textMuted, size: 12),
       );
     }
-    final none = blame.none;
-    if (none == null) return null;
-    final failed = none == NoBlame.failed;
+    if (blame.none != NoBlame.failed) return null;
     return NotePill(
-      none.label,
-      tone: failed ? NoteTone.crashed : NoteTone.quiet,
-      tip: failed
-          ? (blame.error.isEmpty ? 'Click for the error' : blame.error)
-          : none.tip,
-      onTap: failed && blame.error.isNotEmpty
-          ? () => showError(context, blame.error)
-          : null,
+      NoBlame.failed.label,
+      tone: NoteTone.crashed,
+      tip: blame.error.isEmpty ? 'Click for the error' : blame.error,
+      onTap: blame.error.isEmpty ? null : () => showError(context, blame.error),
     );
+  }
+
+  /// Why the file has no blame while Blame is on, where the marks say
+  /// nothing; null to say nothing.
+  static Widget? _noBlame(FileBlame blame, {required bool reformatted}) {
+    if (blame.on && reformatted) {
+      return NotePill(NoBlame.reformatted.label, tip: NoBlame.reformatted.tip);
+    }
+    final none = blame.none;
+    if (none == null || none == NoBlame.failed) return null;
+    return NotePill(none.label, tip: none.tip);
   }
 }

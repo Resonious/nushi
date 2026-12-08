@@ -73,8 +73,7 @@ class Draft extends ChangeNotifier {
 
   /// The box for a message to the subagent of call [call] (its pane's).
   TextEditingController subagentBox(String call) =>
-      _subagents[call] ??= TextEditingController()
-        ..addListener(notifyListeners);
+      _subagents[call] ??= ComposerText()..addListener(notifyListeners);
   final _subagents = <String, TextEditingController>{};
 
   /// There's a message to send: text, an image, a file, a reply card or a

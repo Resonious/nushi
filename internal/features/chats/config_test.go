@@ -114,6 +114,16 @@ func ultracodeOn(meta map[string]any) bool {
 	return on && env
 }
 
+// Claude's SessionMeta and UltracodeMeta merge into one options object,
+// byte for byte as claude-acp-go has always been sent it.
+func TestClaudeSessionMetaMerged(t *testing.T) {
+	info := claudeHarness.Info()
+	got, err := json.Marshal(model.Merged(info.SessionMeta, info.UltracodeMeta))
+	if want := `{"claudeCode":{"options":{"env":{"CLAUDE_CODE_REPORT_FINDINGS":"1"},"settings":{"ultracode":true}}}}`; err != nil || string(got) != want {
+		t.Errorf("merged _meta %s, want %s", got, want)
+	}
+}
+
 // Ultracode is the chat's: off at first; turned on, kept with the chat
 // and given to the session, which opens again at once (the model kept);
 // refused while a turn runs.

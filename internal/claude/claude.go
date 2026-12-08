@@ -57,12 +57,8 @@ func (Harness) Info() model.HarnessInfo {
 		TellsUnfinished: true,             // its "didn't finish" note with the next message (docs/facts/claude.md)
 		OtherSuffix:     "_custom",        // AskUserQuestion's free text after a question
 		OtherNotes:      model.NotesOnOne, // claude-acp-go's `answered`: a note on one pick, one more answer to several
-		SessionMeta: map[string]any{"claudeCode": map[string]any{"options": map[string]any{
-			"env": map[string]any{"CLAUDE_CODE_REPORT_FINDINGS": "1"},
-		}}},
-		UltracodeMeta: map[string]any{"claudeCode": map[string]any{"options": map[string]any{
-			"settings": map[string]any{"ultracode": true},
-		}}}}
+		SessionMeta:     hostOptionsMeta(hostOptions{Env: map[string]string{"CLAUDE_CODE_REPORT_FINDINGS": "1"}}),
+		UltracodeMeta:   hostOptionsMeta(hostOptions{Settings: &hostSettings{Ultracode: true}})}
 }
 
 // Start starts Nushi's Go agent (start.go), running r's CLI, the user's
@@ -160,24 +156,21 @@ func (Harness) OwnTurnEnded(u *acp.UsageUpdate) bool { return u.Cost != nil }
 // `_meta.jetbrains.air.fork` (ADR 0020), from any client. The harness
 // starts only that agent, so init isn't asked. Drop it when ACP has a
 // standard way.
-func (Harness) ForkAt(*acp.InitializeResponse) func(messageID string) map[string]any {
-	return func(messageID string) map[string]any {
-		return map[string]any{"jetbrains": map[string]any{"air": map[string]any{
-			"fork": map[string]any{"version": 1, "messageId": messageID}}}}
-	}
+func (Harness) ForkAt(*acp.InitializeResponse) func(messageID string) meta {
+	return model.ForkAfterMeta
 }
 
 // Parent reads the subagent tool call an update comes from (the subagent's
 // own tool calls, text and thinking), from _meta.claudeCode.
-func (Harness) Parent(meta map[string]any) string { return claudeCode(meta, "parentToolUseId") }
+func (Harness) Parent(m meta) string { return readClaudeCode(m).ParentToolUseID }
 
 // Sent reads when a replayed message was sent: the _meta.claudeCode.timestamp
 // claude-acp-go (v0.8.0 on) puts on the first chunk of each message
 // session/load replays, the user's or the agent's (a thought's, when the
 // message begins with thinking), from the transcript record's own
 // timestamp. Zero when the chunk has none or it is no time.
-func (Harness) Sent(meta map[string]any) time.Time {
-	at, err := time.Parse(time.RFC3339Nano, claudeCode(meta, "timestamp"))
+func (Harness) Sent(m meta) time.Time {
+	at, err := time.Parse(time.RFC3339Nano, readClaudeCode(m).Timestamp)
 	if err != nil {
 		return time.Time{}
 	}
@@ -187,12 +180,6 @@ func (Harness) Sent(meta map[string]any) time.Time {
 // Gone says a session/load error means Claude no longer has the session:
 // the agent answers ACP's "Resource not found".
 func (Harness) Gone(err error) bool { return agentproc.NotFound(err) }
-
-func claudeCode(meta map[string]any, key string) string {
-	cc, _ := meta["claudeCode"].(map[string]any)
-	s, _ := cc[key].(string)
-	return s
-}
 
 // ToolCall adds what Claude tells about a tool call: the subagent it comes
 // from, its tool's name, for one that starts a subagent (Agent, Task) the
@@ -205,8 +192,9 @@ func claudeCode(meta map[string]any, key string) string {
 // tool's name or, for a call that came without it (an ask, a copy saved
 // before Nushi read them), its title, which is the same name. Claude may
 // send the input in a later update than the name.
-func (h Harness) ToolCall(it *model.Item, meta map[string]any, input json.RawMessage) (ownText bool) {
-	it.Parent, it.Tool = cmp.Or(it.Parent, h.Parent(meta)), cmp.Or(claudeCode(meta, "toolName"), it.Tool)
+func (Harness) ToolCall(it *model.Item, m meta, input json.RawMessage) (ownText bool) {
+	cc := readClaudeCode(m)
+	it.Parent, it.Tool = cmp.Or(it.Parent, cc.ParentToolUseID), cmp.Or(cc.ToolName, it.Tool)
 	if server, tool := mcpName(cmp.Or(it.Tool, it.Title)); server != "" {
 		it.MCPServer, it.MCPTool = server, tool
 	}
@@ -222,33 +210,24 @@ func (h Harness) ToolCall(it *model.Item, meta map[string]any, input json.RawMes
 		Description string `json:"description"`
 	}
 	_ = json.Unmarshal(input, &in)
-	cc, _ := meta["claudeCode"].(map[string]any)
-	resp, _ := cc["toolResponse"].(map[string]any)
+	resp := cmp.Or(cc.ToolResponse, &toolResponse{}) // none: every field empty
 	switch it.Tool {
 	case "Bash":
 		it.InBackground = it.InBackground || in.Background
-		if id, _ := resp["backgroundTaskId"].(string); id != "" {
-			it.TaskID = id
-		}
+		it.TaskID = cmp.Or(resp.BackgroundTaskID, it.TaskID)
 	case "Monitor": // a watch in the background, followed as a background command's (BackgroundCommand)
-		if id, _ := resp["taskId"].(string); id != "" {
-			it.TaskID = id
-		}
+		it.TaskID = cmp.Or(resp.TaskID, it.TaskID)
 		if in.Description != "" && (it.Title == "" || it.Title == "Monitor") {
 			it.Title = "Monitor: " + in.Description
 		}
 	case "Agent", "Task":
 		it.Agent = cmp.Or(in.Type, it.Agent, "Agent")
 		it.Prompt, it.Model, it.Effort = cmp.Or(in.Prompt, it.Prompt), cmp.Or(in.Model, it.Model), cmp.Or(in.Effort, it.Effort)
-		if m, _ := resp["resolvedModel"].(string); m != "" {
-			it.RanModel = modelName(m)
+		if resp.ResolvedModel != "" {
+			it.RanModel = modelName(resp.ResolvedModel)
 		}
-		if id, _ := resp["agentId"].(string); id != "" {
-			it.AgentID = id
-		}
-		if p, _ := resp["worktreePath"].(string); p != "" { // a foreground subagent's only (docs/facts/claude.md)
-			it.WorktreePath = p
-		}
+		it.AgentID = cmp.Or(resp.AgentID, it.AgentID)
+		it.WorktreePath = cmp.Or(resp.WorktreePath, it.WorktreePath) // a foreground subagent's only (docs/facts/claude.md)
 		if t := totals(resp); t != nil {
 			it.Totals = t
 		}
@@ -273,12 +252,16 @@ func (h Harness) ToolCall(it *model.Item, meta map[string]any, input json.RawMes
 
 // totals reads what an Agent call's toolResponse says its subagent used,
 // as its last update brings it (docs/facts/claude.md): nil without them.
-// JSON's numbers come as float64.
-func totals(resp map[string]any) *model.Totals {
-	ms, okMs := resp["totalDurationMs"].(float64)
-	tokens, okTokens := resp["totalTokens"].(float64)
-	if !okMs && !okTokens {
+func totals(resp *toolResponse) *model.Totals {
+	if resp.TotalDurationMs == nil && resp.TotalTokens == nil {
 		return nil
+	}
+	var ms, tokens float64
+	if resp.TotalDurationMs != nil {
+		ms = *resp.TotalDurationMs
+	}
+	if resp.TotalTokens != nil {
+		tokens = *resp.TotalTokens
 	}
 	return &model.Totals{Duration: time.Duration(ms) * time.Millisecond, Tokens: int64(tokens)}
 }

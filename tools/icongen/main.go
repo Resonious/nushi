@@ -154,55 +154,111 @@ func main() {
 	write("docs/brand/mark-dark.svg", mark(ink))
 }
 
-func iconJSON() map[string]any {
-	return map[string]any{
-		"fill-specializations": []any{
-			map[string]any{"value": map[string]any{"linear-gradient": []string{srgb(tealTop), srgb(tealBot)}}},
-			map[string]any{"appearance": "dark", "value": map[string]any{"linear-gradient": []string{srgb("#1B2B32"), srgb("#070C0F")}}},
+// iconFile is Icon Composer's icon.json. Fields here and below are in
+// their keys' sorted order, the order the committed file has
+// (TestIconJSON).
+type iconFile struct {
+	Fills     []fillSpec `json:"fill-specializations"`
+	Groups    []group    `json:"groups"` // the first is on top
+	Platforms platforms  `json:"supported-platforms"`
+}
+
+// fillSpec is a fill for an appearance ("" for the default one).
+type fillSpec struct {
+	Appearance string `json:"appearance,omitempty"`
+	Value      fill   `json:"value"`
+}
+
+// fill is one of gradientFill, solidFill and namedFill.
+type fill interface{ fill() }
+
+// gradientFill is a top-to-bottom gradient between two colours.
+type gradientFill struct {
+	LinearGradient []string `json:"linear-gradient"`
+}
+
+// solidFill is one colour.
+type solidFill struct {
+	Solid string `json:"solid"`
+}
+
+// namedFill is a fill the system picks: "automatic".
+type namedFill string
+
+func (gradientFill) fill() {}
+func (solidFill) fill()    {}
+func (namedFill) fill()    {}
+
+// opacitySpec is a layer's opacity for an appearance ("" for the default one).
+type opacitySpec struct {
+	Appearance string  `json:"appearance,omitempty"`
+	Value      float64 `json:"value"`
+}
+
+// group is a group of layers and how it is drawn.
+type group struct {
+	Layers       []layer      `json:"layers"`
+	Lighting     string       `json:"lighting"`
+	Name         string       `json:"name"`
+	Shadow       shadow       `json:"shadow"`
+	Specular     bool         `json:"specular"`
+	Translucency translucency `json:"translucency"`
+}
+
+// layer is one image of a group.
+type layer struct {
+	Fills     []fillSpec    `json:"fill-specializations,omitempty"`
+	Glass     bool          `json:"glass"`
+	ImageName string        `json:"image-name"`
+	Name      string        `json:"name"`
+	Opacities []opacitySpec `json:"opacity-specializations,omitempty"`
+}
+
+// shadow is a group's shadow: "none", or "neutral" at an opacity.
+type shadow struct {
+	Kind    string  `json:"kind"`
+	Opacity float64 `json:"opacity"`
+}
+
+// translucency is how much a group lets through.
+type translucency struct {
+	Enabled bool    `json:"enabled"`
+	Value   float64 `json:"value"`
+}
+
+// platforms are the shapes the icon is drawn in, by platform.
+type platforms struct {
+	Circles []string `json:"circles"`
+	Squares string   `json:"squares"`
+}
+
+// iconJSON is Nushi's icon.json: the gradient, the light over the lake.
+func iconJSON() iconFile {
+	tinted := fillSpec{Appearance: "tinted", Value: namedFill("automatic")}
+	return iconFile{
+		Fills: []fillSpec{
+			{Value: gradientFill{[]string{srgb(tealTop), srgb(tealBot)}}},
+			{Appearance: "dark", Value: gradientFill{[]string{srgb("#1B2B32"), srgb("#070C0F")}}},
 		},
-		// The first group is on top.
-		"groups": []any{
-			map[string]any{
-				"name": "Light",
-				"layers": []any{
-					map[string]any{
-						"name": "light", "image-name": "light.svg", "glass": false,
-						"fill-specializations": []any{
-							map[string]any{"value": map[string]any{"solid": srgb(amber)}},
-							map[string]any{"appearance": "tinted", "value": "automatic"},
-						},
-					},
-					map[string]any{
-						"name": "glow", "image-name": "glow.svg", "glass": false,
-						"opacity-specializations": []any{
-							map[string]any{"value": 1},
-							map[string]any{"appearance": "tinted", "value": 0},
-						},
-					},
+		Groups: []group{
+			{
+				Name: "Light",
+				Layers: []layer{
+					{Name: "light", ImageName: "light.svg", Fills: []fillSpec{{Value: solidFill{srgb(amber)}}, tinted}},
+					{Name: "glow", ImageName: "glow.svg", Opacities: []opacitySpec{{Value: 1}, {Appearance: "tinted", Value: 0}}},
 				},
-				"shadow":       map[string]any{"kind": "none", "opacity": 0},
-				"translucency": map[string]any{"enabled": false, "value": 0},
-				"specular":     true,
-				"lighting":     "individual",
+				Shadow:   shadow{Kind: "none", Opacity: 0},
+				Specular: true, Lighting: "individual",
 			},
-			map[string]any{
-				"name": "Lake",
-				"layers": []any{
-					map[string]any{
-						"name": "lake", "image-name": "lake.svg", "glass": true,
-						"fill-specializations": []any{
-							map[string]any{"value": map[string]any{"solid": srgb(ink)}},
-							map[string]any{"appearance": "tinted", "value": "automatic"},
-						},
-					},
-				},
-				"shadow":       map[string]any{"kind": "neutral", "opacity": 0.5},
-				"translucency": map[string]any{"enabled": true, "value": 0.25},
-				"specular":     true,
-				"lighting":     "individual",
+			{
+				Name:         "Lake",
+				Layers:       []layer{{Name: "lake", ImageName: "lake.svg", Glass: true, Fills: []fillSpec{{Value: solidFill{srgb(ink)}}, tinted}}},
+				Shadow:       shadow{Kind: "neutral", Opacity: 0.5},
+				Translucency: translucency{Enabled: true, Value: 0.25},
+				Specular:     true, Lighting: "individual",
 			},
 		},
-		"supported-platforms": map[string]any{"circles": []string{"watchOS"}, "squares": "shared"},
+		Platforms: platforms{Circles: []string{"watchOS"}, Squares: "shared"},
 	}
 }
 

@@ -26,10 +26,11 @@ type pushes struct {
 	sent   []payload
 	subj   []string
 	topics []string
+	keys   []string // the VAPID public key each was signed with
 	err    error
 }
 
-func (p *pushes) send(_ context.Context, subject string, _ webpush.Subscription, m webpush.Message) error {
+func (p *pushes) send(_ context.Context, keys webpush.Keys, subject string, _ webpush.Subscription, m webpush.Message) error {
 	var got payload
 	if err := json.Unmarshal(m.Payload, &got); err != nil {
 		return err
@@ -39,6 +40,7 @@ func (p *pushes) send(_ context.Context, subject string, _ webpush.Subscription,
 	p.sent = append(p.sent, got)
 	p.subj = append(p.subj, subject)
 	p.topics = append(p.topics, m.Topic)
+	p.keys = append(p.keys, keys.PublicKey())
 	return p.err
 }
 
@@ -108,7 +110,7 @@ func pushing(t *testing.T, tune ...func(*timing)) (*Service, *pushes, string, st
 	testcheck.NoErr(t, err)
 	t.Cleanup(s.Close)
 	p := &pushes{}
-	s.UsePush(Push{Key: "key", Send: p.send, Agent: func(id string) (string, bool) { return "Claude", id == "c1" }}, false)
+	s.UsePush(Push{Send: p.send, Agent: func(id string) (string, bool) { return "Claude", id == "c1" }}, false)
 	connect(t, s, "d1")
 	if err := s.SetPush("d1", subscription(t)); err != nil {
 		t.Fatal(err)
@@ -357,7 +359,7 @@ func TestShownByTheMacOrADevice(t *testing.T) {
 // A new VAPID key: the subscriptions made with the old one are dropped.
 func TestFreshKeyDropsSubscriptions(t *testing.T) {
 	s, _, _, dir := pushing(t)
-	s.UsePush(Push{Key: "new"}, true)
+	s.UsePush(Push{}, true)
 	if s.Get().Devices[0].Push != nil {
 		t.Fatal("kept a subscription to the old key")
 	}
@@ -390,14 +392,14 @@ func TestPushesWaitWhileOneIsSent(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s, p, device, _ := pushing(t)
 		release, first := make(chan struct{}), make(chan struct{}, 1)
-		s.UsePush(Push{Key: "key", Agent: func(string) (string, bool) { return "Claude", true },
-			Send: func(ctx context.Context, subject string, sub webpush.Subscription, m webpush.Message) error {
+		s.UsePush(Push{Agent: func(string) (string, bool) { return "Claude", true },
+			Send: func(ctx context.Context, keys webpush.Keys, subject string, sub webpush.Subscription, m webpush.Message) error {
 				select {
 				case first <- struct{}{}:
 					<-release // the first push is slow: a proxy, a hanging push service
 				default:
 				}
-				return p.send(ctx, subject, sub, m)
+				return p.send(ctx, keys, subject, sub, m)
 			}}, false)
 		waiting := func(n int) {
 			t.Helper()
@@ -439,7 +441,7 @@ func TestCloseEndsTheFinishedWait(t *testing.T) {
 		s, p, _, _ := pushing(t, func(tm *timing) { tm.finished = 200 * time.Millisecond })
 		var mu sync.Mutex
 		closed, after := false, false
-		s.UsePush(Push{Key: "key", Send: p.send,
+		s.UsePush(Push{Send: p.send,
 			Agent: func(string) (string, bool) {
 				mu.Lock()
 				defer mu.Unlock()

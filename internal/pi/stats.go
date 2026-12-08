@@ -7,12 +7,19 @@ import (
 	"strconv"
 	"strings"
 
+	acp "github.com/afrase/acp-go/unstable"
+
 	"github.com/afrase/nushi/internal/model"
 )
 
 // ContextMethod is the bridge's extension that says what a session holds:
 // Pi's session stats, and how many compactions its branch has had.
 const ContextMethod = "_pi/context"
+
+// contextParams are ContextMethod's: the session asked about.
+type contextParams struct {
+	SessionID acp.SessionID `json:"sessionId"`
+}
 
 // stats is what ContextMethod answers.
 type stats struct {
@@ -30,7 +37,7 @@ type stats struct {
 
 func (s *session) stats(ctx context.Context) (stats, error) {
 	var st stats
-	if err := s.p.call(ctx, map[string]any{"type": "get_session_stats"}, &st); err != nil {
+	if err := s.p.call(ctx, getSessionStats, &st); err != nil {
 		return st, err
 	}
 	entries, err := branch(ctx, s.p)
@@ -47,7 +54,7 @@ func (s *session) stats(ctx context.Context) (stats, error) {
 // tool calls and tokens.
 func (h Harness) Context(ctx context.Context, call func(ctx context.Context, method string, params, result any) error, sessionID string) (model.ContextUsage, error) {
 	var st stats
-	if err := call(ctx, ContextMethod, map[string]string{"sessionId": sessionID}, &st); err != nil {
+	if err := call(ctx, ContextMethod, contextParams{acp.SessionID(sessionID)}, &st); err != nil {
 		return model.ContextUsage{}, err
 	}
 	t := st.Tokens

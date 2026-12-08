@@ -2958,11 +2958,8 @@ class Agent extends $pb.GeneratedMessage {
     $core.String? version,
     $core.String? problem,
     $core.String? signedIn,
-    Adapter? adapter,
     $core.bool? ready,
-    $core.int? awake,
     $core.bool? mcpUserOnly,
-    $core.bool? goAgentSwitch,
     $core.String? signIn,
     $core.String? expires,
     McpShape? mcpShape,
@@ -2977,11 +2974,8 @@ class Agent extends $pb.GeneratedMessage {
     if (version != null) result.version = version;
     if (problem != null) result.problem = problem;
     if (signedIn != null) result.signedIn = signedIn;
-    if (adapter != null) result.adapter = adapter;
     if (ready != null) result.ready = ready;
-    if (awake != null) result.awake = awake;
     if (mcpUserOnly != null) result.mcpUserOnly = mcpUserOnly;
-    if (goAgentSwitch != null) result.goAgentSwitch = goAgentSwitch;
     if (signIn != null) result.signIn = signIn;
     if (expires != null) result.expires = expires;
     if (mcpShape != null) result.mcpShape = mcpShape;
@@ -3010,12 +3004,8 @@ class Agent extends $pb.GeneratedMessage {
     ..aOS(7, _omitFieldNames ? '' : 'version')
     ..aOS(9, _omitFieldNames ? '' : 'problem')
     ..aOS(10, _omitFieldNames ? '' : 'signedIn')
-    ..aOM<Adapter>(11, _omitFieldNames ? '' : 'adapter',
-        subBuilder: Adapter.$_createMessage)
     ..aOB(12, _omitFieldNames ? '' : 'ready')
-    ..aI(13, _omitFieldNames ? '' : 'awake')
     ..aOB(15, _omitFieldNames ? '' : 'mcpUserOnly')
-    ..aOB(16, _omitFieldNames ? '' : 'goAgentSwitch')
     ..aOS(17, _omitFieldNames ? '' : 'signIn')
     ..aOS(18, _omitFieldNames ? '' : 'expires')
     ..aOM<McpShape>(19, _omitFieldNames ? '' : 'mcpShape',
@@ -3116,8 +3106,8 @@ class Agent extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearVersion() => $_clearField(7);
 
-  /// Why it can't run, in a few words ("Not installed", "Needs Node");
-  /// empty when it can.
+  /// Why it can't run, in a few words ("Not installed", "Needs 0.2.14 or
+  /// newer"); empty when it can.
   @$pb.TagNumber(9)
   $core.String get problem => $_getSZ(7);
   @$pb.TagNumber(9)
@@ -3138,72 +3128,36 @@ class Agent extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   void clearSignedIn() => $_clearField(10);
 
-  /// The npm package its ACP side comes in, when it needs one.
-  @$pb.TagNumber(11)
-  Adapter get adapter => $_getN(9);
-  @$pb.TagNumber(11)
-  set adapter(Adapter value) => $_setField(11, value);
-  @$pb.TagNumber(11)
-  $core.bool hasAdapter() => $_has(9);
-  @$pb.TagNumber(11)
-  void clearAdapter() => $_clearField(11);
-  @$pb.TagNumber(11)
-  Adapter ensureAdapter() => $_ensure(9);
-
-  /// A chat can start: it's installed, has what it needs, and its adapter
-  /// (if any) is set up.
+  /// A chat can start: it's installed and has what it needs.
   @$pb.TagNumber(12)
-  $core.bool get ready => $_getBF(10);
+  $core.bool get ready => $_getBF(9);
   @$pb.TagNumber(12)
-  set ready($core.bool value) => $_setBool(10, value);
+  set ready($core.bool value) => $_setBool(9, value);
   @$pb.TagNumber(12)
-  $core.bool hasReady() => $_has(10);
+  $core.bool hasReady() => $_has(9);
   @$pb.TagNumber(12)
   void clearReady() => $_clearField(12);
-
-  /// Its chats whose agent runs (they sleep when the adapter changes).
-  @$pb.TagNumber(13)
-  $core.int get awake => $_getIZ(11);
-  @$pb.TagNumber(13)
-  set awake($core.int value) => $_setSignedInt32(11, value);
-  @$pb.TagNumber(13)
-  $core.bool hasAwake() => $_has(11);
-  @$pb.TagNumber(13)
-  void clearAwake() => $_clearField(13);
 
   /// Its MCP servers are only yours, the user scope, with no off switch or
   /// legacy SSE; the others have more scopes (Claude: user, project,
   /// local, plugins', claude.ai's) and those (API 97).
   @$pb.TagNumber(15)
-  $core.bool get mcpUserOnly => $_getBF(12);
+  $core.bool get mcpUserOnly => $_getBF(10);
   @$pb.TagNumber(15)
-  set mcpUserOnly($core.bool value) => $_setBool(12, value);
+  set mcpUserOnly($core.bool value) => $_setBool(10, value);
   @$pb.TagNumber(15)
-  $core.bool hasMcpUserOnly() => $_has(12);
+  $core.bool hasMcpUserOnly() => $_has(10);
   @$pb.TagNumber(15)
   void clearMcpUserOnly() => $_clearField(15);
-
-  /// Nushi's Go agent can run it in place of its adapter, as
-  /// Settings.go_agents picks by its name (Settings.codex_go_agent before
-  /// API 142): Settings › Agents shows that switch under it (API 138, ADR
-  /// 0142).
-  @$pb.TagNumber(16)
-  $core.bool get goAgentSwitch => $_getBF(13);
-  @$pb.TagNumber(16)
-  set goAgentSwitch($core.bool value) => $_setBool(13, value);
-  @$pb.TagNumber(16)
-  $core.bool hasGoAgentSwitch() => $_has(13);
-  @$pb.TagNumber(16)
-  void clearGoAgentSwitch() => $_clearField(16);
 
   /// What the user runs in a terminal to sign it in ("codex login"); empty
   /// when Nushi doesn't know (API 139).
   @$pb.TagNumber(17)
-  $core.String get signIn => $_getSZ(14);
+  $core.String get signIn => $_getSZ(11);
   @$pb.TagNumber(17)
-  set signIn($core.String value) => $_setString(14, value);
+  set signIn($core.String value) => $_setString(11, value);
   @$pb.TagNumber(17)
-  $core.bool hasSignIn() => $_has(14);
+  $core.bool hasSignIn() => $_has(11);
   @$pb.TagNumber(17)
   void clearSignIn() => $_clearField(17);
 
@@ -3211,257 +3165,26 @@ class Agent extends $pb.GeneratedMessage {
   /// deletes sessions after 30 days by default"); empty when nothing does
   /// (API 142).
   @$pb.TagNumber(18)
-  $core.String get expires => $_getSZ(15);
+  $core.String get expires => $_getSZ(12);
   @$pb.TagNumber(18)
-  set expires($core.String value) => $_setString(15, value);
+  set expires($core.String value) => $_setString(12, value);
   @$pb.TagNumber(18)
-  $core.bool hasExpires() => $_has(15);
+  $core.bool hasExpires() => $_has(12);
   @$pb.TagNumber(18)
   void clearExpires() => $_clearField(18);
 
   /// What its MCP config has, which Settings › MCP servers offers by (API
   /// 157); unset from an older daemon, where mcp_user_only says it.
   @$pb.TagNumber(19)
-  McpShape get mcpShape => $_getN(16);
+  McpShape get mcpShape => $_getN(13);
   @$pb.TagNumber(19)
   set mcpShape(McpShape value) => $_setField(19, value);
   @$pb.TagNumber(19)
-  $core.bool hasMcpShape() => $_has(16);
+  $core.bool hasMcpShape() => $_has(13);
   @$pb.TagNumber(19)
   void clearMcpShape() => $_clearField(19);
   @$pb.TagNumber(19)
-  McpShape ensureMcpShape() => $_ensure(16);
-}
-
-/// An agent's adapter.
-class Adapter extends $pb.GeneratedMessage {
-  factory Adapter({
-    $core.String? package,
-    $core.String? pinned,
-    $core.String? installed,
-    $core.int? packages,
-    $fixnum.Int64? downloadBytes,
-    $fixnum.Int64? diskBytes,
-    $core.String? folder,
-  }) {
-    final result = Adapter._();
-    if (package != null) result.package = package;
-    if (pinned != null) result.pinned = pinned;
-    if (installed != null) result.installed = installed;
-    if (packages != null) result.packages = packages;
-    if (downloadBytes != null) result.downloadBytes = downloadBytes;
-    if (diskBytes != null) result.diskBytes = diskBytes;
-    if (folder != null) result.folder = folder;
-    return result;
-  }
-
-  Adapter._();
-
-  factory Adapter.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      Adapter()..mergeFromBuffer(data, registry);
-  factory Adapter.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      Adapter()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'Adapter',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: Adapter.$_createMessage)
-    ..aOS(1, _omitFieldNames ? '' : 'package')
-    ..aOS(2, _omitFieldNames ? '' : 'pinned')
-    ..aOS(3, _omitFieldNames ? '' : 'installed')
-    ..aI(4, _omitFieldNames ? '' : 'packages')
-    ..aInt64(5, _omitFieldNames ? '' : 'downloadBytes')
-    ..aInt64(6, _omitFieldNames ? '' : 'diskBytes')
-    ..aOS(7, _omitFieldNames ? '' : 'folder')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  Adapter clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  Adapter copyWith(void Function(Adapter) updates) =>
-      super.copyWith((message) => updates(message as Adapter)) as Adapter;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use Adapter() / Adapter.new instead')
-  static Adapter create() => Adapter._();
-  static $pb.GeneratedMessage $_createMessage() => Adapter._();
-  @$core.override
-  Adapter createEmptyInstance() => Adapter._();
-  @$core.pragma('dart2js:noInline')
-  static Adapter getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<Adapter>(Adapter.$_createMessage);
-  static Adapter? _defaultInstance;
-
-  /// "@agentclientprotocol/claude-agent-acp".
-  @$pb.TagNumber(1)
-  $core.String get package => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set package($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasPackage() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearPackage() => $_clearField(1);
-
-  /// The version Nushi pins, and the one set up (empty when it isn't).
-  @$pb.TagNumber(2)
-  $core.String get pinned => $_getSZ(1);
-  @$pb.TagNumber(2)
-  set pinned($core.String value) => $_setString(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasPinned() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearPinned() => $_clearField(2);
-
-  @$pb.TagNumber(3)
-  $core.String get installed => $_getSZ(2);
-  @$pb.TagNumber(3)
-  set installed($core.String value) => $_setString(2, value);
-  @$pb.TagNumber(3)
-  $core.bool hasInstalled() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearInstalled() => $_clearField(3);
-
-  /// How many packages it installs, the adapter's included.
-  @$pb.TagNumber(4)
-  $core.int get packages => $_getIZ(3);
-  @$pb.TagNumber(4)
-  set packages($core.int value) => $_setSignedInt32(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasPackages() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearPackages() => $_clearField(4);
-
-  /// About how much it downloads, and takes on disk, in bytes.
-  @$pb.TagNumber(5)
-  $fixnum.Int64 get downloadBytes => $_getI64(4);
-  @$pb.TagNumber(5)
-  set downloadBytes($fixnum.Int64 value) => $_setInt64(4, value);
-  @$pb.TagNumber(5)
-  $core.bool hasDownloadBytes() => $_has(4);
-  @$pb.TagNumber(5)
-  void clearDownloadBytes() => $_clearField(5);
-
-  @$pb.TagNumber(6)
-  $fixnum.Int64 get diskBytes => $_getI64(5);
-  @$pb.TagNumber(6)
-  set diskBytes($fixnum.Int64 value) => $_setInt64(5, value);
-  @$pb.TagNumber(6)
-  $core.bool hasDiskBytes() => $_has(5);
-  @$pb.TagNumber(6)
-  void clearDiskBytes() => $_clearField(6);
-
-  /// Where it goes.
-  @$pb.TagNumber(7)
-  $core.String get folder => $_getSZ(6);
-  @$pb.TagNumber(7)
-  set folder($core.String value) => $_setString(6, value);
-  @$pb.TagNumber(7)
-  $core.bool hasFolder() => $_has(6);
-  @$pb.TagNumber(7)
-  void clearFolder() => $_clearField(7);
-}
-
-class SetUpAgentRequest extends $pb.GeneratedMessage {
-  factory SetUpAgentRequest({
-    $core.String? agent,
-  }) {
-    final result = SetUpAgentRequest._();
-    if (agent != null) result.agent = agent;
-    return result;
-  }
-
-  SetUpAgentRequest._();
-
-  factory SetUpAgentRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      SetUpAgentRequest()..mergeFromBuffer(data, registry);
-  factory SetUpAgentRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      SetUpAgentRequest()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'SetUpAgentRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: SetUpAgentRequest.$_createMessage)
-    ..aOS(1, _omitFieldNames ? '' : 'agent')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetUpAgentRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetUpAgentRequest copyWith(void Function(SetUpAgentRequest) updates) =>
-      super.copyWith((message) => updates(message as SetUpAgentRequest))
-          as SetUpAgentRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use SetUpAgentRequest() / SetUpAgentRequest.new instead')
-  static SetUpAgentRequest create() => SetUpAgentRequest._();
-  static $pb.GeneratedMessage $_createMessage() => SetUpAgentRequest._();
-  @$core.override
-  SetUpAgentRequest createEmptyInstance() => SetUpAgentRequest._();
-  @$core.pragma('dart2js:noInline')
-  static SetUpAgentRequest getDefault() =>
-      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<SetUpAgentRequest>(
-          SetUpAgentRequest.$_createMessage);
-  static SetUpAgentRequest? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get agent => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set agent($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasAgent() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearAgent() => $_clearField(1);
-}
-
-class SetUpAgentResponse extends $pb.GeneratedMessage {
-  factory SetUpAgentResponse() => SetUpAgentResponse._();
-
-  SetUpAgentResponse._();
-
-  factory SetUpAgentResponse.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      SetUpAgentResponse()..mergeFromBuffer(data, registry);
-  factory SetUpAgentResponse.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      SetUpAgentResponse()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'SetUpAgentResponse',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: SetUpAgentResponse.$_createMessage)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetUpAgentResponse clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetUpAgentResponse copyWith(void Function(SetUpAgentResponse) updates) =>
-      super.copyWith((message) => updates(message as SetUpAgentResponse))
-          as SetUpAgentResponse;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use SetUpAgentResponse() / SetUpAgentResponse.new instead')
-  static SetUpAgentResponse create() => SetUpAgentResponse._();
-  static $pb.GeneratedMessage $_createMessage() => SetUpAgentResponse._();
-  @$core.override
-  SetUpAgentResponse createEmptyInstance() => SetUpAgentResponse._();
-  @$core.pragma('dart2js:noInline')
-  static SetUpAgentResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<SetUpAgentResponse>(
-          SetUpAgentResponse.$_createMessage);
-  static SetUpAgentResponse? _defaultInstance;
+  McpShape ensureMcpShape() => $_ensure(13);
 }
 
 class SignInAgentRequest extends $pb.GeneratedMessage {
@@ -3710,105 +3433,6 @@ class AgentStartError extends $pb.GeneratedMessage {
   $core.bool hasWhy() => $_has(0);
   @$pb.TagNumber(1)
   void clearWhy() => $_clearField(1);
-}
-
-class RemoveAgentRequest extends $pb.GeneratedMessage {
-  factory RemoveAgentRequest({
-    $core.String? agent,
-  }) {
-    final result = RemoveAgentRequest._();
-    if (agent != null) result.agent = agent;
-    return result;
-  }
-
-  RemoveAgentRequest._();
-
-  factory RemoveAgentRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      RemoveAgentRequest()..mergeFromBuffer(data, registry);
-  factory RemoveAgentRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      RemoveAgentRequest()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'RemoveAgentRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: RemoveAgentRequest.$_createMessage)
-    ..aOS(1, _omitFieldNames ? '' : 'agent')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  RemoveAgentRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  RemoveAgentRequest copyWith(void Function(RemoveAgentRequest) updates) =>
-      super.copyWith((message) => updates(message as RemoveAgentRequest))
-          as RemoveAgentRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use RemoveAgentRequest() / RemoveAgentRequest.new instead')
-  static RemoveAgentRequest create() => RemoveAgentRequest._();
-  static $pb.GeneratedMessage $_createMessage() => RemoveAgentRequest._();
-  @$core.override
-  RemoveAgentRequest createEmptyInstance() => RemoveAgentRequest._();
-  @$core.pragma('dart2js:noInline')
-  static RemoveAgentRequest getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<RemoveAgentRequest>(
-          RemoveAgentRequest.$_createMessage);
-  static RemoveAgentRequest? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get agent => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set agent($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasAgent() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearAgent() => $_clearField(1);
-}
-
-class RemoveAgentResponse extends $pb.GeneratedMessage {
-  factory RemoveAgentResponse() => RemoveAgentResponse._();
-
-  RemoveAgentResponse._();
-
-  factory RemoveAgentResponse.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      RemoveAgentResponse()..mergeFromBuffer(data, registry);
-  factory RemoveAgentResponse.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      RemoveAgentResponse()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'RemoveAgentResponse',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
-      createEmptyInstance: RemoveAgentResponse.$_createMessage)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  RemoveAgentResponse clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  RemoveAgentResponse copyWith(void Function(RemoveAgentResponse) updates) =>
-      super.copyWith((message) => updates(message as RemoveAgentResponse))
-          as RemoveAgentResponse;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core
-      .Deprecated('Use RemoveAgentResponse() / RemoveAgentResponse.new instead')
-  static RemoveAgentResponse create() => RemoveAgentResponse._();
-  static $pb.GeneratedMessage $_createMessage() => RemoveAgentResponse._();
-  @$core.override
-  RemoveAgentResponse createEmptyInstance() => RemoveAgentResponse._();
-  @$core.pragma('dart2js:noInline')
-  static RemoveAgentResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<RemoveAgentResponse>(
-          RemoveAgentResponse.$_createMessage);
-  static RemoveAgentResponse? _defaultInstance;
 }
 
 class StartChatRequest extends $pb.GeneratedMessage {
@@ -8233,8 +7857,6 @@ class Settings extends $pb.GeneratedMessage {
     $core.bool? keepTranscripts,
     $core.int? transcriptDays,
     $core.bool? checkUpdates,
-    $core.bool? codexGoAgent,
-    $core.Iterable<$core.MapEntry<$core.String, $core.bool>>? goAgents,
   }) {
     final result = Settings._();
     if (sleepAfterMinutes != null) result.sleepAfterMinutes = sleepAfterMinutes;
@@ -8242,8 +7864,6 @@ class Settings extends $pb.GeneratedMessage {
     if (keepTranscripts != null) result.keepTranscripts = keepTranscripts;
     if (transcriptDays != null) result.transcriptDays = transcriptDays;
     if (checkUpdates != null) result.checkUpdates = checkUpdates;
-    if (codexGoAgent != null) result.codexGoAgent = codexGoAgent;
-    if (goAgents != null) result.goAgents.addEntries(goAgents);
     return result;
   }
 
@@ -8265,12 +7885,6 @@ class Settings extends $pb.GeneratedMessage {
     ..aOB(3, _omitFieldNames ? '' : 'keepTranscripts')
     ..aI(4, _omitFieldNames ? '' : 'transcriptDays')
     ..aOB(5, _omitFieldNames ? '' : 'checkUpdates')
-    ..aOB(7, _omitFieldNames ? '' : 'codexGoAgent')
-    ..m<$core.String, $core.bool>(8, _omitFieldNames ? '' : 'goAgents',
-        entryClassName: 'Settings.GoAgentsEntry',
-        keyFieldType: $pb.PbFieldType.OS,
-        valueFieldType: $pb.PbFieldType.OB,
-        packageName: const $pb.PackageName('nushi.v1'))
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8348,31 +7962,6 @@ class Settings extends $pb.GeneratedMessage {
   $core.bool hasCheckUpdates() => $_has(4);
   @$pb.TagNumber(5)
   void clearCheckUpdates() => $_clearField(5);
-
-  /// Codex's chats run through Nushi's Go agent (codex-acp-go's codexacp,
-  /// ADR 0142), which needs no Node and nothing set up, instead of the
-  /// codex-acp adapter; off by default. A Codex chat's agent reads it each
-  /// time it starts (a new chat, a reopened or woken one), so chats already
-  /// running keep theirs until then. SetSettings leaves it as it is when not
-  /// given (API 138). Since API 142 it is go_agents["codex"], kept for an
-  /// older app: SetSettings takes whichever of the two differs from what
-  /// is set, as an older app sends go_agents back as it got it.
-  @$pb.TagNumber(7)
-  $core.bool get codexGoAgent => $_getBF(5);
-  @$pb.TagNumber(7)
-  set codexGoAgent($core.bool value) => $_setBool(5, value);
-  @$pb.TagNumber(7)
-  $core.bool hasCodexGoAgent() => $_has(5);
-  @$pb.TagNumber(7)
-  void clearCodexGoAgent() => $_clearField(7);
-
-  /// The agents whose chats run through Nushi's Go agent instead of their
-  /// adapter, by Agent.name: one entry for each agent with a
-  /// go_agent_switch, off by default. An agent's chats read it each time
-  /// their agent starts. SetSettings changes only the agents it names, and
-  /// refuses one without the switch (API 142, ADR 0142).
-  @$pb.TagNumber(8)
-  $pb.PbMap<$core.String, $core.bool> get goAgents => $_getMap(6);
 }
 
 class ListTranscriptsRequest extends $pb.GeneratedMessage {
@@ -14069,6 +13658,10 @@ class GetFolderStatusResponse extends $pb.GeneratedMessage {
     $core.bool? gone,
     $core.String? defaultBase,
     $core.int? ahead,
+    $core.int? unpushed,
+    $core.bool? unpublished,
+    $core.bool? pushDefault,
+    $core.String? pushRefused,
   }) {
     final result = GetFolderStatusResponse._();
     if (git != null) result.git = git;
@@ -14079,6 +13672,10 @@ class GetFolderStatusResponse extends $pb.GeneratedMessage {
     if (gone != null) result.gone = gone;
     if (defaultBase != null) result.defaultBase = defaultBase;
     if (ahead != null) result.ahead = ahead;
+    if (unpushed != null) result.unpushed = unpushed;
+    if (unpublished != null) result.unpublished = unpublished;
+    if (pushDefault != null) result.pushDefault = pushDefault;
+    if (pushRefused != null) result.pushRefused = pushRefused;
     return result;
   }
 
@@ -14103,6 +13700,10 @@ class GetFolderStatusResponse extends $pb.GeneratedMessage {
     ..aOB(6, _omitFieldNames ? '' : 'gone')
     ..aOS(7, _omitFieldNames ? '' : 'defaultBase')
     ..aI(8, _omitFieldNames ? '' : 'ahead')
+    ..aI(9, _omitFieldNames ? '' : 'unpushed')
+    ..aOB(10, _omitFieldNames ? '' : 'unpublished')
+    ..aOB(11, _omitFieldNames ? '' : 'pushDefault')
+    ..aOS(12, _omitFieldNames ? '' : 'pushRefused')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14208,6 +13809,52 @@ class GetFolderStatusResponse extends $pb.GeneratedMessage {
   $core.bool hasAhead() => $_has(7);
   @$pb.TagNumber(8)
   void clearAhead() => $_clearField(8);
+
+  /// What PushBranch would send, from git's refs as last fetched (no
+  /// network): the commits the branch has that the remote's copy lacks,
+  /// or that the remote has no copy yet (PushBranch publishes it). Both
+  /// are zero when PushBranch would refuse. (API 164)
+  @$pb.TagNumber(9)
+  $core.int get unpushed => $_getIZ(8);
+  @$pb.TagNumber(9)
+  set unpushed($core.int value) => $_setSignedInt32(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasUnpushed() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearUnpushed() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.bool get unpublished => $_getBF(9);
+  @$pb.TagNumber(10)
+  set unpublished($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasUnpublished() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearUnpublished() => $_clearField(10);
+
+  /// There is something to push and the branch is the remote's default
+  /// one (its HEAD as fetched, else main or master): PushBranch sends it
+  /// only with to_default, the user's confirm. (API 164)
+  @$pb.TagNumber(11)
+  $core.bool get pushDefault => $_getBF(10);
+  @$pb.TagNumber(11)
+  set pushDefault($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasPushDefault() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearPushDefault() => $_clearField(11);
+
+  /// Why PushBranch would refuse (HEAD detached, no remote to pick, an
+  /// upstream of another name), in words for the user; "" when it would
+  /// push. (API 164)
+  @$pb.TagNumber(12)
+  $core.String get pushRefused => $_getSZ(11);
+  @$pb.TagNumber(12)
+  set pushRefused($core.String value) => $_setString(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasPushRefused() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearPushRefused() => $_clearField(12);
 }
 
 class ListBranchesRequest extends $pb.GeneratedMessage {
@@ -15051,6 +14698,597 @@ class CommitStagedResponse extends $pb.GeneratedMessage {
   $core.bool hasShort() => $_has(0);
   @$pb.TagNumber(1)
   void clearShort() => $_clearField(1);
+}
+
+/// One change block of a file as the Changes view shows it: lines
+/// [old_start, old_end) of the HEAD text (old_text) become lines
+/// [new_start, new_end) of the work tree's (new_text), counted from 0.
+/// Lines split at "\n", a "\r" before it being the line's ending, and
+/// compare by text alone, as diff_view's TextDiff does; the lines between
+/// two blocks are equal on both sides.
+class ChangeBlock extends $pb.GeneratedMessage {
+  factory ChangeBlock({
+    $core.int? oldStart,
+    $core.int? oldEnd,
+    $core.int? newStart,
+    $core.int? newEnd,
+  }) {
+    final result = ChangeBlock._();
+    if (oldStart != null) result.oldStart = oldStart;
+    if (oldEnd != null) result.oldEnd = oldEnd;
+    if (newStart != null) result.newStart = newStart;
+    if (newEnd != null) result.newEnd = newEnd;
+    return result;
+  }
+
+  ChangeBlock._();
+
+  factory ChangeBlock.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ChangeBlock()..mergeFromBuffer(data, registry);
+  factory ChangeBlock.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ChangeBlock()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ChangeBlock',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: ChangeBlock.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'oldStart')
+    ..aI(2, _omitFieldNames ? '' : 'oldEnd')
+    ..aI(3, _omitFieldNames ? '' : 'newStart')
+    ..aI(4, _omitFieldNames ? '' : 'newEnd')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ChangeBlock clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ChangeBlock copyWith(void Function(ChangeBlock) updates) =>
+      super.copyWith((message) => updates(message as ChangeBlock))
+          as ChangeBlock;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ChangeBlock() / ChangeBlock.new instead')
+  static ChangeBlock create() => ChangeBlock._();
+  static $pb.GeneratedMessage $_createMessage() => ChangeBlock._();
+  @$core.override
+  ChangeBlock createEmptyInstance() => ChangeBlock._();
+  @$core.pragma('dart2js:noInline')
+  static ChangeBlock getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ChangeBlock>(
+          ChangeBlock.$_createMessage);
+  static ChangeBlock? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get oldStart => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set oldStart($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasOldStart() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearOldStart() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get oldEnd => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set oldEnd($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasOldEnd() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearOldEnd() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get newStart => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set newStart($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasNewStart() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearNewStart() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get newEnd => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set newEnd($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasNewEnd() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearNewEnd() => $_clearField(4);
+}
+
+class GetHunksRequest extends $pb.GeneratedMessage {
+  factory GetHunksRequest({
+    $core.String? folder,
+    $core.String? path,
+    $core.String? hunks,
+    $core.Iterable<ChangeBlock>? blocks,
+  }) {
+    final result = GetHunksRequest._();
+    if (folder != null) result.folder = folder;
+    if (path != null) result.path = path;
+    if (hunks != null) result.hunks = hunks;
+    if (blocks != null) result.blocks.addAll(blocks);
+    return result;
+  }
+
+  GetHunksRequest._();
+
+  factory GetHunksRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetHunksRequest()..mergeFromBuffer(data, registry);
+  factory GetHunksRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetHunksRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetHunksRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: GetHunksRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'folder')
+    ..aOS(2, _omitFieldNames ? '' : 'path')
+    ..aOS(3, _omitFieldNames ? '' : 'hunks')
+    ..pPM<ChangeBlock>(4, _omitFieldNames ? '' : 'blocks',
+        subBuilder: ChangeBlock.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHunksRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHunksRequest copyWith(void Function(GetHunksRequest) updates) =>
+      super.copyWith((message) => updates(message as GetHunksRequest))
+          as GetHunksRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use GetHunksRequest() / GetHunksRequest.new instead')
+  static GetHunksRequest create() => GetHunksRequest._();
+  static $pb.GeneratedMessage $_createMessage() => GetHunksRequest._();
+  @$core.override
+  GetHunksRequest createEmptyInstance() => GetHunksRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetHunksRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<GetHunksRequest>(
+          GetHunksRequest.$_createMessage);
+  static GetHunksRequest? _defaultInstance;
+
+  /// An absolute path.
+  @$pb.TagNumber(1)
+  $core.String get folder => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set folder($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasFolder() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearFolder() => $_clearField(1);
+
+  /// Relative to folder.
+  @$pb.TagNumber(2)
+  $core.String get path => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set path($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPath() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPath() => $_clearField(2);
+
+  /// The file's FileChange.hunks as shown: refused (FailedPrecondition,
+  /// reason "file_moved") when the file or its index entry changed since.
+  @$pb.TagNumber(3)
+  $core.String get hunks => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set hunks($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHunks() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHunks() => $_clearField(3);
+
+  /// Every change block of the file, in order.
+  @$pb.TagNumber(4)
+  $pb.PbList<ChangeBlock> get blocks => $_getList(3);
+}
+
+class GetHunksResponse extends $pb.GeneratedMessage {
+  factory GetHunksResponse({
+    $core.Iterable<$core.bool>? staged,
+    $core.bool? wholeOnly,
+  }) {
+    final result = GetHunksResponse._();
+    if (staged != null) result.staged.addAll(staged);
+    if (wholeOnly != null) result.wholeOnly = wholeOnly;
+    return result;
+  }
+
+  GetHunksResponse._();
+
+  factory GetHunksResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetHunksResponse()..mergeFromBuffer(data, registry);
+  factory GetHunksResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetHunksResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetHunksResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: GetHunksResponse.$_createMessage)
+    ..p<$core.bool>(1, _omitFieldNames ? '' : 'staged', $pb.PbFieldType.KB)
+    ..aOB(2, _omitFieldNames ? '' : 'wholeOnly')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHunksResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHunksResponse copyWith(void Function(GetHunksResponse) updates) =>
+      super.copyWith((message) => updates(message as GetHunksResponse))
+          as GetHunksResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use GetHunksResponse() / GetHunksResponse.new instead')
+  static GetHunksResponse create() => GetHunksResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetHunksResponse._();
+  @$core.override
+  GetHunksResponse createEmptyInstance() => GetHunksResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetHunksResponse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<GetHunksResponse>(
+          GetHunksResponse.$_createMessage);
+  static GetHunksResponse? _defaultInstance;
+
+  /// Each block's state, as blocks; empty when whole_only.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.bool> get staged => $_getList(0);
+
+  /// The index holds a version of the file the blocks don't make (it was
+  /// staged and changed again since): only the whole file stages.
+  @$pb.TagNumber(2)
+  $core.bool get wholeOnly => $_getBF(1);
+  @$pb.TagNumber(2)
+  set wholeOnly($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasWholeOnly() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearWholeOnly() => $_clearField(2);
+}
+
+class StageHunksRequest extends $pb.GeneratedMessage {
+  factory StageHunksRequest({
+    $core.String? folder,
+    $core.String? path,
+    $core.String? hunks,
+    $core.Iterable<ChangeBlock>? blocks,
+    $core.Iterable<$core.int>? pressed,
+    $core.bool? staged,
+  }) {
+    final result = StageHunksRequest._();
+    if (folder != null) result.folder = folder;
+    if (path != null) result.path = path;
+    if (hunks != null) result.hunks = hunks;
+    if (blocks != null) result.blocks.addAll(blocks);
+    if (pressed != null) result.pressed.addAll(pressed);
+    if (staged != null) result.staged = staged;
+    return result;
+  }
+
+  StageHunksRequest._();
+
+  factory StageHunksRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      StageHunksRequest()..mergeFromBuffer(data, registry);
+  factory StageHunksRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      StageHunksRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'StageHunksRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: StageHunksRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'folder')
+    ..aOS(2, _omitFieldNames ? '' : 'path')
+    ..aOS(3, _omitFieldNames ? '' : 'hunks')
+    ..pPM<ChangeBlock>(4, _omitFieldNames ? '' : 'blocks',
+        subBuilder: ChangeBlock.$_createMessage)
+    ..p<$core.int>(5, _omitFieldNames ? '' : 'pressed', $pb.PbFieldType.K3)
+    ..aOB(6, _omitFieldNames ? '' : 'staged')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  StageHunksRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  StageHunksRequest copyWith(void Function(StageHunksRequest) updates) =>
+      super.copyWith((message) => updates(message as StageHunksRequest))
+          as StageHunksRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use StageHunksRequest() / StageHunksRequest.new instead')
+  static StageHunksRequest create() => StageHunksRequest._();
+  static $pb.GeneratedMessage $_createMessage() => StageHunksRequest._();
+  @$core.override
+  StageHunksRequest createEmptyInstance() => StageHunksRequest._();
+  @$core.pragma('dart2js:noInline')
+  static StageHunksRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<StageHunksRequest>(
+          StageHunksRequest.$_createMessage);
+  static StageHunksRequest? _defaultInstance;
+
+  /// As GetHunksRequest's.
+  @$pb.TagNumber(1)
+  $core.String get folder => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set folder($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasFolder() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearFolder() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get path => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set path($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPath() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPath() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get hunks => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set hunks($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHunks() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHunks() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<ChangeBlock> get blocks => $_getList(3);
+
+  /// The blocks pressed, by their place in blocks.
+  @$pb.TagNumber(5)
+  $pb.PbList<$core.int> get pressed => $_getList(4);
+
+  /// Whether they go in the index or out of it; a block already so is
+  /// left as it is.
+  @$pb.TagNumber(6)
+  $core.bool get staged => $_getBF(5);
+  @$pb.TagNumber(6)
+  set staged($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasStaged() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearStaged() => $_clearField(6);
+}
+
+class StageHunksResponse extends $pb.GeneratedMessage {
+  factory StageHunksResponse({
+    $core.Iterable<$core.bool>? staged,
+  }) {
+    final result = StageHunksResponse._();
+    if (staged != null) result.staged.addAll(staged);
+    return result;
+  }
+
+  StageHunksResponse._();
+
+  factory StageHunksResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      StageHunksResponse()..mergeFromBuffer(data, registry);
+  factory StageHunksResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      StageHunksResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'StageHunksResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: StageHunksResponse.$_createMessage)
+    ..p<$core.bool>(1, _omitFieldNames ? '' : 'staged', $pb.PbFieldType.KB)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  StageHunksResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  StageHunksResponse copyWith(void Function(StageHunksResponse) updates) =>
+      super.copyWith((message) => updates(message as StageHunksResponse))
+          as StageHunksResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use StageHunksResponse() / StageHunksResponse.new instead')
+  static StageHunksResponse create() => StageHunksResponse._();
+  static $pb.GeneratedMessage $_createMessage() => StageHunksResponse._();
+  @$core.override
+  StageHunksResponse createEmptyInstance() => StageHunksResponse._();
+  @$core.pragma('dart2js:noInline')
+  static StageHunksResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<StageHunksResponse>(
+          StageHunksResponse.$_createMessage);
+  static StageHunksResponse? _defaultInstance;
+
+  /// Each block's state after, as blocks.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.bool> get staged => $_getList(0);
+}
+
+class PushBranchRequest extends $pb.GeneratedMessage {
+  factory PushBranchRequest({
+    $core.String? folder,
+    $core.String? chatId,
+    $core.bool? toDefault,
+    $core.String? branch,
+  }) {
+    final result = PushBranchRequest._();
+    if (folder != null) result.folder = folder;
+    if (chatId != null) result.chatId = chatId;
+    if (toDefault != null) result.toDefault = toDefault;
+    if (branch != null) result.branch = branch;
+    return result;
+  }
+
+  PushBranchRequest._();
+
+  factory PushBranchRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PushBranchRequest()..mergeFromBuffer(data, registry);
+  factory PushBranchRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PushBranchRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PushBranchRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: PushBranchRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'folder')
+    ..aOS(2, _omitFieldNames ? '' : 'chatId')
+    ..aOB(3, _omitFieldNames ? '' : 'toDefault')
+    ..aOS(4, _omitFieldNames ? '' : 'branch')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PushBranchRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PushBranchRequest copyWith(void Function(PushBranchRequest) updates) =>
+      super.copyWith((message) => updates(message as PushBranchRequest))
+          as PushBranchRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use PushBranchRequest() / PushBranchRequest.new instead')
+  static PushBranchRequest create() => PushBranchRequest._();
+  static $pb.GeneratedMessage $_createMessage() => PushBranchRequest._();
+  @$core.override
+  PushBranchRequest createEmptyInstance() => PushBranchRequest._();
+  @$core.pragma('dart2js:noInline')
+  static PushBranchRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<PushBranchRequest>(
+          PushBranchRequest.$_createMessage);
+  static PushBranchRequest? _defaultInstance;
+
+  /// An absolute path.
+  @$pb.TagNumber(1)
+  $core.String get folder => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set folder($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasFolder() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearFolder() => $_clearField(1);
+
+  /// The chat whose Changes pushed, if one did: the branch becomes the
+  /// chat's own, as when its agent pushes, so its pull request is found.
+  @$pb.TagNumber(2)
+  $core.String get chatId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set chatId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasChatId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearChatId() => $_clearField(2);
+
+  /// The user confirmed pushing the remote's default branch; without it
+  /// such a push is refused (FailedPrecondition, reason "default_branch").
+  /// (API 164)
+  @$pb.TagNumber(3)
+  $core.bool get toDefault => $_getBF(2);
+  @$pb.TagNumber(3)
+  set toDefault($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasToDefault() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearToDefault() => $_clearField(3);
+
+  /// The branch the user saw: refused when the folder has another checked
+  /// out now; "" (an older app) skips the check. (API 164)
+  @$pb.TagNumber(4)
+  $core.String get branch => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set branch($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasBranch() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearBranch() => $_clearField(4);
+}
+
+class PushBranchResponse extends $pb.GeneratedMessage {
+  factory PushBranchResponse({
+    $core.String? branch,
+    $core.String? remote,
+  }) {
+    final result = PushBranchResponse._();
+    if (branch != null) result.branch = branch;
+    if (remote != null) result.remote = remote;
+    return result;
+  }
+
+  PushBranchResponse._();
+
+  factory PushBranchResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PushBranchResponse()..mergeFromBuffer(data, registry);
+  factory PushBranchResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PushBranchResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PushBranchResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: PushBranchResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'branch')
+    ..aOS(2, _omitFieldNames ? '' : 'remote')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PushBranchResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PushBranchResponse copyWith(void Function(PushBranchResponse) updates) =>
+      super.copyWith((message) => updates(message as PushBranchResponse))
+          as PushBranchResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use PushBranchResponse() / PushBranchResponse.new instead')
+  static PushBranchResponse create() => PushBranchResponse._();
+  static $pb.GeneratedMessage $_createMessage() => PushBranchResponse._();
+  @$core.override
+  PushBranchResponse createEmptyInstance() => PushBranchResponse._();
+  @$core.pragma('dart2js:noInline')
+  static PushBranchResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<PushBranchResponse>(
+          PushBranchResponse.$_createMessage);
+  static PushBranchResponse? _defaultInstance;
+
+  /// The branch pushed and the remote it went to.
+  @$pb.TagNumber(1)
+  $core.String get branch => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set branch($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasBranch() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearBranch() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get remote => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set remote($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasRemote() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearRemote() => $_clearField(2);
 }
 
 class GetFileRequest extends $pb.GeneratedMessage {
@@ -16586,6 +16824,7 @@ class FileChange extends $pb.GeneratedMessage {
     $core.int? added,
     $core.int? removed,
     $core.String? staged,
+    $core.String? hunks,
   }) {
     final result = FileChange._();
     if (path != null) result.path = path;
@@ -16597,6 +16836,7 @@ class FileChange extends $pb.GeneratedMessage {
     if (added != null) result.added = added;
     if (removed != null) result.removed = removed;
     if (staged != null) result.staged = staged;
+    if (hunks != null) result.hunks = hunks;
     return result;
   }
 
@@ -16622,6 +16862,7 @@ class FileChange extends $pb.GeneratedMessage {
     ..aI(7, _omitFieldNames ? '' : 'added')
     ..aI(8, _omitFieldNames ? '' : 'removed')
     ..aOS(9, _omitFieldNames ? '' : 'staged')
+    ..aOS(10, _omitFieldNames ? '' : 'hunks')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16732,6 +16973,20 @@ class FileChange extends $pb.GeneratedMessage {
   $core.bool hasStaged() => $_has(8);
   @$pb.TagNumber(9)
   void clearStaged() => $_clearField(9);
+
+  /// An uncommitted change only, set when its change blocks stage one at a
+  /// time (GetHunks, StageHunks): a text file modified in place. A new,
+  /// deleted or renamed file, a binary or over-large one, a link, a
+  /// submodule, an unmerged file and one a filter driver cleans stage
+  /// whole. It names the texts and index entry shown. (API 164)
+  @$pb.TagNumber(10)
+  $core.String get hunks => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set hunks($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasHunks() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearHunks() => $_clearField(10);
 }
 
 class ListCommitsRequest extends $pb.GeneratedMessage {
@@ -22406,6 +22661,8 @@ class DevServer extends $pb.GeneratedMessage {
     $core.bool? changed,
     $core.String? hash,
     $core.String? logId,
+    $core.bool? portGuessed,
+    $core.bool? noTab,
   }) {
     final result = DevServer._();
     if (name != null) result.name = name;
@@ -22430,6 +22687,8 @@ class DevServer extends $pb.GeneratedMessage {
     if (changed != null) result.changed = changed;
     if (hash != null) result.hash = hash;
     if (logId != null) result.logId = logId;
+    if (portGuessed != null) result.portGuessed = portGuessed;
+    if (noTab != null) result.noTab = noTab;
     return result;
   }
 
@@ -22473,6 +22732,8 @@ class DevServer extends $pb.GeneratedMessage {
     ..aOB(20, _omitFieldNames ? '' : 'changed')
     ..aOS(21, _omitFieldNames ? '' : 'hash')
     ..aOS(22, _omitFieldNames ? '' : 'logId')
+    ..aOB(23, _omitFieldNames ? '' : 'portGuessed')
+    ..aOB(24, _omitFieldNames ? '' : 'noTab')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -22693,6 +22954,28 @@ class DevServer extends $pb.GeneratedMessage {
   $core.bool hasLogId() => $_has(21);
   @$pb.TagNumber(22)
   void clearLogId() => $_clearField(22);
+
+  /// The port is the 3000 the daemon falls back on, the entry naming none:
+  /// nothing answering there may only mean the guess was wrong (API 163).
+  /// An entry with "nushi": {"noPort": true} has port 0 and no url.
+  @$pb.TagNumber(23)
+  $core.bool get portGuessed => $_getBF(22);
+  @$pb.TagNumber(23)
+  set portGuessed($core.bool value) => $_setBool(22, value);
+  @$pb.TagNumber(23)
+  $core.bool hasPortGuessed() => $_has(22);
+  @$pb.TagNumber(23)
+  void clearPortGuessed() => $_clearField(23);
+
+  /// The entry's "nushi": {"noTab": true}: its start opens no tab (API 163).
+  @$pb.TagNumber(24)
+  $core.bool get noTab => $_getBF(23);
+  @$pb.TagNumber(24)
+  set noTab($core.bool value) => $_setBool(23, value);
+  @$pb.TagNumber(24)
+  $core.bool hasNoTab() => $_has(23);
+  @$pb.TagNumber(24)
+  void clearNoTab() => $_clearField(24);
 }
 
 enum StartServerRequest_Entry { name, index_, notSet }
@@ -23748,7 +24031,8 @@ class Remote extends $pb.GeneratedMessage {
 
   /// Set while remote access has started over because a file of it
   /// didn't parse, until a phone is next paired (ADR 0034's 2026-11-22
-  /// amendment); unset otherwise.
+  /// amendment), or by hand (ResetRemote), until the devices it names have
+  /// paired again or moved, or for 30 days; unset otherwise.
   @$pb.TagNumber(10)
   RemoteReset get wasReset => $_getN(9);
   @$pb.TagNumber(10)
@@ -23767,10 +24051,18 @@ class RemoteReset extends $pb.GeneratedMessage {
   factory RemoteReset({
     $fixnum.Int64? at,
     $core.Iterable<$core.String>? files,
+    $core.bool? byHand,
+    $core.Iterable<$core.String>? pairAgain,
+    $core.bool? unfinished,
+    $core.Iterable<$core.String>? notMoved,
   }) {
     final result = RemoteReset._();
     if (at != null) result.at = at;
     if (files != null) result.files.addAll(files);
+    if (byHand != null) result.byHand = byHand;
+    if (pairAgain != null) result.pairAgain.addAll(pairAgain);
+    if (unfinished != null) result.unfinished = unfinished;
+    if (notMoved != null) result.notMoved.addAll(notMoved);
     return result;
   }
 
@@ -23789,6 +24081,10 @@ class RemoteReset extends $pb.GeneratedMessage {
       createEmptyInstance: RemoteReset.$_createMessage)
     ..aInt64(1, _omitFieldNames ? '' : 'at')
     ..pPS(2, _omitFieldNames ? '' : 'files')
+    ..aOB(3, _omitFieldNames ? '' : 'byHand')
+    ..pPS(4, _omitFieldNames ? '' : 'pairAgain')
+    ..aOB(5, _omitFieldNames ? '' : 'unfinished')
+    ..pPS(6, _omitFieldNames ? '' : 'notMoved')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -23829,6 +24125,38 @@ class RemoteReset extends $pb.GeneratedMessage {
   /// (the paired devices) or vapid.json (the notifications' key).
   @$pb.TagNumber(2)
   $pb.PbList<$core.String> get files => $_getList(1);
+
+  /// ResetRemote, not a file set aside (API 164); files is then empty.
+  @$pb.TagNumber(3)
+  $core.bool get byHand => $_getBF(2);
+  @$pb.TagNumber(3)
+  set byHand($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasByHand() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearByHand() => $_clearField(3);
+
+  /// By hand: the names of the devices it unpaired that haven't been
+  /// paired again since.
+  @$pb.TagNumber(4)
+  $pb.PbList<$core.String> get pairAgain => $_getList(3);
+
+  /// By hand: a write failed and the reset is still to finish (a second
+  /// ResetRemote or the daemon's next start does); pairing waits.
+  @$pb.TagNumber(5)
+  $core.bool get unfinished => $_getBF(4);
+  @$pb.TagNumber(5)
+  set unfinished($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasUnfinished() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearUnfinished() => $_clearField(5);
+
+  /// By hand: the names of the devices it kept that haven't connected at
+  /// the new id yet (reopening Nushi there moves them); until each has, one
+  /// whose channel ended before it heard the new id dials the old one.
+  @$pb.TagNumber(6)
+  $pb.PbList<$core.String> get notMoved => $_getList(5);
 }
 
 class Device extends $pb.GeneratedMessage {
@@ -23840,6 +24168,7 @@ class Device extends $pb.GeneratedMessage {
     $core.bool? connected,
     $core.String? kind,
     $core.bool? push,
+    $core.bool? unconfirmed,
   }) {
     final result = Device._();
     if (id != null) result.id = id;
@@ -23849,6 +24178,7 @@ class Device extends $pb.GeneratedMessage {
     if (connected != null) result.connected = connected;
     if (kind != null) result.kind = kind;
     if (push != null) result.push = push;
+    if (unconfirmed != null) result.unconfirmed = unconfirmed;
     return result;
   }
 
@@ -23872,6 +24202,7 @@ class Device extends $pb.GeneratedMessage {
     ..aOB(5, _omitFieldNames ? '' : 'connected')
     ..aOS(6, _omitFieldNames ? '' : 'kind')
     ..aOB(7, _omitFieldNames ? '' : 'push')
+    ..aOB(8, _omitFieldNames ? '' : 'unconfirmed')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -23960,6 +24291,17 @@ class Device extends $pb.GeneratedMessage {
   $core.bool hasPush() => $_has(6);
   @$pb.TagNumber(7)
   void clearPush() => $_clearField(7);
+
+  /// Paired without this Mac's own Allow (ConfirmPairingRequest.here), and
+  /// not yet marked known (API 164).
+  @$pb.TagNumber(8)
+  $core.bool get unconfirmed => $_getBF(7);
+  @$pb.TagNumber(8)
+  set unconfirmed($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasUnconfirmed() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearUnconfirmed() => $_clearField(8);
 }
 
 class Pairing extends $pb.GeneratedMessage {
@@ -24363,10 +24705,12 @@ class ConfirmPairingRequest extends $pb.GeneratedMessage {
   factory ConfirmPairingRequest({
     $core.String? code,
     $core.bool? allow,
+    $core.bool? here,
   }) {
     final result = ConfirmPairingRequest._();
     if (code != null) result.code = code;
     if (allow != null) result.allow = allow;
+    if (here != null) result.here = here;
     return result;
   }
 
@@ -24385,6 +24729,7 @@ class ConfirmPairingRequest extends $pb.GeneratedMessage {
       createEmptyInstance: ConfirmPairingRequest.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'code')
     ..aOB(2, _omitFieldNames ? '' : 'allow')
+    ..aOB(3, _omitFieldNames ? '' : 'here')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -24428,6 +24773,17 @@ class ConfirmPairingRequest extends $pb.GeneratedMessage {
   $core.bool hasAllow() => $_has(1);
   @$pb.TagNumber(2)
   void clearAllow() => $_clearField(2);
+
+  /// The Mac app's own pairing dialog gave the answer (API 164); a device
+  /// paired without it is marked unconfirmed.
+  @$pb.TagNumber(3)
+  $core.bool get here => $_getBF(2);
+  @$pb.TagNumber(3)
+  set here($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHere() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHere() => $_clearField(3);
 }
 
 class ConfirmPairingResponse extends $pb.GeneratedMessage {
@@ -24571,6 +24927,226 @@ class RevokeDeviceResponse extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<RevokeDeviceResponse>(
           RevokeDeviceResponse.$_createMessage);
   static RevokeDeviceResponse? _defaultInstance;
+}
+
+class MarkDeviceKnownRequest extends $pb.GeneratedMessage {
+  factory MarkDeviceKnownRequest({
+    $core.String? id,
+  }) {
+    final result = MarkDeviceKnownRequest._();
+    if (id != null) result.id = id;
+    return result;
+  }
+
+  MarkDeviceKnownRequest._();
+
+  factory MarkDeviceKnownRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      MarkDeviceKnownRequest()..mergeFromBuffer(data, registry);
+  factory MarkDeviceKnownRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      MarkDeviceKnownRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MarkDeviceKnownRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: MarkDeviceKnownRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MarkDeviceKnownRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MarkDeviceKnownRequest copyWith(
+          void Function(MarkDeviceKnownRequest) updates) =>
+      super.copyWith((message) => updates(message as MarkDeviceKnownRequest))
+          as MarkDeviceKnownRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use MarkDeviceKnownRequest() / MarkDeviceKnownRequest.new instead')
+  static MarkDeviceKnownRequest create() => MarkDeviceKnownRequest._();
+  static $pb.GeneratedMessage $_createMessage() => MarkDeviceKnownRequest._();
+  @$core.override
+  MarkDeviceKnownRequest createEmptyInstance() => MarkDeviceKnownRequest._();
+  @$core.pragma('dart2js:noInline')
+  static MarkDeviceKnownRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MarkDeviceKnownRequest>(
+          MarkDeviceKnownRequest.$_createMessage);
+  static MarkDeviceKnownRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+}
+
+class MarkDeviceKnownResponse extends $pb.GeneratedMessage {
+  factory MarkDeviceKnownResponse() => MarkDeviceKnownResponse._();
+
+  MarkDeviceKnownResponse._();
+
+  factory MarkDeviceKnownResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      MarkDeviceKnownResponse()..mergeFromBuffer(data, registry);
+  factory MarkDeviceKnownResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      MarkDeviceKnownResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MarkDeviceKnownResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: MarkDeviceKnownResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MarkDeviceKnownResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MarkDeviceKnownResponse copyWith(
+          void Function(MarkDeviceKnownResponse) updates) =>
+      super.copyWith((message) => updates(message as MarkDeviceKnownResponse))
+          as MarkDeviceKnownResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use MarkDeviceKnownResponse() / MarkDeviceKnownResponse.new instead')
+  static MarkDeviceKnownResponse create() => MarkDeviceKnownResponse._();
+  static $pb.GeneratedMessage $_createMessage() => MarkDeviceKnownResponse._();
+  @$core.override
+  MarkDeviceKnownResponse createEmptyInstance() => MarkDeviceKnownResponse._();
+  @$core.pragma('dart2js:noInline')
+  static MarkDeviceKnownResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MarkDeviceKnownResponse>(
+          MarkDeviceKnownResponse.$_createMessage);
+  static MarkDeviceKnownResponse? _defaultInstance;
+}
+
+class ResetRemoteRequest extends $pb.GeneratedMessage {
+  factory ResetRemoteRequest({
+    $core.String? lost,
+  }) {
+    final result = ResetRemoteRequest._();
+    if (lost != null) result.lost = lost;
+    return result;
+  }
+
+  ResetRemoteRequest._();
+
+  factory ResetRemoteRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ResetRemoteRequest()..mergeFromBuffer(data, registry);
+  factory ResetRemoteRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ResetRemoteRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ResetRemoteRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: ResetRemoteRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'lost')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ResetRemoteRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ResetRemoteRequest copyWith(void Function(ResetRemoteRequest) updates) =>
+      super.copyWith((message) => updates(message as ResetRemoteRequest))
+          as ResetRemoteRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ResetRemoteRequest() / ResetRemoteRequest.new instead')
+  static ResetRemoteRequest create() => ResetRemoteRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ResetRemoteRequest._();
+  @$core.override
+  ResetRemoteRequest createEmptyInstance() => ResetRemoteRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ResetRemoteRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ResetRemoteRequest>(
+          ResetRemoteRequest.$_createMessage);
+  static ResetRemoteRequest? _defaultInstance;
+
+  /// The lost device's id; empty: Start over, no device kept.
+  @$pb.TagNumber(1)
+  $core.String get lost => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set lost($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLost() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLost() => $_clearField(1);
+}
+
+class ResetRemoteResponse extends $pb.GeneratedMessage {
+  factory ResetRemoteResponse({
+    $core.Iterable<$core.String>? kept,
+    $core.Iterable<$core.String>? pairAgain,
+  }) {
+    final result = ResetRemoteResponse._();
+    if (kept != null) result.kept.addAll(kept);
+    if (pairAgain != null) result.pairAgain.addAll(pairAgain);
+    return result;
+  }
+
+  ResetRemoteResponse._();
+
+  factory ResetRemoteResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ResetRemoteResponse()..mergeFromBuffer(data, registry);
+  factory ResetRemoteResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ResetRemoteResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ResetRemoteResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'nushi.v1'),
+      createEmptyInstance: ResetRemoteResponse.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'kept')
+    ..pPS(2, _omitFieldNames ? '' : 'pairAgain')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ResetRemoteResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ResetRemoteResponse copyWith(void Function(ResetRemoteResponse) updates) =>
+      super.copyWith((message) => updates(message as ResetRemoteResponse))
+          as ResetRemoteResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use ResetRemoteResponse() / ResetRemoteResponse.new instead')
+  static ResetRemoteResponse create() => ResetRemoteResponse._();
+  static $pb.GeneratedMessage $_createMessage() => ResetRemoteResponse._();
+  @$core.override
+  ResetRemoteResponse createEmptyInstance() => ResetRemoteResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ResetRemoteResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ResetRemoteResponse>(
+          ResetRemoteResponse.$_createMessage);
+  static ResetRemoteResponse? _defaultInstance;
+
+  /// The names of the devices kept, which move over their open channel.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get kept => $_getList(0);
+
+  /// The names of the devices to pair again, the lost one not among them.
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get pairAgain => $_getList(1);
 }
 
 class GetPushKeyRequest extends $pb.GeneratedMessage {
@@ -33859,6 +34435,7 @@ class GitHubIssue extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? labels,
     $core.Iterable<$core.String>? assignees,
     $core.Iterable<GitHubComment>? conversation,
+    $core.Iterable<GitHubReaction>? reactions,
   }) {
     final result = GitHubIssue._();
     if (item != null) result.item = item;
@@ -33867,6 +34444,7 @@ class GitHubIssue extends $pb.GeneratedMessage {
     if (labels != null) result.labels.addAll(labels);
     if (assignees != null) result.assignees.addAll(assignees);
     if (conversation != null) result.conversation.addAll(conversation);
+    if (reactions != null) result.reactions.addAll(reactions);
     return result;
   }
 
@@ -33891,6 +34469,8 @@ class GitHubIssue extends $pb.GeneratedMessage {
     ..pPS(6, _omitFieldNames ? '' : 'assignees')
     ..pPM<GitHubComment>(7, _omitFieldNames ? '' : 'conversation',
         subBuilder: GitHubComment.$_createMessage)
+    ..pPM<GitHubReaction>(8, _omitFieldNames ? '' : 'reactions',
+        subBuilder: GitHubReaction.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -33952,6 +34532,11 @@ class GitHubIssue extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(7)
   $pb.PbList<GitHubComment> get conversation => $_getList(5);
+
+  /// The reactions on its description, as GitHubPull.reactions; none from
+  /// a daemon that doesn't read them.
+  @$pb.TagNumber(8)
+  $pb.PbList<GitHubReaction> get reactions => $_getList(6);
 }
 
 class GetGitHubIssueRequest extends $pb.GeneratedMessage {
@@ -37846,21 +38431,6 @@ class NushiServiceApi {
       _client.invoke<ListAgentsResponse>(
           ctx, 'NushiService', 'ListAgents', request, ListAgentsResponse());
 
-  /// Sets up an agent's adapter (Agent.adapter): installs it into Nushi's
-  /// data folder from the lockfile Nushi pins, or updates it to the pinned
-  /// version. The agent's awake chats sleep just before the new one
-  /// replaces the old. Returns once it's done (5 minutes at most).
-  $async.Future<SetUpAgentResponse> setUpAgent(
-          $pb.ClientContext? ctx, SetUpAgentRequest request) =>
-      _client.invoke<SetUpAgentResponse>(
-          ctx, 'NushiService', 'SetUpAgent', request, SetUpAgentResponse());
-
-  /// Removes an agent's adapter; its awake chats sleep first.
-  $async.Future<RemoveAgentResponse> removeAgent(
-          $pb.ClientContext? ctx, RemoveAgentRequest request) =>
-      _client.invoke<RemoveAgentResponse>(
-          ctx, 'NushiService', 'RemoveAgent', request, RemoveAgentResponse());
-
   /// Signs an agent in through its own login (ACP authenticate), one of
   /// the ways an AgentSignIn offers: a short-lived process of the agent,
   /// started as a chat's would be, runs it (Codex opens the browser and
@@ -38213,6 +38783,31 @@ class NushiServiceApi {
           $pb.ClientContext? ctx, CommitStagedRequest request) =>
       _client.invoke<CommitStagedResponse>(
           ctx, 'NushiService', 'CommitStaged', request, CommitStagedResponse());
+
+  /// Says which of a file's change blocks are staged, for a file whose
+  /// FileChange.hunks is set. (API 164)
+  $async.Future<GetHunksResponse> getHunks(
+          $pb.ClientContext? ctx, GetHunksRequest request) =>
+      _client.invoke<GetHunksResponse>(
+          ctx, 'NushiService', 'GetHunks', request, GetHunksResponse());
+
+  /// Stages the change blocks the user pressed, or unstages them, leaving
+  /// the rest: the index alone is written, never the work tree, and only on
+  /// the user's own ask (ADR 0079). (API 164)
+  $async.Future<StageHunksResponse> stageHunks(
+          $pb.ClientContext? ctx, StageHunksRequest request) =>
+      _client.invoke<StageHunksResponse>(
+          ctx, 'NushiService', 'StageHunks', request, StageHunksResponse());
+
+  /// Pushes the folder's branch, and nothing else, as the user's own git
+  /// push: hooks run and their credential helper answers. To its upstream
+  /// (a branch of the same name), or with none to the only remote or
+  /// origin, setting it. Never a force, tags, another branch or a detached
+  /// HEAD. Only the user's own ask (ADR 0079). (API 164)
+  $async.Future<PushBranchResponse> pushBranch(
+          $pb.ClientContext? ctx, PushBranchRequest request) =>
+      _client.invoke<PushBranchResponse>(
+          ctx, 'NushiService', 'PushBranch', request, PushBranchResponse());
 
   /// Reads one of a folder's files as it is now, as a change that changes
   /// nothing (status "unchanged", the text on both sides): a file a review
@@ -38617,6 +39212,23 @@ class NushiServiceApi {
           $pb.ClientContext? ctx, RevokeDeviceRequest request) =>
       _client.invoke<RevokeDeviceResponse>(
           ctx, 'NushiService', 'RevokeDevice', request, RevokeDeviceResponse());
+
+  /// Starts remote access over for a lost or stolen device (ADR 0159): new
+  /// Noise, listen and VAPID keys; every device unpaired but those connected
+  /// now and paired before `lost`, which move over their open channel; a
+  /// pairing under way ended. While a reset is unfinished, finishes it.
+  /// Mac only (API 164).
+  $async.Future<ResetRemoteResponse> resetRemote(
+          $pb.ClientContext? ctx, ResetRemoteRequest request) =>
+      _client.invoke<ResetRemoteResponse>(
+          ctx, 'NushiService', 'ResetRemote', request, ResetRemoteResponse());
+
+  /// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+  /// 0159). Mac only (API 164).
+  $async.Future<MarkDeviceKnownResponse> markDeviceKnown(
+          $pb.ClientContext? ctx, MarkDeviceKnownRequest request) =>
+      _client.invoke<MarkDeviceKnownResponse>(ctx, 'NushiService',
+          'MarkDeviceKnown', request, MarkDeviceKnownResponse());
 
   /// Web Push (ADR 0054). The daemon's VAPID public key, for a device's
   /// pushManager.subscribe.

@@ -14,7 +14,7 @@
 brew install --cask afrase/tap/nushi
 ```
 
-Then open Nushi and set up an agent in **Settings › Agents**. To install from the zip or upgrade or uninstall, see [Installing Nushi](docs/install.md). For Linux's tarball, see [On Linux](docs/install.md#on-linux).
+Then open Nushi: **Settings › Agents** shows the agents it found. To install from the zip or upgrade or uninstall, see [Installing Nushi](docs/install.md). For Linux's tarball, see [On Linux](docs/install.md#on-linux).
 
 ## What it does
 
@@ -52,7 +52,7 @@ Then open Nushi and set up an agent in **Settings › Agents**. To install from 
 ## Requirements
 
 - A Mac with Apple silicon and macOS 13 or later, or Linux on x86_64 or arm64 with glibc 2.34 or later ([On Linux](docs/install.md#on-linux)).
-- An agent's CLI: `claude`, `codex`, `ante`, `omp`, `opencode`, `pi`, `pig` or `freehand`. Pi needs Node. Codex needs Node and npm. Claude needs neither, because Nushi runs it through its own built-in agent.
+- An agent's CLI: `claude`, `codex`, `ante`, `omp`, `opencode`, `pi`, `pig` or `freehand`. Pi needs Node. Claude and Codex need neither, because Nushi runs them through its own built-in agents.
 
 ## Docs
 
@@ -64,6 +64,8 @@ Then open Nushi and set up an agent in **Settings › Agents**. To install from 
 - [Jira](docs/jira.md) and [GitHub](docs/github.md)
 - [Remote access and the phone](docs/remote.md): pairing, and running your own relay
 - [Development](docs/development.md): building, testing, and the decisions in [`docs/adr/`](docs/adr/README.md)
+- [Contributing](CONTRIBUTING.md): setting up, checking a change, and opening a pull request
+- [Security policy](SECURITY.md): supported versions and how to report a vulnerability privately
 
 Nushi isn't affiliated with Anthropic, OpenAI, or the maker of any agent it runs.
 

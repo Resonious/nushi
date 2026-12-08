@@ -17,6 +17,7 @@ import (
 	"github.com/afrase/nushi/internal/features/trust"
 	"github.com/afrase/nushi/internal/features/usage"
 	"github.com/afrase/nushi/internal/knownagents"
+	"github.com/afrase/nushi/internal/launchwatch"
 	"github.com/afrase/nushi/internal/mcpserver"
 	"github.com/afrase/nushi/internal/model"
 	"github.com/afrase/nushi/internal/skillfile"
@@ -118,10 +119,12 @@ func openUsage(path string, st *store.Store) (*usage.Service, func()) {
 
 // newServers is the dev servers feature (ADR 0098): each server on a
 // terminal of the daemon's, with the login shell's environment (env, the
-// agents'), its processes in record.
+// agents'), its processes in record, the launch files of the folders
+// listed watched (a change publishes the folder's servers_changed).
 func newServers(record servers.Record, chats servers.Chats, env servers.Env, procs servers.Procs, publish func(model.Event)) *servers.Service {
+	watch := launchwatch.New(func(folder string) { publish(model.Event{Servers: folder}) })
 	return servers.New(servers.Options{Chats: chats, Procs: procs, Env: env, Publish: publish,
-		Record: record, Spawn: startServer})
+		Record: record, Spawn: startServer, LaunchFiles: watch})
 }
 
 // startServer starts a dev server's program on a terminal, whose
@@ -150,15 +153,14 @@ func usePush(st *store.Store, r *remote.Service, chatSvc *chats.Service, kinds [
 			return err
 		}
 	}
-	keys := webpush.Keys{Private: k.Private, Public: k.Public}
 	titles := map[string]string{}
 	for _, kind := range kinds {
 		info := kind.Info()
 		titles[info.Name] = info.Title
 	}
 	r.UsePush(remote.Push{
-		Key: keys.PublicKey(),
-		Send: func(ctx context.Context, subject string, s webpush.Subscription, m webpush.Message) error {
+		Keys: webpush.Keys{Private: k.Private, Public: k.Public},
+		Send: func(ctx context.Context, keys webpush.Keys, subject string, s webpush.Subscription, m webpush.Message) error {
 			return (&webpush.Sender{Keys: keys, Subject: subject, Transport: transport}).Send(ctx, s, m)
 		},
 		Agent: func(chatID string) (string, bool) {

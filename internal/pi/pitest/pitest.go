@@ -8,7 +8,8 @@
 // their text:
 //
 //   - "/ask": an extension's select dialog (Red, Blue), then the choice
-//     as a notification; the prompt is "handled", no run;
+//     as a notification; the prompt is "handled", no run; "/confirm" the
+//     same with a confirm dialog;
 //   - "/hang": a command that never ends;
 //   - containing "tool": a bash call (`ls`) and its output, then "Done";
 //     the call's model call writes 96 cached tokens, the next reads them;
@@ -66,6 +67,7 @@ package pitest
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -115,6 +117,9 @@ type Store struct {
 	Read chan string
 	// Steered, when set, gets each steer's text once pi has queued it.
 	Steered chan string
+	// Ops, when set, gets each line pi reads, as read: the commands a
+	// test pins the bytes of.
+	Ops io.Writer
 
 	mu sync.Mutex
 	n  int
@@ -166,6 +171,11 @@ func (st *Store) Serve(r io.Reader, w io.Writer, cwd string, args []string) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(nil, 1<<26)
 	for sc.Scan() {
+		if st.Ops != nil {
+			st.mu.Lock()
+			_, _ = st.Ops.Write(append(sc.Bytes(), '\n'))
+			st.mu.Unlock()
+		}
 		var cmd map[string]any
 		if json.Unmarshal(sc.Bytes(), &cmd) != nil {
 			p.emit(map[string]any{"type": "response", "command": "parse", "success": false, "error": "Failed to parse command"})
@@ -275,9 +285,9 @@ func (p *Program) command(cmd map[string]any) {
 			p.st.waiting(text)
 			return
 		}
-		if text == "/ask" {
+		if text == "/ask" || text == "/confirm" {
 			p.mu.Unlock()
-			p.ask(cmd)
+			p.ask(cmd, strings.TrimPrefix(text, "/"))
 			p.mu.Lock()
 			return
 		}
@@ -350,14 +360,19 @@ func (p *Program) clearQueue(cmd map[string]any) {
 	p.respond(cmd, map[string]any{"steering": append([]string{}, steers...), "followUp": []string{}}, "")
 }
 
-// ask asks a select dialog, then notifies the choice.
-func (p *Program) ask(cmd map[string]any) {
+// ask asks a select dialog (how "ask"), or a confirm dialog, then
+// notifies the choice.
+func (p *Program) ask(cmd map[string]any, how string) {
 	ch := make(chan map[string]any, 1)
 	p.mu.Lock()
 	p.answers["ui1"] = ch
 	p.mu.Unlock()
-	p.emit(map[string]any{"type": "extension_ui_request", "id": "ui1", "method": "select", "title": "Pick a colour", "options": []string{"Red", "Blue"}})
+	if how == "confirm" {
+		p.emit(map[string]any{"type": "extension_ui_request", "id": "ui1", "method": "confirm", "title": "Go on?", "message": "Sure?"})
+	} else {
+		p.emit(map[string]any{"type": "extension_ui_request", "id": "ui1", "method": "select", "title": "Pick a colour", "options": []string{"Red", "Blue"}})
+	}
 	a := <-ch
-	p.emit(map[string]any{"type": "extension_ui_request", "id": "ui2", "method": "notify", "message": fmt.Sprintf("Chose %v", a["value"])})
+	p.emit(map[string]any{"type": "extension_ui_request", "id": "ui2", "method": "notify", "message": fmt.Sprintf("Chose %v", cmp.Or(a["value"], a["confirmed"], a["cancelled"]))})
 	p.respond(cmd, map[string]any{"disposition": "handled"}, "")
 }

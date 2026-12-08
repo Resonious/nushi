@@ -306,7 +306,7 @@ func (c *Client) Pull(ctx context.Context, repo string, number int) (model.GitHu
 			} `json:"pullRequest"`
 		} `json:"repository"`
 	}
-	if _, err := c.graphql(ctx, pullQuery, map[string]any{"owner": owner, "name": name, "number": number}, &data); err != nil {
+	if _, err := c.graphql(ctx, pullQuery, numberVars{Name: name, Number: number, Owner: owner}, &data); err != nil {
 		return model.GitHubPull{}, err
 	}
 	if data.Repository == nil || data.Repository.PullRequest == nil {
@@ -352,7 +352,7 @@ func (c *Client) Pull(ctx context.Context, repo string, number int) (model.GitHu
 				Threads threadPage `json:"threads"`
 			} `json:"node"`
 		}
-		if _, err := c.graphql(ctx, threadsQuery, map[string]any{"id": p.ID, "after": page.PageInfo.EndCursor}, &more); err != nil {
+		if _, err := c.graphql(ctx, threadsQuery, threadsVars{After: page.PageInfo.EndCursor, ID: p.ID}, &more); err != nil {
 			return out, err
 		}
 		page = more.Node.Threads
@@ -373,6 +373,7 @@ var issueQuery = withItems(`query Issue($owner: String!, $name: String!, $number
   repository(owner: $owner, name: $name) {
     issue(number: $number) {
       __typename ...ItemIssue body authorAssociation
+      `+reactionFields+`
       labels(first: 20) { nodes { name } }
       assignees(first: 10) { nodes { login } }
       comments(last: 100) { nodes `+saidFields+` }
@@ -380,8 +381,8 @@ var issueQuery = withItems(`query Issue($owner: String!, $name: String!, $number
   }
 }`, rowOnly)
 
-// Issue is an issue whole: its text, labels, assignees and the latest
-// 100 comments.
+// Issue is an issue whole: its text and the reactions on it, labels,
+// assignees and the latest 100 comments.
 func (c *Client) Issue(ctx context.Context, repo string, number int) (model.GitHubIssue, error) {
 	owner, name, err := SplitRepo(repo)
 	if err != nil {
@@ -391,9 +392,10 @@ func (c *Client) Issue(ctx context.Context, repo string, number int) (model.GitH
 		Repository *struct {
 			Issue *struct {
 				itemNode
-				Body              string `json:"body"`
-				AuthorAssociation string `json:"authorAssociation"`
-				Labels            labels `json:"labels"`
+				Body              string          `json:"body"`
+				AuthorAssociation string          `json:"authorAssociation"`
+				ReactionGroups    []reactionGroup `json:"reactionGroups"`
+				Labels            labels          `json:"labels"`
 				Assignees         struct {
 					Nodes []login `json:"nodes"`
 				} `json:"assignees"`
@@ -403,14 +405,15 @@ func (c *Client) Issue(ctx context.Context, repo string, number int) (model.GitH
 			} `json:"issue"`
 		} `json:"repository"`
 	}
-	if _, err := c.graphql(ctx, issueQuery, map[string]any{"owner": owner, "name": name, "number": number}, &data); err != nil {
+	if _, err := c.graphql(ctx, issueQuery, numberVars{Name: name, Number: number, Owner: owner}, &data); err != nil {
 		return model.GitHubIssue{}, err
 	}
 	if data.Repository == nil || data.Repository.Issue == nil {
 		return model.GitHubIssue{}, ErrNotFound
 	}
 	is := data.Repository.Issue
-	out := model.GitHubIssue{GitHubItem: is.item(c.Host, is.Repository.NameWithOwner), Body: Markdown(is.Body), Association: is.AuthorAssociation}
+	out := model.GitHubIssue{GitHubItem: is.item(c.Host, is.Repository.NameWithOwner), Body: Markdown(is.Body), Association: is.AuthorAssociation,
+		Reactions: reactions(is.ReactionGroups)}
 	for _, l := range is.Labels.labels() {
 		out.Labels = append(out.Labels, l.Name)
 	}

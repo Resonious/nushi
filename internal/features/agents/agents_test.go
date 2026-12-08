@@ -3,13 +3,11 @@ package agents
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/afrase/nushi/internal/shellenv"
 	"github.com/afrase/nushi/internal/testcheck"
@@ -27,8 +25,7 @@ func fakeCLI(t *testing.T, dir, name, out string) string {
 }
 
 // Agents found on a PATH of fakes: installed with a version, missing,
-// odd version output, found off PATH, too old, missing what they run
-// under.
+// odd version output, found off PATH, too old.
 func TestList(t *testing.T) {
 	bin, other := t.TempDir(), t.TempDir()
 	fakeCLI(t, bin, "claude", "2.1.310 (Claude Code)\n")
@@ -53,7 +50,7 @@ func TestList(t *testing.T) {
 		{Name: "omp", CLI: "omp"},
 		{Name: "pig", CLI: "pig"},
 		{Name: "gone", CLI: "gone"},
-	}, "", &fakeInstaller{}, &fakeChats{})
+	}, &fakeChats{})
 	want := []Status{
 		{Path: bin + "/claude", Version: "2.1.310", SignedIn: "yes"},
 		{Path: bin + "/codex", Version: "0.163.0-alpha.2"},
@@ -73,152 +70,53 @@ func TestList(t *testing.T) {
 
 // newService finds agents with Run, on the test's own PATH (made after
 // its t.Setenv).
-func newService(agents []Agent, dir string, in Installer, chats Chats) *Service {
-	s := New(agents, Run(nil), shellenv.Off(os.Environ()), dir, in)
+func newService(agents []Agent, chats Chats) *Service {
+	s := New(agents, Run(nil), shellenv.Off(os.Environ()))
 	s.UseChats(chats)
 	return s
 }
 
 type fakeChats struct {
-	awake, slept int
-	ready        []string // the agents it was told are ready, in order
+	ready []string // the agents it was told are ready, in order
 }
-
-func (f *fakeChats) Awake(string) int { return f.awake }
-
-func (f *fakeChats) SleepAgent(string) { f.slept, f.awake = f.slept+f.awake, 0 }
 
 func (f *fakeChats) AgentReady(agent string) { f.ready = append(f.ready, agent) }
 
-// fakeInstaller installs a version: "1.0.0" without fail.
-type fakeInstaller struct {
-	versions map[string]string // by folder
-	fail     bool
-}
-
-func (f *fakeInstaller) Install(_ context.Context, _ fs.FS, folder string, ready func()) error {
-	if f.fail {
-		return errors.New("npm ci: no network")
-	}
-	ready()
-	f.versions = map[string]string{folder: "1.0.0"}
-	return nil
-}
-
-func (f *fakeInstaller) Installed(folder, _, bin string) (string, string) {
-	if v := f.versions[folder]; v != "" {
-		return v, filepath.Join(folder, bin)
-	}
-	return "", ""
-}
-
-func (f *fakeInstaller) Remove(folder string) error { delete(f.versions, folder); return nil }
-
-// An agent with an adapter: not ready until it's set up; setting it up
-// puts its awake chats to sleep, and tells the chats it's ready; a failed
-// install says why, in the installer's words (npm's, or why its sandbox
-// can't run); Remove; found ready (Node back), the chats are told.
-func TestSetUp(t *testing.T) {
+// Run gives an agent's CLI and environment, or says it isn't installed;
+// an agent installed meanwhile is found ready by the next List, which
+// tells the chats, for those that couldn't start it.
+func TestRun(t *testing.T) {
 	bin := t.TempDir()
 	fakeCLI(t, bin, "claude", "2.1.310")
-	fakeCLI(t, bin, "node", "v26.1.0")
-	fakeCLI(t, bin, "npm", "11.13.0")
-	t.Setenv("PATH", bin) // the fakes alone: a system folder may hold a real node, as on Linux
-	lock := fstest.MapFS{
-		"package.json":      {Data: []byte(`{"dependencies":{"adapter":"1.0.0"}}`)},
-		"package-lock.json": {Data: []byte(`{"packages":{"":{},"node_modules/adapter":{},"node_modules/dep":{},"node_modules/bin-darwin":{"optional":true}}}`)},
-	}
-	chats, in := &fakeChats{awake: 2}, &fakeInstaller{}
-	dir := t.TempDir()
-	svc := newService([]Agent{{Name: "claude", Title: "Claude", CLI: "claude", Adapter: &Adapter{Lock: lock, Package: "adapter", Bin: "adapter"}}, {Name: "ante", Title: "Ante", CLI: "ante"}},
-		dir, in, chats)
-	st := svc.List(context.Background())[0]
-	if st.Ready || st.Pinned != "1.0.0" || st.Packages != 2 || st.Installed != "" || st.Folder != filepath.Join(dir, "claude") || st.Awake != 2 {
-		t.Fatalf("before: %+v", st)
-	}
-	if _, err := svc.Run("claude"); err == nil || err.Error() != "Claude isn't set up: Settings › Agents" {
-		t.Errorf("Run before SetUp: %v", err)
-	}
-	in.fail = true
-	if err := svc.SetUp(context.Background(), "claude"); err == nil || err.Error() != "npm ci: no network" || chats.slept != 0 || chats.ready != nil {
-		t.Errorf("a failed install: %v, %d slept, ready %q", err, chats.slept, chats.ready)
-	}
-	in.fail = false
-	if err := svc.SetUp(context.Background(), "claude"); err != nil || chats.slept != 2 || !slices.Equal(chats.ready, []string{"claude"}) {
-		t.Fatalf("SetUp: %v, %d slept, ready %q", err, chats.slept, chats.ready)
-	}
-	if st := svc.List(context.Background())[0]; !st.Ready || st.Installed != "1.0.0" {
-		t.Errorf("after: %+v", st)
-	}
-	if r, err := svc.Run("claude"); err != nil || r.CLI != filepath.Join(bin, "claude") || r.Program != filepath.Join(dir, "claude", "adapter") {
+	t.Setenv("PATH", bin) // the fakes alone
+	chats := &fakeChats{}
+	svc := newService([]Agent{{Name: "claude", Title: "Claude", CLI: "claude"}, {Name: "ante", Title: "Ante", CLI: "ante"}}, chats)
+	if r, err := svc.Run("claude"); err != nil || r.CLI != filepath.Join(bin, "claude") || len(r.Env) == 0 {
 		t.Errorf("Run: %+v, %v", r, err)
 	}
 	if _, err := svc.Run("ante"); err == nil || err.Error() != "Ante isn't installed: there's no ante on PATH" {
 		t.Errorf("Run without its CLI: %v", err)
 	}
-	if err := svc.SetUp(context.Background(), "ante"); err == nil {
-		t.Error("set up an agent without an adapter")
-	}
-	if err := svc.Remove("claude"); err != nil || svc.List(context.Background())[0].Ready {
-		t.Errorf("Remove: %v", err)
-	}
-	testcheck.NoErr(t, os.Remove(filepath.Join(bin, "node")))
-	in.versions = map[string]string{filepath.Join(dir, "claude"): "1.0.0"}
-	if st := svc.List(context.Background())[0]; st.Problem != "Needs Node" || st.Ready {
-		t.Errorf("without Node: %+v", st)
-	}
-	if _, err := svc.Run("claude"); err == nil {
-		t.Error("Run without Node")
+	if found := svc.List(context.Background()); !found[0].Ready || found[1].Ready || !slices.Equal(chats.ready, []string{"claude"}) {
+		t.Fatalf("found %+v, told %q", found, chats.ready)
 	}
 	chats.ready = nil
-	fakeCLI(t, bin, "node", "v26.1.0")
+	fakeCLI(t, bin, "ante", "ante 0.2.14")
 	svc.List(context.Background())
-	if !slices.Equal(chats.ready, []string{"claude"}) {
-		t.Errorf("found ready again: told %q", chats.ready)
-	}
-}
-
-// An agent whose Own says so runs without its adapter: ready with no Set
-// up or Node, no adapter listed, nothing to set up, and Run gives no
-// adapter program (its Harness then starts Nushi's own agent); each List
-// and Run asks again, so turning it off brings the adapter back for the
-// next start.
-func TestOwnSkipsTheAdapter(t *testing.T) {
-	bin := t.TempDir()
-	fakeCLI(t, bin, "codex", "codex-cli 0.163.0")
-	t.Setenv("PATH", bin) // the fake alone: no node
-	own := true
-	chats := &fakeChats{}
-	svc := newService([]Agent{{Name: "codex", Title: "Codex", CLI: "codex",
-		Adapter: &Adapter{Lock: fstest.MapFS{}, Package: "adapter", Bin: "adapter"}, Own: func() bool { return own }}}, t.TempDir(), &fakeInstaller{}, chats)
-	st := svc.List(context.Background())[0]
-	if !st.Ready || st.Problem != "" || st.Adapter != nil || st.Pinned != "" || st.Folder != "" || !slices.Equal(chats.ready, []string{"codex"}) {
-		t.Fatalf("own: %+v, ready told %q", st, chats.ready)
-	}
-	if r, err := svc.Run("codex"); err != nil || r.CLI != filepath.Join(bin, "codex") || r.Node != "" || r.Program != "" {
-		t.Errorf("own Run: %+v, %v", r, err)
-	}
-	if err := svc.SetUp(context.Background(), "codex"); err == nil || err.Error() != "Codex needs nothing set up" {
-		t.Errorf("own SetUp: %v", err)
-	}
-	own = false
-	if st := svc.List(context.Background())[0]; st.Ready || st.Problem != "Needs Node" || st.Adapter == nil {
-		t.Errorf("adapter: %+v", st)
-	}
-	if _, err := svc.Run("codex"); err == nil || !strings.Contains(err.Error(), "needs Node") {
-		t.Errorf("adapter Run: %v", err)
+	if !slices.Equal(chats.ready, []string{"claude", "ante"}) {
+		t.Errorf("found ante installed: told %q", chats.ready)
 	}
 }
 
 // A failed start of a CLI version Nushi wasn't tested with says which it
-// was tested with; a tested one, or one that isn't set up, doesn't.
+// was tested with; a tested one, or one that isn't installed, doesn't.
 func TestExplain(t *testing.T) {
 	bin := t.TempDir()
 	fakeCLI(t, bin, "codex", "codex-cli 0.170.0")
 	fakeCLI(t, bin, "ante", "ante 0.2.14")
 	t.Setenv("PATH", bin) // the fakes alone: a system folder may hold a real node, as on Linux
 	svc := newService([]Agent{{Name: "codex", Title: "Codex", CLI: "codex", Tested: []string{"0.160.1", "0.163.0"}}, {Name: "ante", Title: "Ante", CLI: "ante", Tested: []string{"0.2.14"}},
-		{Name: "claude", Title: "Claude", CLI: "claude", Tested: []string{"2.1.310"}}}, "", &fakeInstaller{}, &fakeChats{})
+		{Name: "claude", Title: "Claude", CLI: "claude", Tested: []string{"2.1.310"}}}, &fakeChats{})
 	failed := errors.New("initialize: it quit")
 	for name, want := range map[string]string{
 		"codex":  "initialize: it quit (Nushi was tested with Codex 0.160.1 and 0.163.0; this is 0.170.0)",
@@ -251,7 +149,7 @@ func TestOwnVersion(t *testing.T) {
 		v, _ := strings.CutPrefix(strings.SplitN(string(out), "\n", 2)[0], "pig: ")
 		return v
 	}
-	svc := newService([]Agent{{Name: "pig", Title: "PiG", CLI: "pig", Tested: []string{"0.5.3", "0.8.0"}, Version: own}}, "", &fakeInstaller{}, &fakeChats{})
+	svc := newService([]Agent{{Name: "pig", Title: "PiG", CLI: "pig", Tested: []string{"0.5.3", "0.8.0"}, Version: own}}, &fakeChats{})
 	if got := svc.List(context.Background())[0]; got.Version != "0.8.1" {
 		t.Errorf("version = %q", got.Version)
 	}

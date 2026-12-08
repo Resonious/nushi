@@ -66,7 +66,7 @@ static gboolean gio_nushi_variable(const gchar* pair) {
 // the desktop brings its window to the front, and the app's environment,
 // without Nushi's own variables: an app started on the Mac gets none of
 // them either, and a terminal it opens later must not take a development
-// run's data folder (security.md).
+// run's data folder (docs/security/linux-and-windows.md).
 static void gio_launch(GAppInfo* app, const gchar* uri, FlMethodCall* call) {
   g_autoptr(GdkAppLaunchContext) context =
       gdk_display_get_app_launch_context(gdk_display_get_default());

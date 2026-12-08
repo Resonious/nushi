@@ -202,32 +202,54 @@ func appendEntry(text, file string, on bool) string {
 	return text + "[[skills.config]]\n" + key.String() + "enabled = " + strconv.FormatBool(on) + "\n"
 }
 
+// table is a TOML table as the decoder gives it: the whole config.toml,
+// or one of its tables. The file is Codex's, of any keys and shapes, and
+// an edit is checked by comparing all of it before and after (only), so
+// it stays an open map. Its skills list is read through list and each
+// entry's keys through stringKey and boolKey, which read a key of another
+// type as unset where a struct would fail the whole read; only compares
+// what else the file holds by walking its keys. An alias, as the decoder
+// makes an array of tables a []map[string]any.
+type table = map[string]any
+
 // decode reads TOML into plain values.
-func decode(b []byte) (map[string]any, error) {
-	m := map[string]any{}
+func decode(b []byte) (table, error) {
+	m := table{}
 	_, err := toml.Decode(string(b), &m)
 	return m, err
 }
 
 // list is a decoded file's skills.config, as tables.
-func list(m map[string]any) []map[string]any {
-	skills, _ := m["skills"].(map[string]any)
-	l, _ := skills["config"].([]map[string]any)
+func list(m table) []table {
+	skills, _ := m["skills"].(table)
+	l, _ := skills["config"].([]table)
 	return l
 }
 
+// stringKey is t's string under key, if it has one.
+func stringKey(t table, key string) (string, bool) {
+	s, ok := t[key].(string)
+	return s, ok
+}
+
+// boolKey is t's bool under key, if it has one.
+func boolKey(t table, key string) (bool, bool) {
+	v, ok := t[key].(bool)
+	return v, ok
+}
+
 // entriesOf is a decoded file's [[skills.config]] entries.
-func entriesOf(m map[string]any) []entry {
+func entriesOf(m table) []entry {
 	var out []entry
 	for _, raw := range list(m) {
 		var e entry
-		if p, ok := raw["path"].(string); ok {
+		if p, ok := stringKey(raw, "path"); ok {
 			e.Path = &p
 		}
-		if n, ok := raw["name"].(string); ok {
+		if n, ok := stringKey(raw, "name"); ok {
 			e.Name = &n
 		}
-		if v, ok := raw["enabled"].(bool); ok {
+		if v, ok := boolKey(raw, "enabled"); ok {
 			e.Enabled = &v
 		}
 		out = append(out, e)
@@ -237,12 +259,12 @@ func entriesOf(m map[string]any) []entry {
 
 // only says after is before with nothing changed but the skill's own path
 // entries (each now enabled = on, or gone) and the skill now as asked.
-func only(before, after map[string]any, file, name string, on bool) bool {
-	rest := func(m map[string]any) (map[string]any, []map[string]any, []map[string]any) {
+func only(before, after table, file, name string, on bool) bool {
+	rest := func(m table) (table, []table, []table) {
 		out := maps.Clone(m)
-		var others, ours []map[string]any
-		if skills, ok := m["skills"].(map[string]any); ok {
-			s := map[string]any{}
+		var others, ours []table
+		if skills, ok := m["skills"].(table); ok {
+			s := table{}
 			for k, v := range skills {
 				if k != "config" {
 					s[k] = v
@@ -254,7 +276,7 @@ func only(before, after map[string]any, file, name string, on bool) bool {
 			}
 		}
 		for _, e := range list(m) {
-			if p, ok := e["path"].(string); ok && realpath.Of(p) == file {
+			if p, ok := stringKey(e, "path"); ok && realpath.Of(p) == file {
 				ours = append(ours, e)
 			} else {
 				others = append(others, e)
@@ -268,7 +290,7 @@ func only(before, after map[string]any, file, name string, on bool) bool {
 		return false
 	}
 	for _, e := range aOurs {
-		if v, ok := e["enabled"].(bool); !ok || v != on {
+		if v, ok := boolKey(e, "enabled"); !ok || v != on {
 			return false
 		}
 	}

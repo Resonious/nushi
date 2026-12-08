@@ -9,6 +9,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys/keys.dart';
 import 'package:nushi/native/conventions.dart';
 import 'package:nushi/preview/preview_path.dart' show copiedPath;
+import 'package:nushi/window/beside.dart' show Beside;
 
 // The right-click menu in a file's source in the Files pane (issue 75), as
 // an editor has one: Copy, Copy path with the line, Quote in reply, Find
@@ -18,9 +19,10 @@ import 'package:nushi/preview/preview_path.dart' show copiedPath;
 /// What a file's source in the Files pane offers on its right-click menu,
 /// past what its text does itself: the file ([path], as its tab names it,
 /// and the chat's [folder], which a copied path is relative to), a quote
-/// of its lines as a reply card in the chat's box ([onQuote]), showing it
-/// in the file manager ([onReveal]), opening it in the default text
-/// editor ([onOpen]) and its Blame's row ([blame]).
+/// of its lines as a reply card in the chat's box ([onQuote], while
+/// [quotable] says the box is there), showing it in the file manager
+/// ([onReveal]), opening it in the default text editor ([onOpen]) and its
+/// Blame's row ([blame]).
 class SourceActions {
   const new({
     required this.folder,
@@ -29,11 +31,20 @@ class SourceActions {
     required this.onReveal,
     required this.onOpen,
     this.blame,
+    this.quotable,
   });
 
   final String folder;
   final String path;
-  final void Function(Reply reply) onQuote;
+
+  /// Puts a card in the chat's box; false when it was there already.
+  final bool Function(Reply reply) onQuote;
+
+  /// Whether a quote has a box to go to now: none in an archived chat or
+  /// one whose session is gone, as the transcript offers no Reply there.
+  /// Null: always.
+  final bool Function()? quotable;
+
   final VoidCallback onReveal;
   final VoidCallback onOpen;
 
@@ -42,9 +53,27 @@ class SourceActions {
   /// row is null and the menu has none.
   final MenuEntry? Function()? blame;
 
+  /// Whether Quote in reply and Reply are offered now ([quotable]).
+  bool get quotes => quotable?.call() ?? true;
+
   /// The path a Copy path copies for [line] (from 1): the path line's
   /// copy ([copiedPath]) and the line, as `docs/a.md:12`.
   String pathAt(int line) => '${copiedPath(folder, path)}:$line';
+
+  /// Puts [reply] in the chat's box ([onQuote]): the Quote in reply row's
+  /// card, and the Reply box's. The file stays in sight, to quote more of
+  /// it; from a Files pane that hides the box (expanded, or lying over
+  /// the chat in a narrow window), a toast says where it went, or that
+  /// the same card was there already.
+  void quote(BuildContext context, Reply reply) {
+    final added = onQuote(reply);
+    if (Beside.hidesMainOf(context)) {
+      showToast(
+        Toasts.maybeOf(context),
+        added ? 'Added to your message' : 'Already in your message',
+      );
+    }
+  }
 
   /// [text], the lines from [first] (from 1), as a reply card quotes a
   /// file's lines: the path, the lines, their text in a fence.
@@ -66,8 +95,9 @@ class SourceActions {
 
   /// The menu's rows for a right-click on line [clicked] (from 1), with
   /// [selected] the selection's text and [first] its first line (null with
-  /// none). Copy and Quote in reply want a selection; Copy path takes its
-  /// first line, else the clicked one. [onFind] (the editor's) adds Find;
+  /// none). Copy and Quote in reply want a selection, Quote in reply
+  /// [quotes] too; Copy path takes its first line, else the clicked one.
+  /// [onFind] (the editor's) adds Find;
   /// [onCut] and [onPaste] (an editor that can be written) Cut and Paste;
   /// [folds] (the code view's Fold all and Unfold all) a group after Find,
   /// which ends with the file's [blame] row, the view's to switch too.
@@ -117,7 +147,9 @@ class SourceActions {
       ),
       MenuEntry(
         'Quote in reply',
-        onPick: some ? () => onQuote(quoteOf(selected, first)) : null,
+        onPick: some && quotes
+            ? () => quote(context, quoteOf(selected, first))
+            : null,
       ),
       if (onFind != null) ...[
         MenuEntry.divider,

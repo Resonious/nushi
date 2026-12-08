@@ -233,45 +233,6 @@ extension type NushiServiceClient(connect.Transport _transport) {
     );
   }
 
-  /// Sets up an agent's adapter (Agent.adapter): installs it into Nushi's
-  /// data folder from the lockfile Nushi pins, or updates it to the pinned
-  /// version. The agent's awake chats sleep just before the new one
-  /// replaces the old. Returns once it's done (5 minutes at most).
-  Future<nushiv1nushi.SetUpAgentResponse> setUpAgent(
-    nushiv1nushi.SetUpAgentRequest input, {
-    connect.Headers? headers,
-    connect.AbortSignal? signal,
-    Function(connect.Headers)? onHeader,
-    Function(connect.Headers)? onTrailer,
-  }) {
-    return connect.Client(_transport).unary(
-      specs.NushiService.setUpAgent,
-      input,
-      signal: signal,
-      headers: headers,
-      onHeader: onHeader,
-      onTrailer: onTrailer,
-    );
-  }
-
-  /// Removes an agent's adapter; its awake chats sleep first.
-  Future<nushiv1nushi.RemoveAgentResponse> removeAgent(
-    nushiv1nushi.RemoveAgentRequest input, {
-    connect.Headers? headers,
-    connect.AbortSignal? signal,
-    Function(connect.Headers)? onHeader,
-    Function(connect.Headers)? onTrailer,
-  }) {
-    return connect.Client(_transport).unary(
-      specs.NushiService.removeAgent,
-      input,
-      signal: signal,
-      headers: headers,
-      onHeader: onHeader,
-      onTrailer: onTrailer,
-    );
-  }
-
   /// Signs an agent in through its own login (ACP authenticate), one of
   /// the ways an AgentSignIn offers: a short-lived process of the agent,
   /// started as a chat's would be, runs it (Codex opens the browser and
@@ -1136,6 +1097,67 @@ extension type NushiServiceClient(connect.Transport _transport) {
   }) {
     return connect.Client(_transport).unary(
       specs.NushiService.commitStaged,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Says which of a file's change blocks are staged, for a file whose
+  /// FileChange.hunks is set. (API 164)
+  Future<nushiv1nushi.GetHunksResponse> getHunks(
+    nushiv1nushi.GetHunksRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.NushiService.getHunks,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Stages the change blocks the user pressed, or unstages them, leaving
+  /// the rest: the index alone is written, never the work tree, and only on
+  /// the user's own ask (ADR 0079). (API 164)
+  Future<nushiv1nushi.StageHunksResponse> stageHunks(
+    nushiv1nushi.StageHunksRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.NushiService.stageHunks,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Pushes the folder's branch, and nothing else, as the user's own git
+  /// push: hooks run and their credential helper answers. To its upstream
+  /// (a branch of the same name), or with none to the only remote or
+  /// origin, setting it. Never a force, tags, another branch or a detached
+  /// HEAD. Only the user's own ask (ADR 0079). (API 164)
+  Future<nushiv1nushi.PushBranchResponse> pushBranch(
+    nushiv1nushi.PushBranchRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.NushiService.pushBranch,
       input,
       signal: signal,
       headers: headers,
@@ -2145,6 +2167,47 @@ extension type NushiServiceClient(connect.Transport _transport) {
   }) {
     return connect.Client(_transport).unary(
       specs.NushiService.revokeDevice,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Starts remote access over for a lost or stolen device (ADR 0159): new
+  /// Noise, listen and VAPID keys; every device unpaired but those connected
+  /// now and paired before `lost`, which move over their open channel; a
+  /// pairing under way ended. While a reset is unfinished, finishes it.
+  /// Mac only (API 164).
+  Future<nushiv1nushi.ResetRemoteResponse> resetRemote(
+    nushiv1nushi.ResetRemoteRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.NushiService.resetRemote,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+  /// 0159). Mac only (API 164).
+  Future<nushiv1nushi.MarkDeviceKnownResponse> markDeviceKnown(
+    nushiv1nushi.MarkDeviceKnownRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.NushiService.markDeviceKnown,
       input,
       signal: signal,
       headers: headers,

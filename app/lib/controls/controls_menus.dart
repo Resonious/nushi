@@ -41,6 +41,15 @@ class MenuField extends StatelessWidget {
   final VoidCallback? onOpen;
   final VoidCallback? onClose;
 
+  static const _caret = 15.0;
+  static const _caretGap = 6.0;
+
+  /// How much wider a filled field (neither [compact] nor [pill]) is than
+  /// its [label] at [size]: its two ends, the gap and the ▾, as [build]
+  /// lays them out; to know a field's width before it's built.
+  static double chrome(ControlSize size) =>
+      (size.pad - 2) + _caretGap + _caret + (size.pad - 5);
+
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
@@ -50,7 +59,7 @@ class MenuField extends StatelessWidget {
     final flush = compact && !pill && FlushMenus.of(context);
     final caret = Icon(
       Icons.keyboard_arrow_down,
-      size: compact ? 14 : 15,
+      size: compact ? 14 : _caret,
       color: t.textSecondary,
     );
     final corners = BorderRadius.circular(
@@ -87,7 +96,7 @@ class MenuField extends StatelessWidget {
                     ? 3
                     : compact
                     ? 1
-                    : 6,
+                    : _caretGap,
               ),
               // Flush, the glyph's own margin goes past the edge too.
               if (flush)

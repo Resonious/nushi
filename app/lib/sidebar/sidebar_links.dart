@@ -1,13 +1,18 @@
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
+import 'package:nushi/jira/jira_set_up.dart';
 import 'package:nushi/sidebar/sidebar.dart';
 import 'package:nushi/theme/theme.dart';
 
 /// The links over the sidebar's foot: the views in the chat's place, Jira
 /// and GitHub (each again closes it), and Settings, which opens over the
 /// window (ADR 0087), as quiet rows; the open view's is filled as the open
-/// chat's. MCP servers and Skills are Settings' sections, reached there,
+/// chat's. Jira's shows only once a site is set up ([JiraSetUp]); without
+/// one, its view is still in the View menu, on ⌘J and in the palette, and
+/// Settings › Jira adds one. The rows sit at the sidebar's foot, so Jira's
+/// coming or going moves only the chats' list's end, never GitHub or
+/// Settings. MCP servers and Skills are Settings' sections, reached there,
 /// from a chat's ⋯ and from the palette.
 class SidebarLinks extends StatelessWidget {
   const new(this.daemon, {super.key});
@@ -51,11 +56,16 @@ class SidebarLinks extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          row(
-            'Jira',
-            Icons.task_alt,
-            open: daemon.place is JiraPlace,
-            () => daemon.toggle(const JiraPlace()),
+          ValueListenableBuilder(
+            valueListenable: JiraSetUp.of(daemon),
+            builder: (context, setUp, _) => setUp ?? false
+                ? row(
+                    'Jira',
+                    Icons.task_alt,
+                    open: daemon.place is JiraPlace,
+                    () => daemon.toggle(const JiraPlace()),
+                  )
+                : const SizedBox.shrink(),
           ),
           row(
             'GitHub',

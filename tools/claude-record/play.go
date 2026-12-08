@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/afrase/acp-go/steering"
 	acp "github.com/afrase/acp-go/unstable"
 
 	"github.com/afrase/nushi/internal/claude"
@@ -149,7 +150,7 @@ func (p *player) step(ctx context.Context, s *step) error {
 		}
 		return p.c.notify(s.Notify, params)
 	}
-	method, params, err := p.build(s)
+	method, params, err := p.build(ctx, s)
 	if err != nil {
 		return err
 	}
@@ -184,7 +185,7 @@ func (p *player) capture(paths map[string]string, m msg) error {
 		var v any
 		_ = json.Unmarshal(m.raw, &v)
 		for key := range strings.SplitSeq(path, ".") {
-			obj, _ := v.(map[string]any)
+			obj, _ := v.(object)
 			v = obj[key]
 		}
 		s, ok := v.(string)
@@ -228,7 +229,7 @@ func (p *player) name(s *step, m msg) error {
 
 // build is a request step's method and params: Nushi's, as
 // internal/features/chats sends them, for the named verbs.
-func (p *player) build(s *step) (string, any, error) {
+func (p *player) build(ctx context.Context, s *step) (string, any, error) {
 	meta, err := p.meta(s.Meta)
 	if err != nil {
 		return "", nil, err
@@ -285,25 +286,49 @@ func (p *player) build(s *step) (string, any, error) {
 	case "prompt":
 		return "session/prompt", acp.PromptRequest{SessionID: id, Prompt: text(s.Prompt)}, nil
 	case "steer":
-		// As acp-go's steering.Steer asks, which Nushi uses.
-		return "_session/steering", map[string]any{"sessionId": id, "prompt": text(s.Steer),
-			"_meta": map[string]any{"steering": map[string]any{"idleBehavior": "promptRequired"}}}, nil
+		return steering.Method, steerRequest(ctx, id, text(s.Steer)), nil
 	default: // request
 		params, err := p.params(s.Params)
 		return s.Request, params, err
 	}
 }
 
+// steerRequest is _session/steering's params exactly as acp-go's
+// steering.Steer, which Nushi uses, sends them: Steer itself is run on a
+// caller that keeps its params rather than sending them, so the recorder
+// sends what Nushi would, from one place.
+func steerRequest(ctx context.Context, id acp.SessionID, prompt []acp.ContentBlock) any {
+	var c paramsOf
+	_, _ = steering.Steer(ctx, &c, string(id), prompt) // paramsOf's Call never fails
+	return c.params
+}
+
+// paramsOf is a steering.Caller that keeps a call's params and sends
+// nothing.
+type paramsOf struct{ params any }
+
+// Call keeps params.
+func (c *paramsOf) Call(_ context.Context, _ string, params, _ any) error {
+	c.params = params
+	return nil
+}
+
+// object is a JSON object of any shape, as encoding/json decodes one: a
+// scenario's params, _meta and expectations, and the messages the agent
+// sends, which the recorder walks whole (capture, params, merged,
+// matches) without knowing their keys.
+type object = map[string]any
+
 // meta is a session request's _meta: Nushi's for Claude, extra's keys
 // merged in, objects key by key.
-func (p *player) meta(extra json.RawMessage) (map[string]any, error) {
+func (p *player) meta(extra json.RawMessage) (object, error) {
 	b, _ := json.Marshal(claude.Harness{}.Info().SessionMeta) //nolint:errchkjson // plain values
-	var meta map[string]any
+	var meta object
 	_ = json.Unmarshal(b, &meta)
 	if extra == nil {
 		return meta, nil
 	}
-	var add map[string]any
+	var add object
 	if err := json.Unmarshal(extra, &add); err != nil {
 		return nil, fmt.Errorf("meta: %w", err)
 	}
@@ -311,10 +336,10 @@ func (p *player) meta(extra json.RawMessage) (map[string]any, error) {
 }
 
 // merged is b merged into a, objects key by key, b winning otherwise.
-func merged(a, b map[string]any) map[string]any {
+func merged(a, b object) object {
 	for k, v := range b {
-		am, aok := a[k].(map[string]any)
-		bm, bok := v.(map[string]any)
+		am, aok := a[k].(object)
+		bm, bok := v.(object)
 		if aok && bok {
 			a[k] = merged(am, bm)
 		} else {
@@ -328,7 +353,7 @@ func merged(a, b map[string]any) map[string]any {
 // other captured values or vars) and "$cwd" to the sessions' folder.
 func (p *player) params(raw json.RawMessage) (any, error) {
 	if raw == nil {
-		return map[string]any{}, nil
+		return object{}, nil
 	}
 	var v any
 	if err := json.Unmarshal(raw, &v); err != nil {
@@ -349,7 +374,7 @@ func (p *player) params(raw json.RawMessage) (any, error) {
 					return v
 				}
 			}
-		case map[string]any:
+		case object:
 			for k, e := range t {
 				t[k] = walk(e)
 			}

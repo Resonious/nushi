@@ -39,7 +39,7 @@ List<(int level, String text)> markdownHeadings(String text) {
 class _HeadingMark extends md.Element {
   new(this.heading) : super.empty(markTag);
 
-  static const markTag = 'heading-mark';
+  static const String markTag = headingMarkTag;
 
   final md.Element heading;
 
@@ -94,7 +94,10 @@ class _HeadingMarkBuilder extends MarkdownElementBuilder {
         children: [
           WidgetSpan(
             alignment: PlaceholderAlignment.top,
-            child: build(element.level, element.text),
+            child: MarkdownAtom(
+              element,
+              child: build(element.level, element.text),
+            ),
           ),
         ],
       ),

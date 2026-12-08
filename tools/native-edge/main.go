@@ -73,7 +73,7 @@ var theSets = []string{"native_macos.dart", "native_linux.dart", "native_windows
 func main() {
 	os.Exit(dartcheck.Run("native-edge", "Native code goes behind an interface its user declares, each platform's implementation in "+
 		"<capability>_macos.dart, <capability>_linux.dart or <capability>_windows.dart, reached only through Native "+
-		"and chosen in main.dart (native_macos.dart, native_linux.dart or native_windows.dart; ADR 0097, 0104 and 0125, docs/adr/).", check))
+		"and chosen in main.dart (native_macos.dart, native_linux.dart or native_windows.dart; ADR 0097, 0104 and 0125, docs/adr/).", os.Args[1:], check))
 }
 
 // check lists the native code in the Dart files under root where it may not

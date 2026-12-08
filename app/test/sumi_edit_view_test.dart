@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/composer/replies.dart' show ReplyBox;
 import 'package:nushi/editor/source_editor.dart' show passing;
+import 'package:nushi/editor/source_menu.dart' show SourceActions;
+import 'package:nushi/editor/source_reply.dart' show SourceReply;
 import 'package:nushi/editor/sumi_theme.dart' show codeTextTheme;
 import 'package:nushi/flutter_ui.dart';
 import 'package:sumi/sumi.dart';
@@ -61,6 +64,42 @@ void main() {
       final route = ModalRoute.of(at);
       expect(passing(a, route), isTrue);
       expect(passing(b, route), isFalse);
+    }, variant: onMac);
+
+    // A file's reply box over its selection gives the focus back, so it
+    // passes; the transcript's or a pull request's takes the keys.
+    testWidgets("a file's reply box passes, another's does not", (
+      tester,
+    ) async {
+      final c = CodeTextController('read only', readOnly: true);
+      addTearDown(c.dispose);
+      Widget box() =>
+          ReplyBox(quote: 'a quote', onReply: (_) {}, onClose: () {});
+      for (final inFile in [false, true]) {
+        await tester.pumpWidget(
+          themed(
+            inFile
+                ? SourceReply(
+                    controller: c,
+                    actions: SourceActions(
+                      folder: '/work/sample',
+                      path: '/work/sample/a.py',
+                      onQuote: (_) => true,
+                      onReveal: () {},
+                      onOpen: () {},
+                    ),
+                    child: box(),
+                  )
+                : box(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final f = tester
+            .state<EditableTextState>(find.byType(EditableText))
+            .widget
+            .focusNode;
+        expect(passing(f, ModalRoute.of(f.context!)), inFile);
+      }
     }, variant: onMac);
   });
 

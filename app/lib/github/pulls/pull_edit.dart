@@ -18,6 +18,7 @@ import 'package:nushi/run_state.dart';
 import 'package:nushi/spelling/spell_check.dart';
 import 'package:nushi/spelling/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/copy_selection_area.dart';
 
 /// What each pull request's title or description said when its edit
 /// began, by its draft's key, while the edit is open: a look at a chat
@@ -374,7 +375,7 @@ class _PullDescriptionState extends _PullEdit<PullDescription> {
           Expanded(
             child: shown.isEmpty
                 ? Text('No description', style: theme.ui(t.textMuted, size: 12))
-                : SelectionArea(
+                : CopySelectionArea(
                     child: AgentMarkdown(
                       githubText(shown),
                       images: githubImage,

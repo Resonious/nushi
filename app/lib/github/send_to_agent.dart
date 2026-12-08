@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:markdown_view/markdown_view.dart' show fenceFor;
 import 'package:nushi/composer/replies.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -293,7 +294,11 @@ Future<Reply> checkReply(Daemon daemon, GitHubRef ref, GitHubCheck c) async {
       final r = await daemon.client.getGitHubJobLog(
         GetGitHubJobLogRequest(ref: ref, job: c.id),
       );
-      log = failingPart(r.tail);
+      // Fenced: the quote is Markdown, and a log's `====` under a line or
+      // `* ` before one would show as a heading or a list.
+      final part = failingPart(r.tail);
+      final fence = fenceFor(part);
+      if (part.isNotEmpty) log = '$fence\n$part\n$fence';
     } on Object catch (e) {
       log = "(Its log couldn't be read: ${errorText(e)})";
     }

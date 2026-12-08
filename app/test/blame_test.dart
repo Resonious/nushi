@@ -16,6 +16,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/preview/preview_path.dart';
+import 'package:nushi/settings/settings.dart' show filesBlame;
 import 'package:nushi/theme/theme.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:sumi/sumi.dart' show CodeText;
@@ -363,7 +364,7 @@ void main() {
       expect(_editorLeft(tester) - x, blameRoom + blameGap);
       // The button stays where it was, lit.
       expect(tester.getCenter(_hide), button);
-      expect(chatC(d).files.blamed.value, {'main.go'});
+      expect(filesBlame.value, isTrue);
 
       await tester.tap(_hide);
       await tester.pumpAndSettle();
@@ -418,8 +419,8 @@ void main() {
       await endEditor(tester, d);
     }, variant: onMacEngines);
 
-    testWidgets('a rendered file: Blame shows its source, and going back '
-        'to the rendering turns Blame off', (tester) async {
+    testWidgets('a rendered file: Blame shows its source; the rendering '
+        'shows no Blame and asks none, Blame staying on', (tester) async {
       final (d, fake) = await openEditor(
         tester,
         {'README.md': utf8.encode('# Notes\n\nSome words.\n')},
@@ -432,13 +433,13 @@ void main() {
         ],
       );
       await _turnOn(tester);
-      expect(chatC(d).files.blamed.value, {'README.md'});
+      expect(filesBlame.value, isTrue);
       expect(find.byType(BlameEntry), findsOneWidget);
       expect(_asked(fake), hasLength(1));
 
       await tester.tap(find.byType(SourceButton));
       await tester.pumpAndSettle();
-      expect(chatC(d).files.blamed.value, isEmpty);
+      expect(filesBlame.value, isTrue);
       expect(_hide, findsNothing);
       expect(_button, findsOneWidget);
       chatC(d).committed();
@@ -489,10 +490,13 @@ void main() {
       await endEditor(tester, d);
     }, variant: onMacEngines);
 
-    testWidgets('no blame says why, in the path row', (tester) async {
-      final (d, _) = await _open(
-        tester,
-        blame: GetBlameResponse(noneReason: 'untracked'),
+    testWidgets('no blame says why, in the path row, where the marks '
+        'say nothing', (tester) async {
+      final (d, fake) = await openEditor(tester, {
+        'main.go': utf8.encode(changeShown),
+      }, answer: _onMain);
+      fake.blames['/Users/me/nushi/main.go'] = GetBlameResponse(
+        noneReason: 'untracked',
       );
       await _turnOn(tester);
       expect(
@@ -559,7 +563,7 @@ void main() {
       await tester.tap(menuItem('Show blame'));
       await tester.pump();
       expect(menuItem('Show blame'), findsNothing, reason: 'the menu shut');
-      expect(chatC(d).files.blamed.value, {'main.go'});
+      expect(filesBlame.value, isTrue);
       expect(_asked(fake), hasLength(1));
       // The bar's button lit, and the path row says it's under way.
       await tester.pump(Waits.slow);
@@ -573,7 +577,7 @@ void main() {
       expect(menuItem('Show blame'), findsNothing);
       await tester.tap(menuItem('Hide blame'));
       await tester.pumpAndSettle();
-      expect(chatC(d).files.blamed.value, isEmpty);
+      expect(filesBlame.value, isFalse);
       expect(_editorBlames(tester), isFalse);
       expect(_button, findsOneWidget);
       await endEditor(tester, d);
@@ -610,11 +614,11 @@ void main() {
       }
 
       await pick('Show blame');
-      expect(chatC(d).files.blamed.value, {'README.md'});
+      expect(filesBlame.value, isTrue);
       expect(find.byType(BlameEntry), findsOneWidget);
       expect(_hide, findsOneWidget);
       await pick('Hide blame');
-      expect(chatC(d).files.blamed.value, isEmpty);
+      expect(filesBlame.value, isFalse);
       expect(find.byType(BlameEntry), findsNothing);
       expect(chatC(d).files.sources.contains('README.md'), isTrue);
       await endEditor(tester, d);
@@ -657,7 +661,7 @@ void main() {
       await tester.tap(find.text('Blame'));
       await tester.pumpAndSettle();
       expect(c.tab.value, ChatTab.chat);
-      expect(c.files.blamed.value, {'main.go'});
+      expect(filesBlame.value, isTrue);
       expect(_asked(fake), hasLength(1));
       expect(_editorBlames(tester), isTrue);
       await endEditor(tester, d);

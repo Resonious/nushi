@@ -96,6 +96,7 @@ void startAfresh() {
   clock = () => fixtureNow;
   // Code draws in its bundled font alone, as the app's tests always have.
   NushiTheme.debugCodeFallback = null;
+  NushiTheme.debugUiFallback = null;
   // The Mac's native edge, over channels a test may answer, but no
   // speller: one that sets its own gets it (ADR 0097); an install that
   // runs nothing; a file manager that opens nothing (the Mac's runs

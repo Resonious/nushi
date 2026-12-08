@@ -395,6 +395,20 @@ class CodeTextController extends ChangeNotifier {
   Rect? globalRectOfLines(int first, int last) =>
       _place.globalRectOfLines(first, last);
 
+  /// The selection's part in view, as one rect in global coordinates;
+  /// null with nothing selected, none of it in view or no widget
+  /// attached. A host floats its own actions over a selection by it.
+  Rect? globalRectOfSelection() {
+    final box = _box;
+    if (box == null || !box.attached || !box.hasSize) return null;
+    final local = box.selectionBounds();
+    if (local == null) return null;
+    return Rect.fromPoints(
+      box.localToGlobal(local.topLeft),
+      box.localToGlobal(local.bottomRight),
+    );
+  }
+
   /// Tests: true when no highlight window or whole pass is pending or in
   /// flight for the current version (B.7.2).
   @visibleForTesting

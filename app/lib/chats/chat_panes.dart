@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nushi/browser/browser_pane.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/chat_view.dart';
 import 'package:nushi/chats/details_panel.dart';
 import 'package:nushi/chats/fork_chat.dart';
+import 'package:nushi/chats/pane_order.dart';
 import 'package:nushi/chats/side_chat.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/files/edit_bars.dart';
@@ -109,14 +111,25 @@ abstract final class ChatPanes {
 /// lies right of it; a subagent's or a command's pane of the chat's own
 /// takes the browser's place. [files] and [browser] count that pane as
 /// open (the room it would take, when the agent asks for one).
-///
-/// In a [room] where they'd lie over the transcript, the side chat's task
-/// pane and the chat's own task pane or browser don't both show: only the
-/// one opened last ([ChatState.sideTaskLast]), the other still open for
-/// when there's room. Both there, three panes over the transcript would
-/// narrow below the least their rows hold (`squeeze`), and with them over
-/// it the user is in the side chat or in the chat's own pane, not both.
 List<PaneSpec> openPanes(
+  ChatState chat,
+  Daemon daemon, {
+  bool files = false,
+  bool browser = false,
+  double room = double.infinity,
+}) =>
+    placedPanes(chat, daemon, files: files, browser: browser, room: room).shown;
+
+/// [openPanes], and the [PaneSlot]s of those that gave way: in a [room]
+/// where the open panes, each at its least, would lie over the transcript,
+/// the ones opened earliest ([ChatState.paneOrder]) give way, one by one,
+/// until the rest each keep their least beside it or one is left (the side
+/// chat takes its task's pane with it, unless that one would be left).
+/// They stay open, and are back once there's room or as they're opened
+/// again. Two or more over the transcript would cover all of it and narrow
+/// below the least their rows hold (`squeeze`); the user is in the pane
+/// opened last.
+({List<PaneSpec> shown, Set<String> away}) placedPanes(
   ChatState chat,
   Daemon daemon, {
   bool files = false,
@@ -139,26 +152,55 @@ List<PaneSpec> openPanes(
       : browser || chat.browser.shown.value != null
       ? ChatPanes.browser
       : null;
-  final all = [
-    if (side != null) ChatPanes.side,
-    ?sideTask,
+  final all = <(String, PaneSpec)>[
+    if (side != null) (PaneSlot.side, ChatPanes.side),
+    if (sideTask != null) (PaneSlot.sideTask, sideTask),
     if (files || filesOpen(chat))
-      if (filesTree.value) ChatPanes.files else ChatPanes.filesNoTree,
-    ?own,
+      (
+        PaneSlot.files,
+        filesTree.value ? ChatPanes.files : ChatPanes.filesNoTree,
+      ),
+    if (own != null) (PaneSlot.own, own),
   ];
-  if (sideTask == null || own == null) return all;
-  final over = chatFit(
+  final shown = [...all];
+  bool over() => chatFit(
     room: room,
-    panes: all,
+    panes: [for (final (_, p) in shown) p],
     saved: const {},
     wantRail: false,
   ).over;
-  if (!over) return all;
-  final gives = chat.sideTaskLast.value ? own : sideTask;
-  return [
-    for (final p in all)
-      if (p != gives) p,
-  ];
+  // Never opened first (left to right), then by when each was opened.
+  final order = chat.paneOrder;
+  final byAge = [...all]
+    ..sort((a, b) {
+      final byOrder = order.age(a.$1).compareTo(order.age(b.$1));
+      return byOrder != 0 ? byOrder : all.indexOf(a).compareTo(all.indexOf(b));
+    });
+  for (final p in byAge) {
+    if (shown.length < 2 || !over()) break;
+    shown.remove(p);
+    // The side chat's task pane lives with it, unless it's all that's left.
+    if (p.$1 == PaneSlot.side && shown.length > 1) {
+      shown.removeWhere((s) => s.$1 == PaneSlot.sideTask);
+    }
+  }
+  return (
+    shown: [for (final (_, p) in shown) p],
+    away: {
+      for (final (slot, _) in all)
+        if (!shown.any((s) => s.$1 == slot)) slot,
+    },
+  );
+}
+
+/// Sets [chat]'s [ChatState.givenWay] to [away] after this frame, if it
+/// changed: the header and the buttons that show it are built in this one.
+/// The chat area says none off the Chat tab, where no pane shows.
+void sayGivenWay(ChatState chat, Set<String> away) {
+  if (setEquals(chat.givenWay.value, away)) return;
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => chat.givenWay.value = away,
+  );
 }
 
 /// [chat]'s side chat while it's placed beside the transcript: open, not
@@ -198,8 +240,8 @@ BesideFit chatFit({
 /// [fileTabsKey]'s and the browser's [browserTabsKey]'s, so each keeps its
 /// scroll as its tabs change. The Files pane or the browser named [cover]
 /// is expanded over all of it (ADR 0094), and [onExpand] toggles a pane's,
-/// by its name. [room] is the chat area's width, for which of the two task
-/// panes shows when they'd lie over the transcript.
+/// by its name. [room] is the chat area's width, for which give way when
+/// they'd lie over the transcript ([placedPanes]).
 List<SidePane> chatPanes(
   BuildContext context,
   ChatState chat,
@@ -213,8 +255,10 @@ List<SidePane> chatPanes(
   final side = chat.side.value;
   final id = chat.pane.value;
   final sideId = side?.pane.value;
+  final (:shown, :away) = placedPanes(chat, daemon, room: room);
+  sayGivenWay(chat, away);
   return [
-    for (final spec in openPanes(chat, daemon, room: room))
+    for (final spec in shown)
       SidePane.of(
         spec,
         child: switch (spec.name) {

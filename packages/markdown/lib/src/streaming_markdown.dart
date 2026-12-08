@@ -7,15 +7,18 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:markdown_view/flutter_ui.dart';
 import 'package:markdown_view/src/blocks.dart';
+import 'package:markdown_view/src/copy/markers.dart';
 import 'package:markdown_view/src/heal.dart';
 import 'package:markdown_view/src/nested_fences.dart';
 import 'package:markdown_view/src/stream_marks.dart';
+import 'package:markdown_view/src/tags.dart';
 import 'package:markdown_view/src/text_marks.dart';
 
 part 'code_block.dart';
 part 'file_link.dart';
 part 'heading_mark.dart';
 part 'html_images.dart';
+part 'markdown_config.dart';
 
 /// The colors and fonts of [StreamingMarkdown].
 @immutable
@@ -226,10 +229,10 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
     if (!w.streaming) {
       _pieces.clear();
       _head = '';
-      return _body(text, streaming: false);
+      return _body(text, MarkdownSourceKind.whole);
     }
     _cut(text);
-    if (_pieces.isEmpty) return _body(_last(text, 0));
+    if (_pieces.isEmpty) return _body(_last(text, 0), MarkdownSourceKind.tail);
     final gap = SizedBox(height: (w.style.body.fontSize ?? 14) * 0.75);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -237,12 +240,18 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
       children: [
         for (final (i, piece) in _pieces.indexed) ...[
           if (i > 0) gap,
-          KeyedSubtree(key: ValueKey(i), child: _body(piece)),
+          KeyedSubtree(
+            key: ValueKey(i),
+            child: _body(piece, MarkdownSourceKind.piece),
+          ),
         ],
         gap,
         KeyedSubtree(
           key: const ValueKey('last'),
-          child: _body(_last(text.substring(_head.length), _head.length)),
+          child: _body(
+            _last(text.substring(_head.length), _head.length),
+            MarkdownSourceKind.tail,
+          ),
         ),
       ],
     );
@@ -268,41 +277,51 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
         : healed;
   }
 
-  /// [data] as one Markdown body: parsed again only when it, or the style
-  /// sheet, changes.
-  Widget _body(String data, {bool streaming = true}) {
+  /// What a body is built with: files, heading marks and chips only once
+  /// the text has finished streaming.
+  MarkdownConfig _config({required bool streaming}) {
+    final w = widget;
+    final files = streaming || w.onTapFile == null ? null : w.files;
+    return MarkdownConfig(
+      streaming: streaming,
+      lineBreaks: w.lineBreaks,
+      files: files == null ? const {} : files.keys.toSet(),
+      headingMarks: !streaming && w.headingMark != null,
+      chips: !streaming && w.linkBuilder != null,
+    );
+  }
+
+  /// [data] as one Markdown body, [kind] of the message: parsed again only
+  /// when it, or the style sheet, changes. Marked with what it was built
+  /// from ([MarkdownSource]).
+  Widget _body(String data, MarkdownSourceKind kind) {
+    final c = _config(streaming: kind != MarkdownSourceKind.whole);
+    return MarkdownSource(
+      data: data,
+      config: c,
+      kind: kind,
+      child: _markdownBody(data, c),
+    );
+  }
+
+  /// The body of [data], built as [c] says.
+  Widget _markdownBody(String data, MarkdownConfig c) {
     final w = widget;
     final s = w.style;
     final body = s.body;
-    final files = streaming || w.onTapFile == null ? null : w.files;
-    final linking = files != null && files.isNotEmpty;
     final heading = body.copyWith(fontWeight: FontWeight.w600);
     final size = body.fontSize ?? 14;
     final onTapLink = w.onTapLink;
     final imageBuilder = w.imageBuilder;
     final faint = (body.color ?? s.muted).withValues(alpha: 0.07);
-    final mark = streaming ? null : w.headingMark;
-    final links = streaming ? null : w.linkBuilder;
     return MarkdownBody(
       // The body parses again only for new text or a new style sheet:
       // other links (files', or links drawn on their own), another body.
-      key: linking || links != null
-          ? ValueKey((
-              linking ? Object.hashAllUnordered(files.keys) : 0,
-              links != null,
-            ))
-          : null,
+      key: c.linking || c.chips ? ValueKey(c) : null,
       data: data,
-      softLineBreak: w.lineBreaks,
-      blockSyntaxes: [
-        const _HtmlAsText(),
-        if (mark != null) ...const [_MarkedHeader(), _MarkedSetextHeader()],
-      ],
-      inlineSyntaxes: [
-        _HtmlImageSyntax(),
-        if (linking) _FilePathSyntax(files.keys),
-        if (streaming) ...streamSyntaxes,
-      ],
+      softLineBreak: c.lineBreaks,
+      blockSyntaxes: c.blockSyntaxes,
+      inlineSyntaxes: c.inlineSyntaxes,
       builders: {
         'pre': _CodeBlockBuilder(s, w.codeBlock),
         _HtmlImageSyntax.tag: _HtmlImageBuilder(
@@ -313,13 +332,14 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
                 style: body.copyWith(color: s.muted),
               ),
         ),
-        if (streaming) ...streamBuilders(w.caret),
-        if (linking) ...{
-          'code': _FileLinkBuilder(files, w.onTapFile!),
-          _FilePathSyntax.tag: _FileLinkBuilder(files, w.onTapFile!),
+        if (c.streaming) ...streamBuilders(w.caret),
+        if (c.linking) ...{
+          'code': _FileLinkBuilder(w.files!, w.onTapFile!),
+          _FilePathSyntax.tag: _FileLinkBuilder(w.files!, w.onTapFile!),
         },
-        if (mark != null) _HeadingMark.markTag: _HeadingMarkBuilder(mark),
-        if (links != null) 'a': _LinkBuilder(links, onTapLink),
+        if (c.headingMarks)
+          _HeadingMark.markTag: _HeadingMarkBuilder(w.headingMark!),
+        if (c.chips) 'a': _LinkBuilder(w.linkBuilder!, onTapLink),
       },
       // A task list's box ("- [x]"), as text so it lines up with the item.
       checkboxBuilder: (checked) => Padding(
@@ -329,9 +349,16 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
       onTapLink: (text, href, _) {
         if (href != null) onTapLink?.call(href, text);
       },
-      imageBuilder: (uri, title, alt) =>
-          imageBuilder?.call(uri, alt) ??
-          Text('[image: ${alt ?? uri}]', style: body.copyWith(color: s.muted)),
+      // Its own run in the line, not merged into the line's text: what
+      // shows of an image is never matched as prose. Words a builder
+      // shows it as take the body's muted style, as the line's text did.
+      imageBuilder: (uri, title, alt) => MarkdownAtom(
+        imageAtom(uri, title, alt),
+        child: DefaultTextStyle.merge(
+          style: body.copyWith(color: s.muted),
+          child: imageBuilder?.call(uri, alt) ?? Text('[image: ${alt ?? uri}]'),
+        ),
+      ),
       styleSheet: MarkdownStyleSheet(
         p: body,
         a: body.copyWith(color: s.link, decoration: TextDecoration.underline),
@@ -416,7 +443,10 @@ class _LinkBuilder extends MarkdownElementBuilder {
       return Text.rich(
         TextSpan(
           children: [
-            WidgetSpan(alignment: PlaceholderAlignment.middle, child: built),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: MarkdownAtom(element, child: built),
+            ),
           ],
         ),
       );

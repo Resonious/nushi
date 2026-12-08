@@ -1,7 +1,7 @@
 import 'package:diff_view/diff_view.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/changes/changes_find.dart';
 import 'package:nushi/changes/diff_box.dart';
-import 'package:nushi/controls/transcript_find.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
@@ -78,7 +78,7 @@ final _found = FileChange(
 );
 
 /// [change] in a box on its own, in [tokens], with [find] if given.
-Widget _box(Tokens tokens, FileChange change, {Find? find}) => themed(
+Widget _box(Tokens tokens, FileChange change, {ChangesFind? find}) => themed(
   tokens: tokens,
   banner: false,
   Builder(
@@ -276,7 +276,7 @@ void main() {
     tester,
   ) async {
     viewport(tester, const Size(760, 260));
-    final f = Find()..query = 'count';
+    final f = ChangesFind()..query = 'count';
     addTearDown(f.dispose);
     await tester.pumpWidget(_box(tokyoNightLight, _found, find: f));
     await tester.pumpAndSettle();

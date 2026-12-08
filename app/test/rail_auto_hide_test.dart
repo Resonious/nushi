@@ -33,8 +33,8 @@ import 'right_panes_fixture.dart';
 // The details rail tucks itself away when the panes beside the chat need
 // its room, and comes back when there's room again (ADR 0123): decided on
 // the room alone, never saved, the header's button still the user's
-// choice. Only once the transcript is too narrow even then do the panes
-// lie over it.
+// choice. Only once the transcript is too narrow even then does a pane
+// alone lie over it; of two or more, the one opened first gives way.
 
 /// Linux too, for a few: the same layout (ADR 0123).
 PanesOpen _openOf(List<PaneSpec> panes, {int previews = 0}) => (
@@ -159,8 +159,16 @@ void main() {
           final beside = windowFor(b, sidebar: sidebar);
           for (final (w, over) in [(beside, false), (beside - 1, true)]) {
             await at(w);
-            expect(_rail(), false, reason: 'at $w');
-            expect(_over(tester, row.panes), over, reason: 'at $w');
+            if (over && row.panes.length > 1) {
+              // Two or more never lie over it together: the one opened
+              // first (the leftmost here) gives way, the rest beside it
+              // (and the rail, where they leave it room).
+              expect(find.byType(_typeOf(row.panes.first)), findsNothing);
+              expect(_over(tester, row.panes.sublist(1)), false);
+            } else {
+              expect(_rail(), false, reason: 'at $w');
+              expect(_over(tester, row.panes), over, reason: 'at $w');
+            }
             await render(
               tester,
               find.byType(NushiApp),

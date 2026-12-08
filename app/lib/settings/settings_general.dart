@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import 'package:nushi/alerts/alerts_settings.dart';
+import 'package:nushi/controls/controls.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/daemon/login_item.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -18,6 +20,7 @@ import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/settings/settings_updates.dart';
 import 'package:nushi/spelling/speller.dart';
 import 'package:nushi/text/plain_text.dart';
+import 'package:nushi/transcript/copy_selection.dart' show CopyForm;
 import 'package:nushi/web/web_views.dart';
 
 /// The choices for when idle chats sleep, in minutes; 0: never.
@@ -124,6 +127,7 @@ class _ChatsGroup extends StatelessWidget {
         enterStartsLine,
         description: 'Send with $cmdEnterLabel or the Send button.',
       ),
+      const _CopyRow(),
       // The desktop's only (ADR 0157): the phone's transcript has no keys.
       // Its words name the enter and stop keys as bound.
       if (!kIsWeb)
@@ -154,4 +158,32 @@ class _ChatsGroup extends StatelessWidget {
     if (rows.isEmpty) return const SizedBox.shrink();
     return SettingsGroup(title: 'Chats', children: rows);
   }
+}
+
+/// The form ⌘C, Vim's `y` and the menu's Copy copy a selection in
+/// ([copySelectionAs]): Markdown or as shown; ⇧⌘C gives the other.
+class _CopyRow extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: copySelectionAs,
+    builder: (context, form, _) => SettingsRow(
+      'Copy selected text as',
+      description:
+          "For ${cmdLabel(LogicalKeyboardKey.keyC)}, Vim's y and Copy. "
+          '${keyLabel(const Cmd(LogicalKeyboardKey.keyC, shift: true))} '
+          'copies the other.',
+      control: Segmented<CopyForm>(
+        key: const ValueKey('copy-selection-as'),
+        value: form,
+        onCard: true,
+        segments: const [
+          (CopyForm.markdown, 'Markdown'),
+          (CopyForm.shown, 'As shown'),
+        ],
+        onChanged: (f) => copySelectionAs.value = f,
+      ),
+    ),
+  );
 }

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/afrase/nushi/internal/acptest"
 	nushiv1 "github.com/afrase/nushi/internal/gen/nushi/v1"
@@ -67,20 +68,29 @@ func TestTranscriptCopies(t *testing.T) {
 	}
 }
 
-// Codex's Go agent is a setting: off by default, kept once set (across a
-// restart), and left as it is by an app that doesn't send it.
-func TestCodexGoAgentSetting(t *testing.T) {
+// An older app's Settings still carry the Go agent's switch
+// (codex_go_agent, go_agents: reserved since Codex runs through the Go
+// agent alone, ADR 0142): SetSettings takes such a request as it takes
+// any field it doesn't know, the rest of it set, and GetSettings sends
+// neither back, so the older app shows no switch.
+func TestAnOlderAppsGoAgentSwitchIsIgnored(t *testing.T) {
 	ctx := context.Background()
 	d := startDaemon(t, t.TempDir(), &acptest.History{})
 	a := open(t, d)
-	if set := must(a.c.GetSettings(ctx, connect.NewRequest(&nushiv1.GetSettingsRequest{}))).Settings; set.CodexGoAgent == nil || set.GetCodexGoAgent() {
-		t.Fatalf("settings %v, want codex_go_agent off", set)
-	}
-	on := true
-	must(a.c.SetSettings(ctx, connect.NewRequest(&nushiv1.SetSettingsRequest{Settings: &nushiv1.Settings{SleepAfterMinutes: 30, CodexGoAgent: &on}})))
-	must(a.c.SetSettings(ctx, connect.NewRequest(&nushiv1.SetSettingsRequest{Settings: &nushiv1.Settings{SleepAfterMinutes: 30}})))
-	a = d.reopen(t)
-	if set := must(a.c.GetSettings(ctx, connect.NewRequest(&nushiv1.GetSettingsRequest{}))).Settings; !set.GetCodexGoAgent() {
-		t.Errorf("settings after a restart %v, want codex_go_agent on", set)
+	older := &nushiv1.Settings{SleepAfterMinutes: 12}
+	var old []byte
+	old = protowire.AppendTag(old, 7, protowire.VarintType) // codex_go_agent: true
+	old = protowire.AppendVarint(old, 1)
+	entry := protowire.AppendTag(nil, 1, protowire.BytesType) // go_agents: {"codex": true}
+	entry = protowire.AppendString(entry, "codex")
+	entry = protowire.AppendTag(entry, 2, protowire.VarintType)
+	entry = protowire.AppendVarint(entry, 1)
+	old = protowire.AppendTag(old, 8, protowire.BytesType)
+	old = protowire.AppendBytes(old, entry)
+	older.ProtoReflect().SetUnknown(old)
+	must(a.c.SetSettings(ctx, connect.NewRequest(&nushiv1.SetSettingsRequest{Settings: older})))
+	set := must(a.c.GetSettings(ctx, connect.NewRequest(&nushiv1.GetSettingsRequest{}))).Settings
+	if set.GetSleepAfterMinutes() != 12 || len(set.ProtoReflect().GetUnknown()) != 0 {
+		t.Errorf("settings %v, unknown %x: want the sleep set, and no switch sent back", set, set.ProtoReflect().GetUnknown())
 	}
 }

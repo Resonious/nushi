@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:diff_view/diff_view.dart';
+import 'package:find/find.dart' show Query;
 import 'package:flutter/widgets.dart';
 import 'package:nushi/changes/diff_find.dart';
 import 'package:nushi/editor/syntax_languages.dart';
@@ -289,45 +290,46 @@ class SyntaxLines implements DiffLineSource {
 
   final List<List<DiffLine>> _sides;
   final _listeners = <void Function()>[];
-  List<DiffHit> _hits = const [];
+  Query? _query;
   DiffHit? _now;
-  // The hits by side and line; the lines with hits on them, as drawn, made
-  // as the view asks for them (a large diff's tens of thousands of
-  // matches would draw every line on each step).
-  Map<(PaneSide, int), List<DiffHit>> _byLine = const {};
+  // The lines with a find's hits on them, as drawn, made as the view asks
+  // for them: each line in sight finds its own with the query, so a large
+  // diff's tens of thousands of matches are neither listed nor drawn.
   final _marked = <(PaneSide, int), DiffLine>{};
 
-  /// Marks a find's [hits], [now] the current one (none clears them). The
-  /// same list again, a step: only the lines the current one left and
-  /// came to are drawn again.
-  void mark(List<DiffHit> hits, DiffHit? now) {
-    if (identical(hits, _hits)) {
+  /// Marks a find's hits of [query], [now] the current one (none clears
+  /// them). The same query again, a step: only the lines the current one
+  /// left and came to are drawn again.
+  void mark(Query? query, DiffHit? now) {
+    final q = query == null || query.isEmpty ? null : query;
+    if (q == _query) {
       for (final h in [_now, now]) {
         if (h != null) _marked.remove((h.side, h.line));
       }
     } else {
-      _hits = hits;
-      final byLine = <(PaneSide, int), List<DiffHit>>{};
-      for (final h in hits) {
-        (byLine[(h.side, h.line)] ??= []).add(h);
-      }
-      _byLine = byLine;
+      _query = q;
       _marked.clear();
     }
     _now = now;
     _tell();
   }
 
-  /// A line drawn with its hits, counted ([linesMarked]).
-  DiffLine _markHits(
-    DiffLine line,
-    List<DiffHit> hits,
-    DiffHit? now, {
-    required int mark,
-    required int markNow,
-  }) {
+  /// Line [line] of [side] drawn with its hits of [query], if it has any,
+  /// counted ([linesMarked]).
+  DiffLine _markHits(DiffLine plain, PaneSide side, int line, Query query) {
+    final hits = [
+      for (final (start, end) in query.hitsIn(plain.text))
+        (side: side, line: line, start: start, length: end - start),
+    ];
+    if (hits.isEmpty) return plain;
     linesMarked++;
-    return markHits(line, hits, now, mark: mark, markNow: markNow);
+    return markHits(
+      plain,
+      hits,
+      _now,
+      mark: Capture.values.length,
+      markNow: Capture.values.length + 1,
+    );
   }
 
   /// The lines drawn with a find's hits since a test last set it to 0.
@@ -372,15 +374,9 @@ class SyntaxLines implements DiffLineSource {
   @override
   DiffLine? lineAt(PaneSide side, int line) {
     final plain = plainAt(side, line);
-    final hits = _byLine[(side, line)];
-    if (plain == null || hits == null) return plain;
-    return _marked[(side, line)] ??= _markHits(
-      plain,
-      hits,
-      _now,
-      mark: Capture.values.length,
-      markNow: Capture.values.length + 1,
-    );
+    final query = _query;
+    if (plain == null || query == null) return plain;
+    return _marked[(side, line)] ??= _markHits(plain, side, line, query);
   }
 
   @override

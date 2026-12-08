@@ -81,6 +81,14 @@ function run(argv) {
   return JSON.stringify(out);
 }`
 
+// pacProxy is one of the proxies pacScript prints: CFNetwork's proxy
+// dictionary, of which Nushi reads the type, host and port.
+type pacProxy struct {
+	Host string  `json:"kCFProxyHostNameKey"`
+	Port float64 `json:"kCFProxyPortNumberKey"`
+	Type string  `json:"kCFProxyTypeKey"`
+}
+
 // evaluate asks macOS what the PAC file script says for asked: CFNetwork,
 // through osascript.
 func evaluate(ctx context.Context, script []byte, asked url.URL) ([]*url.URL, error) {
@@ -91,16 +99,14 @@ func evaluate(ctx context.Context, script []byte, asked url.URL) ([]*url.URL, er
 	if err != nil {
 		return nil, fmt.Errorf("evaluating the PAC file: %w", err)
 	}
-	var entries []map[string]any
+	var entries []pacProxy
 	if err := json.Unmarshal(out, &entries); err != nil {
 		return nil, err
 	}
 	var proxies []*url.URL
 	for _, e := range entries {
-		host, _ := e["kCFProxyHostNameKey"].(string)
-		port, _ := e["kCFProxyPortNumberKey"].(float64)
-		addr := net.JoinHostPort(host, strconv.Itoa(int(port)))
-		switch e["kCFProxyTypeKey"] {
+		addr := net.JoinHostPort(e.Host, strconv.Itoa(int(e.Port)))
+		switch e.Type {
 		case "kCFProxyTypeNone":
 			proxies = append(proxies, nil)
 		case "kCFProxyTypeHTTP", "kCFProxyTypeHTTPS":

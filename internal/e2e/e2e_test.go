@@ -59,13 +59,14 @@ type daemon struct {
 	looks   *atomic.Int64 // the restart's looks (restart.Service.Looked)
 	lapsed  *atomic.Bool  // its ask lapsed, and it stopped looking
 	claudes *claudes      // the fake claudes Claude's Go agent ran
-	codexes *codexes      // the fake app-servers Codex's Go agent ran
+	codexes *codexes      // the fake app-servers Codex's Go agent ran, and their threads
 	tools   *tools.Service
 	hub     *events.Hub
-	sent    *newSessions     // what each session/new asked of its agent
-	dataDir string           // what it was started on, for reopen
-	history *acptest.History // and the fake agent's sessions
-	signIn  *acptest.SignIn  // the login of the "signin" agent (signin_test.go)
+	sent    *newSessions        // what each session/new asked of its agent
+	dataDir string              // what it was started on, for reopen
+	history *acptest.History    // and the fake agent's sessions
+	known   []knownagents.Agent // and the agents it knows (startDaemonKnowing)
+	signIn  *acptest.SignIn     // the login of the "signin" agent (signin_test.go)
 }
 
 // reopen stops d and starts it again in its place, on the same data folder
@@ -73,7 +74,7 @@ type daemon struct {
 func (d *daemon) reopen(t *testing.T) *app {
 	t.Helper()
 	d.stop()
-	*d = *startDaemon(t, d.dataDir, d.history)
+	*d = *startDaemonKnowing(t, d.dataDir, d.history, d.known)
 	return open(t, d)
 }
 
@@ -133,6 +134,13 @@ func (p pipeAgent) Stop(time.Duration) error {
 // (shortSidesGrace, graces.hold).
 func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing ...func(*chats.Timing)) *daemon {
 	t.Helper()
+	return startDaemonKnowing(t, dataDir, history, nil, timing...)
+}
+
+// startDaemonKnowing is startDaemon with known as the agents Nushi knows
+// (daemontest.Leaves.Known), such as the "fake" agent's trust.
+func startDaemonKnowing(t *testing.T, dataDir string, history *acptest.History, known []knownagents.Agent, timing ...func(*chats.Timing)) *daemon {
+	t.Helper()
 	var mu sync.Mutex
 	var kill func()
 	sent := &newSessions{}
@@ -159,7 +167,7 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 	// plain one.
 	fake := func(as string) chats.Launch {
 		return launch(func(r io.Reader, w io.Writer) {
-			(&acptest.Agent{History: history, Codex: as == "codex", Omp: as == "omp", Opencode: as == "opencode", Freehand: as == "freehand"}).Serve(r, w)
+			(&acptest.Agent{History: history, Omp: as == "omp", Opencode: as == "opencode", Freehand: as == "freehand"}).Serve(r, w)
 		})
 	}
 	anteStore := anteStores(dataDir)
@@ -173,9 +181,9 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 	// these tests need: it names its sessions, and its notices read as
 	// Claude's (the fake isn't Claude's agent, so the rest of Claude's
 	// harness stays out). The others are main's (knownagents), each on a
-	// fake: Codex, omp and opencode as the fake agent shaped like them,
-	// Ante, Pi and PiG as their bridges on a fake Ante and Pi, Claude as
-	// Nushi's Go agent on fake claudes. "claude-fake" is Claude's harness
+	// fake: omp and opencode as the fake agent shaped like them, Ante, Pi
+	// and PiG as their bridges on a fake Ante and Pi, Claude and Codex as
+	// Nushi's Go agents on fake claudes and fake Codex app-servers. "claude-fake" is Claude's harness
 	// on the fake agent, for what the fake agent plays in Claude's terms
 	// (a subagent and its worktree, a workflow). What reads an agent's own
 	// files on this Mac (Agent.Local) is left out, but for Claude's
@@ -193,12 +201,12 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 			pi.Serve(r, w, pi.Config{Flavor: f, Spawn: spawn, Dirs: pi.Dirs{Sessions: piStore.Sessions}, Version: f.Version})
 		})
 	}
-	cls := &claudes{}
+	cls, cxs := &claudes{}, codexStores(dataDir)
 	launches := map[string]chats.Launch{
 		"claude": launch(func(r io.Reader, w io.Writer) {
 			_ = claudeacp.Serve(context.Background(), r, w, claudeacp.Config{CLIPath: "/fake/claude", ConfigDir: filepath.Join(dataDir, "claude"), Spawn: cls.spawn})
 		}),
-		"codex": fake("codex"),
+		"codex": launch(cxs.serve),
 		"ante": launch(func(r io.Reader, w io.Writer) {
 			ante.Serve(r, w, ante.Config{Spawn: anteHosts, Home: anteStore.Home, Version: "0.2.14"})
 		}),
@@ -209,7 +217,7 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 		"freehand": fake("freehand"),
 	}
 	kinds := []chats.Kind{{Harness: fakeHarness{}, Launch: fake("")}}
-	for _, a := range knownagents.All("", nil) { // no projects folder: Local isn't used
+	for _, a := range knownagents.All("") { // no projects folder: Local isn't used
 		if l := launches[a.Agent.Name]; l != nil {
 			h := a.Harness
 			if a.Agent.Name == "claude" {
@@ -219,8 +227,6 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 		}
 	}
 	kinds = append(kinds, chats.Kind{Harness: claudeOnFake{projects: filepath.Join(dataDir, "claude", "projects"), history: history, runs: claudehistory.NewRuns()}, Launch: fake(""), MCP: true})
-	cxs := codexStores(dataDir)
-	kinds = append(kinds, chats.Kind{Harness: codexGo{}, Launch: launch(cxs.serve), MCP: true})
 	// "signin" is the fake agent behind a login, offering Codex's ways to
 	// sign in, which Nushi leaves out as it does Codex's.
 	signIn := &acptest.SignIn{Finish: make(chan error, 1), Begun: make(chan string, 4), Ended: make(chan struct{}, 4)}
@@ -236,7 +242,7 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 	}
 	var devices string
 	d, err := nushid.Start(t.Context(), dataDir, "tok", &daemontest.Leaves{Dir: dataDir, ChatKinds: kinds, Terminal: startSh, ShellName: "sh",
-		ChatTiming: chatTiming, OnDevices: func(url string) { devices = url }})
+		ChatTiming: chatTiming, OnDevices: func(url string) { devices = url }, Known: known})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +263,7 @@ func startDaemon(t *testing.T, dataDir string, history *acptest.History, timing 
 	}
 	t.Cleanup(stop)
 	return &daemon{url: srv.URL, devices: devices, stop: stop, chats: d.Chats, restart: d.Restart, looks: looks, lapsed: lapsed, claudes: cls, codexes: cxs,
-		tools: d.Tools, hub: d.Hub, sent: sent, dataDir: dataDir, history: history, signIn: signIn, kill: func() {
+		tools: d.Tools, hub: d.Hub, sent: sent, dataDir: dataDir, history: history, known: known, signIn: signIn, kill: func() {
 			mu.Lock()
 			defer mu.Unlock()
 			kill()

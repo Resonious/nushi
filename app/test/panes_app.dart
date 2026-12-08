@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/files/files_open.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/native/conventions.dart';
@@ -197,7 +198,7 @@ Future<(Daemon, FakeDaemon)> panesApp(
 Future<void> openPanesIn(WidgetTester tester, Daemon d, PanesOpen open) async {
   final c = d.chats['c']!;
   if (open.side) c.side.value = ChatState('s', '/Users/me')..title = 'Side';
-  if (open.files) filesChats.value = {...filesChats.value, 'c'};
+  if (open.files && !filesOpen(c)) toggleFiles(c);
   for (var i = 0; i < open.previews; i++) {
     c.openInFiles(['PLAN.md', 'auth/redirect.go', 'NOTES.md'][i % 3]);
   }

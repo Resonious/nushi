@@ -342,12 +342,9 @@ jobs:
           cache-dependency-path: |
             go.sum
             go.mod
-      # npm's install runs under bubblewrap on Linux (internal/npm's tests run it); Ubuntu's AppArmor denies it
-      # unprivileged user namespaces unless that rule is off.
       - run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends bubblewrap dbus-daemon libglib2.0-bin gnupg openssh-client procps util-linux
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sudo apt-get install -y --no-install-recommends dbus-daemon libglib2.0-bin gnupg openssh-client procps util-linux
       - run: make test-go
       # go.mod and go.sum name what the code imports, no more and no less.
       - if: ${{ !cancelled() }}

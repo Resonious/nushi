@@ -62,6 +62,11 @@ func TestToggleAsksClaudeAndReadsItBack(t *testing.T) {
 		toggle.Request.ServerName != "web" || toggle.Request.Enabled {
 		t.Errorf("input:\n%s", in)
 	}
+	// Claude reads these lines: the bytes as written, field order included.
+	if want := `{"type":"control_request","request_id":"init","request":{"subtype":"initialize"}}` + "\n" +
+		`{"type":"control_request","request_id":"toggle","request":{"enabled":false,"serverName":"web","subtype":"mcp_toggle"}}` + "\n"; string(in) != want {
+		t.Errorf("input:\n got %s\nwant %s", in, want)
+	}
 	servers, _ := Claude{}.Servers(folder)
 	if len(servers) != 2 || !servers[0].Off || servers[0].OffBy != "" || servers[1].Off {
 		t.Errorf("after turning web off: %+v", servers)

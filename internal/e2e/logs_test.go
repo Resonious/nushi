@@ -91,7 +91,7 @@ func TestNothingPrivateLogged(t *testing.T) {
 	terms := terminals.New(startSh, "sh", svc, hub.Publish)
 	svc.UseTerminals(terms)
 	srvs := newServers(svc, filepath.Join(data, "servers.json"), hub.Publish)
-	srv := httptest.NewServer(api.WithToken("tok", api.New(api.Services{Chats: svc, Agents: agents.New(nil, nil, shellenv.Off(os.Environ()), "", nil), Terms: terms, Hub: hub,
+	srv := httptest.NewServer(api.WithToken("tok", api.New(api.Services{Chats: svc, Agents: agents.New(nil, nil, shellenv.Off(os.Environ())), Terms: terms, Hub: hub,
 		Memory: memory.New(svc), Settings: st, Servers: srvs})))
 	follow, unfollow := context.WithCancel(context.Background())
 	followed := make(chan struct{})

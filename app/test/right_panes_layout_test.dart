@@ -13,10 +13,8 @@ import 'package:nushi/chats/chat_view.dart';
 import 'package:nushi/chats/details_panel.dart';
 import 'package:nushi/chats/side_chat.dart';
 import 'package:nushi/controls/controls.dart' show MenuField;
-import 'package:nushi/files/file_view.dart';
 import 'package:nushi/files/files_bar.dart';
 import 'package:nushi/files/files_pane.dart';
-import 'package:nushi/files/files_tree.dart';
 import 'package:nushi/files/pane_tabs.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
@@ -152,14 +150,29 @@ void main() {
               expect(tester.takeException(), isNull);
               expectTextInside(tester, width);
               final area = _rect(tester, find.byType(Pane));
+              // Where two or more would lie over the transcript, the ones
+              // opened earliest (here the leftmost) give way.
+              var specs = kind.specs;
+              var types = kind.types;
+              bool over(List<PaneSpec> panes) => chatFit(
+                room: area.width,
+                panes: panes,
+                saved: const {},
+                wantRail: false,
+              ).over;
+              while (specs.length > 1 && over(specs)) {
+                expect(find.byType(types.first), findsNothing);
+                specs = specs.sublist(1);
+                types = types.sublist(1);
+              }
               final fit = chatFit(
                 room: area.width,
-                panes: kind.specs,
+                panes: specs,
                 saved: const {},
                 wantRail: true,
               );
               final panes = [
-                for (final t in kind.types) _rect(tester, find.byType(t)),
+                for (final t in types) _rect(tester, find.byType(t)),
               ];
               final header = _rect(tester, find.byType(ChatHeader));
               final menu = _rect(tester, find.byTooltip('Chat menu'));
@@ -194,7 +207,7 @@ void main() {
                 expect(p.top, area.top);
                 expect(p.bottom, area.bottom);
               }
-              for (final t in kind.types) {
+              for (final t in types) {
                 final row = _rect(tester, _topRow(find.byType(t)));
                 expect(row.top, header.top);
                 expect(row.bottom, header.bottom);
@@ -235,7 +248,7 @@ void main() {
               }
               // Each pane's buttons in its own top row, none of them in the
               // chat's header; one top row each, nothing under it a header.
-              for (final t in kind.types) {
+              for (final t in types) {
                 final pane = find.byType(t);
                 final row = _rect(tester, _topRow(pane));
                 expect(row.top, _rect(tester, pane).top);
@@ -487,9 +500,12 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
-  testWidgets("a chat narrower than its panes' least widths narrows them, "
-      'Files first, none past its left edge', (tester) async {
-    // 732 for the chat: the side chat, Files and the browser need 1100.
+  testWidgets("a chat narrower than its panes' least widths: the ones "
+      'opened earliest give way, kept open, and are back once there is room', (
+    tester,
+  ) async {
+    // 732 for the chat: the side chat, Files and the browser need 1460
+    // beside the transcript; the browser alone, opened last, needs 660.
     browserFakes();
     final (d, _) = await panesApp(
       tester,
@@ -498,33 +514,32 @@ void main() {
       open: _open(side: true, files: true, previews: 1, browser: 1),
     );
     expect(tester.takeException(), isNull);
+    expect(find.byType(SideChat), findsNothing);
+    expect(find.byType(FilesPane), findsNothing);
     final area = _rect(tester, find.byType(Pane));
-    final panes = [
-      for (final t in [SideChat, FilesPane, BrowserPane])
-        _rect(tester, find.byType(t)),
-    ];
-    expect(panes.first.left, area.left);
-    for (var i = 1; i < panes.length; i++) {
-      expect(panes[i].left, closeTo(panes[i - 1].right, 0.01));
-    }
-    expect(panes.last.right, area.right);
-    // Each to the least its rows hold (240, 200, 300: Files gives the
-    // most), then all by the same share of that: 732 of 740.
-    for (final (i, least) in [240.0, 200.0, 300.0].indexed) {
-      expect(panes[i].width, closeTo(least * 732 / 740, 0.01));
-    }
-    // Inside Files, under its viewer's least, the tree has given all its
-    // width to the viewer, and with none left it isn't there (ADR 0123).
-    final files = panes[1].width;
-    expect(find.byType(FilesTree), findsNothing);
-    expect(_rect(tester, find.byType(FileView)).width, closeTo(files, 0.01));
-    // Wider, they're back at their least or more.
+    final browser = _rect(tester, find.byType(BrowserPane));
+    expect(browser.right, area.right);
+    expect(browser.width, greaterThanOrEqualTo(ChatPanes.browser.min));
+    expect(
+      browser.left - area.left,
+      greaterThanOrEqualTo(ChatView.leastBesideWide),
+    );
+    final c = d.chats['c']!;
+    expect(c.side.value, isNotNull);
+    expect(filesOpen(c), isTrue);
+    // Wider, all three are back, each at its least or more.
     viewport(tester, Size(windowFor(1500, sidebar: true), 900));
     await tester.pumpAndSettle();
-    expect(
-      _rect(tester, find.byType(SideChat)).width,
-      greaterThanOrEqualTo(300),
-    );
+    for (final (t, spec) in [
+      (SideChat, ChatPanes.side),
+      (FilesPane, ChatPanes.files),
+      (BrowserPane, ChatPanes.browser),
+    ]) {
+      expect(
+        _rect(tester, find.byType(t)).width,
+        greaterThanOrEqualTo(spec.min),
+      );
+    }
     expect(tester.takeException(), isNull);
     await closeView(tester, d);
   }, variant: onMac);
@@ -580,9 +595,10 @@ void main() {
       'tucked',
     ),
     // The side chat, Files and the browser want 2120 of the chat's room
-    // and need 1460, each at its least: at 1700 Files narrows, and at 1100
-    // they lie over the transcript; the sidebar hidden, as in every window
-    // golden.
+    // and need 1460, each at its least: at 1700 Files narrows; the sidebar
+    // hidden, as in every window golden. At 760 Files alone (500, and 360
+    // for the transcript) lies over it; two or more never do, the ones
+    // opened earliest giving way.
     (
       'narrowed',
       1700,
@@ -590,13 +606,7 @@ void main() {
       _open(side: true, files: true, previews: 1, browser: 2),
       'tucked',
     ),
-    (
-      'over',
-      1100,
-      false,
-      _open(side: true, files: true, previews: 1, browser: 2),
-      'over',
-    ),
+    ('over', 760, false, _open(files: true, previews: 1), 'over'),
     ('cover', 1700, false, _open(browser: 2), 'cover'),
     // 704 for the chat: the preview narrowed to 344 beside it.
     ('720', 720, false, _open(browser: 2), 'tucked'),

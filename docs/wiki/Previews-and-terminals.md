@@ -70,9 +70,9 @@ Blame shows, beside each line number, who last changed that line and when, as gi
 
 From the **Changes** tab, right-click a file and pick **Blame** to open it in the Files pane with Blame on.
 
-Blame is per tab: it's off when a file opens, and stays on for that tab until you close it or quit. It keeps up as the file changes and after each commit; lines you've typed and not saved say **Not committed**.
+Once on, Blame stays on for every file you open in the Files pane, in every chat and after you quit, until you turn it off. A rendered file (Markdown, a page) shows it in its source. It keeps up as the file changes and after each commit; lines you've typed and not saved say **Not committed**.
 
-While it's asked, the path's row says **Blaming…**. A file git has no history for says why instead: **Not in a git repository**, **Ignored by git**, **Not committed yet** (git doesn't track it) or **New file: not committed yet** (staged, not committed). A link, a file that isn't text, one over 1 MB or over 10,000 lines has no blame either, and says so. **Couldn’t blame** shows git's words when you click it.
+While it's asked, the path's row says **Blaming…**. A file git has no history for says why, unless the row already tells of its changed lines or that it's new: **Not in a git repository**, **Ignored by git**, **Not committed yet** (git doesn't track it) or **New file: not committed yet** (staged, not committed). A link, a file that isn't text, one over 1 MB or over 10,000 lines has no blame either, and says so. **Couldn’t blame** shows git's words when you click it.
 
 ## Fold code
 
@@ -132,13 +132,23 @@ Right-click in a file's text in the Files pane to get an editor's menu.
 
 - **Copy**: the selected text.
 - **Copy path**: the file's path with a line, as `docs/roadmap.md:12`: the selection's first line, or the line you clicked.
-- **Quote in reply**: the selected lines go into the chat's message box as a quote, with the file and line numbers. Type your message under it and send.
+- **Quote in reply**: the selected text goes into the chat's message box as a quote, with the file and line numbers. Type your message under it and send.
 - **Find…** (⌘F): find in the file.
 - **Fold all** and **Unfold all**, in a file that shows read-only (see below).
 - **Show blame** or **Hide blame**: turns Blame on or off, as the clock button does.
 - **Show in Finder** (Show in Folder on Linux, Show in Explorer on Windows) and **Open in your editor**, your default text editor.
 
 While you're editing, **Cut** and **Paste** are there too. Copy, Cut and Quote in reply need a selection. Right-clicking inside your selection keeps it; in a read-only file, right-clicking outside it moves the cursor there, as in any text field.
+
+## Quote part of a file
+
+Select text in a file in the Files pane, as you would in the chat, to comment on just that part.
+
+1. Select the text with the mouse. **Quote** shows over it.
+2. Click **Quote** (or press **Q** in a file that shows read-only), and write your comment.
+3. Press Return. The selected text, its file and line numbers, and your comment go into the chat's message box as one quote, to send with your next message.
+
+You stay in the file, so you can select more and add another. Esc closes the box without adding anything. Quote isn't offered in an archived chat, which has no message box.
 
 ## Find in a file
 
@@ -166,11 +176,23 @@ The browser's tabs sit in its top row, level with the chat's header. The bar und
 
 1. The details panel hides itself. It comes back on its own as soon as there's room (a wider window, or a narrower or closed pane). Its button stays lit, because you still want it. Press the button to hide the panel for good.
 2. The panes get narrower, the widest first. In the Files pane, the open file gets narrower first, then the tree. The widths you dragged them to come back once there's room.
-3. When every pane is as narrow as it can be, the panes cover the chat's right side, still from the top of the window to the bottom.
+3. When two or more panes still don't fit beside the chat, the ones you opened earliest step aside, so the chat keeps its width. They stay open: each comes back once there's room, or when you open it again (its card, its button or its key); a button whose pane stepped aside isn't lit. A side chat that stepped aside shows as **Side chat** in the chat's header when the header has room; click it, press ⇧⌘B, or pick **Show the side chat** in the chat's ⋯ menu to bring it back.
+4. When a single pane doesn't fit, it covers the chat's right side, still from the top of the window to the bottom.
 
 In a very narrow window the details panel can't show at all, and its button is off.
 
-If your project lists dev servers in a launch file (`.claude/launch.json` or `.agents/launch.json`), the **Servers** button starts and stops them. **Logs** shows a server's output. A server marked **Agent can't name it** has a name the agent can't use. Names may use only letters, digits and `: _ . -`. Start that server from the menu, or rename it in the launch file.
+If your project lists dev servers in a launch file (`.claude/launch.json` or `.agents/launch.json`), the **Servers** button starts and stops them. The menu follows the file: an edit, yours or the agent's, shows in it at once. A running server holds a Nushi update. If you press **Restart now** on the update bar, Nushi starts the servers again after it restarts, with fresh logs; Restart daemon with no update waiting starts none. **Logs** shows a server's output. A server marked **Agent can't name it** has a name the agent can't use. Names may use only letters, digits and `: _ . -`. Start that server from the menu, or rename it in the launch file.
+
+Two settings go on an entry in the launch file, inside a `"nushi"` object. Claude desktop ignores it.
+
+- `"nushi": {"noTab": true}`: starting the server opens no tab. Click its name in the menu to open one, or look at it in your own browser.
+- `"nushi": {"noPort": true}`: for a worker or queue consumer that listens on no port. It shows as running while it runs, and opens no tab.
+
+```json
+{ "name": "mail-queue", "runtimeExecutable": "pnpm", "runtimeArgs": ["run", "worker"], "nushi": { "noPort": true } }
+```
+
+A server whose entry names no port gets 3000, a guess. If nothing answers there, its row says **No answer on guessed port 3000** in grey. Add a `"port"` to the entry, or `"noPort"` if it has none.
 
 ## Open a terminal
 

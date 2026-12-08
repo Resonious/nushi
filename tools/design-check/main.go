@@ -118,7 +118,7 @@ const corner = "a corner as a number: NushiTheme.tag, control, card, panel or pi
 
 func main() {
 	os.Exit(dartcheck.Run("design-check", "Use the shared piece (docs/design.md), or keep a deliberate use with `// design: <why>` "+
-		"on its line or alone on the line above.", check))
+		"on its line or alone on the line above.", os.Args[1:], check))
 }
 
 // check lists the lines that go around a shared piece in the Dart files

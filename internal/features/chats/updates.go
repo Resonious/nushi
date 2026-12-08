@@ -307,8 +307,8 @@ func (c *chat) chunkLocked(kind model.ItemKind, m *acp.ContentChunk, parent stri
 		return
 	}
 	item := model.Item{ID: id, Kind: kind, Text: text, Images: images, Parent: parent}
-	if s, ok := m.Meta[model.SentMeta].(string); ok && c.muted && kind != model.Thought {
-		item.Sent, _ = time.Parse(time.RFC3339Nano, s) // a zero time if it isn't one: not known
+	if c.muted && kind != model.Thought {
+		item.Sent = model.SentAt(m.Meta) // a zero time when not told: not known
 	}
 	c.unnotedLocked(&item)
 	c.readToSubagentLocked(&item)
@@ -355,7 +355,7 @@ func (c *chat) agentNoticeLocked(n model.AgentNotice) {
 // toolCallLocked adds what the agent tells of a tool call beyond ACP (see
 // ToolReader), and where the main agent works once it completes (see
 // worksInLocked).
-func (c *chat) toolCallLocked(it *model.Item, meta map[string]any, input json.RawMessage) (ownText bool) {
+func (c *chat) toolCallLocked(it *model.Item, meta Meta, input json.RawMessage) (ownText bool) {
 	own := c.kind.toolReader != nil && c.kind.toolReader.ToolCall(it, meta, input)
 	c.worksInLocked(it, meta)
 	return own

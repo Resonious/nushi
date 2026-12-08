@@ -23,7 +23,7 @@ void main() {
       variant: onMac,
       (tester) async {
         viewport(tester, const Size(520, 520));
-        final d = await FakeDaemon([
+        final d = await (FakeDaemon([
           chat('a', 'claude', 'Wire the parcel', folder: '/Users/me/parcel'),
           chat(
             'b',
@@ -32,7 +32,7 @@ void main() {
             folder: '/Users/me/parcel',
             age: 1,
           ),
-        ]).connect(tester);
+        ])..jiraSites = [aJiraSite()]).connect(tester);
         await tester.pumpWidget(
           themed(
             Align(

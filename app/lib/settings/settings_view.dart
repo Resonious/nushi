@@ -93,17 +93,11 @@ class _SettingsViewState extends State<SettingsView> {
     SettingsSection.usage => UsageSection(daemon: daemon),
     SettingsSection.remote => SettingsPage(
       title: s.title,
-      children: [RemoteSection(daemon.client)],
+      children: [RemoteSection(daemon.client, daemon: daemon)],
     ),
     SettingsSection.agents => SettingsPage(
       title: s.title,
-      children: [
-        AgentsPage(
-          daemon.client,
-          marked: daemon.settingsOpen?.agent,
-          settings: _settings,
-        ),
-      ],
+      children: [AgentsPage(daemon.client, marked: daemon.settingsOpen?.agent)],
     ),
     SettingsSection.mcp => McpView(
       daemon: daemon,

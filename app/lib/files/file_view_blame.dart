@@ -12,12 +12,12 @@ extension ShownBlame on ShownFile {
   MenuEntry? blameEntry() =>
       blames ? MenuEntry(blame.toggleLabel, onPick: toggleBlame) : null;
 
-  /// Turns its Blame on or off; on, a rendered file shows its Source,
-  /// where the lines are.
+  /// Turns Blame on or off for every file the Files pane shows; on, a
+  /// rendered file shows its Source, where the lines are.
   void toggleBlame() {
     final on = !blame.on;
     if (on && !showsSource && switches) showSource(on: true);
-    blame.turn(on: on);
+    filesBlame.value = on;
   }
 
   /// [blame]'s answer for a view, its press opening a line's commit;

@@ -33,7 +33,7 @@ func Tools(t *tools.Service) http.Handler {
 			if list == nil {
 				list = []tools.Tool{}
 			}
-			out = map[string]any{"tools": list, "instructions": instructions}
+			out = toolsList{Instructions: instructions, Tools: list}
 		case "/tools/call":
 			var req struct {
 				Name      string          `json:"name"`
@@ -51,7 +51,7 @@ func Tools(t *tools.Service) http.Handler {
 			if err != nil {
 				text = err.Error()
 			}
-			out = map[string]any{"text": text, "isError": err != nil}
+			out = toolCalled{IsError: err != nil, Text: text}
 		default:
 			http.NotFound(w, r)
 			return
@@ -59,4 +59,18 @@ func Tools(t *tools.Service) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(out) // a failed write is the client gone
 	})
+}
+
+// toolsList is /tools/list's answer: the sets' instructions and the
+// chat's tools (mcpserver's daemon reads it).
+type toolsList struct {
+	Instructions string       `json:"instructions"`
+	Tools        []tools.Tool `json:"tools"`
+}
+
+// toolCalled is /tools/call's answer: the tool's text, or its error's,
+// and which.
+type toolCalled struct {
+	IsError bool   `json:"isError"`
+	Text    string `json:"text"`
 }

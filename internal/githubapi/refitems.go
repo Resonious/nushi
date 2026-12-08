@@ -197,7 +197,7 @@ func (c *Client) Items(ctx context.Context, refs []model.GitHubRef) ([]model.Git
 	repos := map[string]string{} // owner/name in lower case to its alias
 	var order []string
 	where := make([]at, len(refs))
-	vars := map[string]any{}
+	vars := itemsVars{}
 	var params []string
 	byRepo := map[string][]string{}
 	for i, r := range refs {
@@ -211,11 +211,11 @@ func (c *Client) Items(ctx context.Context, refs []model.GitHubRef) ([]model.Git
 			alias = fmt.Sprintf("r%d", len(repos))
 			repos[key] = alias
 			order = append(order, key)
-			vars[alias+"o"], vars[alias+"n"] = owner, name
+			vars[alias+"o"], vars[alias+"n"] = repoPart(owner), repoPart(name)
 			params = append(params, fmt.Sprintf("$%so: String!, $%sn: String!", alias, alias))
 		}
 		item := fmt.Sprintf("i%d", i)
-		vars[item] = r.Number
+		vars[item] = itemNumber(r.Number)
 		params = append(params, fmt.Sprintf("$%s: Int!", item))
 		where[i] = at{alias, item}
 		byRepo[key] = append(byRepo[key], fmt.Sprintf("    %s: issueOrPullRequest(number: $%s) { __typename ...ItemPull ...ItemIssue }", item, item))
@@ -251,7 +251,7 @@ func (c *Client) Items(ctx context.Context, refs []model.GitHubRef) ([]model.Git
 
 // itemsQuery runs Items' query, without the checks' counts on a host that
 // refused them.
-func (c *Client) itemsQuery(ctx context.Context, query string, vars map[string]any, out any) error {
+func (c *Client) itemsQuery(ctx context.Context, query string, vars itemsVars, out any) error {
 	return c.countedQuery(ctx, func(counts bool) string {
 		if counts {
 			return withItems(query, counted)
@@ -263,7 +263,7 @@ func (c *Client) itemsQuery(ctx context.Context, query string, vars map[string]a
 // countedQuery runs the query ask makes, with the checks' counts unless
 // the host refused them (remembered for the client), when it's asked
 // again without them.
-func (c *Client) countedQuery(ctx context.Context, ask func(counts bool) string, vars map[string]any, out any) error {
+func (c *Client) countedQuery(ctx context.Context, ask func(counts bool) string, vars, out any) error {
 	if !c.noCounts.Load() {
 		_, err := c.graphql(ctx, ask(true), vars, out)
 		var api *APIError

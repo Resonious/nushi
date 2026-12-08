@@ -10,7 +10,8 @@ import 'package:nushi/transcript/vim/transcript_vim_table.dart';
 /// command key: there it is [vimCopy]); an app key with ⌘, Control or Alt
 /// (`appOwns`), but Control with a letter that [table] binds (⌃D, ⌃U)
 /// and the app doesn't keep, and ⌃[ (Esc), which the mode takes; Control
-/// or ⌘ and C otherwise; Tab. The command key with C is [vimCopy].
+/// or ⌘ and C otherwise; Tab. The command key with C is [vimCopy], with
+/// Shift too [vimCopyOther].
 /// Letters are named by their logical key (any layout); other keys by the
 /// character typed, ⌥ allowed on the Mac and AltGr on Windows, which type
 /// symbols on other layouts (`{` is ⌥8 on a German Mac). Control is
@@ -25,8 +26,8 @@ VimToken? vimTokenOf(KeyEvent e, VimKeyTable table) {
   final alt = keys.isAltPressed;
   final shift = keys.isShiftPressed;
   if (_modifiers.contains(k) || k == LogicalKeyboardKey.tab) return null;
-  if (k == LogicalKeyboardKey.keyC && cmdPressed() && !alt && !shift) {
-    return (key: vimCopy, char: null);
+  if (k == LogicalKeyboardKey.keyC && cmdPressed() && !alt) {
+    return (key: shift ? vimCopyOther : vimCopy, char: null);
   }
   if (ctrl && !meta && !alt && !shift) {
     if (k == LogicalKeyboardKey.bracketLeft) return (key: vimEsc, char: null);

@@ -127,7 +127,7 @@ final class Diagrams: NSObject, WKNavigationDelegate {
       return nil
     }
     // A store of its own, kept in memory: nothing a browser tab signed in to
-    // reaches it, nor it them (docs/security.md).
+    // reaches it, nor it them (docs/security/web-views.md).
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .nonPersistent()
     let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400), configuration: config)

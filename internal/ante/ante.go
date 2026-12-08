@@ -81,21 +81,28 @@ func warnf(format string, args ...any) {
 	_, _ = fmt.Fprintf(warnTo, "ante-acp: "+format+"\n", args...)
 }
 
-// warnTo is where warnf writes: the bridge's stderr, a buffer in a test.
+// warnTo is where warnf writes: the bridge's stderr (ServeBridge's
+// errOut), a buffer in a test.
 var warnTo io.Writer = os.Stderr
 
-// Main runs the bridge on stdin and stdout: the Command.
-func Main() {
+// ServeBridge is the Command: it finds ante and runs the bridge for the
+// client on in and out (the process's stdin and stdout) until the client
+// goes. Its own lines and each host's stderr go to errOut (the process's
+// stderr), which the daemon logs with the chat's attributes. It has no
+// failure to return: one that stops Ante running (not installed, too old)
+// is initialize's error.
+func ServeBridge(in io.Reader, out, errOut io.Writer) {
+	warnTo = errOut
 	cfg := Config{Home: Home()}
 	bin, err := binary()
 	if err == nil {
 		cfg.Version, err = version(bin)
 	}
 	cfg.Problem = err
-	cfg.Spawn = bridged(bin)
+	cfg.Spawn = bridged(bin, errOut)
 	cfg.Catalog = func() ([]provider, error) { return catalog(bin) }
 	cfg.Stored = func() ([]string, error) { return stored(bin) }
-	Serve(os.Stdin, os.Stdout, cfg)
+	Serve(in, out, cfg)
 }
 
 // Home is Ante's own folder: $ANTE_HOME, else ~/.ante.
@@ -210,12 +217,12 @@ func stored(bin string) ([]string, error) {
 // ForkAt says how to fork a session at a message, if the agent is the
 // bridge: its own meta, which cuts after the turn that has the message
 // (Ante forks at an input).
-func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) map[string]any {
+func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) meta {
 	if init.AgentInfo == nil || init.AgentInfo.Name != AgentName {
 		return nil
 	}
-	return func(messageID string) map[string]any {
-		return map[string]any{"ante": map[string]any{"afterMessage": messageID}}
+	return func(messageID string) meta {
+		return anteMeta(forkMeta{AfterMessage: messageID})
 	}
 }
 
@@ -233,7 +240,7 @@ func (Harness) Context(ctx context.Context, call func(ctx context.Context, metho
 		Limit        *int64 `json:"limit_tokens"`
 		Buffer       int64  `json:"compact_buffer_tokens"`
 	}
-	if err := call(ctx, ContextMethod, map[string]string{"sessionId": sessionID}, &r); err != nil {
+	if err := call(ctx, ContextMethod, contextParams{acp.SessionID(sessionID)}, &r); err != nil {
 		return model.ContextUsage{}, err
 	}
 	cats := []model.ContextCategory{{Name: "System prompt", Tokens: r.SystemPrompt}, {Name: "System tools", Tokens: r.SystemTools},

@@ -28,9 +28,18 @@ import (
 
 func userConfig() string { return filepath.Join(omp.AgentDir(), "config.yml") }
 
+// settings is a config.yml as the yaml package decodes it into plain
+// values. The file is omp's, of any keys and shapes: a switch of another
+// type reads as unset rather than failing the read, and an edit is
+// checked by comparing all of it before and after (only), so it stays an
+// open map. Its switches and lists are read through skills, boolKey and
+// listKey, by key, a value of another type read as unset; only sets the
+// one list it changes by its key before comparing.
+type settings = map[string]any
+
 // config is your settings and the project's.
 type config struct {
-	project, user         map[string]any
+	project, user         settings
 	projectPath, userPath string
 }
 
@@ -50,8 +59,8 @@ func readConfig(folder string) (config, error) {
 	return c, errors.Join(errs...)
 }
 
-func readYAML(file string, errs []error) (map[string]any, []error) {
-	m := map[string]any{}
+func readYAML(file string, errs []error) (settings, []error) {
+	m := settings{}
 	b, err := jsonsettings.ReadFile(file)
 	if err == nil {
 		err = yaml.Unmarshal(b, &m)
@@ -63,16 +72,28 @@ func readYAML(file string, errs []error) (map[string]any, []error) {
 }
 
 // skills is a file's skills settings.
-func skills(m map[string]any) map[string]any {
-	s, _ := m["skills"].(map[string]any)
+func skills(m settings) settings {
+	s, _ := m["skills"].(settings)
 	return s
+}
+
+// boolKey is m's bool under key, if it has one.
+func boolKey(m settings, key string) (v, ok bool) {
+	v, ok = m[key].(bool)
+	return v, ok
+}
+
+// listKey is m's list under key, nil when it has none.
+func listKey(m settings, key string) []any {
+	l, _ := m[key].([]any)
+	return l
 }
 
 // on is a skills.<key> switch, the project's over yours; every one omp
 // 19 has is on unless set.
 func (c config) on(key string) bool {
-	for _, m := range []map[string]any{c.project, c.user} {
-		if v, ok := skills(m)[key].(bool); ok {
+	for _, m := range []settings{c.project, c.user} {
+		if v, ok := boolKey(skills(m), key); ok {
 			return v
 		}
 	}
@@ -83,21 +104,19 @@ func (c config) on(key string) bool {
 // when it isn't your disabledExtensions.
 func (c config) off(name string) (bool, string) {
 	for _, f := range []struct {
-		m    map[string]any
+		m    settings
 		path string
 	}{{c.project, c.projectPath}, {c.user, c.userPath}} {
-		if v, ok := skills(f.m)["enabled"].(bool); ok && !v {
+		if v, ok := boolKey(skills(f.m), "enabled"); ok && !v {
 			return true, f.path
 		}
-		list, _ := f.m["disabledExtensions"].([]any)
-		if slices.Contains(list, any("skill:"+name)) {
+		if slices.Contains(listKey(f.m, "disabledExtensions"), any("skill:"+name)) {
 			if f.path == c.userPath {
 				return true, ""
 			}
 			return true, f.path
 		}
-		globs, _ := skills(f.m)["ignoredSkills"].([]any)
-		for _, g := range globs {
+		for _, g := range listKey(skills(f.m), "ignoredSkills") {
 			if s, ok := g.(string); ok {
 				if m, _ := path.Match(s, name); m {
 					return true, f.path
@@ -185,12 +204,11 @@ func setDisabled(file, item string, add bool) error {
 // only says after decodes to before with item added to or taken out of
 // disabledExtensions, and nothing else changed.
 func only(before, after []byte, item string, add bool) bool {
-	b, a := map[string]any{}, map[string]any{}
+	b, a := settings{}, settings{}
 	if yaml.Unmarshal(before, &b) != nil || yaml.Unmarshal(after, &a) != nil {
 		return false
 	}
-	list, _ := b["disabledExtensions"].([]any)
-	list = slices.DeleteFunc(slices.Clone(list), func(v any) bool { return v == item })
+	list := slices.DeleteFunc(slices.Clone(listKey(b, "disabledExtensions")), func(v any) bool { return v == item })
 	if add {
 		list = append(list, item)
 	}

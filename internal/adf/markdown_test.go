@@ -141,14 +141,15 @@ func FuzzAttacker(f *testing.F) {
 	f.Add("see!", "https://track.example/p.png", "")
 	f.Fuzz(func(t *testing.T, s, href, lang string) {
 		txt := func(marks ...Mark) Node { return Node{Type: "text", Text: s, Marks: marks} }
-		a := map[string]any{"text": s, "shortName": s, "url": href, "title": s, "id": s, "timestamp": s, "level": s, "order": s, "panelType": s, "extensionKey": s, "alt": s}
-		inline := []Node{txt(), txt(Mark{Type: "link", Attrs: map[string]any{"href": href}}), txt(Mark{Type: "code"}, Mark{Type: "strong"}),
+		v := StringAttr(s)
+		a := Attrs{Text: v, ShortName: v, URL: StringAttr(href), Title: v, ID: v, Timestamp: v, Level: v, Order: v, PanelType: v, ExtensionKey: v, Alt: v}
+		inline := []Node{txt(), txt(Mark{Type: "link", Attrs: Attrs{Href: StringAttr(href)}}), txt(Mark{Type: "code"}, Mark{Type: "strong"}),
 			{Type: "hardBreak"}, {Type: "mention", Attrs: a}, {Type: "emoji", Attrs: a}, {Type: "status", Attrs: a}, {Type: "date", Attrs: a},
 			{Type: "inlineCard", Attrs: a}, {Type: "mediaInline", Attrs: a}, {Type: s, Attrs: a}}
 		p := Node{Type: "paragraph", Content: inline}
 		cell := Node{Type: "tableCell", Content: []Node{p}}
 		item := Node{Type: "listItem", Content: []Node{p, {Type: "bulletList", Content: []Node{{Type: "listItem", Content: []Node{p}}}}}}
-		doc := document(p, Node{Type: "heading", Attrs: a, Content: inline}, Node{Type: "codeBlock", Attrs: map[string]any{"language": lang}, Content: []Node{txt()}},
+		doc := document(p, Node{Type: "heading", Attrs: a, Content: inline}, Node{Type: "codeBlock", Attrs: Attrs{Language: StringAttr(lang)}, Content: []Node{txt()}},
 			Node{Type: "blockquote", Content: []Node{p}}, Node{Type: "panel", Attrs: a, Content: []Node{p}},
 			Node{Type: "bulletList", Content: []Node{item}}, Node{Type: "orderedList", Attrs: a, Content: []Node{item}},
 			Node{Type: "taskList", Content: []Node{{Type: "taskItem", Attrs: a, Content: inline}}},

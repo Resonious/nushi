@@ -18,6 +18,7 @@ import 'package:nushi/motion/motion.dart' show Waits;
 import 'package:nushi/settings/history_table.dart' show diskSize;
 import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/copy_selection_area.dart';
 import 'package:nushi/web/web_page.dart' show openLinkOrSay;
 
 /// How often the issue shown is asked for again.
@@ -200,7 +201,7 @@ class _JiraIssuePaneState extends State<JiraIssuePane> {
       ),
     );
     final kept = updatedLine(_cachedAt, loading: _refreshing, failed: _failed);
-    return SelectionArea(
+    return CopySelectionArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
         children: [

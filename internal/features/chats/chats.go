@@ -224,7 +224,7 @@ type chat struct {
 	steer        bool                  // the agent takes messages into a running turn
 	// forkAt is session/fork's meta to fork at a message, when the agent
 	// can (see Forker).
-	forkAt func(messageID string) map[string]any
+	forkAt func(messageID string) Meta
 	// mcpChanged says the MCP servers changed since the agent started.
 	mcpChanged bool
 	issue      *model.ChatIssue // the Jira issue it was started from; its tools are for it

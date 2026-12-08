@@ -55,11 +55,9 @@ func main() {
 		packages = []string{"app", "packages/markdown"}
 	}
 	if *checkOnly {
-		// dartcheck.Run takes its roots from the command line, the flag left out.
-		os.Args = append(os.Args[:1], packages...)
 		os.Exit(dartcheck.Run("flutter-ui", "Flutter's Material and Cupertino libraries are deprecated: import the package's own "+
 			"flutter_ui.dart, which re-exports them, in their place (go run ./tools/flutter-ui rewrites them; "+
-			"docs/agents/conventions.md's Lint exclusions).", check))
+			"docs/agents/conventions.md's Lint exclusions).", packages, check))
 	}
 	if err := rewriteAll(packages); err != nil {
 		fmt.Fprintln(os.Stderr, "flutter-ui:", err)

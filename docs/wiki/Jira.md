@@ -23,7 +23,7 @@ Nushi checks the token with Jira, then the site's row says **Connected**, with y
 
 ## Open your issues
 
-Press ⌘J, click **Jira** at the bottom of the sidebar, or choose **View › Jira**. Jira takes the chat's place. To go back to your chats, press Esc or click the close button.
+Press ⌘J, click **Jira** at the bottom of the sidebar, or choose **View › Jira**. The sidebar shows **Jira** only once you've added a site. Jira takes the chat's place. To go back to your chats, press Esc or click the close button.
 
 The tabs at the top pick which issues you see:
 

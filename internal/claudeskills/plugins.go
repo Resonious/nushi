@@ -58,7 +58,7 @@ func listPlugins(ctx context.Context, folder, key string) ([]plugin, error) {
 			kept = slices.Delete(kept, i, i+1)
 		}
 		for _, f := range files {
-			if on, ok := f.EnabledPlugins[p.ID].(bool); ok {
+			if on, ok := f.pluginOn(p.ID); ok {
 				p.Enabled = on
 				break
 			}

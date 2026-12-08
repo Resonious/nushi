@@ -135,6 +135,8 @@ Typing Japanese, Chinese or Korean, **⏎** first confirms what the input method
 
 Misspelled words get a dotted underline once you move on from them. Click one for suggestions, or press **⌘;** for the next one; **⏎** takes the first suggestion. The same goes for the boxes where you write to people: comments, replies, reviews and a pull request's description. Turn it off with **Check spelling while typing** in **Settings › General**.
 
+The box shows Markdown as you write it: `**bold**`, `*italic*`, `~~struck~~`, `` `code` ``, `[links](https://example.com)`, headings, quotes and lists. The stars, backticks and brackets fade away once a pair is closed and come back, dimmed, when the cursor is inside it, so you can still edit them. A heading's `#`, a quote's `>` and a list's `-` always show, dimmed. What's sent is exactly what you typed, markers and all. Reviews, replies, comments and a subagent's box do the same.
+
 You don't have to click the box first. Start typing anywhere in the chat and the letters go into the box. (A menu, a dialog or another text field keeps what you type.)
 
 - **Attach files or images**: click the **+** in the box and pick **Add files or photos** (**⌘U**), drop files on the chat, or paste a picture. If the agent can't take pictures, Nushi says so and leaves the picture out.
@@ -169,6 +171,15 @@ With **Enter starts a new line** on, **⌘⏎** queues and **⇧⌘⏎** stops a
 
 Press **Esc**, or click the round red **Stop** button at the end of the box's row. Queued messages wait until you send again. With Vim mode on, press **⌃C** instead (Ctrl+C on Linux and Windows).
 
+## Copy text from a chat
+
+Text you select in a chat copies as Markdown, so code keeps its backticks and a list its markers when you paste it into a prompt, a pull request or a note.
+
+1. Select the text with the mouse (or with Vim mode's keys).
+2. Press **⌘C** (Ctrl+C on Linux), or right-click it and click **Copy**.
+
+To copy it as it shows instead, press **⇧⌘C** (Ctrl+Shift+C on Linux) or click **Copy as shown**. A word you select inside bold text or a code span copies bare, with no markers. To make as shown the default, set **Copy selected text as** to **As shown** in **Settings › General**; then ⇧⌘C and **Copy as Markdown** give the Markdown. A Markdown preview, a GitHub issue or pull request and a Jira issue copy the same way. **Reply** and **Side chat** always quote the Markdown, which is what the agent reads.
+
 ## Select text from the keyboard
 
 With Vim mode on, you can move a cursor through the transcript and select text as in Vim, then copy it, reply to it or ask a side chat about it.
@@ -178,7 +189,7 @@ With Vim mode on, you can move a cursor through the transcript and select text a
 3. Move with `h` `j` `k` `l`, `w` `b` `e`, `0` `$`, `{` `}`, `gg` `G`, or ⌃D and ⌃U, and `f` with a character to jump to it on the line. A number first repeats a move (`3j`). Press `/` to search: type, then press Enter to put the cursor on the match, and `n` or `N` for the next or previous one.
 4. On a folded thing, such as a **Thought** or a tool call's row, press `zo` to open it, `zc` to close it, or `za` or Enter to do either. Inside what's open, `zc` closes it and the cursor goes back to its header.
 5. Press `v` to select characters or `V` to select whole lines, and move to grow the selection. The pill then shows the keys to reply and to ask a side chat.
-6. Press `y` to copy it, `r` to reply to it, or `s` to ask a side chat about it. In Normal mode, `yy` copies the cursor's line.
+6. Press `y` to copy it, `r` to reply to it, or `s` to ask a side chat about it. In Normal mode, `yy` copies the cursor's line. `y` copies as Markdown unless you chose **As shown**; **⇧⌘C** copies the other form.
 7. Press `i` (or click the box) to go back to writing.
 
 With Vim mode on, Esc never stops the agent: ⌃C does. Settings › Keyboard shortcuts lists every Vim key while the setting is on, and you can change any of them there, Esc and ⌃C included: click a row and type the new key, or two keys in turn. A key that clashes with another is refused, with the reason.
@@ -380,7 +391,7 @@ Spend is what the agent reports. On a subscription that's what the API would cha
 - **Two dots mean work goes on in the background.** When a turn has ended but its subagents or commands still run, the chat's dot in the sidebar and on the phone is two dots side by side in the working colour; every few seconds they spin like two droplets, merge into one and split again. Hover over them to see how many tasks run; they're listed in the chat's **Background tasks**.
 - **Idle chats sleep** after 30 minutes: the agent stops, and your next message wakes it. A sleeping chat's row in the sidebar has no dot and is faint and in italics (unless a turn it finished is still unseen); its header says **Asleep**. Change it in **Settings › General › Sleep idle chats**.
 - **Tasks cut short are named.** If a chat's agent stopped while its background tasks ran (you chose **Sleep**, **Reload** or **Restart now** anyway, or the agent crashed), the chat says which when it next opens, once. Claude is told with your next message; Nushi sends nothing itself.
-- **Wake a chat without sending anything**: open its **⋯** (or right-click it in the sidebar) and choose **Wake**, where **Sleep** is while it's awake. The chat shows it's opening, as after a restart; if it can't, it says why and offers what helps: **Try again**, **Move…** when its folder is gone, or **Set up…** when its agent isn't ready.
+- **Wake a chat without sending anything**: open its **⋯** (or right-click it in the sidebar) and choose **Wake**, where **Sleep** is while it's awake. The chat shows it's opening, as after a restart; if it can't, it says why and offers what helps: **Try again**, **Move…** when its folder is gone, or **Agents…** (Settings › Agents) when its agent isn't installed or is too old.
 - **Old chats stay asleep after Nushi restarts.** Looking at one doesn't start its agent. Your next message does, or **Wake**. A chat you used in the hour before the restart wakes when you open it.
 - **An agent that quits says why.** The chat's notice, or the error when a chat can't start, gives how it ended (`exit 1`) and the error line it printed last, with anything that looks like a key masked; when its CLI is a version Nushi wasn't tested with, it also says which versions it was. In **New chat** that agent is dimmed with its reason beside it, on up to two lines; hover over it for all of it. Its whole output is in the daemon's log: **Settings › Logs & advanced › Show logs**.
 - **A dialog that asks something keeps the keys.** While it's open, the app's keys and the menu bar's items do nothing (but Quit), so the chat it names can't change under it. Answer it or press **Cancel** first.

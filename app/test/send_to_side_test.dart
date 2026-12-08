@@ -121,7 +121,9 @@ void main() {
   testWidgets('no side chat: Send to agent as ever, no ▾', (tester) async {
     final d = await _app(tester, side: false);
     expect(_inBar(find.byType(SplitButton)), findsNothing);
-    expect(_inBar(find.byType(Button)), findsOne);
+    // Send to agent's, and Push (the chat's own branch).
+    expect(_inBar(find.byType(Button)), findsNWidgets(2));
+    expect(_inBar(find.byKey(const ValueKey('push'))), findsOne);
     expect(_inBar(find.byIcon(Icons.keyboard_arrow_down)), findsNothing);
     expect(_inBar(find.text('Send to agent (2)')), findsOne);
     expect(

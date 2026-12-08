@@ -125,25 +125,6 @@ abstract final class NushiService {
     nushiv1nushi.ListAgentsResponse.new,
   );
 
-  /// Sets up an agent's adapter (Agent.adapter): installs it into Nushi's
-  /// data folder from the lockfile Nushi pins, or updates it to the pinned
-  /// version. The agent's awake chats sleep just before the new one
-  /// replaces the old. Returns once it's done (5 minutes at most).
-  static const setUpAgent = connect.Spec(
-    '/$name/SetUpAgent',
-    connect.StreamType.unary,
-    nushiv1nushi.SetUpAgentRequest.new,
-    nushiv1nushi.SetUpAgentResponse.new,
-  );
-
-  /// Removes an agent's adapter; its awake chats sleep first.
-  static const removeAgent = connect.Spec(
-    '/$name/RemoveAgent',
-    connect.StreamType.unary,
-    nushiv1nushi.RemoveAgentRequest.new,
-    nushiv1nushi.RemoveAgentResponse.new,
-  );
-
   /// Signs an agent in through its own login (ACP authenticate), one of
   /// the ways an AgentSignIn offers: a short-lived process of the agent,
   /// started as a chat's would be, runs it (Codex opens the browser and
@@ -584,6 +565,37 @@ abstract final class NushiService {
     connect.StreamType.unary,
     nushiv1nushi.CommitStagedRequest.new,
     nushiv1nushi.CommitStagedResponse.new,
+  );
+
+  /// Says which of a file's change blocks are staged, for a file whose
+  /// FileChange.hunks is set. (API 164)
+  static const getHunks = connect.Spec(
+    '/$name/GetHunks',
+    connect.StreamType.unary,
+    nushiv1nushi.GetHunksRequest.new,
+    nushiv1nushi.GetHunksResponse.new,
+  );
+
+  /// Stages the change blocks the user pressed, or unstages them, leaving
+  /// the rest: the index alone is written, never the work tree, and only on
+  /// the user's own ask (ADR 0079). (API 164)
+  static const stageHunks = connect.Spec(
+    '/$name/StageHunks',
+    connect.StreamType.unary,
+    nushiv1nushi.StageHunksRequest.new,
+    nushiv1nushi.StageHunksResponse.new,
+  );
+
+  /// Pushes the folder's branch, and nothing else, as the user's own git
+  /// push: hooks run and their credential helper answers. To its upstream
+  /// (a branch of the same name), or with none to the only remote or
+  /// origin, setting it. Never a force, tags, another branch or a detached
+  /// HEAD. Only the user's own ask (ADR 0079). (API 164)
+  static const pushBranch = connect.Spec(
+    '/$name/PushBranch',
+    connect.StreamType.unary,
+    nushiv1nushi.PushBranchRequest.new,
+    nushiv1nushi.PushBranchResponse.new,
   );
 
   /// Reads one of a folder's files as it is now, as a change that changes
@@ -1093,6 +1105,27 @@ abstract final class NushiService {
     connect.StreamType.unary,
     nushiv1nushi.RevokeDeviceRequest.new,
     nushiv1nushi.RevokeDeviceResponse.new,
+  );
+
+  /// Starts remote access over for a lost or stolen device (ADR 0159): new
+  /// Noise, listen and VAPID keys; every device unpaired but those connected
+  /// now and paired before `lost`, which move over their open channel; a
+  /// pairing under way ended. While a reset is unfinished, finishes it.
+  /// Mac only (API 164).
+  static const resetRemote = connect.Spec(
+    '/$name/ResetRemote',
+    connect.StreamType.unary,
+    nushiv1nushi.ResetRemoteRequest.new,
+    nushiv1nushi.ResetRemoteResponse.new,
+  );
+
+  /// Clears a device's unconfirmed mark: the user says it is theirs (ADR
+  /// 0159). Mac only (API 164).
+  static const markDeviceKnown = connect.Spec(
+    '/$name/MarkDeviceKnown',
+    connect.StreamType.unary,
+    nushiv1nushi.MarkDeviceKnownRequest.new,
+    nushiv1nushi.MarkDeviceKnownResponse.new,
   );
 
   /// Web Push (ADR 0054). The daemon's VAPID public key, for a device's

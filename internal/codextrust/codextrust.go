@@ -4,8 +4,9 @@
 //   - Codex reads a .codex folder in each folder from the project's root
 //     down to the session's cwd (config.toml, rules, hooks.json; for a
 //     linked worktree the main checkout's hooks), loading those of a
-//     trusted project; codex-acp tells Codex to trust every session's cwd
-//     (still so in 2.12.1, read in its source);
+//     trusted project; Nushi's Go agent tells Codex to trust every
+//     session's cwd, as codex-acp did (still so in 2.12.1, read in its
+//     source);
 //   - trust is projects.<path>.trust_level = "trusted" in Codex's
 //     config.toml ($CODEX_HOME, else ~/.codex), the path being the folder,
 //     its project root or its repository's main checkout;
@@ -126,7 +127,7 @@ func configRuns(path string, b []byte) []model.FolderRun {
 			Helper  string   `toml:"http_headers_helper"`
 		} `toml:"mcp_servers"`
 		Env struct {
-			Set map[string]any `toml:"set"`
+			Set map[string]toml.Primitive `toml:"set"` // only the names are shown
 		} `toml:"shell_environment_policy"`
 	}
 	if _, err := toml.Decode(string(b), &cfg); err != nil {

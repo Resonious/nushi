@@ -22,7 +22,7 @@ func TestAllowRacingARevokeLeavesNoGhost(t *testing.T) {
 	s := startRemote(t, t.TempDir(), url)
 	for range 5 {
 		s.mu.Lock()
-		other, err := s.add("other", newKey(t).Public)
+		other, err := s.add("other", newKey(t).Public, false)
 		s.mu.Unlock()
 		testcheck.NoErr(t, err)
 		qr, err := s.StartPairing()
@@ -32,7 +32,7 @@ func TestAllowRacingARevokeLeavesNoGhost(t *testing.T) {
 		conn, code, err := phonePair(t, o, b, o.psk)
 		testcheck.NoErr(t, err)
 		testcheck.Wait(t, "the pairing to show its code", func() bool { p := s.Get().Pairing; return p != nil && p.Code == code })
-		testcheck.NoErr(t, s.ConfirmPairing(code, true))
+		testcheck.NoErr(t, s.ConfirmPairing(code, true, true))
 		testcheck.NoErr(t, s.Revoke(other))
 		buf := make([]byte, 4096)
 		n, _ := conn.Read(buf)
@@ -67,7 +67,7 @@ func TestUnpairDropsWhatTheDeviceOpened(t *testing.T) {
 	s := startRemote(t, t.TempDir(), url)
 	b := newKey(t)
 	s.mu.Lock()
-	id, err := s.add("b", b.Public)
+	id, err := s.add("b", b.Public, false)
 	daemon, key := s.id, s.key.Public
 	s.mu.Unlock()
 	testcheck.NoErr(t, err)

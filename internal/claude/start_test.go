@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"encoding/json"
 	"os"
 	"slices"
 	"testing"
@@ -19,9 +20,10 @@ func TestForkAtNeedsNoName(t *testing.T) {
 		if at == nil {
 			t.Fatalf("%+v: no fork-at", info)
 		}
-		air, _ := at("m1")["jetbrains"].(map[string]any)["air"].(map[string]any)
-		if fork, _ := air["fork"].(map[string]any); fork["messageId"] != "m1" || fork["version"] != 1 {
-			t.Errorf("%+v: fork-at's _meta %v", info, at("m1"))
+		// The agent reads it as written: a wrong shape forks the whole session.
+		got, err := json.Marshal(at("m1"))
+		if want := `{"jetbrains":{"air":{"fork":{"messageId":"m1","version":1}}}}`; err != nil || string(got) != want {
+			t.Errorf("%+v: fork-at's _meta %s, want %s", info, got, want)
 		}
 	}
 }

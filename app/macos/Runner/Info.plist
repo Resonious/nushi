@@ -22,7 +22,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<!-- A browser tab loads any site, plain http too (ADR 0094). This reaches
 	     web views only, all of them: a file's preview still keeps its main
-	     frame on its file, and the diagrams' on mermaid.html (docs/security.md). -->
+	     frame on its file, and the diagrams' on mermaid.html
+	     (docs/security/web-views.md). -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoadsInWebContent</key>

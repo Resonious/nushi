@@ -121,10 +121,7 @@ void main() {
     // Each number left of its card's quote, level with its top.
     for (final (i, r) in _cards.indexed) {
       final quote = tester.getRect(
-        find.ancestor(
-          of: find.text(r.quote),
-          matching: find.byType(QuoteBlock),
-        ),
+        find.byWidgetPredicate((w) => w is QuoteBlock && w.text == r.quote),
       );
       final n = tester.getRect(_number(i + 1));
       expect(n.right, lessThanOrEqualTo(quote.left));

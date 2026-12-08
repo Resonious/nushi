@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:diff_view/diff_view.dart';
+import 'package:find/find.dart' show Found, Query, Search;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_view/markdown_view.dart';
+import 'package:nushi/changes/changes_find.dart';
 import 'package:nushi/changes/diff_find.dart';
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/chats/chat_find.dart';
@@ -254,18 +256,10 @@ void main() {
       'keep a\nnew a\nend\n',
       path: 'f',
     );
-    final doc = diff.document;
-    final hits = findInDiff(
-      diff.lines.lineAt,
-      doc.oldLineCount,
-      doc.newLineCount,
-      'A',
-    );
     expect(
-      [for (final h in hits.steps) (h.side, h.line)],
+      [for (final h in _diffHits(diff, 'A')) (h.side, h.line)],
       [(PaneSide.neu, 0), (PaneSide.old, 1), (PaneSide.neu, 1)],
     );
-    expect([for (final h in hits.also) (h.side, h.line)], [(PaneSide.old, 0)]);
   });
 
   test('a diff is found as every find finds, case folded', () {
@@ -274,14 +268,8 @@ void main() {
       'New İzmir office\nΛΟΓΟΣ\n',
       path: 'f',
     );
-    final doc = diff.document;
     List<(PaneSide, int, int, int)> stepsOf(String query) => [
-      for (final h in findInDiff(
-        diff.lines.lineAt,
-        doc.oldLineCount,
-        doc.newLineCount,
-        query,
-      ).steps)
+      for (final h in _diffHits(diff, query))
         (h.side, h.line, h.start, h.length),
     ];
     expect(stepsOf('OFFICE'), [
@@ -304,4 +292,30 @@ void main() {
     expect(marked.syntax, [0, 3, 1, 3, 6, 9, 9, 3, 2]);
     expect(marked.inner, [3, 6, innerChanged]);
   });
+}
+
+/// The hits of [query] in [diff], in the order its find goes through them,
+/// by one search with no ceiling (a small diff's ends in its first slice).
+List<DiffHit> _diffHits(TextDiff diff, String query) {
+  final doc = diff.document;
+  final haystack = DiffHaystack(
+    diff.lines.lineAt,
+    doc.oldLineCount,
+    doc.newLineCount,
+  );
+  late Found found;
+  Search().start(
+    haystack,
+    Query(query),
+    ceiling: 1 << 30,
+    done: (f) => found = f,
+  );
+  return [
+    for (var i = 0; i < found.hits.length; i++)
+      haystack.hit(
+        found.hits.segment(i),
+        found.hits.start(i),
+        found.hits.end(i),
+      ),
+  ];
 }

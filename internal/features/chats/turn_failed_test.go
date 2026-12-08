@@ -184,7 +184,7 @@ func TestAMessageToASleepingChatGoesBeforeTheHeldQueue(t *testing.T) {
 	agent.release()
 	eventually(t, c, func() bool { return !c.busyLocked() && c.held && len(c.queue) == 1 })
 	agent.failTurns(nil)
-	svc.SleepAgent("claude")
+	testcheck.NoErr(t, svc.Sleep(c.id))
 	eventually(t, c, func() bool { return c.asleep })
 	testcheck.NoErr(t, svc.Prompt(t.Context(), c.id, model.Message{Text: "Continue."}, SendIdle))
 	for n := 2; n <= 3; n++ {

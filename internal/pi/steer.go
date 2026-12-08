@@ -66,7 +66,7 @@ func (s *session) queueSteer(ctx context.Context, text string, images []image) (
 	st := &steered{text: text, taken: make(chan bool, 1)}
 	s.steers = append(s.steers, st) // before the write: pi may bring it in before its answer is read
 	s.mu.Unlock()
-	if err := s.p.call(ctx, map[string]any{"type": "steer", "message": text, "images": images}, nil); err != nil {
+	if err := s.p.call(ctx, steerCmd{Images: images, Message: text}, nil); err != nil {
 		s.mu.Lock()
 		s.steers = slices.DeleteFunc(s.steers, func(o *steered) bool { return o == st })
 		s.mu.Unlock()
@@ -129,7 +129,7 @@ func (s *session) unqueue(t *turn) {
 		Steering []string `json:"steering"`
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), clearWait)
-	err := s.p.call(ctx, map[string]any{"type": "clear_queue"}, &r)
+	err := s.p.call(ctx, clearQueue, &r)
 	cancel()
 	s.mu.Lock()
 	defer s.mu.Unlock()

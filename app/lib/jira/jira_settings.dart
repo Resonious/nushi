@@ -7,6 +7,7 @@ import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.connect.client.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
+import 'package:nushi/jira/jira_set_up.dart';
 import 'package:nushi/native/conventions.dart';
 import 'package:nushi/run_state.dart';
 import 'package:nushi/settings/account_rows.dart';
@@ -94,6 +95,7 @@ class _JiraPageState extends State<JiraPage> {
     }
     final ids = {for (final s in r.sites) s.id};
     _jiraWorks.removeWhere((id, _) => !ids.contains(id));
+    JiraSetUp.of(widget.daemon).saw(r.sites); // the sidebar's Jira row
     if (!mounted) return;
     widget.onSites?.call(r.sites);
     setState(() {

@@ -44,6 +44,18 @@ class _BesideScope extends InheritedWidget {
       glide != old.glide || scene != old.scene || held != old.held;
 }
 
+/// What [Beside] tells a pane: whether it hides [Beside.main], lying
+/// over it or over all. Read without a dependency ([Beside.hidesMainOf]),
+/// so its change rebuilds nothing.
+class _PaneScope extends InheritedWidget {
+  const new({required this.hides, required super.child});
+
+  final bool hides;
+
+  @override
+  bool updateShouldNotify(_PaneScope old) => false;
+}
+
 enum _Slot { main, head, foot }
 
 /// Lays [Beside]'s parts out as its build decided ([besideFit]), measuring

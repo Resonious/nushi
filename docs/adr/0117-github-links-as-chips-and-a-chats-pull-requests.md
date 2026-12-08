@@ -38,7 +38,7 @@ Three things in Claude's desktop app were liked: a pull request or issue link in
 - The daemon keeps an item by its ref: 30 s while open, 10 minutes merged or closed, `unseen` 10 minutes, 1,000 at most; it feeds the states' cache.
 - The app keeps a store a daemon, for the session, not on disk: a chip asks once when first built (quiet: held back while the bucket is under 200), gathered over 250 ms into one call a host; a hover asks again, not quiet, for what's over a minute old. Chips never poll. A chat's rows ask each minute while it's open and at ADR 0059's moments (a push, a turn's end, the window to the front): about a point a minute for three, less than today's whole pull request (about 2).
 - **Enterprise**: a host gh is signed in to, or with a token, works as github.com; one that refuses a field (an old server) is asked again without the check counts, remembered for the host. A host Nushi doesn't know gets no chip and no request.
-- **Others' text**: a title is one line of plain text (`githubapi.plain`), never Markdown, never sent to an agent. A chip asks GitHub, with the user's token, about any repository an agent names; the agent can already do that with `gh`, and nothing goes past the host. `docs/security.md` gets an entry.
+- **Others' text**: a title is one line of plain text (`githubapi.plain`), never Markdown, never sent to an agent. A chip asks GitHub, with the user's token, about any repository an agent names; the agent can already do that with `gh`, and nothing goes past the host. `docs/security/github-and-jira.md` gets an entry.
 
 ## Consequences
 - The rows are a glance, not a work surface: merging, reviewers and threads are a click further, in the tab or the ⋯.

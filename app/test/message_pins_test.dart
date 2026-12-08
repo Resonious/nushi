@@ -245,7 +245,7 @@ void main() {
 
     await over('Done: the relay restarts without dropping a phone.');
     expect(
-      find.byTooltip('Copy as Markdown'),
+      find.byTooltip('Copy message'),
       findsOneWidget,
       reason: 'its actions',
     );

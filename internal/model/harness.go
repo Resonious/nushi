@@ -57,15 +57,15 @@ type HarnessInfo struct {
 	// (docs/facts/claude.md). The notice of such tasks says so only then.
 	TellsUnfinished bool
 	// InitMeta is its _meta beyond ACP in initialize's client capabilities.
-	InitMeta map[string]any
+	InitMeta Meta
 	// SessionMeta is its _meta beyond ACP in session/new, session/load and
 	// session/fork.
-	SessionMeta map[string]any
+	SessionMeta Meta
 	// UltracodeMeta joins SessionMeta (merged, key by key) in the sessions
 	// of a chat with Ultracode on: the agent's standing multi-agent
 	// workflows (Claude Code's ultracode). Nil when the agent has none: the
 	// chat then has no Ultracode option.
-	UltracodeMeta map[string]any
+	UltracodeMeta Meta
 	// Moves says a chat's session can move to another folder: the agent's
 	// session/fork with the new folder as its cwd finds the session
 	// wherever it is (Claude's Go agent in any folder's history, Codex by
@@ -117,10 +117,9 @@ func (n OtherNotes) Replaces(t FieldType) bool {
 // Info is i itself, so a HarnessInfo is a harness.
 func (i HarnessInfo) Info() HarnessInfo { return i }
 
-// AgentRun is what starting an agent takes: its CLI, and with an adapter, the
-// adapter's program and the Node on PATH that runs it; and the environment
+// AgentRun is what starting an agent takes: its CLI, and the environment
 // it starts with.
 type AgentRun struct {
-	CLI, Program, Node string
-	Env                []string
+	CLI string
+	Env []string
 }

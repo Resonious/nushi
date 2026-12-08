@@ -23,6 +23,7 @@ package claudeskills
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -116,7 +117,22 @@ type settings struct {
 	path           string
 	SkillOverrides map[string]string `json:"skillOverrides"`
 	NoBuiltIn      *bool             `json:"disableBundledSkills"`
-	EnabledPlugins map[string]any    `json:"enabledPlugins"`
+	// EnabledPlugins is each plugin's switch by id, as written: read
+	// through pluginOn, as a switch that isn't true or false still names
+	// the plugin.
+	EnabledPlugins map[string]json.RawMessage `json:"enabledPlugins"`
+}
+
+// pluginOn is the plugin id's switch in s, and whether s has one that is
+// true or false.
+func (s settings) pluginOn(id string) (on, ok bool) {
+	switch string(s.EnabledPlugins[id]) {
+	case "true":
+		return true, true
+	case "false":
+		return false, true
+	}
+	return false, false
 }
 
 // settingsFiles are the settings files Claude reads in folder, whose

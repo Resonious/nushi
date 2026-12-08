@@ -45,11 +45,20 @@ type Harness struct{}
 func (Harness) Info() model.HarnessInfo {
 	return model.HarnessInfo{
 		Name: "opencode", Title: "OpenCode", Resume: "opencode --session",
-		InitMeta:     map[string]any{"opencode/child-session-updates": true},
+		InitMeta:     model.Decoded(initMeta{ChildUpdates: true}),
 		OtherSuffix:  "_custom",           // "Type your own answer" after a question
 		OtherNotes:   model.ReplacesOnOne, // its text drops a one-choice question's pick (docs/facts/opencode.md)
 		OwnTurnQuiet: OwnTurnQuiet,
 	}
+}
+
+// meta is an ACP _meta object (model.Meta says why it is an open map).
+type meta = model.Meta
+
+// initMeta is initialize's _meta: ChildUpdates asks opencode for a
+// subagent's updates apart from its parent's (Info).
+type initMeta struct {
+	ChildUpdates bool `json:"opencode/child-session-updates"`
 }
 
 // OwnTurnQuiet is how long opencode's own turn goes with no update before

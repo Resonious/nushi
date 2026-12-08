@@ -149,16 +149,24 @@ type graphqlError struct {
 // opRE finds a GraphQL document's operation and its name.
 var opRE = regexp.MustCompile(`^\s*(query|mutation)\s+([A-Za-z_]\w*)`)
 
-// graphql runs a GraphQL document (one named operation) with vars,
-// decoding its data into out. Errors with no data are an error; an answer
-// with both (an alias that found nothing) keeps the data and returns the
-// errors as partial.
-func (c *Client) graphql(ctx context.Context, doc string, vars map[string]any, out any) (partial []graphqlError, err error) {
+// graphqlRequest is a GraphQL request's body: the operation's name, the
+// document and its variables.
+type graphqlRequest struct {
+	OperationName string `json:"operationName"`
+	Query         string `json:"query"`
+	Variables     any    `json:"variables"`
+}
+
+// graphql runs a GraphQL document (one named operation) with vars, the
+// operation's variables struct (vars.go), decoding its data into out.
+// Errors with no data are an error; an answer with both (an alias that
+// found nothing) keeps the data and returns the errors as partial.
+func (c *Client) graphql(ctx context.Context, doc string, vars, out any) (partial []graphqlError, err error) {
 	m := opRE.FindStringSubmatch(doc)
 	if m == nil {
 		return nil, errors.New("a GraphQL document needs a named operation")
 	}
-	payload, err := json.Marshal(map[string]any{"query": doc, "variables": vars, "operationName": m[2]})
+	payload, err := json.Marshal(graphqlRequest{OperationName: m[2], Query: doc, Variables: vars})
 	if err != nil {
 		return nil, err
 	}

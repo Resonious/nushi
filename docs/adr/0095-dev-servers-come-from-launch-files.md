@@ -2,6 +2,8 @@
 
 Status: accepted, 2026-11-06.
 
+Amended 2026-12-07 (issue 140): the one object of Nushi's own is used, `"nushi": {"noPort": true, "noTab": true}` on an entry, both optional booleans, any other key in it refused so a misspelling shows. `noPort` is a server that listens on no port (a queue's worker): it needs a command and refuses a set `port` and a `url` (a `port` of 0 is unset, as everywhere, and `autoPort` is let be, for Claude desktop's guessed port). `noTab` is a server whose start opens no tab. Claude desktop ignores the object (its parser reads only its own keys, seen in 18.35363.2), so an entry still copies between the apps; there it is a server on Claude's guessed port. `noPort` is in the entry's hash, `noTab` isn't (it changes neither what runs nor how it's checked).
+
 ## Context
 The aim is a browser tab beside the chat showing the project's dev server, as Claude desktop has it, for every agent. Claude desktop keeps a project's servers in `.claude/launch.json` (its format and rules in `docs/facts/claude.md`), committed with the repository, which it reads and also writes when it detects servers. Nushi runs six agents; `.agents/` is already the folder several of them share (ADR 0052), and writing into `.claude/` for a Codex-only repository would be odd. Other tools' files (VS Code's `.vscode/launch.json`, Cursor's, Conductor's) describe debuggers or generic tasks, not servers.
 

@@ -103,9 +103,20 @@ class NushiTheme extends ThemeExtension<NushiTheme> {
 
   /// The family the app's text is set in, and what follows it: the bundled
   /// font after a picked one, so text still draws when that one is gone or
-  /// lacks a glyph; nothing after the bundled one itself.
+  /// lacks a glyph; nothing after the bundled one itself (in tests,
+  /// [debugUiFallback] after either).
   String get uiFamily => uiPicked ?? uiFont;
-  List<String>? get uiFallback => uiPicked == null ? null : const [uiFont];
+  List<String>? get uiFallback {
+    final extra = debugUiFallback;
+    if (uiPicked == null) return extra;
+    return extra == null ? const [uiFont] : [uiFont, ...extra];
+  }
+
+  /// Tests: families the app's text falls back to for what its fonts
+  /// lack, as [debugCodeFallback] is for code: a render of Japanese or
+  /// emoji in prose names fonts it loaded here; null in the app.
+  @visibleForTesting
+  static List<String>? debugUiFallback;
 
   /// The same for code, and [debugCodeFallback] after it.
   String get codeFamily => codePicked ?? codeFont;

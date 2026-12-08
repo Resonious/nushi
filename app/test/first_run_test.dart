@@ -55,12 +55,17 @@ void main() {
       final site = tester.getTopLeft(find.text('site')).dy;
       expect(nushi, lessThan(site));
       expect(find.text('old'), findsNothing);
-      for (final row in ['Jira', 'GitHub', 'Settings']) {
+      for (final row in ['GitHub', 'Settings']) {
         expect(
           find.descendant(of: find.byType(Sidebar), matching: find.text(row)),
           findsOne,
         );
       }
+      // No Jira site yet: no Jira row.
+      expect(
+        find.descendant(of: find.byType(Sidebar), matching: find.text('Jira')),
+        findsNothing,
+      );
       await render(
         tester,
         find.byType(NushiApp),

@@ -206,26 +206,46 @@ func only(before, after []byte, id string, add bool) bool {
 	if !okB || !okA || bytes.Count(before, []byte("/")) != bytes.Count(after, []byte("/")) {
 		return false
 	}
-	item := map[string]any{"action": "skill.use", "resource": id, "effect": "deny"}
-	had, _ := b["policies"].([]any)
-	left := slices.DeleteFunc(slices.Clone(had), func(v any) bool { return reflect.DeepEqual(v, any(item)) })
-	_, kept := a["policies"]
-	want := maps.Clone(b)
+	var item any // the entry as the file reads back
+	_ = json.Unmarshal([]byte(entry(id)), &item)
+	had, _ := policies(b)
+	left := slices.DeleteFunc(slices.Clone(had), func(v any) bool { return reflect.DeepEqual(v, item) })
+	_, kept := policies(a)
+	want := b
 	switch {
 	case add:
-		want["policies"] = append(slices.Clone(had), any(item))
+		want = withPolicies(b, append(slices.Clone(had), item), true)
 	case len(left) == len(had): // none of Nushi's in it
 	case len(left) > 0 || kept:
-		want["policies"] = left
+		want = withPolicies(b, left, true)
 	default:
-		delete(want, "policies")
+		want = withPolicies(b, nil, false)
 	}
 	return reflect.DeepEqual(a, want)
 }
 
 // decoded is a config file's text as plain JSON reads it
-// (opencode.ParseConfig).
-func decoded(text []byte) (map[string]any, bool) {
+// (opencode.ParseConfig): an open object, as the file is opencode's and
+// only compares whole.
+func decoded(text []byte) (opencode.Config, bool) {
 	m, err := opencode.ParseConfig(text)
 	return m, err == nil
+}
+
+// policies is c's "policies" list, and whether c has the key at all.
+func policies(c opencode.Config) (list []any, has bool) {
+	v, has := c["policies"]
+	list, _ = v.([]any)
+	return list, has
+}
+
+// withPolicies is a copy of c with list as its "policies", or with none
+// when has is false.
+func withPolicies(c opencode.Config, list []any, has bool) opencode.Config {
+	out := maps.Clone(c)
+	delete(out, "policies")
+	if has {
+		out["policies"] = list
+	}
+	return out
 }

@@ -9,6 +9,7 @@ import 'package:nushi/changes/changes_view.dart';
 import 'package:nushi/controls/controls.dart';
 import 'package:nushi/controls/hover_card.dart';
 import 'package:nushi/daemon/daemon.dart';
+import 'package:nushi/editor/blame.dart' show NoBlame;
 import 'package:nushi/editor/change_mark_column.dart';
 import 'package:nushi/editor/change_marks.dart';
 import 'package:nushi/editor/line_changes.dart';
@@ -18,6 +19,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/preview/preview_path.dart';
+import 'package:nushi/settings/settings.dart' show filesBlame;
 import 'package:sumi/sumi.dart' show CodeText;
 
 import 'change_marks_test.dart' show changeBase, changeShown;
@@ -205,6 +207,28 @@ void main() {
     expect(find.text('Not in main'), findsOneWidget);
     await endEditor(tester, d);
   }, variant: onMacEngines);
+
+  testWidgets('Blame kept on: the marks say their word first, and why '
+      'there is no blame only where they have none', (tester) async {
+    filesBlame.value = true;
+    final (d, _) = await _open(
+      tester,
+      open: ['new.go'],
+      answer: (input) => switch (input) {
+        GetBlameRequest() => GetBlameResponse(noneReason: 'untracked'),
+        _ => _onBranch(input),
+      },
+    );
+    expect(_status('New file'), findsOneWidget);
+    expect(find.text(NoBlame.untracked.label), findsNothing);
+
+    // README.md the chat didn't write: no word from the marks.
+    chatC(d).openInFiles('README.md');
+    chatC(d).files.showSource('README.md', on: true);
+    await tester.pumpAndSettle();
+    expect(_status(NoBlame.untracked.label), findsOneWidget);
+    await endEditor(tester, d);
+  }, variant: onMac);
 
   testWidgets('a changed file: marks in its editor, and how many lines '
       'since what on its path row', (tester) async {

@@ -10,12 +10,14 @@ import 'package:markdown_view/markdown_view.dart';
 // the fences tests are about.
 
 /// The files of the tests about nested fences, whose strings nest on
-/// purpose.
+/// purpose: a selection's copy of same-length nested fences, as drawn,
+/// among them.
 const _nesting = {
   'fences_samples.dart',
   'fences_test.dart',
   'fences_corpus_test.dart',
   'nested_fences_test.dart',
+  'copy_code_tables_test.dart',
 };
 
 /// The string literals of Dart [source], adjacent ones joined as Dart

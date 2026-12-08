@@ -172,7 +172,7 @@ class TreeRowView extends StatelessWidget {
         Flexible(
           child: Text(
             // Anyone's name: its bidi marks show, so it can't pose as
-            // another (docs/security.md).
+            // another (docs/security/daemon.md).
             plainPath(r.name),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

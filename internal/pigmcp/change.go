@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 
 	"github.com/afrase/nushi/internal/jsonsettings"
@@ -31,11 +32,11 @@ func (c PiG) edit(folder, scope string, change func(servers map[string]json.RawM
 				return errors.New("mcpServers isn't an object")
 			}
 		}
-		before := decoded(servers)
+		before := maps.Clone(servers) // a change replaces a server's value, never edits it in place
 		if err := change(servers); err != nil {
 			return err
 		}
-		if reflect.DeepEqual(decoded(servers), before) {
+		if sameServers(servers, before) {
 			return errUnchanged
 		}
 		b, err := json.Marshal(servers)
@@ -57,18 +58,22 @@ func (c PiG) edit(folder, scope string, change func(servers map[string]json.RawM
 	return err
 }
 
-// decoded is servers as values, to compare by what they say rather than
-// how they're spelled.
-func decoded(servers map[string]json.RawMessage) map[string]any {
-	out := make(map[string]any, len(servers))
-	for name, raw := range servers {
-		var v any
-		if json.Unmarshal(raw, &v) != nil {
-			v = string(raw)
-		}
-		out[name] = v
+// sameServers says a and b hold the same servers with the same configs,
+// compared by what they say rather than how they're spelled.
+func sameServers(a, b map[string]json.RawMessage) bool {
+	return maps.EqualFunc(a, b, func(x, y json.RawMessage) bool {
+		return reflect.DeepEqual(decodedValue(x), decodedValue(y))
+	})
+}
+
+// decodedValue is a server's config as a value: any JSON PiG takes, or
+// its text when it isn't JSON.
+func decodedValue(raw json.RawMessage) any {
+	var v any
+	if json.Unmarshal(raw, &v) != nil {
+		return string(raw)
 	}
-	return out
+	return v
 }
 
 // Add adds a server to your file or the project's; a name already there

@@ -11,6 +11,7 @@ import 'package:nushi/editor/line_changes.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/preview/preview.dart' show FileWatch;
+import 'package:nushi/settings/settings.dart' show filesBlame;
 
 // Who last changed each line of a file the Files pane shows (issue #78):
 // asked of the daemon (GetBlame) while the file's Blame is on, again as
@@ -79,16 +80,26 @@ final class Blamed {
 
 /// A shown file's blame ([value]; null while its Blame is off), and what
 /// its path row says of it: a quiet "Blaming…" while the first answer takes
-/// a moment ([slow]), or why there is none ([none]). It asks only while
-/// Blame is on for the file's tab (`FileTabs.blamed`), as it turns on, as
-/// the file changes on disk, and as the chat's folder may have moved (a
-/// turn ended, it committed: `ChatChanges.baseMoved`), as the change marks
-/// do (`LineBase`).
+/// a moment ([slow]), or why there is none ([none]). Its Blame is on while
+/// the Files pane's is ([filesBlame]) and the view [shows] lines to blame
+/// (text, its source showing; [source] tells of that changing). Made only
+/// for the file a tab shows, it asks only while on: as it turns on, as the
+/// file changes on disk, and as the chat's folder may have moved (a turn
+/// ended, it committed: `ChatChanges.baseMoved`), as the change marks do
+/// (`LineBase`).
 class FileBlame extends ChangeNotifier implements ValueListenable<Blamed?> {
-  new(this.daemon, this.chat, this.watch, this.path) {
-    _on = chat.files.blamed.value.contains(path);
+  new(
+    this.daemon,
+    this.chat,
+    this.watch,
+    this.path, {
+    required this.shows,
+    required this.source,
+  }) {
+    _on = _wanted;
     _changes = ChatChanges.of(daemon, chat);
-    chat.files.blamed.addListener(_switched);
+    filesBlame.addListener(_switched);
+    source.addListener(_switched);
     watch.addListener(_fileChanged);
     _changes.baseMoved.addListener(_moved);
     if (_on) unawaited(ask());
@@ -100,6 +111,13 @@ class FileBlame extends ChangeNotifier implements ValueListenable<Blamed?> {
 
   /// The file, as its tab names it.
   final String path;
+
+  /// Whether the view shows lines to blame, and what tells of its Source
+  /// showing or not.
+  final bool Function() shows;
+  final Listenable source;
+
+  bool get _wanted => filesBlame.value && shows();
 
   late final ChatChanges _changes;
   bool _on = false;
@@ -128,15 +146,12 @@ class FileBlame extends ChangeNotifier implements ValueListenable<Blamed?> {
   /// Whether the first answer is taking more than a moment ([Waits.slow]).
   bool get slow => _on && _slow && !_loaded;
 
-  /// Turns its Blame on or off, for as long as its tab is open.
-  void turn({required bool on}) => chat.files.blame(path, on: on);
-
   /// What turning it on or off says: the files bar's button's tooltip
   /// and the source's right-click menu's row.
   String get toggleLabel => _on ? 'Hide blame' : 'Show blame';
 
   void _switched() {
-    final on = chat.files.blamed.value.contains(path);
+    final on = _wanted;
     if (on == _on) return;
     _on = on;
     _slowly?.cancel();
@@ -152,6 +167,8 @@ class FileBlame extends ChangeNotifier implements ValueListenable<Blamed?> {
   }
 
   void _fileChanged() {
+    final was = _on;
+    _switched(); // it may have turned out not text
     final f = watch.file;
     final sha = f == null || f.missing
         ? null
@@ -160,7 +177,7 @@ class FileBlame extends ChangeNotifier implements ValueListenable<Blamed?> {
         : f.sha256;
     if (sha == _sha) return;
     _sha = sha;
-    if (_on) unawaited(ask());
+    if (was && _on) unawaited(ask()); // turning on asked already
   }
 
   void _moved() {
@@ -238,7 +255,8 @@ class FileBlame extends ChangeNotifier implements ValueListenable<Blamed?> {
   void dispose() {
     _disposed = true;
     _slowly?.cancel();
-    chat.files.blamed.removeListener(_switched);
+    filesBlame.removeListener(_switched);
+    source.removeListener(_switched);
     watch.removeListener(_fileChanged);
     _changes.baseMoved.removeListener(_moved);
     super.dispose();

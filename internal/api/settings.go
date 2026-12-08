@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"maps"
-	"slices"
 	"time"
 
 	"connectrpc.com/connect"
@@ -15,16 +13,13 @@ import (
 )
 
 // Settings are the daemon's own settings (internal/store's settings.json):
-// the debug log, transcripts' copies and, by agent, whether its chats run
-// through Nushi's Go agent (ADR 0142; the agents feature reads it each
-// time an agent's chat starts it, so a change needs no restart). A change
-// is one write, so a request is applied whole or not at all; one that
-// turns the debug log also sets the log's level.
+// the debug log and transcripts' copies. A change is one write, so a
+// request is applied whole or not at all; one that turns the debug log
+// also sets the log's level.
 type Settings interface {
 	DebugLog() bool
 	KeepTranscripts() bool
 	TranscriptDays() int
-	GoAgent(name string) bool
 	ChangeSettings(model.SettingsChange) error
 }
 
@@ -37,7 +32,6 @@ func (s *server) GetSettings(context.Context, *connect.Request[nushiv1.GetSettin
 		on := s.Updates.On()
 		set.CheckUpdates = &on
 	}
-	s.goAgents(set)
 	return connect.NewResponse(&nushiv1.GetSettingsResponse{Settings: set}), nil
 }
 
@@ -53,11 +47,8 @@ func (s *server) SetSettings(_ context.Context, req *connect.Request[nushiv1.Set
 	case set.TranscriptDays != nil && *set.TranscriptDays < 0:
 		return nil, invalid(errors.New("transcript_days can't be negative"))
 	}
-	if err := s.checkGoAgents(set); err != nil {
-		return nil, err
-	}
 	sleep, debug := time.Duration(set.GetSleepAfterMinutes())*time.Minute, set.GetDebugLog()
-	change := model.SettingsChange{SleepAfter: &sleep, DebugLog: &debug, KeepTranscripts: set.KeepTranscripts, GoAgents: s.goAgentsChange(set)}
+	change := model.SettingsChange{SleepAfter: &sleep, DebugLog: &debug, KeepTranscripts: set.KeepTranscripts}
 	if set.TranscriptDays != nil {
 		change.TranscriptDays = new(int(*set.TranscriptDays))
 	}
@@ -74,9 +65,6 @@ func (s *server) SetSettings(_ context.Context, req *connect.Request[nushiv1.Set
 	}
 	if keep := set.KeepTranscripts; keep != nil && *keep != keepWas {
 		slog.Info("transcript copies", "keep", *keep)
-	}
-	for _, name := range slices.Sorted(maps.Keys(change.GoAgents)) {
-		slog.Info("go agent", "agent", name, "on", change.GoAgents[name])
 	}
 	if turned {
 		s.Updates.Turned(*set.CheckUpdates)

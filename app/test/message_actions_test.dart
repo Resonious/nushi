@@ -87,7 +87,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(find.byTooltip('Copy as Markdown'));
+    await tester.tap(find.byTooltip('Copy message'));
     await tester.pump();
     expect(copied, ['Run the suite']);
     await tester.pump();
@@ -137,7 +137,7 @@ void main() {
     final replayed = _agent.deepCopy()..clearSent();
     final (d, copied) = await _hovered(tester, replayed, [replayed]);
     expect(find.textContaining('ago'), findsNothing);
-    await tester.tap(find.byTooltip('Copy as Markdown'));
+    await tester.tap(find.byTooltip('Copy message'));
     await tester.pump();
     expect(copied, ['It **passes**.']);
     d.dispose();
@@ -146,11 +146,11 @@ void main() {
   testWidgets('nothing moves as the pointer comes', (tester) async {
     final (still, _) = await _hovered(tester, _user, [_user], hover: false);
     final height = tester.getSize(find.byType(ItemView)).height;
-    expect(find.byTooltip('Copy as Markdown'), findsNothing);
+    expect(find.byTooltip('Copy message'), findsNothing);
     still.dispose();
     await tester.pumpWidget(const SizedBox());
     final (d, _) = await _hovered(tester, _user, [_user]);
-    expect(find.byTooltip('Copy as Markdown'), findsOneWidget);
+    expect(find.byTooltip('Copy message'), findsOneWidget);
     expect(tester.getSize(find.byType(ItemView)).height, height);
     d.dispose();
   }, variant: onMac);

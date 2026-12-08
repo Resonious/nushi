@@ -2,9 +2,8 @@
 // CLI on the login shell's PATH (Env: the environment agents start with),
 // its version, and what else it needs.
 // Finding them only asks each CLI what it is (Probe), run as the user
-// as its chats run it. An agent whose ACP side is an npm package (an
-// adapter) runs once that's set up, which happens only when asked
-// (SetUp). ADR 0037.
+// as its chats run it. Every agent speaks ACP itself or through Nushi's
+// own bridge or Go agent, so nothing is set up (ADR 0037, 0066, 0142).
 package agents
 
 import (
@@ -30,7 +29,6 @@ type Agent struct {
 	CLI         string   // its program, looked for on PATH: "claude"
 	Also        []string // where else it may be: Ante's ~/.ante/bin/ante
 	Min         string   // the oldest version Nushi runs: Ante's bridge follows 0.2.14
-	Adapter     *Adapter // nil when it speaks ACP itself, or through Nushi's bridge
 	Tested      []string // the CLI's versions Nushi was tried with, oldest first
 	// SignedIn says whether the CLI is signed in, "yes" or "no", or ""
 	// when it can't tell cheaply; run runs the CLI with args (Probe).
@@ -46,12 +44,6 @@ type Agent struct {
 	// NoSignIn are the ids of sign-in methods the agent may offer through
 	// ACP that Nushi doesn't (chats' Kind.NoSignIn, ADR 0145).
 	NoSignIn []string
-	// Own says whether the agent runs, for now, through Nushi's own ACP
-	// agent rather than its Adapter, as the user's setting for the agent
-	// says (Codex's Go agent, ADR 0142). It is asked each time, so a change
-	// needs no restart; while it says so, the agent has no Adapter. nil:
-	// never.
-	Own func() bool
 }
 
 // Probe runs a program and returns its stdout: Run's, or a test's. env,
@@ -90,13 +82,7 @@ type Status struct {
 	Version  string // as the CLI says it; "" when that couldn't be read
 	Problem  string // why it can't run, in a few words; "" when it can
 	SignedIn string // "yes", "no", or "" (unknown)
-	// With an adapter: the version pinned, the one set up ("" when it
-	// isn't), how many packages it installs, and where.
-	Pinned, Installed string
-	Packages          int
-	Folder            string
-	Ready             bool // a chat can start
-	Awake             int  // its chats whose agent runs
+	Ready    bool   // a chat can start
 }
 
 // Env is the environment agents start with (internal/shellenv): the login
@@ -108,23 +94,25 @@ type Env interface {
 	Status() model.ShellEnv
 }
 
+// Chats are the chats feature: told when an agent is ready, for its chats
+// that couldn't start it.
+type Chats interface {
+	AgentReady(agent string)
+}
+
 type Service struct {
-	agents     []Agent
-	probe      Probe
-	env        Env
-	dir        string // <data>/agents: an adapter goes into dir/<agent>
-	installer  Installer
-	chats      Chats
-	installing sync.Mutex // one install or removal at a time
+	agents []Agent
+	probe  Probe
+	env    Env
+	chats  Chats
 
 	mu    sync.Mutex
 	found map[string]string // each agent as last logged
 }
 
-// New is the agents service: agents found with probe on env's PATH, their
-// adapters set up by installer in dir.
-func New(agents []Agent, probe Probe, env Env, dir string, installer Installer) *Service {
-	return &Service{agents: agents, probe: probe, env: env, dir: dir, installer: installer}
+// New is the agents service: agents found with probe on env's PATH.
+func New(agents []Agent, probe Probe, env Env) *Service {
+	return &Service{agents: agents, probe: probe, env: env}
 }
 
 // UseChats gives the service the chats feature, once there is one.
@@ -140,35 +128,13 @@ func (s *Service) Environment(ctx context.Context, maxAge time.Duration) model.S
 	return s.env.Status()
 }
 
-// agent is the agent named name as it runs now (Agent.Own), and whether
-// it is known.
+// agent is the agent named name, and whether it is known.
 func (s *Service) agent(name string) (Agent, bool) {
 	i := slices.IndexFunc(s.agents, func(a Agent) bool { return a.Name == name })
 	if i < 0 {
 		return Agent{}, false
 	}
-	return now(s.agents[i]), true
-}
-
-// WithOwn are the agents that can run through Nushi's own agent (an Own),
-// by name, in the order they're listed.
-func (s *Service) WithOwn() []string {
-	var out []string
-	for _, a := range s.agents {
-		if a.Own != nil {
-			out = append(out, a.Name)
-		}
-	}
-	return out
-}
-
-// now is a as it runs now: through Nushi's own agent, with no adapter,
-// when its Own says so.
-func now(a Agent) Agent {
-	if a.Own != nil && a.Own() {
-		a.Adapter = nil
-	}
-	return a
+	return s.agents[i], true
 }
 
 // List finds every agent, all at once, and tells the chats which are ready.
@@ -176,12 +142,12 @@ func (s *Service) List(ctx context.Context) []Status {
 	out := make([]Status, len(s.agents))
 	var wg sync.WaitGroup
 	for i, a := range s.agents {
-		wg.Go(func() { out[i] = s.find(ctx, now(a)) })
+		wg.Go(func() { out[i] = s.find(ctx, a) })
 	}
 	wg.Wait()
 	s.logFound(out)
 	for _, st := range out {
-		if st.Ready { // its chats that couldn't start it (it was set up or installed meanwhile) may now
+		if st.Ready { // its chats that couldn't start it (it was installed meanwhile) may now
 			s.chats.AgentReady(st.Name)
 		}
 	}
@@ -196,8 +162,7 @@ func (s *Service) logFound(found []Status) {
 		s.found = map[string]string{}
 	}
 	for _, st := range found {
-		args := []any{"agent", st.Name, "path", st.Path, "version", st.Version, "problem", st.Problem, "signed_in", st.SignedIn,
-			"adapter", st.Installed, "pinned", st.Pinned, "ready", st.Ready}
+		args := []any{"agent", st.Name, "path", st.Path, "version", st.Version, "problem", st.Problem, "signed_in", st.SignedIn, "ready", st.Ready}
 		if line := fmt.Sprint(args...); s.found[st.Name] != line {
 			s.found[st.Name] = line
 			slog.Info("agent found", args...)
@@ -206,24 +171,16 @@ func (s *Service) logFound(found []Status) {
 }
 
 func (s *Service) find(ctx context.Context, a Agent) (st Status) {
-	st = Status{Agent: a, Path: s.lookPath(a.CLI, a.Also), Awake: s.chats.Awake(a.Name)}
-	if a.Adapter != nil {
-		st.Folder = s.folder(a.Name)
-		st.Pinned, st.Packages = a.Adapter.pinned()
-		st.Installed, _ = s.installer.Installed(st.Folder, a.Adapter.Package, a.Adapter.Bin)
-	}
-	defer func() { st.Ready = st.Problem == "" && (a.Adapter == nil || st.Installed != "") }()
+	st = Status{Agent: a, Path: s.lookPath(a.CLI, a.Also)}
+	defer func() { st.Ready = st.Problem == "" }()
 	if st.Path == "" {
 		st.Problem = "Not installed"
 		return st
 	}
 	st.Version = s.version(ctx, a, st.Path)
 	old, _ := agentproc.Older(st.Version, a.Min) // false when either is none
-	switch {
-	case a.Min != "" && st.Version != "" && old:
+	if a.Min != "" && st.Version != "" && old {
 		st.Problem = fmt.Sprintf("Needs %s or newer", a.Min)
-	case a.Adapter != nil && s.lookPath("node", nil) == "":
-		st.Problem = "Needs Node"
 	}
 	if a.SignedIn != nil && st.Problem == "" {
 		st.SignedIn = a.SignedIn(func(args ...string) ([]byte, error) { return s.probe(ctx, st.Path, nil, "", args...) })
@@ -276,27 +233,14 @@ func versionIn(out string) string {
 
 // Run finds what starting the agent named name takes, or says why it
 // can't start. It asks no CLI anything, so it's quick.
-// An agent running through Nushi's own (Agent.Own) has no Program: its
-// Harness starts that agent instead, as Own said when Run asked it.
 func (s *Service) Run(name string) (model.AgentRun, error) {
 	a, ok := s.agent(name)
 	if !ok {
 		return model.AgentRun{}, fmt.Errorf("Nushi doesn't know the agent %q", name)
 	}
 	r := model.AgentRun{CLI: s.lookPath(a.CLI, a.Also), Env: s.Environ()}
-	if a.Adapter != nil {
-		r.Node = s.lookPath("node", nil)
-	}
-	switch {
-	case r.CLI == "":
+	if r.CLI == "" {
 		return r, fmt.Errorf("%s isn't installed: there's no %s on PATH", a.Title, a.CLI)
-	case a.Adapter == nil:
-		return r, nil
-	case r.Node == "":
-		return r, fmt.Errorf("%s needs Node, and there's none on PATH", a.Title)
-	}
-	if _, r.Program = s.installer.Installed(s.folder(name), a.Adapter.Package, a.Adapter.Bin); r.Program == "" {
-		return r, fmt.Errorf("%s isn't set up: Settings › Agents", a.Title)
 	}
 	return r, nil
 }

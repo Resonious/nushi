@@ -3,7 +3,6 @@ package store
 import (
 	"fmt"
 	"log/slog"
-	"maps"
 	"path/filepath"
 	"time"
 
@@ -13,26 +12,24 @@ import (
 // settings are the daemon's own settings (settings.json). A key no field
 // names is ignored as it is read, and gone once a change is written:
 // claudeGoAgent, which ran Claude through the Go agent while the Node
-// adapter was the default (ADR 0066).
+// adapter was the default (ADR 0066), and codexGoAgent, v0.52.0's switch
+// for Codex's (ADR 0142).
 type settings struct {
 	SleepAfterMinutes *int  `json:"sleepAfterMinutes,omitempty"`
 	DebugLog          bool  `json:"debugLog,omitempty"`
 	KeepTranscripts   *bool `json:"keepTranscripts,omitempty"`
 	TranscriptDays    int   `json:"transcriptDays,omitempty"`
 	CheckUpdates      *bool `json:"checkUpdates,omitempty"`
-	// GoAgents are the agents run through Nushi's Go agent, by name; one
-	// that's off isn't kept.
+	// GoAgents is v0.66.0's switch for Codex's Go agent (ADR 0142), never
+	// read: every write turns it on (goAgentsMirror), so going back from a
+	// beta to v0.66.0 runs Codex as this build does, with nothing to set
+	// up, rather than as the switch was last left (ADR 0108). Delete after
+	// the v0.67.0 tag.
 	GoAgents map[string]bool `json:"goAgents,omitempty"`
-	// CodexGoAgent is goAgents' "codex" as written before it was kept by
-	// agent (ADR 0142), the key v0.52.0 reads: read into GoAgents, and
-	// mirrored from it on every write so going back to v0.52.0 keeps the
-	// choice (ADR 0108). The mirror goes after the v0.53.0 tag; the read
-	// after v0.54.0, since a file is rewritten only when a setting changes.
-	CodexGoAgent bool `json:"codexGoAgent,omitempty"`
 }
 
-// oldGoAgent is the agent settings.json's codexGoAgent was for.
-const oldGoAgent = "codex"
+// goAgentsMirror is what every write puts in settings.json's goAgents.
+func goAgentsMirror() map[string]bool { return map[string]bool{"codex": true} }
 
 // defaultSleepAfter is how long chats idle before they sleep, until the
 // user picks another time.
@@ -69,15 +66,6 @@ func (s *Store) loadSettingsLocked() (settings, error) {
 		return settings{}, err
 	}
 	s.setErr = nil
-	if set.CodexGoAgent { // the old key's read: delete after v0.54.0
-		if _, ok := set.GoAgents[oldGoAgent]; !ok {
-			if set.GoAgents == nil {
-				set.GoAgents = map[string]bool{}
-			}
-			set.GoAgents[oldGoAgent] = true
-		}
-		set.CodexGoAgent = false
-	}
 	s.set.Store(&set)
 	return set, nil
 }
@@ -93,9 +81,7 @@ func (s *Store) changeSettings(change func(*settings)) error {
 		return fmt.Errorf("settings.json can't be read, so it isn't written over: %w", err)
 	}
 	change(&set)
-	// v0.52.0 reads only codexGoAgent (ADR 0108's going back): delete
-	// after the v0.53.0 tag.
-	set.CodexGoAgent = set.GoAgents[oldGoAgent]
+	set.GoAgents = goAgentsMirror() // v0.66.0's: delete after the v0.67.0 tag
 	path := filepath.Join(s.dir, "settings.json")
 	if err := writeJSON(path, set); err != nil {
 		return err
@@ -123,9 +109,6 @@ func (s *Store) ChangeSettings(c model.SettingsChange) error {
 		}
 		if c.CheckUpdates != nil {
 			set.CheckUpdates = new(*c.CheckUpdates)
-		}
-		for name, on := range c.GoAgents {
-			setGoAgent(set, name, on)
 		}
 	})
 }
@@ -182,30 +165,4 @@ func (s *Store) CheckUpdates() bool {
 // SetCheckUpdates remembers whether the daemon checks for a newer release.
 func (s *Store) SetCheckUpdates(on bool) error {
 	return s.changeSettings(func(set *settings) { set.CheckUpdates = &on })
-}
-
-// GoAgent says whether the agent named name runs through Nushi's Go agent
-// rather than its adapter (ADR 0142); off until turned on.
-func (s *Store) GoAgent(name string) bool {
-	return s.current().GoAgents[name]
-}
-
-// SetGoAgent remembers whether the agent named name runs through the Go
-// agent.
-func (s *Store) SetGoAgent(name string, on bool) error {
-	return s.changeSettings(func(set *settings) { setGoAgent(set, name, on) })
-}
-
-// setGoAgent turns name's Go agent on or off in set, its map a copy: the
-// one kept is replaced only once the change is written.
-func setGoAgent(set *settings, name string, on bool) {
-	set.GoAgents = maps.Clone(set.GoAgents)
-	if on {
-		if set.GoAgents == nil {
-			set.GoAgents = map[string]bool{}
-		}
-		set.GoAgents[name] = true
-	} else {
-		delete(set.GoAgents, name)
-	}
 }

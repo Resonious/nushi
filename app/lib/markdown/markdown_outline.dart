@@ -9,6 +9,7 @@ import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/motion/motion.dart';
 import 'package:nushi/preview/preview_find.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/copy_selection_area.dart';
 import 'package:nushi/transcript/rail.dart';
 
 // A Markdown preview's outline (ADR 0106), as Claude's desktop app has it:
@@ -352,7 +353,7 @@ class _OutlinedMarkdownState extends State<OutlinedMarkdown>
             },
             child: TextMarksScope(
               marks: _hits,
-              child: SelectionArea(
+              child: CopySelectionArea(
                 child: SingleChildScrollView(
                   key: _viewport,
                   controller: _scroll,

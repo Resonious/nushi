@@ -4,7 +4,7 @@ Everything Nushi writes outside its data folder, and why.
 
 ## What Nushi changes outside its data folder
 
-Everything else Nushi writes is in its data folder (`~/Library/Application Support/Nushi`; on Linux `$XDG_DATA_HOME/nushi`, else `~/.local/share/nushi`; or `NUSHI_DATA`): chats, settings (`app.json`), trust answers (`trusted.json`), remote keys, the log, scratch chats' folders, and the adapters (`agents/`: Setting up runs `npm ci` there under a sandbox, `sandbox-exec` on the Mac and bubblewrap on Linux, that lets it write nowhere else, with a cache of its own removed after, no logs, no update check and no audit; ADR 0037). Outside it, each change is one you ask for, or the agent's own doing while you use it:
+Everything else Nushi writes is in its data folder (`~/Library/Application Support/Nushi`; on Linux `$XDG_DATA_HOME/nushi`, else `~/.local/share/nushi`; or `NUSHI_DATA`): chats, settings (`app.json`), trust answers (`trusted.json`), remote keys, the log, and scratch chats' folders. The adapters Set up installed went there (`agents/`) until Codex's went on 2026-12-07; the folder stays until a later release removes it (ADR 0142). Outside it, each change is one you ask for, or the agent's own doing while you use it:
 
 | What | Where | Why |
 |---|---|---|
@@ -35,4 +35,4 @@ Everything else Nushi writes is in its data folder (`~/Library/Application Suppo
 | The Linux app, installed | `~/.local/opt/nushi`, `$XDG_DATA_HOME/applications/com.nushihq.Nushi.desktop` and `$XDG_DATA_HOME/icons/hicolor/*/apps/com.nushihq.Nushi.*` (else `~/.local/share`) | Its `install.sh` (or `make install`), which you run; `install.sh --uninstall` removes them. |
 | Files you open | macOS's open-panel state (`com.nushihq.Nushi` preferences) | The folder picker. |
 
-Starting an agent changes nothing beyond the agent's own: Claude and Codex run your own CLIs, not copies; nothing is written to their configs (Codex's trust of a chat's folder is an override codex-acp passes, never written; ADR 0029).
+Starting an agent changes nothing beyond the agent's own: Claude and Codex run your own CLIs, not copies; nothing is written to their configs (Codex's trust of a chat's folder is an override Nushi's Go agent passes, as codex-acp did, never written; ADR 0029).

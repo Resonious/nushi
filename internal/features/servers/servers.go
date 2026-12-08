@@ -60,6 +60,18 @@ type Env interface {
 	Environ() []string
 }
 
+// Watcher tells, through the servers_changed it publishes, when a
+// folder's launch files change (launchwatch.Watcher): a menu showing
+// them lists them again.
+type Watcher interface {
+	// Watch watches a folder's launch files, and its main checkout's
+	// (launchfile.Read's main), from now on.
+	Watch(folder, main string)
+	// Keep stops watching the folders keep says no to.
+	Keep(keep func(folder string) bool)
+	Close()
+}
+
 // Options are what New needs.
 type Options struct {
 	Chats   Chats
@@ -70,6 +82,9 @@ type Options struct {
 	// Record keeps running servers' processes, for the next daemon to
 	// stop after a crash; nil: none kept.
 	Record Record
+	// LaunchFiles watches the launch files of the folders listed; nil:
+	// none.
+	LaunchFiles Watcher
 }
 
 // State is where a server is.
@@ -112,6 +127,7 @@ type Service struct {
 	reserved map[int]string
 	closed   bool  // the daemon stops: no more starts
 	asks     []ask // the asks to run an agent's preview_start, oldest first (asks.go)
+	kept     *kept // where the servers are kept across a restart (kept.go)
 }
 
 // New returns the service, with no server running.
@@ -189,9 +205,10 @@ func (s *Service) find(id string) *server {
 // Pick says which entry Start starts: by Name (without case, the first
 // of it) or, with Name "", by Index (List's). With Hash, only while the
 // entry is the one listed with it (Row.Hash): the user runs what the menu
-// showed, never what the file says since (docs/security.md). Agent says
-// the chat's agent starts it (its preview_start, ADR 0100): only by a
-// name fit for its text, and once it answers the Mac is asked to show it.
+// showed, never what the file says since
+// (docs/security/terminals-and-servers.md). Agent says the chat's agent
+// starts it (its preview_start, ADR 0100): only by a name fit for its
+// text, and once it answers the Mac is asked to show it.
 type Pick struct {
 	Name  string
 	Index int
@@ -246,7 +263,8 @@ func (s *Service) Start(ctx context.Context, chatID string, pick Pick) (Row, err
 		return Row{}, refuse("the entry runs nothing", errors.New("this entry opens a server already running: it has nothing to run"))
 	}
 	sv := &server{id: rand.Text()[:12], folder: folder, key: key(folder, e), entry: e, chatID: chatID, state: Starting, ended: make(chan struct{})}
-	if pick.Agent {
+	shows := pick.Agent && !e.NoTab // the agent's start opens its page, unless the entry says no tab
+	if shows {
 		sv.showTo = chatID
 	}
 	for {
@@ -260,7 +278,7 @@ func (s *Service) Start(ctx context.Context, chatID string, pick Pick) (Row, err
 		case slices.ContainsFunc(live, same):
 			o := live[slices.IndexFunc(live, same)]
 			row := o.row()
-			if pick.Agent && o.showTo == "" {
+			if shows && o.showTo == "" {
 				o.showTo = chatID // shown once it answers, if it hasn't yet
 			}
 			s.mu.Unlock()
@@ -268,7 +286,7 @@ func (s *Service) Start(ctx context.Context, chatID string, pick Pick) (Row, err
 				program(&row, o.entry, s.Env.Environ())
 			}
 			row.Index = i
-			if pick.Agent && row.State == Running {
+			if shows && row.State == Running {
 				s.showAsked(chatID, row.URL)
 			}
 			return row, nil // a start of one that runs: the same server
@@ -411,6 +429,9 @@ func (s *Service) release() {
 	}
 	s.stopWhere(func(sv *server) bool { return !used[sv.folder] }, ByNushi)
 	s.dropEnded(func(sv *server) bool { return !used[sv.folder] })
+	if s.LaunchFiles != nil {
+		s.LaunchFiles.Keep(func(folder string) bool { return used[folder] })
+	}
 }
 
 // dropEnded forgets the ended servers which says yes to.
@@ -464,4 +485,7 @@ func (s *Service) CloseAll() {
 	s.closed = true
 	s.mu.Unlock()
 	s.stopWhere(func(*server) bool { return true }, ByNushi)
+	if s.LaunchFiles != nil {
+		s.LaunchFiles.Close()
+	}
 }

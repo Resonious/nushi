@@ -36,6 +36,8 @@ DevServer _server(
   String problem = '',
   int port = 3000,
   bool nameOk = true,
+  bool guessed = false,
+  bool noTab = false,
 }) => DevServer(
   name: name,
   nameOk: nameOk,
@@ -43,12 +45,21 @@ DevServer _server(
   source: source,
   command: 'pnpm',
   program: '/opt/homebrew/bin/pnpm',
-  args: ['run', 'dev', '--port', '$port'],
+  // Port 0 is an entry with "nushi": {"noPort": true}: no url either.
+  args: port == 0
+      ? ['run', 'worker']
+      : [
+          'run',
+          'dev',
+          if (!guessed) ...['--port', '$port'],
+        ],
   cwd: _folder,
   env: env.entries,
   flaggedEnv: flagged,
-  url: 'http://localhost:$port',
+  url: port == 0 ? '' : 'http://localhost:$port',
   port: port,
+  portGuessed: guessed,
+  noTab: noTab,
   state: state,
   error: error,
   output: output,
@@ -276,6 +287,84 @@ void main() {
     expect(tester.takeException(), isStateError);
     expect(opened, ['http://localhost:3000']);
     expect(servers.errorOf('c'), isNull);
+    await _close(tester);
+  }, variant: onMac);
+
+  testWidgets('a server with no port, or whose entry says noTab, opens no '
+      'tab as it starts', (tester) async {
+    final s = _Servers()
+      ..rows = [
+        _server('mail-queue', port: 0),
+        _server('api', index: 1, port: 8080, noTab: true),
+      ];
+    final (d, c) = await _pane(tester, s);
+    await _openMenu(tester);
+    await tester.tap(find.byTooltip('Run').first);
+    await tester.pumpAndSettle();
+    // The menu stays open while a start goes (Run is held).
+    await tester.tap(find.byTooltip('Run'));
+    await tester.pumpAndSettle();
+    expect(s.starts.map((r) => r.index), [0, 1]);
+    for (var i = 0; i < 2; i++) {
+      s.rows[i] = s.rows[i].deepCopy()
+        ..state = DevServerState.DEV_SERVER_STATE_RUNNING;
+    }
+    await _changed(tester, d);
+    expect(c.browser.tabs.value.map((t) => t.address.value), [
+      'http://localhost:3000',
+    ]);
+    // The worker's name opens nothing; the api's still opens on a click.
+    if (find.text('Add server').evaluate().isEmpty) await _openMenu(tester);
+    expect(find.byTooltip('Open http://localhost:8080'), findsOneWidget);
+    expect(find.byTooltip('Open '), findsNothing);
+    expect(find.text('pnpm run worker'), findsOneWidget);
+    await tester.tap(find.text('api'));
+    await tester.pumpAndSettle();
+    expect(c.browser.shown.value!.address.value, 'http://localhost:8080');
+    await _close(tester);
+  }, variant: onMac);
+
+  testWidgets('no answer on a port only guessed is muted, not a warning', (
+    tester,
+  ) async {
+    final s = _Servers()
+      ..rows = [
+        _server(
+          'web',
+          guessed: true,
+          state: DevServerState.DEV_SERVER_STATE_NOT_ANSWERING,
+          id: 'a',
+        ),
+        _server(
+          'api',
+          index: 1,
+          port: 8080,
+          state: DevServerState.DEV_SERVER_STATE_NOT_ANSWERING,
+          id: 'b',
+        ),
+        _server(
+          'docs',
+          index: 2,
+          port: 3001,
+          guessed: true,
+          state: DevServerState.DEV_SERVER_STATE_RUNNING,
+          id: 'c',
+        ),
+      ];
+    await _pane(tester, s);
+    await _openMenu(tester);
+    final t = NushiTheme.of(tester.element(find.text('web'))).t;
+    Color? ink(String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+    expect(ink('No answer on guessed port 3000'), t.textMuted);
+    expect(ink('Not answering on port 8080'), t.needs);
+    // The tooltip says how to name the port only while the guess fails.
+    final tips = tester
+        .widgetList<Tooltip>(find.byType(Tooltip))
+        .map((t) => t.message ?? '')
+        .where((m) => m.contains('localhost:30'));
+    expect(tips.where((m) => m.contains('port 3000 is a guess')), hasLength(1));
+    expect(tips.where((m) => m.contains('port 3001 is a guess')), isEmpty);
     await _close(tester);
   }, variant: onMac);
 
@@ -561,6 +650,25 @@ void main() {
       ),
       _server('storybook', index: 2, port: 6006),
     ],
+    // A worker with no port, running, and a server on a guessed port
+    // that doesn't answer there (issue 140).
+    'unchecked': () => [
+      _server(
+        'mail-queue',
+        state: DevServerState.DEV_SERVER_STATE_RUNNING,
+        id: 'a',
+        logId: 'a',
+        port: 0,
+      ),
+      _server(
+        'tide-tracker',
+        index: 1,
+        guessed: true,
+        state: DevServerState.DEV_SERVER_STATE_NOT_ANSWERING,
+        id: 'b',
+        logId: 'b',
+      ),
+    ],
     // A name the agent can't use (ADR 0095), beside one it can.
     'misnamed': () => [
       _server(
@@ -604,6 +712,22 @@ void main() {
           ..rows = [
             ...states['several']!(),
             _server('Frontend (vite)', index: 3, nameOk: false, port: 5173),
+            _server(
+              'mail-queue',
+              index: 4,
+              state: DevServerState.DEV_SERVER_STATE_RUNNING,
+              id: 'c',
+              logId: 'c',
+              port: 0,
+            ),
+            _server(
+              'docs',
+              index: 5,
+              guessed: true,
+              state: DevServerState.DEV_SERVER_STATE_NOT_ANSWERING,
+              id: 'd',
+              logId: 'd',
+            ),
           ];
         final fake = FakeDaemon([chat('c', 'claude', 'Build the tea shop')])
           ..answer = s.answer;

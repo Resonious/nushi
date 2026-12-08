@@ -166,6 +166,11 @@ func TestCheckMCPAsksAnOlderAnteNothing(t *testing.T) {
 	if strings.Contains(asked.String(), "ContextReport") {
 		t.Errorf("asked %s", asked.String())
 	}
+	// Its StartSession is a session's (TestOpsOnTheWire).
+	if first, _, _ := strings.Cut(anteIDs.ReplaceAllString(asked.String(), "${1}_X"), "\n"); !strings.HasPrefix(first, `{"id":"op_X","op":{"StartSession":{"cwd":"`) ||
+		!strings.HasSuffix(first, `"}}}`) || strings.Count(first, `"`) != 12 {
+		t.Errorf("the check's first op: %s", first)
+	}
 }
 
 // An Error's words are its text, or from Ante 0.4 its headline and

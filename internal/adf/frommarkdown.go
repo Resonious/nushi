@@ -42,13 +42,13 @@ func (r reader) block(n gast.Node) []Node {
 	case *gast.Paragraph, *gast.TextBlock:
 		return []Node{{Type: "paragraph", Content: r.inline(n, nil)}}
 	case *gast.Heading:
-		return []Node{{Type: "heading", Attrs: map[string]any{"level": n.Level}, Content: r.inline(n, nil)}}
+		return []Node{{Type: "heading", Attrs: Attrs{Level: NumberAttr(n.Level)}, Content: r.inline(n, nil)}}
 	case *gast.ThematicBreak:
 		return []Node{{Type: "rule"}}
 	case *gast.FencedCodeBlock:
 		cb := Node{Type: "codeBlock", Content: textNodes(strings.TrimSuffix(r.lines(n), "\n"))}
 		if lang := string(n.Language(r.src)); lang != "" {
-			cb.Attrs = map[string]any{"language": lang}
+			cb.Attrs = Attrs{Language: StringAttr(lang)}
 		}
 		return []Node{cb}
 	case *gast.CodeBlock:
@@ -90,7 +90,7 @@ func (r reader) list(n *gast.List) Node {
 	}
 	l := Node{Type: "bulletList"}
 	if n.IsOrdered() {
-		l = Node{Type: "orderedList", Attrs: map[string]any{"order": max(n.Start, 1)}}
+		l = Node{Type: "orderedList", Attrs: Attrs{Order: NumberAttr(max(n.Start, 1))}}
 	}
 	for it := n.FirstChild(); it != nil; it = it.NextSibling() {
 		item := Node{Type: "listItem", Content: r.blocks(it)}
@@ -105,7 +105,7 @@ func (r reader) list(n *gast.List) Node {
 // tasks makes a list whose every item starts with a box ("- [x] …") an
 // ADF task list; nil for any other list.
 func (r reader) tasks(n *gast.List) *Node {
-	l := Node{Type: "taskList", Attrs: map[string]any{"localId": "list"}}
+	l := Node{Type: "taskList", Attrs: Attrs{LocalID: StringAttr("list")}}
 	i := 0
 	for it := n.FirstChild(); it != nil; it = it.NextSibling() {
 		first := it.FirstChild()
@@ -123,13 +123,13 @@ func (r reader) tasks(n *gast.List) *Node {
 		first.RemoveChild(first, box)
 		i++
 		id := strconv.Itoa(i)
-		l.Content = append(l.Content, Node{Type: "taskItem", Attrs: map[string]any{"localId": id, "state": state}, Content: trimStart(r.inline(first, nil))})
+		l.Content = append(l.Content, Node{Type: "taskItem", Attrs: Attrs{LocalID: StringAttr(id), State: StringAttr(state)}, Content: trimStart(r.inline(first, nil))})
 	}
 	return &l
 }
 
 func (r reader) table(t *east.Table) Node {
-	tbl := Node{Type: "table", Attrs: map[string]any{"isNumberColumnEnabled": false, "layout": "default"}}
+	tbl := Node{Type: "table", Attrs: Attrs{IsNumberColumnEnabled: FlagAttr(false), Layout: StringAttr("default")}}
 	for row := t.FirstChild(); row != nil; row = row.NextSibling() {
 		kind := "tableCell"
 		if _, ok := row.(*east.TableHeader); ok {
@@ -239,7 +239,7 @@ func (r reader) segments(segs *text.Segments) string {
 }
 
 func linkMark(href string) Mark {
-	return Mark{Type: "link", Attrs: map[string]any{"href": href}}
+	return Mark{Type: "link", Attrs: Attrs{Href: StringAttr(href)}}
 }
 
 // codeMarks keeps what ADF lets go with code: a link.

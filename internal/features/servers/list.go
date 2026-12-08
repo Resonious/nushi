@@ -33,6 +33,10 @@ type Row struct {
 	Flagged []string
 	URL     string
 	Port    int
+	// PortGuessed says Port is the 3000 Nushi falls back on, no port being
+	// written: nothing answering there needn't be wrong. NoPort is an
+	// entry that listens on none; NoTab one whose start opens no tab.
+	PortGuessed, NoPort, NoTab bool
 	// Attach is an entry with a url alone: a server already running,
 	// nothing to run.
 	Attach  bool
@@ -61,11 +65,17 @@ type Listing struct {
 }
 
 // List reads a chat's folder's launch files afresh and lists their
-// entries, merged with the folder's servers.
+// entries, merged with the folder's servers. The files are watched from
+// then on (first, so a change as they're read is told too): a change
+// publishes the folder's servers_changed, until the watcher drops the
+// folder for ones listed since, or release finds no chat there.
 func (s *Service) List(chatID string) (Listing, error) {
 	folder, main, err := s.place(chatID)
 	if err != nil {
 		return Listing{}, err
+	}
+	if s.LaunchFiles != nil {
+		s.LaunchFiles.Watch(folder, main)
 	}
 	l, err := launchfile.Read(folder, main)
 	if err != nil {
@@ -145,6 +155,7 @@ var lookPath = shellenv.LookPath
 func entryRow(e launchfile.Entry, index int) Row {
 	r := Row{Name: e.Name, NameOK: launchfile.ValidName(e.Name), Index: index, Source: e.Source, Command: e.Command,
 		Args: e.Args, Cwd: e.Cwd, Env: e.Env, Flagged: flagged(e.Env), URL: e.URL, Port: e.Port,
+		PortGuessed: e.PortGuessed, NoPort: e.NoPort, NoTab: e.NoTab,
 		Attach: e.Problem == "" && e.Command == "", Problem: e.Problem, Hash: e.Hash, State: Stopped}
 	if r.URL == "" && e.Command != "" && e.Port > 0 {
 		r.URL = "http://localhost:" + strconv.Itoa(e.Port)
@@ -181,7 +192,8 @@ func (sv *server) row() Row {
 }
 
 // flagged is the keys of env that change what a command runs, whatever
-// it says (docs/security.md): NODE_OPTIONS, PATH, DYLD_* and LD_*.
+// it says (docs/security/terminals-and-servers.md): NODE_OPTIONS, PATH,
+// DYLD_* and LD_*.
 func flagged(env map[string]string) []string {
 	var out []string
 	for k := range env {

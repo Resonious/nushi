@@ -67,7 +67,7 @@ type placed struct{ made, now spot }
 // error.
 func (c *Client) readPending(ctx context.Context, r string) (pending, error) {
 	var p pending
-	var after any
+	var after *string // null for the first page
 	for range maxPendingPages {
 		var data struct {
 			Node *struct {
@@ -90,7 +90,7 @@ func (c *Client) readPending(ctx context.Context, r string) (pending, error) {
 				} `json:"comments"`
 			} `json:"node"`
 		}
-		partial, err := c.graphql(ctx, pendingQuery, map[string]any{"review": r, "after": after}, &data)
+		partial, err := c.graphql(ctx, pendingQuery, pendingVars{After: after, Review: r}, &data)
 		switch {
 		case err != nil:
 			return p, err
@@ -112,7 +112,7 @@ func (c *Client) readPending(ctx context.Context, r string) (pending, error) {
 		if !page.HasNextPage {
 			return p, nil
 		}
-		after = page.EndCursor
+		after = &page.EndCursor
 	}
 	return p, errors.New("too many comments in the review pending on GitHub to check")
 }
@@ -199,7 +199,7 @@ func (p pending) submitted(r Review, event string) error {
 // joinPending adds the drafts the review doesn't hold yet to my pending
 // review r and submits it. A review already submitted is as submitted
 // says; nothing is added to it.
-func (c *Client) joinPending(ctx context.Context, r Review, event string, body any) error {
+func (c *Client) joinPending(ctx context.Context, r Review, event string, body *string) error {
 	p, err := c.readPending(ctx, r.Pending)
 	if err != nil {
 		return fmt.Errorf("can't read your review pending on GitHub: %w", err)
@@ -210,14 +210,14 @@ func (c *Client) joinPending(ctx context.Context, r Review, event string, body a
 	missing := p.missing(r.Drafts)
 	held := len(r.Drafts) - len(missing)
 	for _, d := range missing {
-		vars := d.vars()
-		vars["review"] = r.Pending
+		t := d.thread()
+		vars := addThreadVars{Body: t.Body, Line: t.Line, Path: t.Path, Review: r.Pending, Side: t.Side, StartLine: t.StartLine, StartSide: t.StartSide}
 		if _, err := c.graphql(ctx, threadMutation, vars, new(any)); err != nil {
 			return heldPending(err, held, len(r.Drafts))
 		}
 		held++
 	}
-	_, err = c.graphql(ctx, submitMutation, map[string]any{"review": r.Pending, "event": event, "body": body}, new(any))
+	_, err = c.graphql(ctx, submitMutation, submitVars{Body: body, Event: event, Review: r.Pending}, new(any))
 	if err == nil {
 		return nil
 	}

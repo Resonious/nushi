@@ -28,8 +28,8 @@ func notices(c *chat) []string {
 	return out
 }
 
-// Chats that couldn't reopen because their agent wasn't set up: showing
-// one doesn't start the agent while it still isn't; once it's set up, they
+// Chats that couldn't reopen because their agent wasn't installed: showing
+// one doesn't start the agent while it still isn't; once it's found, they
 // may try again, and none starts until it's shown; shown, it reopens and
 // the notice goes.
 func TestAChatReopensOnceItsAgentIsReady(t *testing.T) {
@@ -40,7 +40,7 @@ func TestAChatReopensOnceItsAgentIsReady(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		if !ready {
-			return errors.New("Fake isn't set up: Settings › Agents")
+			return errors.New("Fake isn't installed: there's no fake on PATH")
 		}
 		return nil
 	}
@@ -64,7 +64,7 @@ func TestAChatReopensOnceItsAgentIsReady(t *testing.T) {
 	for _, c := range []*chat{shown, hidden} {
 		eventually(t, c, func() bool { return !c.busyLocked() && c.reopenFailed })
 	}
-	want := []string{"not_ready:Couldn't reopen the chat: Fake isn't set up: Settings › Agents"}
+	want := []string{"not_ready:Couldn't reopen the chat: Fake isn't installed: there's no fake on PATH"}
 	if got := notices(shown); !slices.Equal(got, want) {
 		t.Errorf("notices %q", got)
 	}
@@ -72,9 +72,9 @@ func TestAChatReopensOnceItsAgentIsReady(t *testing.T) {
 		t.Errorf("status %+v: not asleep, but failed", st)
 	}
 
-	testcheck.NoErr(t, svc.Reopen("shown")) // still not set up: nothing starts
+	testcheck.NoErr(t, svc.Reopen("shown")) // still not installed: nothing starts
 	if launches, _, _ := agent.count(); launches != 0 || shown.busyLocked() || !slices.Equal(notices(shown), want) {
-		t.Errorf("shown while not set up: %d launches, notices %q", launches, notices(shown))
+		t.Errorf("shown while not installed: %d launches, notices %q", launches, notices(shown))
 	}
 
 	mu.Lock()

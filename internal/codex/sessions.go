@@ -21,8 +21,9 @@ func Home() string {
 // OpenElsewhere says which of sessions ids a Codex holds open: Codex lets
 // one app at a time write to a thread, holding a lock on
 // $CODEX_HOME/thread-writer-locks/<id>.lock while it has the thread; a
-// second app gets the thread read-only (the CLI) or refused (codex-acp's
-// session/load: "in use by another Codex client"). The lock is looked at
+// second app gets the thread read-only (the CLI) or refused (the Go
+// agent's session/load, as codex-acp's: "in use by another Codex
+// client"). The lock is looked at
 // (F_GETLK), never taken.
 func (Local) OpenElsewhere(ids []string) map[string]string {
 	return held(filepath.Join(Home(), "thread-writer-locks"), ids)

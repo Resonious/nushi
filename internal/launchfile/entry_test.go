@@ -49,6 +49,13 @@ func TestProblems(t *testing.T) {
 		{`{"name": "a", "program": "a.js", "env": {"PATH=/tmp/evilbin:": "/usr/bin:/bin"}}`, `"env" names must be`},
 		{`{"name": "a", "program": "a.js", "env": {"": "x"}}`, `"env" names must be`},
 		{`{"name": "a", "program": "a.js", "env": {"A\u0000B": "x"}}`, `"env" names must be`},
+		{`{"name": "a", "program": "a.js", "nushi": true}`, `"nushi" must be an object`},
+		{`{"name": "a", "program": "a.js", "nushi": {"noport": true}}`, `"nushi" takes only`},
+		{`{"name": "a", "program": "a.js", "nushi": {"noPort": "true"}}`, `must be true or false`},
+		{`{"name": "a", "program": "a.js", "nushi": {"noTab": null}}`, `must be true or false`},
+		{`{"name": "a", "url": "http://localhost:3000", "nushi": {"noPort": true}}`, `"noPort" needs a command`},
+		{`{"name": "a", "program": "a.js", "port": 4000, "nushi": {"noPort": true}}`, `"noPort" can't go with`},
+		{`{"name": "a", "program": "a.js", "url": "https://example.com", "nushi": {"noPort": true}}`, `"noPort" can't go with`},
 	} {
 		e := p.entry(json.RawMessage(c.configuration))
 		if !strings.Contains(e.Problem, c.problem) || e.Hash != "" {
@@ -83,6 +90,33 @@ func TestPorts(t *testing.T) {
 		e := p.entry(json.RawMessage(c.configuration))
 		if e.Problem != "" || e.Port != c.port {
 			t.Errorf("%s: port %d (%q), want %d", c.configuration, e.Port, e.Problem, c.port)
+		}
+	}
+}
+
+// Only the 3000 Nushi falls back on is a guess; an entry with "noPort"
+// has no port, whatever its command says, and "noTab" is read beside it.
+func TestOwnKeys(t *testing.T) {
+	p := project(t)
+	for _, c := range []struct {
+		configuration          string
+		port                   int
+		guessed, noPort, noTab bool
+	}{
+		{`{"name": "a", "program": "a.js"}`, 3000, true, false, false},
+		{`{"name": "a", "program": "a.js", "args": ["--port", "0"]}`, 3000, true, false, false},
+		{`{"name": "a", "program": "a.js", "port": 3000}`, 3000, false, false, false},
+		{`{"name": "a", "program": "a.js", "env": {"PORT": "3000"}}`, 3000, false, false, false},
+		{`{"name": "a", "program": "a.js", "nushi": {}}`, 3000, true, false, false},
+		{`{"name": "a", "program": "a.js", "nushi": {"noPort": true}}`, 0, false, true, false},
+		{`{"name": "a", "program": "a.js", "env": {"PORT": "4000"}, "nushi": {"noPort": true, "noTab": false}}`, 0, false, true, false},
+		{`{"name": "a", "program": "a.js", "port": 0, "nushi": {"noPort": true}}`, 0, false, true, false},
+		{`{"name": "a", "program": "a.js", "port": 4000, "nushi": {"noTab": true}}`, 4000, false, false, true},
+		{`{"name": "a", "url": "http://localhost:4000", "nushi": {"noTab": true}}`, 4000, false, false, true},
+	} {
+		e := p.entry(json.RawMessage(c.configuration))
+		if e.Problem != "" || e.Port != c.port || e.PortGuessed != c.guessed || e.NoPort != c.noPort || e.NoTab != c.noTab {
+			t.Errorf("%s: %+v", c.configuration, e)
 		}
 	}
 }
@@ -205,10 +239,15 @@ func TestHash(t *testing.T) {
 		`{"name": "a", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000, "cwd": "web"}`,
 		`{"name": "a", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000, "autoPort": true}`,
 		`{"name": "a", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000, "env": {"A": ""}}`,
+		`{"name": "a", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "nushi": {"noPort": true}}`,
 	} {
 		if hashOf(other) == a {
 			t.Errorf("same hash: %s", other)
 		}
+	}
+	// noTab changes neither what runs nor how it's checked.
+	if hashOf(`{"name": "a", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000, "nushi": {"noTab": true}}`) != a {
+		t.Error("noTab changed the hash")
 	}
 	if len(a) != 64 || a != same {
 		t.Errorf("hashes %q, %q", a, same)

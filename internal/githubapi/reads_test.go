@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -12,6 +11,9 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"github.com/afrase/nushi/internal/model"
+	"github.com/afrase/nushi/internal/testcheck"
 )
 
 const repo = "afrase/nushi-gh-test"
@@ -205,6 +207,25 @@ func TestIssue(t *testing.T) {
 	}
 }
 
+// An issue's own reactions come with it, as a pull request's description's
+// do: the kinds used, in GitHub's order, the user's marked. The recording
+// has none, so they are patched in.
+func TestIssueReactions(t *testing.T) {
+	f := newFake(t)
+	f.patched("graphql Issue", "graphql_Issue.json", func(data map[string]any) {
+		object(t, data, "repository", "issue")["reactionGroups"] = []any{
+			map[string]any{"content": "THUMBS_UP", "viewerHasReacted": false, "reactors": map[string]any{"totalCount": 0}},
+			map[string]any{"content": "HEART", "viewerHasReacted": true, "reactors": map[string]any{"totalCount": 2}},
+			map[string]any{"content": "ROCKET", "viewerHasReacted": false, "reactors": map[string]any{"totalCount": 1}},
+		}
+	})
+	is, err := f.client().Issue(t.Context(), repo, 2)
+	testcheck.NoErr(t, err)
+	if want := []model.GitHubReaction{{Content: "heart", Count: 2, Mine: true}, {Content: "rocket", Count: 1}}; !slices.Equal(is.Reactions, want) {
+		t.Fatalf("the issue's reactions %+v", is.Reactions)
+	}
+}
+
 func TestCompareAndBlobs(t *testing.T) {
 	f := newFake(t)
 	f.file("GET /repos/afrase/nushi-gh-test/compare/a...b", "compare.json")
@@ -359,18 +380,18 @@ func TestInboxSearches(t *testing.T) {
 	s := inboxSearches(InboxFilter{Days: 90, Wide: []string{"mine"}, Hide: []string{"lakeside-kits/swan-moodboards", "spammy"},
 		Owners: []string{"afrase", "my-org"}}, today)
 	const opts = "is:open archived:false sort:updated-desc user:afrase user:my-org -repo:lakeside-kits/swan-moodboards -user:spammy"
-	want := map[string]any{
-		"review":      "is:pr " + opts + " user-review-requested:@me updated:>=2026-07-28",
-		"reviewAll":   "is:pr " + opts + " user-review-requested:@me",
-		"mine":        "is:pr " + opts + " author:@me",
-		"mineAll":     "is:pr " + opts + " author:@me",
-		"assigned":    "is:issue " + opts + " assignee:@me updated:>=2026-07-28",
-		"assignedAll": "is:issue " + opts + " assignee:@me",
+	want := inboxVars{
+		Review:      "is:pr " + opts + " user-review-requested:@me updated:>=2026-07-28",
+		ReviewAll:   "is:pr " + opts + " user-review-requested:@me",
+		Mine:        "is:pr " + opts + " author:@me",
+		MineAll:     "is:pr " + opts + " author:@me",
+		Assigned:    "is:issue " + opts + " assignee:@me updated:>=2026-07-28",
+		AssignedAll: "is:issue " + opts + " assignee:@me",
 	}
-	if !maps.Equal(s, want) {
+	if s != want {
 		t.Fatalf("%v", s)
 	}
-	if s := inboxSearches(InboxFilter{}, today); len(s) != 3 || strings.Contains(s["review"].(string), "updated:") {
+	if s := inboxSearches(InboxFilter{}, today); s.ReviewAll != "" || s.MineAll != "" || s.AssignedAll != "" || strings.Contains(s.Review, "updated:") {
 		t.Fatalf("any time: %v", s)
 	}
 	var many []string
@@ -378,7 +399,7 @@ func TestInboxSearches(t *testing.T) {
 		many = append(many, fmt.Sprintf("o/r%d", i))
 	}
 	f := InboxFilter{Hide: many}
-	if n := strings.Count(inboxSearches(f, today)["mine"].(string), "-repo:"); n != hideQualifiers {
+	if n := strings.Count(inboxSearches(f, today).Mine, "-repo:"); n != hideQualifiers {
 		t.Fatalf("%d left out by the search", n)
 	}
 	if f.shows("o/r54") || f.shows("o/r0") || !f.shows("o/x") || (InboxFilter{Hide: []string{"o"}}).shows("o/x") ||

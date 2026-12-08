@@ -49,7 +49,7 @@ var Tested = []string{"18.12.6", "19.4.1"}
 
 // ToolCall drops the "$ " omp puts before a command's title: the app marks
 // commands itself.
-func (Harness) ToolCall(it *model.Item, _ map[string]any, _ json.RawMessage) (ownText bool) {
+func (Harness) ToolCall(it *model.Item, _ model.Meta, _ json.RawMessage) (ownText bool) {
 	if it.ToolKind == "execute" {
 		it.Title = strings.TrimPrefix(it.Title, "$ ")
 	}

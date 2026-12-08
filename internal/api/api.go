@@ -31,7 +31,7 @@ import (
 )
 
 // Version is the API version reported by Ping. Bump it when methods are added.
-const Version = 162
+const Version = 164
 
 // Release is the version a release build stamps in (make package's
 // VERSION, through -ldflags -X), "" in a build that isn't packaged
@@ -134,11 +134,13 @@ var MaxRequest = 32 << 20
 // token; it keeps the phone's own UI and a device's channel to what they
 // are for.
 var macOnly = map[string]bool{
-	nushiv1connect.NushiServiceSetRemoteProcedure:      true,
-	nushiv1connect.NushiServiceStartPairingProcedure:   true,
-	nushiv1connect.NushiServiceConfirmPairingProcedure: true,
-	nushiv1connect.NushiServiceRevokeDeviceProcedure:   true,
-	nushiv1connect.NushiServiceSendTestPushProcedure:   true,
+	nushiv1connect.NushiServiceSetRemoteProcedure:       true,
+	nushiv1connect.NushiServiceStartPairingProcedure:    true,
+	nushiv1connect.NushiServiceConfirmPairingProcedure:  true,
+	nushiv1connect.NushiServiceRevokeDeviceProcedure:    true,
+	nushiv1connect.NushiServiceResetRemoteProcedure:     true,
+	nushiv1connect.NushiServiceMarkDeviceKnownProcedure: true,
+	nushiv1connect.NushiServiceSendTestPushProcedure:    true,
 	// The Mac's app starts the new daemon.
 	nushiv1connect.NushiServiceRestartWhenIdleProcedure: true,
 	// An agent's login opens the Mac's browser, for whoever sits at the
@@ -150,7 +152,11 @@ var macOnly = map[string]bool{
 	// 0109).
 	nushiv1connect.NushiServiceInstallUpdateProcedure: true,
 	// The phone has no Changes view, and a commit's hooks run on the Mac.
-	nushiv1connect.NushiServiceStageFilesProcedure:         true,
+	nushiv1connect.NushiServiceStageFilesProcedure: true,
+	nushiv1connect.NushiServiceGetHunksProcedure:   true,
+	nushiv1connect.NushiServiceStageHunksProcedure: true,
+	// A push runs the repository's hooks with the user's credentials.
+	nushiv1connect.NushiServicePushBranchProcedure:         true,
 	nushiv1connect.NushiServiceCommitStagedProcedure:       true,
 	nushiv1connect.NushiServiceWriteCommitMessageProcedure: true,
 	// macOS's keychain prompt shows on the Mac's screen.

@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"encoding/json"
+	"os"
 	"testing"
 )
 
@@ -37,5 +39,21 @@ func TestIco(t *testing.T) {
 	}
 	if _, err := ico([]int{16}, images); err == nil {
 		t.Error("one size for two images was packed")
+	}
+}
+
+// icon.json is written as the committed one, byte for byte: Icon
+// Composer's keys in sorted order, two spaces a level.
+func TestIconJSON(t *testing.T) {
+	want, err := os.ReadFile("../../app/macos/Runner/AppIcon.icon/icon.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.MarshalIndent(iconJSON(), "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(b) + "\n"; got != string(want) {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 }
