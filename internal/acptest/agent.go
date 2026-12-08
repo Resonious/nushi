@@ -270,9 +270,6 @@ func (a *Agent) answer(f frame) {
 		if a.Omp {
 			result = ompInit()
 		}
-		if a.Freehand {
-			result = freehandInit()
-		}
 		result = a.withSignIn(result)
 	case "session/list":
 		var req struct{ Cwd string }
@@ -294,9 +291,6 @@ func (a *Agent) answer(f frame) {
 		a.cwds[id] = p.Cwd
 		a.mu.Unlock()
 		opened, result = id, map[string]any{"sessionId": id}
-		if a.Freehand {
-			result = freehandSession(id)
-		}
 	case "session/load":
 		time.Sleep(a.LoadDelay)
 		updates, ok := a.History.get(p.Cwd, p.SessionID)
@@ -313,9 +307,6 @@ func (a *Agent) answer(f frame) {
 			}
 		}
 		opened, result = p.SessionID, map[string]any{}
-		if a.Freehand {
-			result = map[string]any{"configOptions": freehandOptions("", "")}
-		}
 	case "session/close", "session/delete":
 		a.mu.Lock()
 		delete(a.cwds, p.SessionID)
@@ -330,18 +321,16 @@ func (a *Agent) answer(f frame) {
 			blocks = append(blocks, b.Text)
 		}
 		result = a.promptAnswer(p.SessionID, blocks)
-	case "session/set_config_option": // with every option, as ACP requires: the plain fake has none
+	case "session/set_config_option": // with every option, as ACP requires: the fake has none
 		result = map[string]any{"configOptions": []map[string]any{}}
-		if a.Freehand {
-			var set struct{ ConfigID, Value string }
-			_ = json.Unmarshal(f.Params, &set)
-			result = map[string]any{"configOptions": freehandOptions(set.ConfigID, set.Value)}
-		}
 	case "_session/stopTask":
 		a.stopTask(f)
 		return
 	default:
 		result = map[string]any{}
+	}
+	if a.Freehand {
+		result = a.freehandAnswer(f, opened, result)
 	}
 	if a.Opencode {
 		a.opencodeAnswer(f, opened, result)
