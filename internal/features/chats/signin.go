@@ -67,7 +67,7 @@ func (k *kind) signInMethods(init *acp.InitializeResponse) []model.Option {
 	for _, m := range init.AuthMethods {
 		a := m.Agent
 		if a == nil || a.ID == "" || slices.Contains(k.NoSignIn, string(a.ID)) ||
-			slices.ContainsFunc(clientSupplied, func(key string) bool { _, ok := a.Meta[key]; return ok }) {
+			slices.ContainsFunc(clientSupplied, func(key string) bool { return model.Has(a.Meta, key) }) {
 			continue
 		}
 		out = append(out, model.Option{ID: string(a.ID), Name: a.Name, Description: a.Description})

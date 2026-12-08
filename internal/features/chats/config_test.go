@@ -118,7 +118,7 @@ func ultracodeOn(meta map[string]any) bool {
 // byte for byte as claude-acp-go has always been sent it.
 func TestClaudeSessionMetaMerged(t *testing.T) {
 	info := claudeHarness.Info()
-	got, err := json.Marshal(merged(info.SessionMeta, info.UltracodeMeta))
+	got, err := json.Marshal(model.Merged(info.SessionMeta, info.UltracodeMeta))
 	if want := `{"claudeCode":{"options":{"env":{"CLAUDE_CODE_REPORT_FINDINGS":"1"},"settings":{"ultracode":true}}}}`; err != nil || string(got) != want {
 		t.Errorf("merged _meta %s, want %s", got, want)
 	}

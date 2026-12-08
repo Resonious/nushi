@@ -165,7 +165,7 @@ func (c *chat) forkSession(ctx context.Context, agent Agent, sid, folder string,
 func (c *chat) sessionMeta(also Meta) Meta {
 	meta := c.kind.SessionMeta
 	if c.ultracode.Load() {
-		meta = merged(meta, c.kind.UltracodeMeta)
+		meta = model.Merged(meta, c.kind.UltracodeMeta)
 	}
 	if meta == nil {
 		return also
@@ -173,26 +173,6 @@ func (c *chat) sessionMeta(also Meta) Meta {
 	meta = maps.Clone(meta)
 	maps.Copy(meta, also)
 	return meta
-}
-
-// merged is a and b in a new map, objects in both (as Meta, which a
-// harness's SessionMeta and UltracodeMeta nest) merged key by key, b's
-// values winning otherwise.
-func merged(a, b Meta) Meta {
-	out := maps.Clone(a)
-	if out == nil {
-		out = Meta{}
-	}
-	for k, v := range b {
-		am, aok := out[k].(Meta)
-		bm, bok := v.(Meta)
-		if aok && bok {
-			out[k] = merged(am, bm)
-		} else {
-			out[k] = v
-		}
-	}
-	return out
 }
 
 // Tools are the MCP servers of Nushi's own tools a chat's sessions get
