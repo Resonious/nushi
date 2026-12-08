@@ -39,15 +39,10 @@ func (Claude) Toggle(ctx context.Context, folder, name string, on bool) error {
 	cmd := exec.CommandContext(ctx, "claude", toggleArgs...)
 	cmd.Dir = folder
 	procgroup.Bound(cmd)
-	type request struct {
-		Type    string         `json:"type"`
-		ID      string         `json:"request_id"`
-		Request map[string]any `json:"request"`
-	}
 	var in []byte
-	for _, req := range []request{ // initialize first, as the SDK does
-		{"control_request", "init", map[string]any{"subtype": "initialize"}},
-		{"control_request", "toggle", map[string]any{"subtype": "mcp_toggle", "serverName": name, "enabled": on}},
+	for _, req := range []any{ // initialize first, as the SDK does
+		controlRequest[initializeRequest]{"control_request", "init", initializeRequest{"initialize"}},
+		controlRequest[toggleRequest]{"control_request", "toggle", toggleRequest{Enabled: on, ServerName: name, Subtype: "mcp_toggle"}},
 	} {
 		line, err := json.Marshal(req)
 		if err != nil {
@@ -83,6 +78,28 @@ func (Claude) Toggle(ctx context.Context, folder, name string, on bool) error {
 		return fmt.Errorf("claude: %w", waitErr)
 	}
 	return fmt.Errorf("claude didn't turn %s %s", name, map[bool]string{true: "on", false: "off"}[on])
+}
+
+// controlRequest is a line of the Agent SDK's control protocol on
+// Claude's input: a request, one of the types below by its subtype.
+type controlRequest[R initializeRequest | toggleRequest] struct {
+	Type    string `json:"type"`
+	ID      string `json:"request_id"`
+	Request R      `json:"request"`
+}
+
+// initializeRequest starts the control protocol (subtype "initialize").
+type initializeRequest struct {
+	Subtype string `json:"subtype"`
+}
+
+// toggleRequest turns a server on or off for the project (subtype
+// "mcp_toggle"). Its fields are in the order Claude has always been sent
+// them.
+type toggleRequest struct {
+	Enabled    bool   `json:"enabled"`
+	ServerName string `json:"serverName"`
+	Subtype    string `json:"subtype"`
 }
 
 // answer reads Claude's messages until its answer to the request id: ""
