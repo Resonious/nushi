@@ -34,7 +34,7 @@ Where each kind of writing goes:
 - **A change people see** updates its page of the guide (`docs/wiki/`) in the same commit, in its plain style (one or two sentences of what and why, then tasks as short steps with the app's exact labels, details last); the reference pages (`docs/chats.md` and the rest) as before.
 - **A decision someone might undo** gets an ADR (`docs/adr/`, a page at most, one line in its README), never restated elsewhere.
 - **A vendor's behaviour** goes in `docs/facts/`.
-- **A security-sensitive change** goes in [`docs/security.md`](../security.md) (the rule is in `AGENTS.md`).
+- **A security-sensitive change** adds or updates its entry in the right page under [`docs/security/`](../security/), in the entry format, in the same commit ([How to add an entry](../security.md#how-to-add-an-entry); the rule is in `AGENTS.md`).
 - **A new dependency** goes under [`docs/development.md`](../development.md)'s Dependencies.
 - **A plan** is a [GitHub issue](https://github.com/afrase/nushi/issues) with its area and size labels, an open decision goes in [`docs/roadmap.md`](../roadmap.md), nowhere else.
 

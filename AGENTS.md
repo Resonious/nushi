@@ -8,7 +8,7 @@ An agentic development environment for macOS and Linux: coding agents (Claude, C
 
 **Principles**: Chats belong to the agent: its history is the source of truth, and a chat resumes in a terminal (and a terminal's session opens in Nushi); Nushi keeps a read-only copy of each transcript as shown, for what the agent no longer replays (ADR 0047). The harness owns permissions: the agent's own mode is the only control, its prompts and questions (Claude's AskUserQuestion) are answerable cards, and Nushi never answers them. Nushi is unopinionated: options and warnings, few enforced flows.
 
-Plans are [GitHub issues](https://github.com/afrase/nushi/issues), decisions to revisit in [`docs/roadmap.md`](docs/roadmap.md), security notes in [`docs/security.md`](docs/security.md), dependencies, releases and working notes in [`docs/development.md`](docs/development.md).
+Plans are [GitHub issues](https://github.com/afrase/nushi/issues), decisions to revisit in [`docs/roadmap.md`](docs/roadmap.md), security notes in [`docs/security.md`](docs/security.md) and its pages in [`docs/security/`](docs/security/), dependencies, releases and working notes in [`docs/development.md`](docs/development.md).
 
 ## Rules
 
@@ -21,7 +21,7 @@ Plans are [GitHub issues](https://github.com/afrase/nushi/issues), decisions to 
 - **No synthetic input**: never send clicks, keystrokes or mouse events to a running app, the installed Nushi or a dev build, idle or not. Test through the daemon's API, widget tests and goldens.
 - **Invented sample data**: sample data in tests, fixtures, goldens and docs is invented. Never copy a name, path, title, ticket key or sentence from a real case, this machine's included; describe the case, then make the data up.
 - **A made-up key is joined at run time**: a test that needs a string shaped like a vendor's key (`sk_` + `live_…`, a GitLab or npm token, a SendGrid or Shopify key) writes it as two string parts joined in the source, never as one literal: GitHub's push protection refuses a push that holds one whole, made up or not.
-- **Security-sensitive changes** (what reads, writes, runs or sends on the user's behalf) get their entry in [`docs/security.md`](docs/security.md) in the same commit.
+- **Security-sensitive changes** (what reads, writes, runs or sends on the user's behalf) add or update their entry in the right page under [`docs/security/`](docs/security/), in the entry format, in the same commit ([How to add an entry](docs/security.md#how-to-add-an-entry)).
 - **Stop what you start** (dev daemons, apps, simulators, relays) before you report, and remove its temp folders.
 
 ## Read this before you…
