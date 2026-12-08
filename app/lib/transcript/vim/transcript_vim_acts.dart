@@ -4,8 +4,12 @@ part of 'transcript_vim.dart';
 /// (`TranscriptSelection`): what is selected, with its lines; the Reply
 /// box opened on it; a side chat asked about it.
 abstract interface class VimSelection {
-  /// The selection's text with its lines (`selectionLines`).
+  /// The selection's text with its lines (`selectionLines`): what `r`
+  /// and `s` take.
   String get text;
+
+  /// The selection's text in [form] (`selectionText`): what `y` copies.
+  String copyText(CopyForm form);
 
   /// Whether the chat takes replies: not archived, its session there.
   bool get canReply;
@@ -30,11 +34,13 @@ abstract interface class VimSelection {
 /// Normal's `yy` with the cursor's line, each showing its effect: a
 /// toast, the Reply box, the side chat.
 extension _Acts on TranscriptVim {
-  /// `y` and ⌘C: the selection with its lines to the clipboard, the
+  /// `y` and ⌘C: the selection to the clipboard in the setting's form
+  /// ([copySelectionAs]), or with [other] (⇧⌘C) in the other, the
   /// "Copied" toast, then Normal with the cursor at the selection's
   /// start.
-  void _yank() {
-    final text = _selection?.text ?? '';
+  void _yank({bool other = false}) {
+    final form = copySelectionAs.value;
+    final text = _selection?.copyText(other ? form.other : form) ?? '';
     if (text.isEmpty) return _flash(VimHint.nothing);
     _copy(text);
     final w = _walk();
@@ -48,7 +54,7 @@ extension _Acts on TranscriptVim {
   }
 
   /// `yy` and `Y`: the cursor's logical line, and the [count] less one
-  /// after it, copied with their lines as `V` `y` would, the "Copied"
+  /// after it, copied as `V` `y` would, the "Copied"
   /// toast; the mode and the cursor stay. The lines are selected for the
   /// copy and let go at once, their first edge on screen.
   void _yankLines(int count) {
@@ -58,7 +64,7 @@ extension _Acts on TranscriptVim {
     if (w == null || at == null || root == null) return;
     final (from, to) = lineEnds(w, at, linesDown(w, at, count - 1));
     selectSpots(root, w, anchor: from, cursor: to, anchorFirst: true);
-    final text = _selection?.text ?? '';
+    final text = _selection?.copyText(copySelectionAs.value) ?? '';
     clearSpots(root);
     if (text.isEmpty) return _flash(VimHint.nothing);
     _copy(text);

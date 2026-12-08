@@ -1,7 +1,7 @@
 part of 'transcript_selection.dart';
 
 /// The transcript's selection as the Vim keys' `y`, `r` and `s` act on
-/// it (VimSelection): what is selected with its lines, the Reply box
+/// it (VimSelection): what is selected in either form, the Reply box
 /// opened on it, the side chat asked about it.
 class _VimSelection implements VimSelection {
   new(this._s);
@@ -10,6 +10,9 @@ class _VimSelection implements VimSelection {
 
   @override
   String get text => _s._selectedText();
+
+  @override
+  String copyText(CopyForm form) => _s._text(form);
 
   @override
   bool get canReply => _s.widget.onReply != null;

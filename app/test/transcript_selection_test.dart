@@ -8,6 +8,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/copy_selection.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -144,6 +145,8 @@ void main() {
   }, variant: onMac);
 
   testWidgets('a selection keeps its lines', (tester) async {
+    // Copied as shown: the form that has lines to keep.
+    copySelectionAs.value = CopyForm.shown;
     final copied = clipboardCopies(tester);
     final d = await _app(tester, {
       'a': [
@@ -280,14 +283,15 @@ void main() {
       );
     }
 
-    // ⌘C copies the same.
+    // ⌘C copies it in its place too, as Markdown at first: the file's
+    // code span kept.
     await _drag(
       tester,
       _ends(tester, 'pin it').$1,
       _ends(tester, 'golangci').$2,
     );
     await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
-    expect(copied.lastOrNull, 'pin it in mise.toml like golangci');
+    expect(copied.lastOrNull, 'pin it in `mise.toml` like golangci');
     await closeView(tester, d);
   }, variant: onMac);
 

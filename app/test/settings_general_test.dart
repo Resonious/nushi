@@ -12,6 +12,7 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/native/native.dart';
 import 'package:nushi/settings/settings.dart';
 import 'package:nushi/settings/settings_rows.dart';
+import 'package:nushi/transcript/copy_selection.dart';
 
 import 'fake_app_install.dart';
 import 'fake_daemon.dart';
@@ -113,6 +114,64 @@ void main() {
     d.dispose();
   }, variant: onMac);
 
+  testWidgets('General: "Copy selected text as" is Markdown at first, after '
+      '"Enter starts a new line" and before "Vim mode"; As shown sets the '
+      'pref and keeps it in app.json', (tester) async {
+    final d = await pumpSettingsApp(
+      tester,
+      settingsFake(),
+      SettingsSection.general,
+    );
+    final form = find.byKey(const ValueKey('copy-selection-as'));
+    expect(tester.widget<Segmented<CopyForm>>(form).value, CopyForm.markdown);
+    final row = find.widgetWithText(SettingsRow, 'Copy selected text as');
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.text("For ⌘C, Vim's y and Copy. ⇧⌘C copies the other."),
+      ),
+      findsOne,
+    );
+    double top(String label) => tester.getTopLeft(find.text(label)).dy;
+    expect(
+      top('Enter starts a new line'),
+      lessThan(top('Copy selected text as')),
+    );
+    expect(top('Copy selected text as'), lessThan(top('Vim mode')));
+    await tester.tap(
+      find.descendant(of: form, matching: find.text('As shown')),
+    );
+    await tester.pumpAndSettle();
+    expect(copySelectionAs.value, CopyForm.shown);
+    expect(tester.widget<Segmented<CopyForm>>(form).value, CopyForm.shown);
+    expect(readSaved()['copySelectionAs'], 'shown');
+    d.dispose();
+  }, variant: onMac);
+
+  for (final size in const [Size(1700, 1000), Size(720, 900)]) {
+    renderTest('"Copy selected text as", at ${size.width.round()} wide', (
+      tester,
+    ) async {
+      for (final b in Brightness.values) {
+        final d = await pumpSettingsApp(
+          tester,
+          settingsFake(),
+          SettingsSection.general,
+          size: size,
+          brightness: b,
+        );
+        expect(expectControlsAtEdge(tester), greaterThan(0));
+        expectTextInside(tester, size.width);
+        await render(
+          tester,
+          find.byType(MaterialApp),
+          'copy-md-settings-${size.width.round()}-${b.name}',
+        );
+        await closeView(tester, d);
+      }
+    }, variant: onMac);
+  }
+
   testWidgets('General: the chat rows are one group, not a group of one row '
       'each; Check now is a button that asks, and says the version', (
     tester,
@@ -135,6 +194,7 @@ void main() {
     for (final row in [
       'Check spelling while typing',
       'Enter starts a new line',
+      'Copy selected text as',
       'Open local links in built-in browser',
     ]) {
       expect(find.descendant(of: chats, matching: find.text(row)), findsOne);

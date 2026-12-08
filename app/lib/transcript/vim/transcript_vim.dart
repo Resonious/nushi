@@ -16,7 +16,8 @@ import 'package:nushi/keys/vim_bindings.dart';
 import 'package:nushi/keys/vim_key_names.dart' show vimKeysText;
 import 'package:nushi/motion/bottom_follower.dart';
 import 'package:nushi/settings/settings.dart'
-    show vimBindings, vimKeys, vimKeysOn;
+    show copySelectionAs, vimBindings, vimKeys, vimKeysOn;
+import 'package:nushi/transcript/copy_selection.dart' show CopyForm;
 import 'package:nushi/transcript/vim/transcript_cursor.dart';
 import 'package:nushi/transcript/vim/transcript_flat.dart';
 import 'package:nushi/transcript/vim/transcript_folds.dart';
@@ -229,9 +230,14 @@ class TranscriptVim extends ChangeNotifier {
     if (openMenus.value > 0) return KeyEventResult.ignored;
     final table = vimKeyTable;
     final t = vimTokenOf(e, table);
-    // ⌘C copies only a selection; else it passes on.
-    if (t == null || t.key == vimCopy && !_visual) {
+    // ⌘C and ⇧⌘C copy only a selection; else they pass on.
+    if (t == null || (t.key == vimCopy || t.key == vimCopyOther) && !_visual) {
       return KeyEventResult.ignored;
+    }
+    // ⇧⌘C copies in the form the setting doesn't: fixed, as ⌘C is.
+    if (t.key == vimCopyOther) {
+      if (e is KeyDownEvent) _yank(other: true);
+      return KeyEventResult.handled;
     }
     if (e is KeyDownEvent) {
       _read(table, t);

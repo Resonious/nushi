@@ -419,7 +419,7 @@ void main() {
 
     for (final on in [false, true]) {
       testWidgets('R on a mouse selection opens the Reply box, ⌘C copies it '
-          'with its lines (the setting ${on ? 'on, not entered' : 'off'})', (
+          'as Markdown (the setting ${on ? 'on, not entered' : 'off'})', (
         tester,
       ) async {
         final copies = clipboardCopies(tester);
@@ -430,7 +430,7 @@ void main() {
           vimAt(tester, 'second', end: true),
         );
         await press(tester, LogicalKeyboardKey.keyC, cmd: true);
-        expect(copies, ['first item\n\n• second']);
+        expect(copies, ['- first item\n- second']);
         await vimType(tester, 'r');
         expect(find.byType(ReplyBox), findsOne);
         expect(vimOf(d).mode, VimMode.off);

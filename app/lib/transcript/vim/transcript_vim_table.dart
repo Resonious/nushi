@@ -4,8 +4,9 @@ import 'package:nushi/transcript/vim/transcript_vim_actions.dart';
 
 /// A key as the transcript's Vim keys read it: its name in a binding
 /// (`key`: a character as typed, `Ctrl+D`, `Esc`, a [vimFixed] key's
-/// name, [vimCopy], or empty for one no binding can name) and the
-/// character it typed, if any (`char`), which `f` and `i` read.
+/// name, [vimCopy] or [vimCopyOther], or empty for one no binding can
+/// name) and the character it typed, if any (`char`), which `f` and `i`
+/// read.
 typedef VimToken = ({String key, String? char});
 
 /// Esc's name in a binding (⌃[ too).
@@ -13,6 +14,10 @@ const vimEsc = 'Esc';
 
 /// The command key with C's name: fixed, it copies a Visual selection.
 const vimCopy = 'Copy';
+
+/// The command key with Shift and C's name: fixed, it copies a Visual
+/// selection in the form the setting doesn't (`copySelectionAs`).
+const vimCopyOther = 'Copy other';
 
 /// The arrows', the page keys' and Enter's names and the actions they are
 /// fixed to, each in the modes its action works in: Enter toggles a fold

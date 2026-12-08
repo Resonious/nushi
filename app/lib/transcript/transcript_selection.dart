@@ -8,6 +8,7 @@ import 'package:nushi/composer/type_to_box.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys/vim_chat_keys.dart';
 import 'package:nushi/motion/paced.dart';
+import 'package:nushi/settings/settings.dart';
 import 'package:nushi/transcript/copy_selection.dart';
 import 'package:nushi/transcript/typed.dart';
 import 'package:nushi/transcript/vim/transcript_vim.dart';
@@ -22,7 +23,8 @@ const _scrollbarEdge = 16.0;
 /// it offers: a toolbar above selected text to ask a side chat about it
 /// ([onSide]) or to reply to it ([onReply]), and the reply box; selected
 /// by touch, the selection's own menu has those beside Copy. ⌘C copies it
-/// with its lines; R opens the reply box, as Reply does. With [vim], the
+/// in the setting's form ([copySelectionAs]), ⇧⌘C in the other; R opens
+/// the reply box, as Reply does. With [vim], the
 /// Vim keys' mode takes its keys first and its focus, and its `y`, `r`
 /// and `s` act on the selection here (VimSelection). Pacing holds while
 /// a pointer is down, text is selected or the mode is on. It spans the
@@ -211,9 +213,9 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     }
   }
 
-  /// The form ⌘C and the menu's Copy copy in; ⇧⌘C and the second Copy
-  /// give the other.
-  static const CopyForm _form = CopyForm.shown;
+  /// The form ⌘C and the menu's Copy copy in, the setting's
+  /// ([copySelectionAs]); ⇧⌘C and the second Copy give the other.
+  CopyForm get _form => copySelectionAs.value;
 
   /// The selection's text with its lines, as shown (selectionLines): what
   /// Reply quotes and a side chat gets.
@@ -255,8 +257,8 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     return true;
   }
 
-  /// ⌘C: the selection with its lines, not the run-together text the
-  /// selection area itself copies; ⇧⌘C in the other form (copyKeys).
+  /// ⌘C: the selection in the setting's form, not the run-together text
+  /// the selection area itself copies; ⇧⌘C in the other (copyKeys).
   /// Control and C too, but on the Mac with the Vim keys on, where it
   /// stops the turn (controlCopies).
   KeyEventResult _copy(FocusNode _, KeyEvent e) => copyKeys(

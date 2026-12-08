@@ -108,7 +108,7 @@ class CopyAction extends StatelessWidget {
     Icons.content_copy,
     size: 15,
     color: NushiTheme.of(context).t.textMuted,
-    tooltip: 'Copy as Markdown',
+    tooltip: 'Copy message',
     onTap: () async {
       await Clipboard.setData(ClipboardData(text: text));
       if (context.mounted) showToast(Toasts.maybeOf(context), 'Copied');
