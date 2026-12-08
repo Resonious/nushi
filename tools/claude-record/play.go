@@ -184,7 +184,7 @@ func (p *player) capture(paths map[string]string, m msg) error {
 		var v any
 		_ = json.Unmarshal(m.raw, &v)
 		for key := range strings.SplitSeq(path, ".") {
-			obj, _ := v.(map[string]any)
+			obj, _ := v.(object)
 			v = obj[key]
 		}
 		s, ok := v.(string)
@@ -286,24 +286,50 @@ func (p *player) build(s *step) (string, any, error) {
 		return "session/prompt", acp.PromptRequest{SessionID: id, Prompt: text(s.Prompt)}, nil
 	case "steer":
 		// As acp-go's steering.Steer asks, which Nushi uses.
-		return "_session/steering", map[string]any{"sessionId": id, "prompt": text(s.Steer),
-			"_meta": map[string]any{"steering": map[string]any{"idleBehavior": "promptRequired"}}}, nil
+		return "_session/steering", steerRequest{Meta: steerMeta{Steering: idleBehavior{"promptRequired"}}, Prompt: text(s.Steer), SessionID: id}, nil
 	default: // request
 		params, err := p.params(s.Params)
 		return s.Request, params, err
 	}
 }
 
+// steerRequest is _session/steering's params, as acp-go's steering.Steer
+// sends them, which Nushi uses; fields in their keys' sorted order, the
+// order the recorder has always sent them in.
+type steerRequest struct {
+	Meta      steerMeta          `json:"_meta"`
+	Prompt    []acp.ContentBlock `json:"prompt"`
+	SessionID acp.SessionID      `json:"sessionId"`
+}
+
+// steerMeta asks the agent to leave a message for no running turn to the
+// client.
+type steerMeta struct {
+	Steering idleBehavior `json:"steering"`
+}
+
+// idleBehavior is what the agent does with a message for no running
+// turn: "promptRequired" leaves it to the client.
+type idleBehavior struct {
+	IdleBehavior string `json:"idleBehavior"`
+}
+
+// object is a JSON object of any shape, as encoding/json decodes one: a
+// scenario's params, _meta and expectations, and the messages the agent
+// sends, which the recorder walks whole (capture, params, merged,
+// matches) without knowing their keys.
+type object = map[string]any
+
 // meta is a session request's _meta: Nushi's for Claude, extra's keys
 // merged in, objects key by key.
-func (p *player) meta(extra json.RawMessage) (map[string]any, error) {
+func (p *player) meta(extra json.RawMessage) (object, error) {
 	b, _ := json.Marshal(claude.Harness{}.Info().SessionMeta) //nolint:errchkjson // plain values
-	var meta map[string]any
+	var meta object
 	_ = json.Unmarshal(b, &meta)
 	if extra == nil {
 		return meta, nil
 	}
-	var add map[string]any
+	var add object
 	if err := json.Unmarshal(extra, &add); err != nil {
 		return nil, fmt.Errorf("meta: %w", err)
 	}
@@ -311,10 +337,10 @@ func (p *player) meta(extra json.RawMessage) (map[string]any, error) {
 }
 
 // merged is b merged into a, objects key by key, b winning otherwise.
-func merged(a, b map[string]any) map[string]any {
+func merged(a, b object) object {
 	for k, v := range b {
-		am, aok := a[k].(map[string]any)
-		bm, bok := v.(map[string]any)
+		am, aok := a[k].(object)
+		bm, bok := v.(object)
 		if aok && bok {
 			a[k] = merged(am, bm)
 		} else {
@@ -328,7 +354,7 @@ func merged(a, b map[string]any) map[string]any {
 // other captured values or vars) and "$cwd" to the sessions' folder.
 func (p *player) params(raw json.RawMessage) (any, error) {
 	if raw == nil {
-		return map[string]any{}, nil
+		return object{}, nil
 	}
 	var v any
 	if err := json.Unmarshal(raw, &v); err != nil {
@@ -349,7 +375,7 @@ func (p *player) params(raw json.RawMessage) (any, error) {
 					return v
 				}
 			}
-		case map[string]any:
+		case object:
 			for k, e := range t {
 				t[k] = walk(e)
 			}

@@ -114,6 +114,8 @@ func TestPlay(t *testing.T) {
 	check("new's cwd", params("session/new")["cwd"] == "/work")
 	check("a fork has Nushi's _meta only", options("session/fork")["model"] == nil && params("session/fork")["sessionId"] == "sid-1")
 	check("the steer", params("_session/steering")["sessionId"] == "sid-1" && strings.Contains(byMethodJSON(byMethod["_session/steering"]), `"idleBehavior":"promptRequired"`))
+	check("the steer's bytes", strings.Contains(rec.String(),
+		`"params":{"_meta":{"steering":{"idleBehavior":"promptRequired"}},"prompt":[{"type":"text","text":"and this"}],"sessionId":"sid-1"}`))
 	check("the permission's answer", strings.Contains(byMethodJSON(byMethod["answer perm"]), `"optionId":"no"`))
 	check("the cancel", params("session/cancel")["sessionId"] == "sid-1")
 	check("names and $cwd", byMethodJSON(params("custom/echo-ids")) == `{"a":"sid-1","b":["sid-2","/work","$nobody"]}`)

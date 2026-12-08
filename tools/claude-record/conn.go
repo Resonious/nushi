@@ -252,11 +252,11 @@ func (c *conn) unanswered() []string {
 // matches says whether got has every field of want, with the same value
 // (objects field by field), as claudetest's Expect matches.
 func matches(want, got any) bool {
-	w, ok := want.(map[string]any)
+	w, ok := want.(object)
 	if !ok {
 		return reflect.DeepEqual(want, got)
 	}
-	g, ok := got.(map[string]any)
+	g, ok := got.(object)
 	if !ok {
 		return false
 	}
