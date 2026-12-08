@@ -88,7 +88,9 @@ List<SpanPaint> markPaints(
   // spacing, which a glyph of no size would still take.
   // design: a marker kept in the text but not drawn.
   const gone = TextStyle(fontSize: 0, letterSpacing: 0);
-  final fence = mono.copyWith(color: t.textMuted);
+  // A fence's lines at the box's size: a code font's backticks, a size
+  // down, read as faint specks.
+  final fence = mono.copyWith(fontSize: base.fontSize, color: t.textMuted);
   // Bolder than the box's text, also when it's semibold, as the
   // transcript's strong is.
   final heavy = (base.fontWeight ?? FontWeight.normal).value >= 600
