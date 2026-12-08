@@ -190,13 +190,13 @@ extension on _Writer {
       out.markup('[${inner.written}](${_destination(e)})');
     }
   }
+}
 
-  /// Whether [written], parsed, shows [shown]: the same characters,
-  /// whitespace aside (how it breaks lines is the writer's choice).
-  bool _showsAs(String written, String shown) {
-    final again = SlotText.of(written, const MarkdownConfig()).text;
-    return _squeezed(again) == _squeezed(shown);
-  }
+/// Whether [written], parsed, shows [shown]: the same characters,
+/// whitespace aside (how it breaks lines is the writer's choice).
+bool _showsAs(String written, String shown) {
+  final again = SlotText.of(written, const MarkdownConfig()).text;
+  return _squeezed(again) == _squeezed(shown);
 }
 
 String _squeezed(String s) =>

@@ -61,6 +61,18 @@ String markdownOf(
   return '$lead${w.flow(body.nodes)}$trail';
 }
 
+/// [shown], text copied as it showed outside drawn Markdown (a tool's
+/// header, a command, a body that didn't match its parse), as Markdown
+/// that shows it again: escaped at the lowest level whose parse does
+/// (`Edit app/__init__.py` would turn bold), else as it is.
+String markdownOfShown(String shown) {
+  for (var level = 1; level <= maxEscapeLevel; level++) {
+    final written = escapeText(shown, level, lineStart: true);
+    if (_showsAs(written, shown)) return written;
+  }
+  return shown;
+}
+
 bool _isSpace(int c) => c == 0x20 || c == 0x09 || c == 0x0A;
 
 /// One selection's writing.
