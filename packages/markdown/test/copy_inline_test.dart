@@ -225,10 +225,17 @@ void main() {
       'line\nsecond',
     ),
     row(
-      'Line breaks as typed',
+      'Line breaks as typed: each a hard break',
       'First line\nsecond line',
       'First [[line\nsecond]] line',
-      'line\nsecond',
+      'line\\\nsecond',
+      config: const MarkdownConfig(lineBreaks: true),
+    ),
+    row(
+      'Line breaks as typed, before a code span',
+      'Run this first.\n`make it` next',
+      'this [[first.\nmake it next]]',
+      'first.\\\n`make it` next',
       config: const MarkdownConfig(lineBreaks: true),
     ),
     // Footnote references.

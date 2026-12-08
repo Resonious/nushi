@@ -109,8 +109,12 @@ extension on _Writer {
   void _text(md.Node node, _Out out, int level, (int, int) r) {
     final raw = _raw(node, r);
     if (raw.isEmpty) return;
+    var written = escapeText(raw, level, lineStart: out.lineStart);
+    // A body drawn with its newlines as breaks (a typed message): each is
+    // a hard break, or anywhere else the lines would run together.
+    if (body.config.lineBreaks) written = written.replaceAll('\n', '\\\n');
     out
-      ..written.write(escapeText(raw, level, lineStart: out.lineStart))
+      ..written.write(written)
       ..shown.write(raw)
       ..lineStart = raw.endsWith('\n');
   }

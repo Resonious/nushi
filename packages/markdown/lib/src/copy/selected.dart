@@ -13,7 +13,8 @@ import 'package:markdown_view/src/stream_marks.dart';
 
 // What a selection holds of one drawn Markdown body, as Markdown. A body
 // between the selection's two ends is copied as the text it was built
-// from, never parsed; a body that holds an end is parsed again with what
+// from, never parsed (but a typed one whose newlines show as breaks,
+// written so they stay breaks); a body that holds an end is parsed again with what
 // it was built with, its laid-out paragraphs matched to that parse
 // (matchSlots), the selection's ends read off them, and the part between
 // written back (markdownOf). One that doesn't match is copied as shown by
@@ -46,10 +47,19 @@ String? selectedMarkdown(
   final between = before && after;
   if (between && source.kind != MarkdownSourceKind.tail) {
     // Its blank lines at either end are the gap to the next block.
-    return unmarked(source.data)
+    final text = unmarked(source.data)
         .replaceAll(openMark, '')
         .replaceFirst(_leadingBlankLines, '')
         .trimRight();
+    // A body drawn with its newlines as breaks (a typed message, short)
+    // is written from its parse when it has one, so each is a hard break;
+    // as written, they would run together anywhere else.
+    if (!source.config.lineBreaks || !_lineInside.hasMatch(text)) return text;
+    copyParses++;
+    final body = SlotText.of(source.data, source.config);
+    // From before its first slot to past its last: every construct's
+    // markers written.
+    return markdownOf(body, 0, body.text.length).trim();
   }
   if (!between && !holdsSelection(source)) return '';
   copyParses++;
@@ -91,6 +101,9 @@ String? selectedMarkdown(
 }
 
 final _leadingBlankLines = RegExp(r'^(?:[ \t]*\n)+');
+
+/// A newline with text on both sides: one a typed body draws as a break.
+final _lineInside = RegExp(r'[^\n]\n[ \t]*[^\s]');
 
 /// Whether any selectable text under [o] is selected.
 bool holdsSelection(RenderObject o) {

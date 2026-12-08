@@ -176,6 +176,26 @@ void main() {
     expect(copyParses, 2, reason: 'the middle body is never parsed');
   });
 
+  testWidgets('a typed body between the ends keeps its line breaks as hard '
+      'breaks', (tester) async {
+    await _pump(tester, [
+      _finished('First *body* here.'),
+      StreamingMarkdown(
+        'one typed line\n**two** typed\n\n```\nkept\ncode\n```',
+        style: _style,
+        streaming: false,
+        lineBreaks: true,
+      ),
+      _finished('Last `body` here.'),
+    ]);
+    await _select(tester, 'body', 'Last');
+    expect(
+      _copy(tester),
+      '*body* here.\n\none typed line\\\n**two** typed\n\n```\nkept\ncode\n```'
+      '\n\nLast',
+    );
+  });
+
   testWidgets('a chip selected alone is its address; a linked file reaching '
       'out keeps its code span', (tester) async {
     await _pump(tester, [
