@@ -143,7 +143,16 @@ class AgentMarkdown extends StatelessWidget {
     this.codeBlock,
     this.headingMark,
     this.chips = false,
+    this.quoted = false,
+    this.size,
   });
+
+  /// It's quoted text (a reply's quote, `QuoteBlock`): in the muted ink of
+  /// what it's on (the band's when [typed]), its line breaks as typed.
+  final bool quoted;
+
+  /// Its text's size, in place of the transcript's or the usual.
+  final double? size;
 
   /// It's a message: a pull request's or an issue's address in it is a
   /// chip with a hover card, under a [GitHubLinks] (ADR 0117). Tool output
@@ -210,12 +219,18 @@ class AgentMarkdown extends StatelessWidget {
     final theme = NushiTheme.of(context);
     final t = theme.t;
     final large = transcript && !TouchTargets.of(context);
-    final size = large ? 14.0 : 13.0;
+    final size = this.size ?? (large ? 14.0 : 13.0);
+    final ink = switch ((typed, quoted)) {
+      (true, true) => t.userBandMuted,
+      (true, false) => t.userBandText,
+      (false, true) => t.textMuted,
+      (false, false) => t.agentText,
+    };
     final style = MarkdownStyle(
       body: theme
-          .ui(typed ? t.userBandText : t.agentText, size: size)
-          .copyWith(height: large ? 22 / 14 : 1.5),
-      code: theme.code(typed ? t.userBandText : t.agentText, size: 12),
+          .ui(ink, size: size)
+          .copyWith(height: large && this.size == null ? 22 / 14 : 1.5),
+      code: theme.code(ink, size: 12),
       codeBackground: typed ? t.userBandCodeBlock : t.codeBlock,
       // A control's corners, as a diff and a quote have.
       codeRadius: NushiTheme.control,
@@ -238,7 +253,7 @@ class AgentMarkdown extends StatelessWidget {
         caret: shown == null || shown.caret <= 0
             ? null
             : SoftCaret(opacity: shown.caret),
-        lineBreaks: typed,
+        lineBreaks: typed || quoted,
         onTapLink: (href, text) => unawaited(_open(context, href, text)),
         imageBuilder: images,
         style: style,

@@ -162,13 +162,15 @@ void main() {
       _ends(tester, 'Para one').$1,
       _ends(tester, 'Last words').$2,
     );
-    final quote = await _quoted(tester);
-    expect(quote, startsWith('Para one.\n\nPara two.\n\n'));
-    expect(quote, contains('• item one\n• item two'));
-    expect(quote, contains('left\tright'));
-    expect(quote, endsWith('\n\nLast words'));
+    // Reply quotes it as Markdown, whatever the setting: the agent reads
+    // a quote as Markdown.
+    expect(
+      await _quoted(tester),
+      'Para one.\n\nPara two.\n\n- item one\n- item two\n\n'
+      '| Head | Other |\n| --- | --- |\n| left | right |\n\nLast words',
+    );
 
-    // ⌘C copies the same.
+    // ⌘C copies with its lines.
     await _drag(
       tester,
       _ends(tester, 'Para one').$1,
@@ -273,12 +275,16 @@ void main() {
       tester.getTopLeft(pieces.first).dy,
       lessThan(tester.getTopLeft(pieces.last).dy),
     );
+    // Quoted as Markdown: each name keeps its code span.
     for (final (text, from, to) in lines) {
-      final plain = text.replaceAll('`', '');
       await _drag(tester, _ends(tester, from).$1, _ends(tester, to).$2);
+      final end = text.indexOf(to) + to.length;
       expect(
         await _quoted(tester),
-        plain.substring(0, plain.indexOf(to) + to.length),
+        text.substring(
+          0,
+          text.startsWith('`$to', end - to.length - 1) ? end + 1 : end,
+        ),
         reason: text,
       );
     }
@@ -337,6 +343,6 @@ void main() {
     );
     await render(tester, find.byType(NushiApp), 'sent-reply-file-link');
     await closeView(tester, sent);
-    expect(quote, 'pin it in mise.toml like golangci-lint.');
+    expect(quote, line);
   }, variant: onMac);
 }

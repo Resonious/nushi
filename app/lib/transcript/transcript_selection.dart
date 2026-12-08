@@ -154,7 +154,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   /// keys' `r`), on that, placed at the selection as it is now.
   void _openReply([String? quote]) => setState(() {
     _at = quote == null ? _at ?? _anchors() : _anchors();
-    _replyTo = quote ?? _selectedText();
+    _replyTo = quote ?? _quoted();
     _anchor = ReplyAnchor();
   });
 
@@ -217,9 +217,9 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   /// ([copySelectionAs]); ⇧⌘C and the second Copy give the other.
   CopyForm get _form => copySelectionAs.value;
 
-  /// The selection's text with its lines, as shown (selectionLines): what
-  /// Reply quotes and a side chat gets.
-  String _selectedText() => _text(CopyForm.shown);
+  /// The selection as Markdown, whatever the setting: what Reply quotes
+  /// and a side chat gets, since the agent reads a quote as Markdown.
+  String _quoted() => _text(CopyForm.markdown);
 
   /// The selection's text in [form] (selectionText).
   String _text(CopyForm form) {
@@ -287,7 +287,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     final side = onSide == null
         ? null
         : () {
-            final selected = _selectedText();
+            final selected = _quoted();
             if (_replyTo == null) _closeToolbar();
             onSide(selected);
           };

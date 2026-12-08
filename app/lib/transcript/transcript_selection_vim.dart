@@ -9,9 +9,6 @@ class _VimSelection implements VimSelection {
   final _TranscriptSelectionState _s;
 
   @override
-  String get text => _s._selectedText();
-
-  @override
   String copyText(CopyForm form) => _s._text(form);
 
   @override

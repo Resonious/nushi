@@ -16,7 +16,8 @@ import 'harness.dart';
 
 // A transcript's selection copied in both forms: ⌘C and the menu's Copy
 // in the setting's (Markdown at first), ⇧⌘C and the menu's second Copy
-// in the other, across messages, a reply card's quote and linked files.
+// in the other, across messages, a reply card's quote and linked files;
+// Reply quoting it as Markdown, which its quote shows as Markdown.
 
 /// The app on [items], one chat's, with [files] linked.
 Future<Daemon> _app(
@@ -74,6 +75,37 @@ Future<void> _drag(WidgetTester tester, Offset from, Offset to) async {
   return (
     text.localToGlobal(box.centerLeft + const Offset(1, 0)),
     text.localToGlobal(box.centerRight - const Offset(1, 0)),
+  );
+}
+
+/// The second item of the list the Reply tests quote.
+const _then = '- Then `make test`.';
+
+/// A quote's Markdown shows as Markdown in [where]: the bold words a
+/// span of their own, its code without backticks, no list marker typed.
+void _expectMarkdownIn(Finder where) {
+  final quote = find.descendant(
+    of: where,
+    matching: find.byType(QuoteBlock),
+    matchRoot: true,
+  );
+  expect(
+    find.descendant(
+      of: quote,
+      matching: find.textContaining('**', findRichText: true),
+    ),
+    findsNothing,
+  );
+  expect(
+    find.descendant(
+      of: quote,
+      matching: find.textContaining('`', findRichText: true),
+    ),
+    findsNothing,
+  );
+  expect(
+    find.descendant(of: quote, matching: find.text('•')),
+    findsNWidgets(2),
   );
 }
 
@@ -191,6 +223,29 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets('Reply quotes a selection as Markdown, whatever the setting; '
+      'the box and the sent message show the quote as Markdown', (
+    tester,
+  ) async {
+    copySelectionAs.value = CopyForm.shown;
+    const quote = '- Run **the linter** with `FAST=1` set.\n- Then `make test`';
+    final d = await _app(tester, [
+      agentSays('o', '- Run **the linter** with `FAST=1` set.\n$_then'),
+    ]);
+    await _select(tester, 'Run', 'test');
+    await tester.tap(find.text('Reply').last);
+    await tester.pump();
+    expect(tester.widget<ReplyBox>(find.byType(ReplyBox)).quote, quote);
+    _expectMarkdownIn(find.byType(ReplyBox));
+    await closeView(tester, d);
+
+    final sent = await _app(tester, [
+      userSays('u', withReplies([(quote: quote, text: 'Both?', from: '')], '')),
+    ]);
+    _expectMarkdownIn(find.byType(QuoteBlock));
+    await closeView(tester, sent);
+  }, variant: onMac);
+
   for (final size in const [Size(1700, 1000), Size(720, 900)]) {
     for (final b in Brightness.values) {
       final name = 'copy-md-menu-${size.width.round()}-${b.name}';
@@ -219,6 +274,68 @@ void main() {
         }
         await render(tester, find.byType(MaterialApp), name);
         await closeView(tester, d);
+      }, variant: onMac);
+    }
+  }
+
+  for (final size in const [Size(1700, 1000), Size(720, 900)]) {
+    for (final b in Brightness.values) {
+      final name = '${size.width.round()}-${b.name}';
+      renderTest('a quoted list item as Markdown: $name', (tester) async {
+        const item = '- Run **the linter** with `FAST=1` set.';
+        final d = await _app(
+          tester,
+          [agentSays('o', '$item\n$_then')],
+          size: size,
+          brightness: b,
+        );
+        // From the first bullet: the item with its marker.
+        final bullet = tester.getRect(find.text('•').first).centerLeft;
+        await _drag(tester, bullet, _ends(tester, 'set.').$2);
+        await tester.tap(find.text('Reply').last);
+        await tester.pump();
+        expect(tester.widget<ReplyBox>(find.byType(ReplyBox)).quote, item);
+        await render(
+          tester,
+          find.byType(MaterialApp),
+          'copy-md-reply-box-$name',
+        );
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(ReplyBox),
+            matching: find.byType(EditableText),
+          ),
+          'Why this flag?',
+        );
+        await pressEnter(tester);
+        await tester.pumpAndSettle();
+        await render(
+          tester,
+          find.byType(MaterialApp),
+          'copy-md-reply-card-$name',
+        );
+        await closeView(tester, d);
+
+        final sent = await _app(
+          tester,
+          [
+            agentSays('o', '$item\n$_then'),
+            userSays(
+              'u',
+              withReplies([
+                (quote: item, text: 'Why this flag?', from: ''),
+              ], 'And is it needed on CI?'),
+            ),
+          ],
+          size: size,
+          brightness: b,
+        );
+        await render(
+          tester,
+          find.byType(MaterialApp),
+          'copy-md-reply-sent-$name',
+        );
+        await closeView(tester, sent);
       }, variant: onMac);
     }
   }

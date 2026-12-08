@@ -1,14 +1,11 @@
 part of 'transcript_vim.dart';
 
 /// What the transcript's selection does for the mode's `y`, `r` and `s`
-/// (`TranscriptSelection`): what is selected, with its lines; the Reply
+/// (`TranscriptSelection`): what is selected, in either form; the Reply
 /// box opened on it; a side chat asked about it.
 abstract interface class VimSelection {
-  /// The selection's text with its lines (`selectionLines`): what `r`
-  /// and `s` take.
-  String get text;
-
-  /// The selection's text in [form] (`selectionText`): what `y` copies.
+  /// The selection's text in [form] (`selectionText`): what `y` copies
+  /// in the setting's form, and `r` and `s` take as Markdown.
   String copyText(CopyForm form);
 
   /// Whether the chat takes replies: not archived, its session there.
@@ -83,7 +80,7 @@ extension _Acts on TranscriptVim {
   void _reply() {
     final s = _selection;
     if (s == null || !s.canReply) return _say('No replies in this chat');
-    final text = s.text;
+    final text = s.copyText(CopyForm.markdown);
     _acted('reply', text);
     s.reply(text);
   }
@@ -93,7 +90,7 @@ extension _Acts on TranscriptVim {
   void _side() {
     final s = _selection;
     if (s == null || !s.canSide) return _say('No side chat for this chat');
-    final text = s.text;
+    final text = s.copyText(CopyForm.markdown);
     _acted('side', text);
     leave();
     s.side(text);

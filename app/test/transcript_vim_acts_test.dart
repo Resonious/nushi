@@ -212,6 +212,27 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets('r and s take the selection as Markdown, whatever the '
+      'setting', (tester) async {
+    copySelectionAs.value = CopyForm.shown;
+    final (d, _, _) = await _typed(tester, 'jjwVj', fork: true);
+    await vimType(tester, 'r');
+    expect(
+      tester.widget<ReplyBox>(find.byType(ReplyBox)).quote,
+      '- first item\n- second item',
+    );
+    await closeView(tester, d);
+
+    final (side, _, _) = await _typed(tester, 'jjwVj', fork: true);
+    await vimType(tester, 's');
+    await tester.pumpAndSettle();
+    expect(
+      side.chats['c']!.side.value?.draft.text.text,
+      '> - first item\n> - second item\n\n',
+    );
+    await closeView(tester, side);
+  }, variant: onMac);
+
   testWidgets('s where the chat has no side chat says so and changes '
       'nothing else', (tester) async {
     final (d, fake, vim) = await _typed(tester, 'wve');

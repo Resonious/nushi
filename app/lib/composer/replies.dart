@@ -119,7 +119,9 @@ String withReplies(List<Reply> replies, String text) => [
 }
 
 /// Quoted text, dimmed, on the quotes' soft fill, no bar down its side
-/// (ADR 0111); in a user message's band's colors when [band].
+/// (ADR 0111); in a user message's band's colors when [band]. It is
+/// Markdown, as a selection quotes it and the agent reads it, so it shows
+/// as Markdown; with [maxLines], cut at as many of its lines.
 class QuoteBlock extends StatelessWidget {
   const new(
     this.text, {
@@ -136,8 +138,21 @@ class QuoteBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = NushiTheme.of(context);
-    final t = theme.t;
+    final t = NushiTheme.of(context).t;
+    Widget quote = AgentMarkdown(text, typed: band, quoted: true, size: size);
+    if (maxLines case final lines?) {
+      // Its body's lines are 1.5 its size (AgentMarkdown).
+      final line = MediaQuery.textScalerOf(context).scale(size) * 1.5;
+      quote = ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: line * lines),
+        child: UnconstrainedBox(
+          alignment: Alignment.topLeft,
+          constrainedAxis: Axis.horizontal,
+          clipBehavior: Clip.hardEdge,
+          child: quote,
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
@@ -145,14 +160,7 @@ class QuoteBlock extends StatelessWidget {
         borderRadius: BorderRadius.circular(NushiTheme.control),
       ),
       // A copy as Markdown writes it quoted.
-      child: QuoteMark(
-        child: Text(
-          text,
-          maxLines: maxLines,
-          overflow: maxLines == null ? null : TextOverflow.ellipsis,
-          style: theme.ui(band ? t.userBandMuted : t.textMuted, size: size),
-        ),
-      ),
+      child: QuoteMark(child: quote),
     );
   }
 }
