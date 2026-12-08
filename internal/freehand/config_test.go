@@ -42,10 +42,11 @@ func TestSessionConfigBytes(t *testing.T) {
 		`{"models":{"claude-birch-2":{"display_name":"Birch Two","context_window":300000}},"efforts":{"gateway.example.invalid":{"claude-birch-2":"low medium","meadow-1":"low medium high"}}}`)
 	b := &bridge{cfg: Config{Home: home}}
 
-	path, prev, next, err := b.prepareSessionConfig(sid, "model", "claude-birch-2")
+	file, prev, next, err := b.prepareSessionConfig(sid, "model", "claude-birch-2")
 	testcheck.NoErr(t, err)
-	if path != filepath.Join(home, "sessions", sid, "config.json") || string(prev) != sessionConfigIn {
-		t.Errorf("path %q, prev %q", path, prev)
+	file.close()
+	if file.name != filepath.Join(sid, "config.json") || file.mode != 0o600 || string(prev) != sessionConfigIn {
+		t.Errorf("file %q (%v), prev %q", file.name, file.mode, prev)
 	}
 	want := `{
  "api_base": "https://gateway.example.invalid",
@@ -99,8 +100,9 @@ func TestSessionConfigBytes(t *testing.T) {
 		t.Errorf("model pick wrote\n%s\nwant\n%s", next, want)
 	}
 
-	_, _, next, err = b.prepareSessionConfig(sid, "reasoning_effort", "low")
+	file, _, next, err = b.prepareSessionConfig(sid, "reasoning_effort", "low")
 	testcheck.NoErr(t, err)
+	file.close()
 	want = `{
  "api_base": "https://gateway.example.invalid/v1",
  "context_window": 128000,

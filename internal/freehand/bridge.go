@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -14,7 +13,6 @@ import (
 	acp "github.com/afrase/acp-go/unstable"
 
 	"github.com/afrase/nushi/internal/agentproc"
-	"github.com/afrase/nushi/internal/atomicfile"
 	"github.com/afrase/nushi/internal/model"
 )
 
@@ -253,15 +251,12 @@ func (b *bridge) SetSessionConfigOption(ctx context.Context, req *acp.SetSession
 		s.mu.Unlock()
 	}()
 
-	cfgPath, prev, next, err := b.prepareSessionConfig(sid, key, value)
+	file, prev, next, err := b.prepareSessionConfig(sid, key, value)
 	if err != nil {
 		return nil, err
 	}
-	mode := os.FileMode(0o600)
-	if fi, statErr := os.Stat(cfgPath); statErr == nil {
-		mode = fi.Mode().Perm()
-	}
-	if err := atomicfile.Replace(cfgPath, next, mode); err != nil {
+	defer file.close()
+	if err := file.write(next); err != nil {
 		return nil, fmt.Errorf("write session config: %w", err)
 	}
 
@@ -277,7 +272,7 @@ func (b *bridge) SetSessionConfigOption(ctx context.Context, req *acp.SetSession
 	s.suppressReplay = false
 	s.mu.Unlock()
 	if loadErr != nil {
-		_ = atomicfile.Replace(cfgPath, prev, mode)
+		_ = file.write(prev)
 		return nil, loadErr
 	}
 	return &acp.SetSessionConfigOptionResponse{ConfigOptions: b.buildOptions(ctx, sid)}, nil

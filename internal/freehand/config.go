@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	acp "github.com/afrase/acp-go/unstable"
 
+	"github.com/afrase/nushi/internal/atomicfile"
 	"github.com/afrase/nushi/internal/regularfile"
 )
 
@@ -52,39 +54,75 @@ func (c sessionConfig) keys() []string {
 	return slices.Sorted(maps.Keys(c))
 }
 
-// prepareSessionConfig reads $FREEHAND_HOME/sessions/<sid>/config.json,
-// applies the model or reasoning_effort change, and returns the path,
-// previous bytes (for rollback), and updated JSON bytes.
-func (b *bridge) prepareSessionConfig(sid, key, value string) (cfgPath string, prev, next []byte, err error) {
-	sessionsDir := filepath.Join(b.cfg.Home, "sessions")
-	root, err := os.OpenRoot(sessionsDir)
+// sessionFile is a session's config.json, inside an os.Root of
+// $FREEHAND_HOME/sessions: it is read, written and put back there, never
+// through a link (docs/security/running-agents.md's Freehand bridge), so
+// a link in the session's folder, or the folder swapped for one, can't
+// send the write elsewhere.
+type sessionFile struct {
+	root *os.Root
+	name string      // sessions/-relative: <sid>/config.json
+	mode os.FileMode // the file's own, kept by a write
+}
+
+// write replaces the file with data, whole and atomically.
+func (f sessionFile) write(data []byte) error {
+	return atomicfile.ReplaceIn(f.root, f.name, data, f.mode)
+}
+
+// close lets go of the sessions folder.
+func (f sessionFile) close() {
+	_ = f.root.Close()
+}
+
+// readNoLink reads name inside root, a regular file of at most
+// cacheFileLimit and not a link, with its mode.
+func readNoLink(root *os.Root, name string) ([]byte, os.FileMode, error) {
+	f, fi, err := regularfile.OpenIn(root, name, false)
 	if err != nil {
-		return "", nil, nil, fmt.Errorf("open sessions folder: %w", err)
+		return nil, 0, err
 	}
-	defer root.Close() //nolint:errcheck // read-only root
+	defer f.Close() //nolint:errcheck // read-only
+	raw, err := regularfile.ReadAll(f, fi, cacheFileLimit)
+	return raw, fi.Mode().Perm(), err
+}
+
+// prepareSessionConfig reads $FREEHAND_HOME/sessions/<sid>/config.json,
+// applies the model or reasoning_effort change, and returns the file (to
+// write and close), previous bytes (for rollback), and updated JSON
+// bytes.
+func (b *bridge) prepareSessionConfig(sid, key, value string) (file sessionFile, prev, next []byte, err error) {
+	root, err := os.OpenRoot(filepath.Join(b.cfg.Home, "sessions"))
+	if err != nil {
+		return sessionFile{}, nil, nil, fmt.Errorf("open sessions folder: %w", err)
+	}
+	file = sessionFile{root: root, name: filepath.Join(sid, "config.json")}
+	fail := func(err error) (sessionFile, []byte, []byte, error) {
+		file.close()
+		return sessionFile{}, nil, nil, err
+	}
 	fi, err := root.Lstat(sid)
 	if err != nil || fi.Mode()&os.ModeSymlink != 0 || !fi.IsDir() {
-		return "", nil, nil, &acp.Error{Code: acp.ErrorCodeInvalidParams, Message: "Session not found."}
+		return fail(&acp.Error{Code: acp.ErrorCodeInvalidParams, Message: "Session not found."})
 	}
-	relCfg := filepath.Join(sid, "config.json")
-	prev, err = regularfile.ReadIn(root, relCfg, cacheFileLimit)
+	prev, file.mode, err = readNoLink(root, file.name)
 	if err != nil {
-		return "", nil, nil, &acp.Error{Code: acp.ErrorCodeInvalidParams, Message: "Session not found."}
+		return fail(&acp.Error{Code: acp.ErrorCodeInvalidParams, Message: "Session not found."})
 	}
 	var cfg sessionConfig
 	if err := json.Unmarshal(prev, &cfg); err != nil || cfg == nil {
-		return "", nil, nil, &acp.Error{Code: acp.ErrorCodeInternalError, Message: "Session config is invalid JSON."}
+		return fail(&acp.Error{Code: acp.ErrorCodeInternalError, Message: "Session config is invalid JSON."})
 	}
 	cache := readModelsCache(b.cfg.Home)
 	if err := applyConfigChange(root, sid, cfg, cache, key, value); err != nil {
-		return "", nil, nil, err
+		return fail(err)
 	}
 	next, err = json.MarshalIndent(cfg, "", " ")
 	if err != nil {
-		return "", nil, nil, err
+		return fail(err)
 	}
 	next = append(next, '\n')
-	return filepath.Join(sessionsDir, sid, "config.json"), prev, next, nil
+	return file, prev, next, nil
 }
 
 func applyConfigChange(root *os.Root, sid string, cfg sessionConfig, cache modelsCache, key, value string) error {
@@ -146,8 +184,15 @@ func applyModelOptions(cfg sessionConfig, cache modelsCache, modelName string) {
 	}
 }
 
+// sessionHasTranscript says the session's transcript.json holds turns.
+// One that is there but a link, or not a regular file, isn't read and
+// counts as holding them: a switch it would guard is refused rather than
+// guessed.
 func sessionHasTranscript(root *os.Root, sid string) bool {
-	raw, err := regularfile.ReadIn(root, filepath.Join(sid, "transcript.json"), cacheFileLimit)
+	raw, _, err := readNoLink(root, filepath.Join(sid, "transcript.json"))
+	if errors.Is(err, regularfile.ErrNotRegular) {
+		return true
+	}
 	if err != nil {
 		return false
 	}
@@ -174,7 +219,7 @@ func (b *bridge) readSessionConfig(sid string) sessionConfig {
 	if err != nil || fi.Mode()&os.ModeSymlink != 0 || !fi.IsDir() {
 		return nil
 	}
-	raw, err := regularfile.ReadIn(root, filepath.Join(sid, "config.json"), cacheFileLimit)
+	raw, _, err := readNoLink(root, filepath.Join(sid, "config.json"))
 	if err != nil {
 		return nil
 	}

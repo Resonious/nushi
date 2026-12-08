@@ -400,8 +400,9 @@ Nushi runs your `freehand acp`, 0.1.3 or newer, through its thin ACP wrapper `nu
 - **Limits:** at most once every 30 s.
 - **Reads:** `$FREEHAND_HOME/config.json` and `$FREEHAND_HOME/models.json`, regular files only, 64 MiB at most.
 - **Reads:** never `auth.json`.
-- **Writes:** on a model or effort pick, only `$FREEHAND_HOME/sessions/<id>/config.json`, written whole and atomically.
-- **Limits:** the session id is checked first, the file is opened inside an `os.Root` of `sessions/`, and no link is followed.
+- **Reads:** a session's `sessions/<id>/config.json`, and on a model pick its `transcript.json`, regular files only, 64 MiB at most.
+- **Writes:** on a model or effort pick, only `$FREEHAND_HOME/sessions/<id>/config.json`, written whole and atomically, keeping its mode.
+- **Limits:** the session id is checked first and the session's folder must not be a link; both files are opened, and the change and its rollback written, inside one `os.Root` of `sessions/`, and no link is followed: a `config.json` that is a link counts as no session, a `transcript.json` that is one as a session with turns (a provider switch is refused).
 - **Limits:** the old file is put back if reloading the session in `freehand acp` fails.
 - **Writes:** never `$FREEHAND_HOME/config.json`.
 - **Sends:** no MCP server, so none of Nushi's tools ([ADR 0068](../adr/0068-an-agent-opens-a-preview.md)). Freehand exposes a client's servers only through its unprompted `bash` tool, through `freehand mcp call`.
