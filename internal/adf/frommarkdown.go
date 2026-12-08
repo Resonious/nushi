@@ -129,7 +129,7 @@ func (r reader) tasks(n *gast.List) *Node {
 }
 
 func (r reader) table(t *east.Table) Node {
-	tbl := Node{Type: "table", Attrs: Attrs{IsNumberColumnEnabled: new(false), Layout: StringAttr("default")}}
+	tbl := Node{Type: "table", Attrs: Attrs{IsNumberColumnEnabled: FlagAttr(false), Layout: StringAttr("default")}}
 	for row := t.FirstChild(); row != nil; row = row.NextSibling() {
 		kind := "tableCell"
 		if _, ok := row.(*east.TableHeader); ok {

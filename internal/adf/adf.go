@@ -37,23 +37,23 @@ type Mark struct {
 // is written. The fields are in their keys' sorted order, the order
 // FromMarkdown has always written them in (its golden).
 type Attrs struct {
-	Alt                   Attr  `json:"alt,omitzero"`
-	ExtensionKey          Attr  `json:"extensionKey,omitzero"`
-	Href                  Attr  `json:"href,omitzero"`
-	ID                    Attr  `json:"id,omitzero"`
-	IsNumberColumnEnabled *bool `json:"isNumberColumnEnabled,omitempty"` // a table's
-	Language              Attr  `json:"language,omitzero"`
-	Layout                Attr  `json:"layout,omitzero"`
-	Level                 Attr  `json:"level,omitzero"`
-	LocalID               Attr  `json:"localId,omitzero"`
-	Order                 Attr  `json:"order,omitzero"`
-	PanelType             Attr  `json:"panelType,omitzero"`
-	ShortName             Attr  `json:"shortName,omitzero"`
-	State                 Attr  `json:"state,omitzero"`
-	Text                  Attr  `json:"text,omitzero"`
-	Timestamp             Attr  `json:"timestamp,omitzero"`
-	Title                 Attr  `json:"title,omitzero"`
-	URL                   Attr  `json:"url,omitzero"`
+	Alt                   Attr `json:"alt,omitzero"`
+	ExtensionKey          Attr `json:"extensionKey,omitzero"`
+	Href                  Attr `json:"href,omitzero"`
+	ID                    Attr `json:"id,omitzero"`
+	IsNumberColumnEnabled Flag `json:"isNumberColumnEnabled,omitzero"` // a table's
+	Language              Attr `json:"language,omitzero"`
+	Layout                Attr `json:"layout,omitzero"`
+	Level                 Attr `json:"level,omitzero"`
+	LocalID               Attr `json:"localId,omitzero"`
+	Order                 Attr `json:"order,omitzero"`
+	PanelType             Attr `json:"panelType,omitzero"`
+	ShortName             Attr `json:"shortName,omitzero"`
+	State                 Attr `json:"state,omitzero"`
+	Text                  Attr `json:"text,omitzero"`
+	Timestamp             Attr `json:"timestamp,omitzero"`
+	Title                 Attr `json:"title,omitzero"`
+	URL                   Attr `json:"url,omitzero"`
 }
 
 // Attr is an attribute's value, as text: a JSON string, or a number
@@ -116,6 +116,31 @@ func (a *Attr) UnmarshalJSON(b []byte) error {
 			return err
 		}
 		a.text, a.kind = strconv.FormatFloat(f, 'f', -1, 64), isNumber
+	}
+	return nil
+}
+
+// Flag is a true-or-false attribute (a table's isNumberColumnEnabled).
+// Like an Attr, it's read leniently: any JSON but a bool (a string, null)
+// reads as unset, so a document another app wrote oddly still reads.
+type Flag struct {
+	on, set bool
+}
+
+// FlagAttr is an attribute of the bool on.
+func FlagAttr(on bool) Flag { return Flag{on, true} }
+
+// MarshalJSON writes the bool it was made with.
+func (f Flag) MarshalJSON() ([]byte, error) { return json.Marshal(f.on) }
+
+// UnmarshalJSON reads a bool; anything else is unset.
+func (f *Flag) UnmarshalJSON(b []byte) error {
+	*f = Flag{}
+	switch string(b) {
+	case "true":
+		*f = FlagAttr(true)
+	case "false":
+		*f = FlagAttr(false)
 	}
 	return nil
 }

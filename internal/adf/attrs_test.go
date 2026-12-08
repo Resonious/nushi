@@ -20,6 +20,8 @@ func TestAttrsRead(t *testing.T) {
 			`{"type":"status","attrs":{"text":{"x":1}}},{"type":"text","text":" "},{"type":"emoji","attrs":{"shortName":true,"text":":)"}}]}]`,
 			"@u1 ``"},
 		{"a mark's number is no href", `[{"type":"paragraph","content":[{"type":"text","text":"x","marks":[{"type":"link","attrs":{"href":5}}]}]}]`, "x"},
+		{"a table's number column flag of any JSON", `[{"type":"table","attrs":{"isNumberColumnEnabled":"false"},"content":[{"type":"tableRow","content":[{"type":"tableHeader","content":[{"type":"paragraph","content":[{"type":"text","text":"h"}]}]}]}]},` +
+			`{"type":"paragraph","content":[{"type":"text","text":"x"}]}]`, "| h |\n| --- |\n\nx"},
 		{"unknown keys are passed over", `[{"type":"panel","attrs":{"panelType":"note","color":"#fff","extra":[1,2]},"content":[{"type":"paragraph","content":[{"type":"text","text":"n"}]}]}]`,
 			"> **Note:** n"},
 	} {
