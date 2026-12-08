@@ -3,6 +3,7 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:markdown_view/flutter_ui.dart';
 import 'package:markdown_view/src/blocks.dart';
 import 'package:markdown_view/src/copy/markers.dart';
+import 'package:markdown_view/src/tags.dart';
 
 /// Text just revealed, from `start` to `end` of the whole message, drawn
 /// at `opacity` as it fades in.
@@ -105,7 +106,7 @@ Map<String, MarkdownElementBuilder> streamBuilders(Widget? caret) => {
 class _CaretSyntax extends md.InlineSyntax {
   new() : super(_caret);
 
-  static const tag = 'streamcaret';
+  static const String tag = caretTag;
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {
@@ -117,7 +118,7 @@ class _CaretSyntax extends md.InlineSyntax {
 class _FreshSyntax extends md.InlineSyntax {
   new() : super('$_open(\\d)([^$_close]*)$_close');
 
-  static const tag = 'streamfresh';
+  static const String tag = freshTag;
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {

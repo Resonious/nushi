@@ -61,7 +61,7 @@ md.Element? _imageElement(Match match) {
 class _HtmlImageSyntax extends md.InlineSyntax {
   new() : super(_imgTag.pattern, caseSensitive: false);
 
-  static const tag = 'htmlimg';
+  static const String tag = htmlImageTag;
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {

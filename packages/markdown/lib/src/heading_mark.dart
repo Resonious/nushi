@@ -39,7 +39,7 @@ List<(int level, String text)> markdownHeadings(String text) {
 class _HeadingMark extends md.Element {
   new(this.heading) : super.empty(markTag);
 
-  static const markTag = 'heading-mark';
+  static const String markTag = headingMarkTag;
 
   final md.Element heading;
 

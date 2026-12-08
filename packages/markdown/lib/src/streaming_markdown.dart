@@ -11,6 +11,7 @@ import 'package:markdown_view/src/copy/markers.dart';
 import 'package:markdown_view/src/heal.dart';
 import 'package:markdown_view/src/nested_fences.dart';
 import 'package:markdown_view/src/stream_marks.dart';
+import 'package:markdown_view/src/tags.dart';
 import 'package:markdown_view/src/text_marks.dart';
 
 part 'code_block.dart';

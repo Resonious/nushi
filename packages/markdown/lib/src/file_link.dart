@@ -5,7 +5,7 @@ part of 'streaming_markdown.dart';
 class _FilePathSyntax extends md.InlineSyntax {
   new(Iterable<String> paths) : super(_pattern(paths));
 
-  static const tag = 'filepath';
+  static const String tag = filePathTag;
 
   static String _pattern(Iterable<String> paths) {
     final longest = paths.toList()..sort((a, b) => b.length - a.length);
@@ -47,7 +47,7 @@ class _FileLinkBuilder extends MarkdownElementBuilder {
     return Text.rich(
       TextSpan(
         children: [
-          for (final piece in _pieces(text))
+          for (final piece in filePieces(text))
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
               baseline: TextBaseline.alphabetic,
@@ -65,11 +65,6 @@ class _FileLinkBuilder extends MarkdownElementBuilder {
       ),
     );
   }
-
-  /// [path] cut after each slash, where a line may break: "a/b" is "a/"
-  /// and "b".
-  static Iterable<String> _pieces(String path) =>
-      RegExp('[^/]*/|[^/]+').allMatches(path).map((m) => m[0]!);
 }
 
 /// A piece of a file's name in a message, as a link: the hand over it,
