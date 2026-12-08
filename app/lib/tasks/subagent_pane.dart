@@ -1,5 +1,6 @@
 import 'package:nushi/chats/chat.dart';
 import 'package:nushi/composer/composer_parts.dart';
+import 'package:nushi/controls/caret_in_view.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -239,16 +240,19 @@ class _ToSubagentBoxState extends State<_ToSubagentBox> {
             child: EnterSends(
               controller: _text,
               onEnter: _send,
-              child: TextField(
+              child: CaretInView(
                 controller: _text,
-                minLines: 1,
-                maxLines: 6,
-                style: theme.ui(t.text),
-                decoration: InputDecoration.collapsed(
-                  hintText:
-                      'Message ${widget.s.call.agent} through '
-                      '${widget.chat.agentName}',
-                  hintStyle: theme.ui(t.hintOn(t.base)),
+                child: TextField(
+                  controller: _text,
+                  minLines: 1,
+                  maxLines: 6,
+                  style: theme.ui(t.text),
+                  decoration: InputDecoration.collapsed(
+                    hintText:
+                        'Message ${widget.s.call.agent} through '
+                        '${widget.chat.agentName}',
+                    hintStyle: theme.ui(t.hintOn(t.base)),
+                  ),
                 ),
               ),
             ),
