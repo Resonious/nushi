@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_view/markdown_view.dart';
+import 'package:markdown_view/src/copy/slot_text.dart';
 
 // Blocks a selection copied as Markdown, put together: a blank line
 // between two, and only what keeps two blocks two.
@@ -72,7 +73,25 @@ void main() {
     expect(markdownOfShown('delete *.log and *.tmp'), 'delete *.log and *.tmp');
     expect(
       markdownOfShown('# not a heading\n• a bullet'),
-      '\\# not a heading\n• a bullet',
+      '\\# not a heading\\\n• a bullet',
+    );
+  });
+
+  test('lines copied as shown stay lines: a hard break between two, a '
+      'blank line kept as a gap', () {
+    const shown =
+        'Thought\nFirst I look at *this* file.\nThen I fix the clock.\n'
+        '- not a list\n\nNext part.';
+    final written = markdownOfShown(shown);
+    expect(
+      written,
+      'Thought\\\nFirst I look at \\*this\\* file.\\\n'
+      'Then I fix the clock.\\\n\\- not a list\n\nNext part.',
+    );
+    expect(
+      SlotText.of(written, const MarkdownConfig()).text.trim(),
+      'Thought\nFirst I look at *this* file.\nThen I fix the clock.\n'
+      '- not a list\nNext part.',
     );
   });
 }

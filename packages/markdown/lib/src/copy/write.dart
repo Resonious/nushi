@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:markdown/markdown.dart' as md;
 import 'package:markdown_view/src/copy/escape.dart';
 import 'package:markdown_view/src/copy/slot_text.dart';
@@ -64,13 +65,40 @@ String markdownOf(
 /// [shown], text copied as it showed outside drawn Markdown (a tool's
 /// header, a command, a body that didn't match its parse), as Markdown
 /// that shows it again: escaped at the lowest level whose parse does
-/// (`Edit app/__init__.py` would turn bold), else as it is.
+/// (`Edit app/__init__.py` would turn bold), else as it is. Its lines stay
+/// lines: a hard break (`\` and a newline) between two, as a single
+/// newline would join them; a blank line stays a gap.
 String markdownOfShown(String shown) {
   for (var level = 1; level <= maxEscapeLevel; level++) {
-    final written = escapeText(shown, level, lineStart: true);
-    if (_showsAs(written, shown)) return written;
+    final written = _hardBreaks(escapeText(shown, level, lineStart: true));
+    if (_showsLinesAs(written, shown)) return written;
   }
   return shown;
+}
+
+/// [text] with a hard break (`\`) at the end of each line that another
+/// line follows; a blank line, before or after, is a gap and gets none.
+String _hardBreaks(String text) {
+  final lines = text.split('\n');
+  return [
+    for (final (i, line) in lines.indexed)
+      if (i + 1 < lines.length &&
+          line.trim().isNotEmpty &&
+          lines[i + 1].trim().isNotEmpty)
+        '$line\\'
+      else
+        line,
+  ].join('\n');
+}
+
+/// [_showsAs], each line apart: [written], parsed, shows [shown]'s lines.
+bool _showsLinesAs(String written, String shown) {
+  List<String> lines(String s) => [
+    for (final l in s.split('\n'))
+      if (_squeezed(l) case final q when q.isNotEmpty) q,
+  ];
+  final again = SlotText.of(written, const MarkdownConfig()).text;
+  return listEquals(lines(again), lines(shown));
 }
 
 bool _isSpace(int c) => c == 0x20 || c == 0x09 || c == 0x0A;
