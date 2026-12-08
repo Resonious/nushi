@@ -39,6 +39,7 @@ class MenuEntry {
     this.tooltip = '',
     this.icon,
     this.line,
+    this.mark,
     this.danger = false,
     this.shortcut = '',
     this.controls,
@@ -62,6 +63,7 @@ class MenuEntry {
       tooltip = '',
       icon = null,
       line = null,
+      mark = null,
       danger = false,
       shortcut = '',
       controls = null,
@@ -81,6 +83,7 @@ class MenuEntry {
       tooltip = '',
       icon = null,
       line = null,
+      mark = null,
       danger = false,
       shortcut = '',
       controls = null,
@@ -115,6 +118,9 @@ class MenuEntry {
 
   /// A drawn icon, in [icon]'s place.
   final LineIcon? line;
+
+  /// A widget in [icon]'s place, 16 square: an agent's mark.
+  final Widget? mark;
   final bool danger;
   final String shortcut;
   final Widget Function(VoidCallback close)? controls;
@@ -137,7 +143,7 @@ class MenuEntry {
 
   bool get _pickable => onPick != null && submenu == null;
 
-  bool get _hasIcon => icon != null || line != null;
+  bool get _hasIcon => icon != null || line != null || mark != null;
 }
 
 /// Picks a row: runs its [MenuEntry.onPick] as [PressPlace.run] does.
@@ -561,6 +567,7 @@ Widget _row(
       ? SizedBox(
           width: iconSize,
           child:
+              e.mark ??
               e.line?.view(size: iconSize, color: iconColor) ??
               (e.icon == null
                   ? null
