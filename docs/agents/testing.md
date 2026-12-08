@@ -36,7 +36,7 @@ A file being edited has `app/test/file_edit_helpers.dart`'s driver of both editi
 
 ## Go's test helpers
 
-They are `internal/testcheck`'s: `NoErr`, `JSON` (a value marshalled, or the test fails), `Write` (0600, folders 0700), `Eventually` (every 10 ms, 5 s at most), `Wait` (`Eventually`, failing the test with what it waited for), `Lacks` (a missing program or capability: a skip, a failure in CI), `Git` (without the user's git config), `PutBranch` (a worktree on a branch git can't make), `Fifo` and `Main` (a TestMain with HOME and XDG_CONFIG_HOME temp folders and no global or system git config).
+They are `internal/testcheck`'s: `NoErr`, `JSON` (a value marshalled, or the test fails), `Write` (0600, folders 0700), `Eventually` (every 10 ms, 5 s at most), `Wait` (`Eventually`, failing the test with what it waited for), `Lacks` (a missing program or capability: a skip, a failure in CI), `Git` (without the user's git config), `PutBranch` (a worktree on a branch git can't make), `Fifo` and `RunInTempHome` (a TestMain with HOME and XDG_CONFIG_HOME temp folders and no global or system git config).
 
 - A package keeps at most a wrapper of one, on `Wait` (chats' `eventually`, under the chat's lock, and `idle`; e2e's `until`).
 - A chats test makes its service with `newService` (`fake_test.go`), whose work ends with the test; its agent is a `model.HarnessInfo`, a plain ACP agent, or `testHarness`, Claude's, and it opts into a capability by embedding that capability's fake.

@@ -55,14 +55,14 @@ func Lacks(tb testing.TB, what string) {
 	tb.Skip(what)
 }
 
-// Main is a package's TestMain: its tests run with HOME (USERPROFILE too
-// on Windows) and XDG_CONFIG_HOME empty temp folders, never the user's,
-// which go once they end, and git reads neither the global nor the system
-// config. A test that wants a home with something in it sets its own.
-// Go's own folders stay where they were, so a test that runs the
-// toolchain neither starts with a cold cache nor loses the user's go env
-// file. TestMain's return exits with m.Run's code.
-func Main(m *testing.M) {
+// RunInTempHome is a package's TestMain: its tests run with HOME
+// (USERPROFILE too on Windows) and XDG_CONFIG_HOME empty temp folders,
+// never the user's, which go once they end, and git reads neither the
+// global nor the system config. A test that wants a home with something
+// in it sets its own. Go's own folders stay where they were, so a test
+// that runs the toolchain neither starts with a cold cache nor loses the
+// user's go env file. TestMain's return exits with m.Run's code.
+func RunInTempHome(m *testing.M) {
 	dir, err := os.MkdirTemp("", "nushi-test-home-")
 	if err != nil {
 		panic(err) // no tests run

@@ -17,7 +17,7 @@ import (
 	"github.com/afrase/nushi/internal/testcheck"
 )
 
-func TestMain(m *testing.M) { testcheck.Main(m) }
+func TestMain(m *testing.M) { testcheck.RunInTempHome(m) }
 
 // place is a made-up agent folder and project folder.
 type place struct {

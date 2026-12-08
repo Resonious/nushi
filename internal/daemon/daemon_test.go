@@ -35,7 +35,7 @@ import (
 	"github.com/afrase/nushi/internal/tools"
 )
 
-func TestMain(m *testing.M) { testcheck.Main(m) }
+func TestMain(m *testing.M) { testcheck.RunInTempHome(m) }
 
 // steps is what was done, in order.
 type steps struct {
