@@ -12,6 +12,7 @@ import (
 
 	acp "github.com/afrase/acp-go/unstable"
 
+	"github.com/afrase/nushi/internal/model"
 	"github.com/afrase/nushi/internal/realpath"
 )
 
@@ -126,9 +127,7 @@ func (s *Service) Find(ctx context.Context, agent, folder, cursor string) (Found
 func found(info acp.SessionInfo) Found {
 	f := Found{SessionID: string(info.SessionID), Title: unnotedText(info.Title), Folder: info.Cwd}
 	f.Updated, _ = time.Parse(time.RFC3339, info.UpdatedAt)
-	if n, ok := info.Meta["messageCount"].(float64); ok && n > 0 {
-		f.Messages = int(n)
-	}
+	f.Messages = model.MessageCount(info.Meta)
 	_, err := os.Stat(info.Cwd)
 	f.FolderGone = errors.Is(err, fs.ErrNotExist)
 	return f
