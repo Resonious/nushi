@@ -72,6 +72,9 @@ class _Writer {
 
   final bool Function(md.Element link) isChip;
 
+  /// The list items written with their markers.
+  late final Set<md.Element> markedItems = findMarkedItems();
+
   /// Whether the selection takes any of [x].
   bool touches(Extent? x) => x != null && _within(x, (start, end));
 
