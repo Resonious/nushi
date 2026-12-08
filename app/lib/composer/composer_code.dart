@@ -12,7 +12,10 @@ List<MarkSpan> codeRuns(String text) => codeOf(markRuns(text));
 /// The code among [marks].
 List<MarkSpan> codeOf(List<MarkSpan> marks) => [
   for (final m in marks)
-    if (m.kind == MarkKind.code || m.kind == MarkKind.fence) m,
+    if (m.kind == MarkKind.code ||
+        m.kind == MarkKind.fence ||
+        m.kind == MarkKind.indented)
+      m,
 ];
 
 /// One style over part of a text, merged over what's under it.
@@ -96,7 +99,7 @@ List<SpanPaint> markPaints(
     final (from, to) = (m.start + m.open, m.end - m.close);
     final body = switch (m.kind) {
       MarkKind.code => inline,
-      MarkKind.fence => mono,
+      MarkKind.fence || MarkKind.indented => mono,
       MarkKind.bold => TextStyle(fontWeight: heavy),
       MarkKind.italic => const TextStyle(fontStyle: FontStyle.italic),
       MarkKind.boldItalic => TextStyle(

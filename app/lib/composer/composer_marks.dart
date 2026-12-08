@@ -8,8 +8,13 @@ enum MarkKind {
   /// line.
   code,
 
-  /// A fenced block, from its opening fence's line to its closing one.
+  /// A fenced block, from its opening fence to the closing one: both
+  /// lines markers, all code.
   fence,
+
+  /// A line of an indented code block, from its first character after the
+  /// indent: all code, no markers.
+  indented,
 
   /// `**bold**` or `__bold__`.
   bold,
@@ -44,7 +49,7 @@ enum MarkKind {
   /// caret's place there ambiguous.
   bool get hides => switch (this) {
     code || bold || italic || boldItalic || strike || link => true,
-    fence || heading || quote || list => false,
+    fence || indented || heading || quote || list => false,
   };
 }
 
@@ -57,137 +62,253 @@ typedef MarkSpan = ({MarkKind kind, int start, int end, int open, int close});
 /// an opening marker doesn't restyle the rest of the box: inline code,
 /// emphasis, strike and links each close on their line; a fence still open
 /// isn't code yet, and what follows it isn't styled either, as Markdown
-/// would read it as code. Nothing in code is styled further, and a marker
-/// after a backslash is text. One pass over the text, so a long paste
-/// costs little; a small reader of its own because the transcript's parser
-/// (`package:markdown`) gives no source offsets.
+/// would read it as code. Code blocks are found as the transcript finds
+/// them: fences in a quote or a list item too, and lines indented four
+/// columns past their list item's text where no paragraph goes on. Nothing
+/// in code is styled further, and a marker after a backslash is text. One
+/// pass over the text, so a long paste costs little; a small reader of its
+/// own because the transcript's parser (`package:markdown`) gives no
+/// source offsets.
 List<MarkSpan> markRuns(String text) {
   final out = <MarkSpan>[];
-  String? fence;
-  var fenceStart = 0;
-  var fenceOpen = 0;
+  final blocks = _Blocks(text, out);
   var at = 0;
   while (at <= text.length) {
     final nl = text.indexOf('\n', at);
     final end = nl < 0 ? text.length : nl;
-    if (fence != null) {
-      if (_fenceLike(text, at, end) &&
-          closesFence(text.substring(at, end), fence)) {
-        out.add((
-          kind: MarkKind.fence,
-          start: fenceStart,
-          end: end,
-          open: fenceOpen,
-          close: end - at,
-        ));
-        fence = null;
-      }
-    } else {
-      fence = _fenceLike(text, at, end)
-          ? openingFence(text.substring(at, end))
-          : null;
-      if (fence != null) {
-        (fenceStart, fenceOpen) = (at, end + 1 - at);
-      } else {
-        readInline(text, _prefixes(text, at, end, out), end, out);
-      }
-    }
+    blocks.line(at, end);
     if (nl < 0) break;
     at = nl + 1;
   }
+  blocks.done();
   out.sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
   return out;
 }
 
-/// Whether the line from [at] to [end] could be a fence: a backtick or a
-/// tilde after up to three spaces. Saves cutting out every line.
-bool _fenceLike(String t, int at, int end) {
-  var i = at;
-  while (i < end && i - at < 3 && t.codeUnitAt(i) == _space) {
-    i++;
-  }
-  if (i >= end) return false;
-  final c = t.codeUnitAt(i);
-  return c == _tick || c == _tilde;
-}
+/// The block structure of [t] as far as the box draws it, read a line at
+/// a time into [out]: quotes, list items, fences and indented code.
+class _Blocks {
+  new(this.t, this.out);
 
-/// Reads the line of [t] from [from] to [to]'s prefixes into [out]: a
-/// quote's `>`s, then a heading's `#`s or a list's marker. Gives where
-/// the line's text starts.
-int _prefixes(String t, int from, int to, List<MarkSpan> out) {
-  var i = from;
-  var quoted = from;
-  while (true) {
+  final String t;
+  final List<MarkSpan> out;
+
+  String? _fence; // the open fence's run of backticks or tildes
+  int _fenceStart = 0;
+  int _fenceOpen = 0;
+  int _fenceIndent = 0; // its list item's text column, after any quote
+  int _fenceKept = 0; // what [out] held before the fence's lines
+  int _item = 0; // the open list item's text column, after any quote; or 0
+  bool _paragraph = false; // the line before goes on as a paragraph
+
+  void line(int at, int end) {
+    final p = _quote(at, end);
+    final (columns, first) = _indent(p, end);
+    if (_fence case final fence?) {
+      _quoted(at, p, p);
+      final from = _past(p, end, _fenceIndent);
+      if (_fenceLike(from, end) && closesFence(t.substring(from, end), fence)) {
+        out.add((
+          kind: MarkKind.fence,
+          start: _fenceStart,
+          end: end,
+          open: _fenceOpen,
+          close: end - first,
+        ));
+        _fence = null;
+      }
+      return;
+    }
+    if (first >= end) {
+      _quoted(at, p, end);
+      _paragraph = false; // a blank line: a list item goes on past it
+      return;
+    }
+    if (columns < _item && !_paragraph) _item = 0; // out of the item
+    final base = columns >= _item ? _item : 0;
+    if (columns - base >= 4 && !_paragraph) {
+      _quoted(at, p, p);
+      out.add((
+        kind: MarkKind.indented,
+        start: first,
+        end: end,
+        open: 0,
+        close: 0,
+      ));
+      return;
+    }
+    final from = _past(p, end, base);
+    if (_opening(from, end) case final fence?) {
+      _quoted(at, p, p);
+      _open(fence, from, end);
+      return;
+    }
+    _quoted(at, p, end);
+    _paragraph = true;
+    final text = _prefixes(from, end, base);
+    if (text >= 0) readInline(t, text, end, out);
+  }
+
+  /// Ends the text: a fence still open styles nothing it holds.
+  void done() {
+    if (_fence != null) out.length = _fenceKept;
+  }
+
+  /// The fence the line from [from] (up to three spaces in) opens, if any.
+  String? _opening(int from, int end) =>
+      _fenceLike(from, end) ? openingFence(t.substring(from, end)) : null;
+
+  void _open(String fence, int from, int end) {
+    final (_, first) = _indent(from, end);
+    _fence = fence;
+    _fenceStart = first;
+    _fenceOpen = end + 1 - first;
+    _fenceIndent = _item;
+    _fenceKept = out.length;
+    _paragraph = false;
+  }
+
+  /// Where what the quote's `>`s at the line's start hold starts.
+  int _quote(int from, int to) {
+    var i = from;
+    while (true) {
+      var j = i;
+      while (j < to && j - i < 3 && t.codeUnitAt(j) == _space) {
+        j++;
+      }
+      if (j >= to || t.codeUnitAt(j) != _gt) return i;
+      j++;
+      if (j < to && _isBlank(t.codeUnitAt(j))) j++;
+      i = j;
+    }
+  }
+
+  /// A quote from [from], its `>`s up to [text], its line to [end]: just
+  /// the prefix on a line of code.
+  void _quoted(int from, int text, int end) {
+    if (text == from) return;
+    out.add((
+      kind: MarkKind.quote,
+      start: from,
+      end: end,
+      open: text - from,
+      close: 0,
+    ));
+  }
+
+  /// Reads a heading's `#`s or a list's marker from [i] ([base] columns
+  /// into what the quote holds) into [out], and gives where the line's
+  /// text starts; -1 if a fence opened after a list item's marker.
+  int _prefixes(int i, int to, int base) {
+    // A heading: up to three spaces, one to six #, a space.
     var j = i;
     while (j < to && j - i < 3 && t.codeUnitAt(j) == _space) {
       j++;
     }
-    if (j >= to || t.codeUnitAt(j) != _gt) break;
-    j++;
-    if (j < to && _isBlank(t.codeUnitAt(j))) j++;
-    i = quoted = j;
-  }
-  if (quoted > from) {
-    out.add((
-      kind: MarkKind.quote,
-      start: from,
-      end: to,
-      open: quoted - from,
-      close: 0,
-    ));
-  }
-  // A heading: up to three spaces, one to six #, a space.
-  var j = i;
-  while (j < to && j - i < 3 && t.codeUnitAt(j) == _space) {
-    j++;
-  }
-  var hashes = 0;
-  while (j + hashes < to && t.codeUnitAt(j + hashes) == _hash) {
-    hashes++;
-  }
-  if (hashes >= 1 &&
-      hashes <= 6 &&
-      j + hashes < to &&
-      _isBlank(t.codeUnitAt(j + hashes))) {
-    final text = j + hashes + 1;
-    out.add((
-      kind: MarkKind.heading,
-      start: i,
-      end: to,
-      open: text - i,
-      close: 0,
-    ));
-    return text;
-  }
-  // A list item's marker, after any indent.
-  j = i;
-  while (j < to && _isBlank(t.codeUnitAt(j))) {
-    j++;
-  }
-  var m = j;
-  if (m < to) {
+    var hashes = 0;
+    while (j + hashes < to && t.codeUnitAt(j + hashes) == _hash) {
+      hashes++;
+    }
+    if (hashes >= 1 &&
+        hashes <= 6 &&
+        j + hashes < to &&
+        _isBlank(t.codeUnitAt(j + hashes))) {
+      final text = j + hashes + 1;
+      out.add((
+        kind: MarkKind.heading,
+        start: i,
+        end: to,
+        open: text - i,
+        close: 0,
+      ));
+      _paragraph = false;
+      return text;
+    }
+    // A list item's marker, after any indent.
+    final (columns, first) = _indent(i, to);
+    var m = first;
+    if (m >= to) return i;
     final c = t.codeUnitAt(m);
     if (c == _dash || c == _star || c == _plus) {
       m++;
     } else {
-      while (m < to && m - j < 9 && _isDigit(t.codeUnitAt(m))) {
+      while (m < to && m - first < 9 && _isDigit(t.codeUnitAt(m))) {
         m++;
       }
-      if (m == j || m >= to || !_endsNumber(t.codeUnitAt(m))) return i;
+      if (m == first || m >= to || !_endsNumber(t.codeUnitAt(m))) return i;
       m++;
     }
-    if (m < to && _isBlank(t.codeUnitAt(m))) {
-      out.add((
-        kind: MarkKind.list,
-        start: j,
-        end: m + 1,
-        open: m + 1 - j,
-        close: 0,
-      ));
-      return m + 1;
+    if (m >= to || !_isBlank(t.codeUnitAt(m))) return i;
+    out.add((
+      kind: MarkKind.list,
+      start: first,
+      end: m + 1,
+      open: m + 1 - first,
+      close: 0,
+    ));
+    // Its text's column: past the marker and one to four spaces after it
+    // (one when there are more, or nothing after it).
+    final (after, text) = _indent(m, to);
+    final spaced = text < to && after <= 4;
+    _item = base + columns + (m - first) + (spaced ? after : 1);
+    if (spaced) {
+      if (_opening(text, to) case final fence?) {
+        _open(fence, text, to);
+        return -1;
+      }
     }
+    return m + 1;
   }
-  return i;
+
+  /// The columns of blanks from [from], a tab to the next multiple of
+  /// four, and where the first other character is.
+  (int, int) _indent(int from, int to) {
+    var columns = 0;
+    var i = from;
+    while (i < to) {
+      final c = t.codeUnitAt(i);
+      if (c == _space) {
+        columns++;
+      } else if (c == 0x09) {
+        columns += 4 - columns % 4;
+      } else {
+        break;
+      }
+      i++;
+    }
+    return (columns, i);
+  }
+
+  /// Where [columns] columns of blanks from [from] end, or the first
+  /// other character if it comes sooner.
+  int _past(int from, int to, int columns) {
+    var used = 0;
+    var i = from;
+    while (i < to && used < columns) {
+      final c = t.codeUnitAt(i);
+      if (c == _space) {
+        used++;
+      } else if (c == 0x09) {
+        used += 4 - used % 4;
+      } else {
+        break;
+      }
+      i++;
+    }
+    return i;
+  }
+
+  /// Whether the line from [at] to [end] could be a fence: a backtick or
+  /// a tilde after up to three spaces. Saves cutting out every line.
+  bool _fenceLike(int at, int end) {
+    var i = at;
+    while (i < end && i - at < 3 && t.codeUnitAt(i) == _space) {
+      i++;
+    }
+    if (i >= end) return false;
+    final c = t.codeUnitAt(i);
+    return c == _tick || c == _tilde;
+  }
 }
 
 const _space = 0x20;

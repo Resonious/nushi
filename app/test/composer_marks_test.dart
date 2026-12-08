@@ -187,6 +187,54 @@ void main() {
       ['bold **|b|**'],
     ),
     ('tilde fence', '~~~\n~~x~~\n~~~', ['fence ~~~\n|~~x~~\n|~~~']),
+    (
+      'a fence in a list item',
+      '- ```sh\n  ls *x* now\n  ```\nnext **bold**',
+      ['list - ||', 'fence ```sh\n|  ls *x* now\n  |```', 'bold **|bold|**'],
+    ),
+    (
+      'a fence indented in an ordered item',
+      '1. step\n    ```\n    a*b*c\n    ```',
+      ['list 1. ||', 'fence ```\n|    a*b*c\n    |```'],
+    ),
+    (
+      'a fence in a quote',
+      '> ```\n> **x**\n> ```',
+      ['quote > ||', 'fence ```\n|> **x**\n> |```', 'quote > ||', 'quote > ||'],
+    ),
+    (
+      'a fence left open in a quote holds what follows, as the transcript '
+          'reads it',
+      '> ```\n> **x**\nout *y*',
+      ['quote > ||'],
+    ),
+    ('and one in a list item', '- ```\n  a*b*c\nout *y*', ['list - ||']),
+    (
+      'a fence four spaces in is code text',
+      'a\n\n    ```\n    **x**',
+      ['indented |```|', 'indented |**x**|'],
+    ),
+    (
+      'an indented block after a blank line',
+      'a\n\n    x = a*b*c\n\n\ty = **z**',
+      ['indented |x = a*b*c|', 'indented |y = **z**|'],
+    ),
+    ('a tab at the start is code', '\t**x**', ['indented |**x**|']),
+    (
+      'an indented line goes on a paragraph',
+      'a\n    **x** too',
+      ['bold **|x|**'],
+    ),
+    (
+      'an indented line in a list item is its text',
+      '- a\n\n    **x** in it',
+      ['list - ||', 'bold **|x|**'],
+    ),
+    (
+      'deeper than the item is code',
+      '- a\n\n      **x**',
+      ['list - ||', 'indented |**x**|'],
+    ),
     ('CJK', '日本語の**太字**です', ['bold **|太字|**']),
     ('CJK punctuation', '「*強調*」と', ['italic *|強調|*']),
     ('emoji', '🎉 **party** 🎉 `ok`', ['bold **|party|**', 'code `|ok|`']),
