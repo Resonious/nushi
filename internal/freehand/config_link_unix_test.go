@@ -31,9 +31,9 @@ func TestSessionConfigLinkIsNotFollowed(t *testing.T) {
 	if cfg := b.readSessionConfig(sid); cfg != nil {
 		t.Errorf("read through a link: %v", cfg)
 	}
-	_, _, _, err := b.prepareSessionConfig(sid, "model", "meadow-2")
-	if e, ok := errors.AsType[*acp.Error](err); !ok || e.Message != "Session not found." {
-		t.Errorf("a pick through a link = %v", err)
+	_, prev, _, err := b.prepareSessionConfig(sid, "model", "meadow-2")
+	if e, ok := errors.AsType[*acp.Error](err); !ok || e.Message != "Session not found." || prev != nil {
+		t.Errorf("a pick through a link = %v, %q", err, prev)
 	}
 	if raw, _ := os.ReadFile(other); string(raw) != `{"provider":"openai-responses","model":"meadow-1"}` {
 		t.Errorf("the link's target changed: %s", raw)
@@ -53,9 +53,9 @@ func TestSessionTranscriptLinkIsNotFollowed(t *testing.T) {
 	testcheck.NoErr(t, os.Symlink("../20261208-000001-other/transcript.json", filepath.Join(home, "sessions", sid, "transcript.json")))
 	b := &bridge{cfg: Config{Home: home}}
 
-	_, _, _, err := b.prepareSessionConfig(sid, "model", "claude-birch-2")
-	if e, ok := errors.AsType[*acp.Error](err); !ok || e.Code != acp.ErrorCodeInvalidParams {
-		t.Errorf("a provider switch past a linked transcript = %v", err)
+	_, prev, _, err := b.prepareSessionConfig(sid, "model", "claude-birch-2")
+	if e, ok := errors.AsType[*acp.Error](err); !ok || e.Code != acp.ErrorCodeInvalidParams || prev != nil {
+		t.Errorf("a provider switch past a linked transcript = %v, %q", err, prev)
 	}
 }
 
