@@ -441,7 +441,7 @@ void main() {
   });
 
   testWidgets('a chat on the issue: the dialog has it picked, a worktree on '
-      'its branch; the box is empty', (tester) async {
+      'its branch; its link in the box, unsent', (tester) async {
     final (fake, d, _) = await _open(tester);
     // The chat already on it is listed, and what its agent wrote.
     expect(find.text('Passkeys: the API'), findsOneWidget);
@@ -480,7 +480,11 @@ void main() {
         'ACME-12-log-in-with-a-passkey',
       ),
     );
-    expect(d.chats['c1']!.draft.text.text, isEmpty);
+    expect(
+      d.chats['c1']!.draft.text.text,
+      'https://acme.atlassian.net/browse/ACME-12\n',
+    );
+    expect(fake.calls.whereType<SendPromptRequest>(), isEmpty);
     await closeView(tester, d);
   });
 

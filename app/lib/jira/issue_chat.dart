@@ -1,3 +1,6 @@
+import 'package:flutter/widgets.dart'
+    show TextEditingValue, TextSelection, WidgetsBinding;
+import 'package:nushi/chats/chat.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 
 /// A chat to start on a Jira issue: its site, key and summary, and a
@@ -47,6 +50,27 @@ class IssueChat {
 
   /// The GitHub item it is, if it isn't a Jira issue.
   final GitHubLink? github;
+}
+
+/// Puts the link of Jira issue [issue] (its page on its site) in the box
+/// of [chat], just started on it, with nothing sent: the link alone, a
+/// line after it for what the user writes, the caret there and the focus
+/// too. Only into an empty box, and only from the start, so a reopen, a
+/// relaunch or a session opened from the list never puts it in again. A
+/// GitHub item puts nothing.
+void putIssueLink(ChatState chat, IssueChat issue) {
+  if (issue.github != null || issue.site.isEmpty) return;
+  final draft = chat.draft;
+  if (!draft.isEmpty) return;
+  final text =
+      'https://${issue.site}/browse/${Uri.encodeComponent(issue.key)}\n';
+  draft.text.value = TextEditingValue(
+    text: text,
+    selection: TextSelection.collapsed(offset: text.length),
+  );
+  // After the frame: the chat's box is built by then, and the dialog the
+  // start came from has given the focus back.
+  WidgetsBinding.instance.addPostFrameCallback((_) => draft.focusBox?.call());
 }
 
 /// The branch for a chat on an issue: [prefix] (a Jira key, uppercase so

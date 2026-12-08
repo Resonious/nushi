@@ -52,7 +52,7 @@ Before step 4, you can press:
 - **B** to rename the branch.
 - ⌫ to drop the issue.
 
-The chat shows the issue's key in the sidebar. Nushi tells the agent which issue it's on, but adds nothing to your message. Tell the agent what you want, as usual.
+The chat opens with the issue's link already in the message box, with the cursor on the line under it. Nothing is sent: add what you want the agent to do, then send it. The chat shows the issue's key in the sidebar, and Nushi tells the agent which issue it's on.
 
 You can also attach an issue from the **New chat** dialog itself. Press **I**, then paste the issue's link, type its key, or search by words.
 

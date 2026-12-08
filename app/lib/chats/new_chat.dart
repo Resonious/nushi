@@ -45,11 +45,12 @@ Future<void> newChat(
     daemon.openSettings(section: SettingsSection.agents);
   } else if (session == null) {
     // An agent that isn't signed in offers to sign in, and starts again.
-    await startSigningIn(
-      context,
-      daemon,
-      () => daemon.startChat(folder, agent, issue: picked),
-    );
+    await startSigningIn(context, daemon, () async {
+      final id = await daemon.startChat(folder, agent, issue: picked);
+      if ((daemon.chats[id], picked) case (final chat?, final issue?)) {
+        putIssueLink(chat, issue); // the start's, once (docs/jira.md)
+      }
+    });
   } else if (await mayOpen(context, session) && context.mounted) {
     await startSigningIn(
       context,

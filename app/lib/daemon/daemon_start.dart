@@ -55,8 +55,9 @@ extension DaemonStart on Daemon {
   /// Starts a chat with [agent] in [folder], or in a scratch folder of its
   /// own (''); never in a worktree unless asked, as nothing is remembered
   /// (the "New worktree" chip moves it). A chat on a Jira [issue] remembers
-  /// it and takes its worktree choice; its box stays empty (the agent's
-  /// tools say which issue it is). A pull request's head that brings code
+  /// it and takes its worktree choice; its box gets only the issue's
+  /// link, from New chat (putIssueLink; the agent's tools say the rest).
+  /// A pull request's head that brings code
   /// of its own asks too, once the daemon has checked it out (ADR 0023).
   /// Gives the new chat's id, shown or not, or null when the trust card
   /// said no.
