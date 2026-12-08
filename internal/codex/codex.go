@@ -99,7 +99,7 @@ func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) meta 
 	if init.AgentInfo == nil || init.AgentInfo.Name != codexacp.Name {
 		return nil
 	}
-	return forkAtMeta
+	return model.ForkAfterMeta
 }
 
 // ToolCall reads a command's output, which the agent sends a client

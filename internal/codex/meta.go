@@ -1,7 +1,6 @@
 package codex
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/afrase/nushi/internal/model"
@@ -9,8 +8,8 @@ import (
 
 // meta is an ACP _meta object (model.Meta says why it is an open map).
 // What the Go agent puts on a command's call is read here as one struct
-// (readTerminal), and the fork _meta Nushi sends it is written from one
-// (forkAtMeta), never indexed in place.
+// (readTerminal), and the fork _meta Nushi sends it is
+// model.ForkAfterMeta, never indexed at the call site.
 type meta = model.Meta
 
 // terminal is what a command's call says in its _meta, as codex-acp did:
@@ -44,29 +43,4 @@ func readTerminal(m meta) terminal {
 		t.Signal = &named
 	}
 	return t
-}
-
-// forkMeta is session/fork's _meta that cuts the fork after the turn of
-// an agent message: `_meta.jetbrains.air.fork`, version 1 (ForkAt).
-type forkMeta struct {
-	JetBrains struct {
-		AIR struct {
-			Fork struct {
-				MessageID string `json:"messageId"`
-				Version   int    `json:"version"`
-			} `json:"fork"`
-		} `json:"air"`
-	} `json:"jetbrains"`
-}
-
-// forkAtMeta is the forkMeta of messageID, as the agent reads it: nested
-// maps, as JSON decodes them, so a reader in the same process (a test's
-// fake agent) sees what an agent across the pipe would.
-func forkAtMeta(messageID string) meta {
-	var v forkMeta
-	v.JetBrains.AIR.Fork.MessageID, v.JetBrains.AIR.Fork.Version = messageID, 1
-	b, _ := json.Marshal(v) // a string and a number: it encodes
-	var m meta
-	_ = json.Unmarshal(b, &m) // what Marshal wrote decodes
-	return m
 }
