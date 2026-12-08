@@ -21,7 +21,6 @@ class CopySelectionArea extends StatefulWidget {
 class _CopySelectionAreaState extends State<CopySelectionArea> {
   final _area = GlobalKey<SelectionAreaState>();
   late final _focus = FocusNode(debugLabel: 'selection', onKeyEvent: _key);
-  String _selected = '';
 
   @override
   void dispose() {
@@ -29,26 +28,20 @@ class _CopySelectionAreaState extends State<CopySelectionArea> {
     super.dispose();
   }
 
-  /// What is selected in [form]; the selection's own text where none of
-  /// it is laid out to read.
+  /// What is selected in [form], read only on a copy: '' for nothing,
+  /// which leaves ⌘C to the area's own copy.
   String _text(CopyForm form) {
     final box = _area.currentContext?.findRenderObject();
-    final text = box == null ? '' : selectionText(box, form);
-    return text.isEmpty ? _selected : text;
+    return box == null ? '' : selectionText(box, form);
   }
 
-  KeyEventResult _key(FocusNode _, KeyEvent e) => copyKeys(
-    e,
-    form: copySelectionAs.value,
-    text: (form) => _selected.isEmpty ? '' : _text(form),
-    control: true,
-  );
+  KeyEventResult _key(FocusNode _, KeyEvent e) =>
+      copyKeys(e, form: copySelectionAs.value, text: _text, control: true);
 
   @override
   Widget build(BuildContext context) => SelectionArea(
     key: _area,
     focusNode: _focus,
-    onSelectionChanged: (c) => _selected = c?.plainText ?? '',
     contextMenuBuilder: (context, region) =>
         AdaptiveTextSelectionToolbar.buttonItems(
           anchors: region.contextMenuAnchors,
