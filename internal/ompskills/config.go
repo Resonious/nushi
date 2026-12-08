@@ -32,8 +32,9 @@ func userConfig() string { return filepath.Join(omp.AgentDir(), "config.yml") }
 // values. The file is omp's, of any keys and shapes: a switch of another
 // type reads as unset rather than failing the read, and an edit is
 // checked by comparing all of it before and after (only), so it stays an
-// open map, read through the functions below (skills, boolKey, listKey),
-// never indexed in place.
+// open map. Its switches and lists are read through skills, boolKey and
+// listKey, by key, a value of another type read as unset; only sets the
+// one list it changes by its key before comparing.
 type settings = map[string]any
 
 // config is your settings and the project's.
