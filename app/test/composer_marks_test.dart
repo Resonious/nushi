@@ -60,6 +60,38 @@ void main() {
       '[**go** here](/x*y*z)',
       ['link [|**go** here|](/x*y*z)', 'bold **|go|**'],
     ),
+    ('a URL holds no emphasis', 'https://example.com/_private_/x', []),
+    ('nor stars', 'see https://example.com/a*b*c now', []),
+    ('a www URL', 'www.example.com/_x_/y and _z_', ['italic _|z|_']),
+    ('an angled URL', '<https://example.com/_x_/y> _z_', ['italic _|z|_']),
+    (
+      'a URL ends before its last stop',
+      'at https://example.com/a_. _b_',
+      ['italic _|b|_'],
+    ),
+    (
+      'a URL in emphasis',
+      '*https://example.com/x* y',
+      ['italic *|https://example.com/x|*'],
+    ),
+    (
+      'a URL in brackets leaves the )',
+      '(https://example.com/_a_) _b_',
+      ['italic _|b|_'],
+    ),
+    (
+      'a URL after a letter is no URL',
+      'xhttps://example.com/_a_',
+      ['italic _|a|_'],
+    ),
+    ('no domain, no URL', 'https://localhost/_a_', ['italic _|a|_']),
+    ('a URL holds backticks', 'https://example.com/`x` _y_', ['italic _|y|_']),
+    (
+      'code holds a URL',
+      '`https://a.example/_x_` _y_',
+      ['code `|https://a.example/_x_|`', 'italic _|y|_'],
+    ),
+    ('a URL takes brackets after it', '[see https://example.com/_a_](u)', []),
     ('heading', '## Plan\nbody', ['heading ## |Plan|']),
     ('heading of six', '###### deep', ['heading ###### |deep|']),
     ('seven # is text', '####### deep', []),
@@ -151,6 +183,8 @@ void main() {
     // Runs of backticks each of its own length: none closes.
     final ticks = [for (var n = 1; n <= 600; n++) '`' * n].join('a');
     expect(markRuns(ticks), isEmpty);
+    expect(markRuns('_www.a' * 30000), isEmpty);
+    expect(markRuns('<ab:x ' * 30000 + '<ab:${'x' * 100000}'), isEmpty);
     expect(watch.elapsedMilliseconds, lessThan(2000));
   });
 }

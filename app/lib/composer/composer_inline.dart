@@ -18,22 +18,39 @@ class _Line {
 
   void read(int content) {
     if (!_inline(content)) return;
-    final code = _code(content);
-    final links = _links(content, code);
+    final urls = <_Region>[];
+    final code = _urls(content, _code(content), urls);
+    for (final c in code) {
+      out.add((
+        kind: MarkKind.code,
+        start: c.start,
+        end: c.end,
+        open: c.open,
+        close: c.open,
+      ));
+    }
+    final skip = _merged([
+      for (final c in code) (start: c.start, end: c.end),
+    ], urls);
+    final links = _links(content, skip, code);
     // A link's text is a scope of its own: emphasis doesn't cross into or
     // out of it.
     var k = 0;
     for (final l in links) {
-      while (k < code.length && code[k].start < l.text) {
+      while (k < skip.length && skip[k].start < l.text) {
         k++;
       }
       final inside = <_Region>[];
-      for (var j = k; j < code.length && code[j].start < l.textEnd; j++) {
-        inside.add(code[j]);
+      for (var j = k; j < skip.length && skip[j].start < l.textEnd; j++) {
+        inside.add(skip[j]);
       }
       _emphasis(l.text, l.textEnd, inside);
     }
-    _emphasis(content, to, _merged(code, links));
+    _emphasis(
+      content,
+      to,
+      _merged(skip, [for (final l in links) (start: l.start, end: l.end)]),
+    );
   }
 
   /// Inline code from [at], as CommonMark reads it on one line: a run of
@@ -43,7 +60,7 @@ class _Line {
   /// transcript's parser reads it; in code a backslash is text, so it
   /// can't keep a closing run open. Each length's runs are looked through
   /// once, so a line of runs that never close stays linear.
-  List<_Region> _code(int at) {
+  List<_Code> _code(int at) {
     final starts = <int>[];
     final lengths = <int>[];
     final escaped = <bool>[];
@@ -67,7 +84,7 @@ class _Line {
       escaped.add(escapes);
       i = run;
     }
-    final found = <_Region>[];
+    final found = <_Code>[];
     if (starts.length < 2) return found;
     final ofLength = <int, List<int>>{};
     for (var r = 0; r < starts.length; r++) {
@@ -90,14 +107,7 @@ class _Line {
       final close = same[k];
       final (start, end) = (starts[r], starts[close] + n);
       final pad = _padded(start + n, end - n) ? 1 : 0;
-      out.add((
-        kind: MarkKind.code,
-        start: start,
-        end: end,
-        open: n + pad,
-        close: n + pad,
-      ));
-      found.add((start: start, end: end));
+      found.add((start: start, end: end, open: n + pad));
       r = close + 1;
     }
     return found;
@@ -117,17 +127,170 @@ class _Line {
     return false;
   }
 
-  /// `[text](url)` links from [at], outside [code]: no bracket inside the
-  /// text, the URL up to the first `)`, and no code starting in the URL.
-  List<_Link> _links(int at, List<_Region> code) {
+  /// The URLs GFM links by themselves on the line from [at], into [found],
+  /// as the transcript's parser finds them: `<scheme:…>`, and `http://`,
+  /// `https://`, `ftp://` or `www.` with a domain, after a space, `*`,
+  /// `_`, `~`, `(` or `>`, up to a space or `<`, its last character not
+  /// one of `?!.,:*_~`, and a `)` it doesn't open left out. Nothing
+  /// inside one is read: no emphasis in a path's `_`s. Whichever of code
+  /// and a URL starts first wins, so [code] comes back without what a URL
+  /// took. Each try looks no further than its scheme and domain, or than
+  /// where a failed one looked, so the line is read once.
+  List<_Code> _urls(int at, List<_Code> code, List<_Region> found) {
+    var k = 0;
+    var angleFailed = at; // a `<…` try that reached here never closed
+    var i = at;
+    final kept = <_Code>[];
+    while (i < to) {
+      if (k < code.length && i >= code[k].start) {
+        kept.add(code[k]);
+        i = code[k++].end;
+        continue;
+      }
+      final c = t.codeUnitAt(i);
+      final end = c == _lt
+          ? (i >= angleFailed ? _angled(i) : -1)
+          : (_urlCanStart(at, i) ? _bare(i) : -1);
+      if (end < 0) {
+        if (c == _lt && i >= angleFailed) angleFailed = -end - 1;
+        i++;
+        continue;
+      }
+      found.add((start: i, end: end));
+      while (k < code.length && code[k].start < end) {
+        k++; // in the URL: its backticks are text
+      }
+      i = end;
+    }
+    while (k < code.length) {
+      kept.add(code[k++]);
+    }
+    return kept;
+  }
+
+  /// Whether a bare URL may start at [i]: after what GFM allows before
+  /// one, with a scheme or `www.` there.
+  bool _urlCanStart(int at, int i) {
+    final c = t.codeUnitAt(i) | 0x20;
+    if (c != 0x68 && c != 0x66 && c != 0x77) return false; // h, f, w
+    if (i > at) {
+      final p = t.codeUnitAt(i - 1);
+      if (p != _space &&
+          p != 0x09 &&
+          p != _star &&
+          p != _under &&
+          p != _tilde &&
+          p != _openParen &&
+          p != _gt) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// A bare URL from [i]: where it ends, or -1.
+  int _bare(int i) {
+    var d = -1;
+    for (final scheme in const ['http://', 'https://', 'ftp://', 'www.']) {
+      if (_startsWith(i, scheme)) {
+        d = i + scheme.length;
+        break;
+      }
+    }
+    if (d < 0) return -1;
+    // A domain: segments of letters, digits, - and _ between dots, two of
+    // them in a row without _. No longer than a domain can be, so a run
+    // of near misses costs little.
+    var e = d;
+    var clean = false; // the segment before was, and wasn't empty
+    var found = false;
+    while (e - d < 256) {
+      final from = e;
+      var under = false;
+      while (e < to && _isDomain(t.codeUnitAt(e))) {
+        under = under || t.codeUnitAt(e) == _under;
+        e++;
+      }
+      if (e == from) break;
+      if (clean && !under) {
+        found = true;
+        break;
+      }
+      clean = !under;
+      if (e >= to || t.codeUnitAt(e) != _dot) break;
+      e++;
+    }
+    if (!found) return -1;
+    final domain = e;
+    while (e < to && !_isSpace(t.codeUnitAt(e)) && t.codeUnitAt(e) != _lt) {
+      e++;
+    }
+    while (e > d && _trails(t.codeUnitAt(e - 1))) {
+      e--;
+    }
+    if (e > d && t.codeUnitAt(e - 1) == _closeParen) {
+      var depth = 0;
+      var opens = false;
+      for (var j = i; j < e; j++) {
+        final c = t.codeUnitAt(j);
+        if (c == _openParen) {
+          depth++;
+          opens = true;
+        } else if (c == _closeParen) {
+          depth--;
+        }
+      }
+      if (!opens) {
+        while (e > d && t.codeUnitAt(e - 1) == _closeParen) {
+          e--;
+        }
+      } else if (depth < 0) {
+        e += depth;
+      }
+    }
+    return e >= domain ? e : -1;
+  }
+
+  /// An autolink in angle brackets from [i]: `<`, a scheme of two or more
+  /// letters (and `+`, `-`, `.`), `:`, no space, `>`. Gives where it
+  /// ends, or, failed, `-1 - ` where it stopped looking.
+  int _angled(int i) {
+    var j = i + 1;
+    while (j < to && _isScheme(t.codeUnitAt(j), j == i + 1)) {
+      j++;
+    }
+    if (j - i - 1 < 2 || j >= to || t.codeUnitAt(j) != _colon) {
+      return -1 - (i + 1);
+    }
+    for (j++; j < to; j++) {
+      final c = t.codeUnitAt(j);
+      if (c == _gt) return j + 1;
+      if (_isSpace(c)) break;
+    }
+    return -1 - j;
+  }
+
+  bool _startsWith(int i, String s) {
+    if (i + s.length > to) return false;
+    for (var j = 0; j < s.length; j++) {
+      if (t.codeUnitAt(i + j) | 0x20 != s.codeUnitAt(j) | 0x20) return false;
+    }
+    return true;
+  }
+
+  /// `[text](url)` links from [at], outside [code] (code and URLs): no
+  /// bracket inside the text, the URL up to the first `)`, and no code
+  /// starting in the URL.
+  List<_Link> _links(int at, List<_Region> skip, List<_Code> code) {
     final found = <_Link>[];
     var k = 0;
+    var kc = 0; // the next code at or after where the scan is
     var open = -1;
     var paren = -2; // the next `)` at or after where it was last looked for
     var i = at;
     while (i < to) {
-      if (k < code.length && i >= code[k].start) {
-        i = code[k].end;
+      if (k < skip.length && i >= skip[k].start) {
+        i = skip[k].end;
         k++;
         continue;
       }
@@ -147,7 +310,10 @@ class _Line {
             }
             if (paren >= to) paren = -1;
           }
-          if (paren > i + 2 && (k >= code.length || code[k].start > paren)) {
+          while (kc < code.length && code[kc].start < i) {
+            kc++;
+          }
+          if (paren > i + 2 && (kc >= code.length || code[kc].start > paren)) {
             final l = (start: open, text: open + 1, textEnd: i, end: paren + 1);
             found.add(l);
             out.add((
@@ -158,6 +324,9 @@ class _Line {
               close: l.end - i,
             ));
             i = l.end;
+            while (k < skip.length && skip[k].start < i) {
+              k++; // a URL in its destination is its destination
+            }
             open = -1;
             continue;
           }
@@ -265,9 +434,13 @@ class _Line {
 /// A link's place: all of it, and its text between the brackets.
 typedef _Link = ({int start, int text, int textEnd, int end});
 
-/// [code] and [links] as one ordered list of regions; a link holds no code
-/// that starts outside it, and no code holds a link.
-List<_Region> _merged(List<_Region> code, List<_Link> links) {
+/// Inline code from `start` to `end`, its markers `open` long each side.
+typedef _Code = ({int start, int end, int open});
+
+/// [code] and [links] (each in order) as one ordered list of regions; a
+/// link holds no region that starts outside it, and no region holds a
+/// link.
+List<_Region> _merged(List<_Region> code, List<_Region> links) {
   final all = <_Region>[];
   var c = 0;
   for (final l in links) {
@@ -277,7 +450,7 @@ List<_Region> _merged(List<_Region> code, List<_Link> links) {
     while (c < code.length && code[c].start < l.end) {
       c++;
     }
-    all.add((start: l.start, end: l.end));
+    all.add(l);
   }
   while (c < code.length) {
     all.add(code[c++]);
@@ -290,6 +463,10 @@ const _space = 0x20;
 const _openParen = 0x28;
 const _closeParen = 0x29;
 const _star = 0x2A;
+const _dot = 0x2E;
+const _colon = 0x3A;
+const _lt = 0x3C;
+const _gt = 0x3E;
 const _openBracket = 0x5B;
 const _backslash = 0x5C;
 const _closeBracket = 0x5D;
@@ -327,3 +504,26 @@ bool _isPunct(int c) =>
     (c >= 0xFF1A && c <= 0xFF20) ||
     (c >= 0xFF3B && c <= 0xFF40) ||
     (c >= 0xFF5B && c <= 0xFF65);
+
+/// A letter, a digit, `-` or `_`: what a URL's domain is made of.
+bool _isDomain(int c) =>
+    (c | 0x20) >= 0x61 && (c | 0x20) <= 0x7A ||
+    c >= 0x30 && c <= 0x39 ||
+    c == 0x2D ||
+    c == _under;
+
+/// What a scheme is made of: a letter first, then letters, `+`, `-`, `.`.
+bool _isScheme(int c, bool first) =>
+    (c | 0x20) >= 0x61 && (c | 0x20) <= 0x7A ||
+    !first && (c == 0x2B || c == 0x2D || c == _dot);
+
+/// What a bare URL doesn't end with.
+bool _trails(int c) =>
+    c == 0x3F ||
+    c == 0x21 ||
+    c == _dot ||
+    c == 0x2C ||
+    c == _colon ||
+    c == _star ||
+    c == _under ||
+    c == _tilde;
