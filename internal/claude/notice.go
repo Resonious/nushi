@@ -30,11 +30,12 @@ func InterruptMark(text string) bool {
 // notice that Claude's safeguards stopped the response before it and
 // Claude goes on once: the stopped part, if any streamed, is the message
 // just before.
-func (Harness) Notice(meta map[string]any, text string) (model.AgentNotice, bool) {
-	if claudeCode(meta, "kind") != "informational" {
+func (Harness) Notice(m meta, text string) (model.AgentNotice, bool) {
+	cc := readClaudeCode(m)
+	if cc.Kind != "informational" {
 		return model.AgentNotice{}, false
 	}
-	level := claudeCode(meta, "level")
+	level := cc.Level
 	if level != "" && level != "info" {
 		text = strings.TrimPrefix(text, "**"+strings.ToUpper(level[:1])+level[1:]+":** ")
 	}

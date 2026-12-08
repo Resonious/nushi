@@ -9,15 +9,14 @@ import "github.com/afrase/nushi/internal/model"
 // on an update before the one that completes it, and only for a call
 // that succeeded: a failed one has none (docs/facts/claude.md). The path
 // is Claude Code's own tool result, not the model's text.
-func (Harness) WorksIn(meta map[string]any) (model.AgentWorktree, bool) {
-	cc, _ := meta["claudeCode"].(map[string]any)
-	resp, _ := cc["toolResponse"].(map[string]any)
-	if resp == nil {
+func (Harness) WorksIn(m meta) (model.AgentWorktree, bool) {
+	cc := readClaudeCode(m)
+	if cc.ToolResponse == nil {
 		return model.AgentWorktree{}, false
 	}
-	switch claudeCode(meta, "toolName") {
+	switch cc.ToolName {
 	case "EnterWorktree":
-		path, _ := resp["worktreePath"].(string)
+		path := cc.ToolResponse.WorktreePath
 		return model.AgentWorktree{Path: path}, path != ""
 	case "ExitWorktree":
 		return model.AgentWorktree{}, true

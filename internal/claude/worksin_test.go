@@ -48,7 +48,7 @@ func recordedWorksIn(t *testing.T, scenario string) []string {
 		if _, rel, cut := strings.Cut(to.Path, "/work/"); cut {
 			to.Path = rel
 		}
-		got = append(got, claudeCode(u.Meta, "toolName")+" "+to.Path)
+		got = append(got, readClaudeCode(u.Meta).ToolName+" "+to.Path)
 	}
 	return got
 }
