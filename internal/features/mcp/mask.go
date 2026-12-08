@@ -27,29 +27,27 @@ func masked(config string) string {
 		return "{}"
 	}
 	for _, key := range []string{"env", "headers"} {
-		if m, ok := cfg[key].(map[string]any); ok {
-			for k := range m {
-				m[k] = Mask
-			}
+		m := cfg.object(key)
+		for k := range m {
+			m[k] = Mask
 		}
 	}
-	if _, ok := cfg["headersHelper"].(string); ok {
+	if _, ok := cfg.text("headersHelper"); ok {
 		cfg["headersHelper"] = Mask
 	}
-	if o, ok := cfg["oauth"].(map[string]any); ok && o["clientSecret"] != nil {
+	if o := cfg.object("oauth"); o["clientSecret"] != nil {
 		o["clientSecret"] = Mask
 	}
-	if u, ok := cfg["url"].(string); ok {
+	if u, ok := cfg.text("url"); ok {
 		cfg["url"] = maskURL(secrets.Mask(u, Mask, nil))
 	}
-	if o, ok := cfg["oauth"].(map[string]any); ok {
-		for _, key := range oauthURLs {
-			if u, ok := o[key].(string); ok {
-				o[key] = maskURL(secrets.Mask(u, Mask, nil))
-			}
+	o := cfg.object("oauth")
+	for _, key := range oauthURLs {
+		if u, ok := o.text(key); ok {
+			o[key] = maskURL(secrets.Mask(u, Mask, nil))
 		}
 	}
-	if c, ok := cfg["command"].(string); ok && strings.Contains(c, " ") { // a whole command line
+	if c, ok := cfg.text("command"); ok && strings.Contains(c, " ") { // a whole command line
 		cfg["command"] = strings.Join(maskArgs(strings.Fields(c)), " ")
 	}
 	if args, ok := cfg["args"].([]any); ok {
@@ -354,8 +352,7 @@ func unmasked(config, old string) (string, error) {
 		}
 	}
 	for _, key := range []string{"env", "headers"} {
-		m, _ := cfg[key].(map[string]any)
-		prev, _ := was[key].(map[string]any)
+		m, prev := cfg.object(key), was.object(key)
 		for _, k := range slices.Sorted(maps.Keys(m)) {
 			if m[k] != Mask {
 				continue
@@ -372,9 +369,8 @@ func unmasked(config, old string) (string, error) {
 		return "", err
 	}
 	kept = append(kept, k...)
-	if o, ok := cfg["oauth"].(map[string]any); ok && o["clientSecret"] == Mask {
-		prev, _ := was["oauth"].(map[string]any)
-		p, ok := prev["clientSecret"]
+	if o := cfg.object("oauth"); o["clientSecret"] == Mask {
+		p, ok := was.object("oauth")["clientSecret"]
 		if !ok {
 			return "", errors.New("the OAuth client secret has no value")
 		}
@@ -406,18 +402,17 @@ func typeAgain(keys []string) error {
 // keptOAuthURLs puts back into cfg's oauth block each URL sent back
 // exactly as shown (masked) from was, and gives the keys it put back; one
 // still holding Mask otherwise must be typed again.
-func keptOAuthURLs(cfg, was, shown map[string]any) (kept []string, err error) {
-	o, ok := cfg["oauth"].(map[string]any)
-	if !ok {
+func keptOAuthURLs(cfg, was, shown serverConfig) (kept []string, err error) {
+	o := cfg.object("oauth")
+	if o == nil {
 		return nil, nil
 	}
-	prev, _ := was["oauth"].(map[string]any)
-	shownO, _ := shown["oauth"].(map[string]any)
+	prev, shownO := was.object("oauth"), shown.object("oauth")
 	for _, key := range oauthURLs {
 		if o[key] != nil && o[key] == shownO[key] && shownO[key] != prev[key] {
 			o[key], kept = prev[key], append(kept, "oauth."+key)
 		}
-		if v, _ := o[key].(string); strings.Contains(v, Mask) {
+		if v, _ := o.text(key); strings.Contains(v, Mask) {
 			return nil, fmt.Errorf("type the hidden parts of oauth.%s again", key)
 		}
 	}
