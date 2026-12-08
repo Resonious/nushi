@@ -36,6 +36,13 @@ type Mark struct {
 // document is read, since it's only ever turned into Markdown, and none
 // is written. The fields are in their keys' sorted order, the order
 // FromMarkdown has always written them in (its golden).
+//
+// It is one struct of every node type's attributes, not a type per node,
+// on purpose: which fields mean something follows the node's Type, as in
+// ADF's own schema, and a type per node would need Node to decode itself
+// by Type for no gain to a reader that only turns a document into
+// Markdown. A message of Nushi's own with variants gets a type per
+// variant instead (docs/agents/conventions.md's Typed messages).
 type Attrs struct {
 	Alt                   Attr `json:"alt,omitzero"`
 	ExtensionKey          Attr `json:"extensionKey,omitzero"`
