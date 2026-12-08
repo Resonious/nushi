@@ -25,6 +25,7 @@ A `Pref` in `app/lib/settings/settings.dart` from one of its makers (`_plain`, `
 ## An agent kind
 
 - Its package in `internal/<agent>` (CLI, page, a `Harness` type: `Info`, `Start` and the methods of each interface in `features/chats/harness.go` it can meet, and a `Local` around it for what reads its files on the Mac).
+- If Nushi brings it a bridge or runs it in `nushid` (`agentproc.SelfCommand`), its subcommand's row in `cmd/nushid/subcommands.go` and `TestSubcommands`, calling the package's `ServeBridge`-like function: no `Main` in the package, no new `os.Args` check in `main`, and its protocol's messages as structs, not `map[string]any` ([`conventions.md`](conventions.md)'s Go).
 - Its trust (`internal/<agent>trust`) and skills (`internal/<agent>skills`).
 - Its row in `internal/knownagents` (`Harness`, `Local`, its `agents.Agent`, skills, trust, MCP) and its lines in `capabilities.go` and its test, which main and the e2e tests build from (main runs `Local`, the e2e tests `Harness`).
 - A fake in `internal/acptest`.
