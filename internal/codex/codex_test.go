@@ -38,6 +38,28 @@ func TestCommandOutput(t *testing.T) {
 	}
 }
 
+// A command ended by a signal says which, as the agent named it, a name
+// or a number; one with no exit code and no signal, nothing printed,
+// reads nothing.
+func TestCommandSignal(t *testing.T) {
+	for _, tc := range []struct {
+		exit map[string]any
+		want string
+	}{
+		{map[string]any{"exit_code": nil, "signal": "SIGKILL"}, "Ended by signal SIGKILL\n\n"},
+		{map[string]any{"signal": 9.0}, "Ended by signal 9\n\n"},
+		{map[string]any{"exit_code": 137.0, "signal": "SIGKILL"}, "Exit code 137\n\n"},
+		{map[string]any{"exit_code": "x", "signal": nil}, ""},
+		{map[string]any{}, ""},
+	} {
+		it := model.Item{}
+		took := harness.ToolCall(&it, map[string]any{"terminal_exit": tc.exit}, nil)
+		if !took || !strings.HasPrefix(it.Text, tc.want) || tc.want == "" && it.Text != "" {
+			t.Errorf("%v: text %q, want it to start %q", tc.exit, it.Text, tc.want)
+		}
+	}
+}
+
 // A command that prints for long keeps its output's last 64 KiB, from a
 // line's start, said so above the fence.
 func TestLongOutput(t *testing.T) {
