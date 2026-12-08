@@ -74,10 +74,6 @@ const (
 	NoticeUnfinished     = "tasks_unfinished"
 )
 
-// SentMeta is the _meta key of a replayed message's first chunk that says
-// when it was sent (RFC 3339), from a bridge of Nushi's that can tell.
-const SentMeta = "nushi.sent"
-
 // AgentNotice is a notice of the agent's own that it sends as message
 // text (Claude Code's, as agent text to a client without ACP's notices):
 // Text without its label; Warning says it warns; Stopped says the model's
