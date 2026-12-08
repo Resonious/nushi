@@ -107,6 +107,16 @@ class _NewChatState extends State<_NewChat> {
   String? _sessionsOf;
   final _focus = FocusNode();
 
+  /// The selected row's, to keep it in view on a short window.
+  final GlobalKey _selectedRow = GlobalKey(debugLabel: 'new chat selected');
+
+  /// Selects the row [to], scrolling it into view.
+  void _move(int to) {
+    final down = to > _at;
+    setState(() => _at = to);
+    revealRow(_selectedRow, down: down);
+  }
+
   late IssueChat? _issue = widget.issue;
 
   /// The sites added; none, and the dialog offers no issue.
@@ -184,9 +194,9 @@ class _NewChatState extends State<_NewChat> {
     final digit = int.tryParse(e.character ?? '') ?? 0;
     switch (e.logicalKey) {
       case LogicalKeyboardKey.arrowDown:
-        setState(() => _at = (_at + 1) % n);
+        _move((_at + 1) % n);
       case LogicalKeyboardKey.arrowUp:
-        setState(() => _at = (_at - 1 + n) % n);
+        _move((_at - 1 + n) % n);
       case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
         _start(_at);
       case LogicalKeyboardKey.arrowRight when issue == null:
@@ -335,6 +345,7 @@ class _NewChatState extends State<_NewChat> {
     final why = !a.ready ? a.problem : failed;
     final color = why == null ? t.text : t.textMuted;
     return Tap(
+      key: i == _at ? _selectedRow : null,
       onTap: () => _start(i),
       selected: i == _at,
       tooltip: why ?? '', // the whole why, should two lines not hold it

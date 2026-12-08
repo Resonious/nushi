@@ -483,6 +483,29 @@ void main() {
     d.dispose();
   });
 
+  testWidgets('on a short window the arrows keep the selected agent in view', (
+    tester,
+  ) async {
+    viewport(tester, const Size(700, 280));
+    final (fake, d) = await _sidebar(tester);
+    await _open(tester);
+    expect(find.text('Freehand').hitTestable(), findsNothing); // cut off
+    // Down from Codex past the window's foot, row by row.
+    for (final title in ['Ante', 'oh-my-pi', 'OpenCode', 'Pi', 'PiG']) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(find.text(title).hitTestable(), findsOneWidget, reason: title);
+    }
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(find.text('Freehand').hitTestable(), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.arrowDown); // wraps to the first
+    expect(find.text('Claude').hitTestable(), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.arrowUp); // wraps to the last
+    expect(find.text('Freehand').hitTestable(), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(fake.started.last.agent, 'freehand');
+    d.dispose();
+  });
+
   testWidgets('an agent that can’t list says so', (tester) async {
     final (fake, d) = await _sidebar(tester);
     fake.sessions = (_) => ListAgentSessionsResponse();
