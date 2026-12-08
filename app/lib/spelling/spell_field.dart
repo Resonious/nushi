@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:nushi/chats/chat.dart';
+import 'package:nushi/controls/caret_in_view.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys/composing.dart';
 import 'package:nushi/spelling/spell_check.dart';
@@ -119,10 +120,13 @@ class _SpellFieldState extends State<SpellField> {
         // An input method's keys, while it composes, are its own: not the
         // menu's, the box's or anything's around it.
         child: ComposingKeys(
-          child: ListenableBuilder(
-            listenable: spell, // marks that came without typing
-            builder: (context, _) =>
-                widget.builder(context, _focus, spell.menu),
+          child: CaretInView(
+            controller: widget.text, // a line ⇧⏎ starts, a fix
+            child: ListenableBuilder(
+              listenable: spell, // marks that came without typing
+              builder: (context, _) =>
+                  widget.builder(context, _focus, spell.menu),
+            ),
           ),
         ),
       ),
