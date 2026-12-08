@@ -13,10 +13,17 @@ import 'harness.dart';
 // diagram drawn in it; cut short (a card's, the Reply box's) as the words
 // it shows on as many lines, an ellipsis saying more follows.
 
-const _image =
-    'See ![a dot](data:image/png;base64,'
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwAD'
-    'hgGAWjR9awAAAABJRU5ErkJggg==) here';
+/// A one-pixel PNG, as a data URL.
+const _dot =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA'
+    'DUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+const _image = 'See ![a dot]($_dot) here';
+
+/// A failed check's quote, its log fenced.
+const _checkLog =
+    'Check tests / unit: failure\nIts log:\n```\nRan 1 test\n.E\n'
+    '====\nERROR: test_x\n----\n* note\n```';
 
 const _diagram = '```mermaid\ngraph TD; A-->B\n```';
 
@@ -109,8 +116,7 @@ void main() {
         showDetails.value = false;
         const quotes = [
           '- first long item of the list\n- second item\n- third item',
-          'Check tests / unit: failure\nIts log:\n```\nRan 1 test\n.E\n'
-              '====\nERROR: test_x\n----\n* note\n```',
+          _checkLog,
           _image,
           _diagram,
           '```sh\nmake lint\n```\n\nThen the rest.',
