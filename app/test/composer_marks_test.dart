@@ -1,0 +1,131 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/composer/composer_marks.dart';
+
+// The composer's Markdown reader (markRuns): which constructs a text holds,
+// where, and how long their markers are, in UTF-16 units.
+
+/// [text]'s constructs as `kind open|inner|close`, in order.
+List<String> _marks(String text) => [
+  for (final m in markRuns(text)) _shown(text, m),
+];
+
+String _shown(String text, MarkSpan m) {
+  final open = text.substring(m.start, m.start + m.open);
+  final inner = text.substring(m.start + m.open, m.end - m.close);
+  final close = text.substring(m.end - m.close, m.end);
+  return '${m.kind.name} $open|$inner|$close';
+}
+
+void main() {
+  for (final (name, text, want) in <(String, String, List<String>)>[
+    ('plain text', 'just words here', []),
+    ('bold', 'a **big** deal', ['bold **|big|**']),
+    ('bold, underscores', 'a __big__ deal', ['bold __|big|__']),
+    ('italic', 'an *odd* one', ['italic *|odd|*']),
+    ('italic, underscores', 'an _odd_ one', ['italic _|odd|_']),
+    ('bold italic', '***loud***', ['boldItalic ***|loud|***']),
+    ('strike', 'was ~~old~~ new', ['strike ~~|old|~~']),
+    ('one tilde is text', 'about ~5 or ~6~', []),
+    ('inline code', 'run `make` now', ['code `|make|`']),
+    (
+      'link',
+      'see [the guide](https://example.com/a_b_c) first',
+      ['link [|the guide|](https://example.com/a_b_c)'],
+    ),
+    (
+      'link text styled, its URL not',
+      '[**go** here](/x*y*z)',
+      ['link [|**go** here|](/x*y*z)', 'bold **|go|**'],
+    ),
+    ('heading', '## Plan\nbody', ['heading ## |Plan|']),
+    ('heading of six', '###### deep', ['heading ###### |deep|']),
+    ('seven # is text', '####### deep', []),
+    ('# with no space is text', '#tag and #1', []),
+    ('quote', '> said so', ['quote > |said so|']),
+    ('nested quote', '> > again', ['quote > > |again|']),
+    (
+      'list markers',
+      '- one\n* two\n+ three\n12. four\n3) five',
+      ['list - ||', 'list * ||', 'list + ||', 'list 12. ||', 'list 3) ||'],
+    ),
+    ('indented list marker', '  - inner', ['list - ||']),
+    ('a list item in a quote', '> - item', ['quote > |- item|', 'list - ||']),
+    (
+      'a list item with bold',
+      '* **key** point',
+      ['list * ||', 'bold **|key|**'],
+    ),
+    (
+      'a heading with italic',
+      '# The *real* plan',
+      ['heading # |The *real* plan|', 'italic *|real|*'],
+    ),
+    ('unclosed bold', 'a **big deal', []),
+    ('unclosed italic', 'an *odd one', []),
+    ('unclosed code', 'run `make', []),
+    ('unclosed link', 'see [the guide](https://example.com', []),
+    ('bold does not cross lines', 'a **big\ndeal**', []),
+    ('mismatched lengths', 'a **big* deal', []),
+    (
+      'nested bold in italic',
+      '*a **b** c*',
+      ['italic *|a **b** c|*', 'bold **|b|**'],
+    ),
+    (
+      'nested italic in bold',
+      '**a _b_ c**',
+      ['bold **|a _b_ c|**', 'italic _|b|_'],
+    ),
+    ('code in bold', '**run `x`**', ['bold **|run `x`|**', 'code `|x|`']),
+    (
+      'markers inside code',
+      'a `**not** _bold_` b',
+      ['code `|**not** _bold_|`'],
+    ),
+    ('code wins over emphasis it crosses', '*a `b*` c', ['code `|b*|`']),
+    ('escaped markers', r'\*not\* and \*\*not\*\* and \`no\`', []),
+    ('an escaped closer', r'*a\*', []),
+    ('escaped backslash then marker', r'\\*yes*', ['italic *|yes|*']),
+    ('underscore inside words', 'snake_case_name and x_y', []),
+    ('star inside words', 'un*frigging*believable', ['italic *|frigging|*']),
+    ('spaced stars are text', '2 * 3 * 4', []),
+    ('a rule is text', '***\n---', []),
+    (
+      'fenced block',
+      'a\n```sh\n**x** `y`\n```\nb',
+      ['fence ```sh\n|**x** `y`\n|```'],
+    ),
+    (
+      'a fence left open styles nothing after it',
+      'a **b**\n```\n**c** `d`',
+      ['bold **|b|**'],
+    ),
+    ('tilde fence', '~~~\n~~x~~\n~~~', ['fence ~~~\n|~~x~~\n|~~~']),
+    ('CJK', '日本語の**太字**です', ['bold **|太字|**']),
+    ('CJK punctuation', '「*強調*」と', ['italic *|強調|*']),
+    ('emoji', '🎉 **party** 🎉 `ok`', ['bold **|party|**', 'code `|ok|`']),
+  ]) {
+    test(name, () => expect(_marks(text), want));
+  }
+
+  test('offsets are UTF-16 units', () {
+    const text = '🎉**x**';
+    final m = markRuns(text).single;
+    expect((m.start, m.end), (2, 7));
+  });
+
+  test('a very long text reads in one pass, each line on its own', () {
+    const line = 'a **b** and *c* with `d` and [e](f) and ~~g~~ ';
+    final text = List.filled(4000, line).join('\n');
+    final marks = markRuns(text);
+    expect(marks, hasLength(4000 * 5));
+    expect(marks.last.end, text.length - 1);
+    // Openers with no closer don't make it quadratic.
+    final open = '**a ' * 50000;
+    final watch = Stopwatch()..start();
+    expect(markRuns(open), isEmpty);
+    expect(markRuns('[a](b ' * 50000), isEmpty);
+    expect(markRuns('`a ``' * 50000), isEmpty);
+    expect(watch.elapsedMilliseconds, lessThan(2000));
+  });
+}
