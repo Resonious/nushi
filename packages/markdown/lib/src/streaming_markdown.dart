@@ -16,6 +16,7 @@ part 'code_block.dart';
 part 'file_link.dart';
 part 'heading_mark.dart';
 part 'html_images.dart';
+part 'markdown_config.dart';
 
 /// The colors and fonts of [StreamingMarkdown].
 @immutable
@@ -268,41 +269,40 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
         : healed;
   }
 
+  /// What a body is built with: files, heading marks and chips only once
+  /// the text has finished streaming.
+  MarkdownConfig _config({required bool streaming}) {
+    final w = widget;
+    final files = streaming || w.onTapFile == null ? null : w.files;
+    return MarkdownConfig(
+      streaming: streaming,
+      lineBreaks: w.lineBreaks,
+      files: files == null ? const {} : files.keys.toSet(),
+      headingMarks: !streaming && w.headingMark != null,
+      chips: !streaming && w.linkBuilder != null,
+    );
+  }
+
   /// [data] as one Markdown body: parsed again only when it, or the style
   /// sheet, changes.
   Widget _body(String data, {bool streaming = true}) {
     final w = widget;
     final s = w.style;
     final body = s.body;
-    final files = streaming || w.onTapFile == null ? null : w.files;
-    final linking = files != null && files.isNotEmpty;
+    final c = _config(streaming: streaming);
     final heading = body.copyWith(fontWeight: FontWeight.w600);
     final size = body.fontSize ?? 14;
     final onTapLink = w.onTapLink;
     final imageBuilder = w.imageBuilder;
     final faint = (body.color ?? s.muted).withValues(alpha: 0.07);
-    final mark = streaming ? null : w.headingMark;
-    final links = streaming ? null : w.linkBuilder;
     return MarkdownBody(
       // The body parses again only for new text or a new style sheet:
       // other links (files', or links drawn on their own), another body.
-      key: linking || links != null
-          ? ValueKey((
-              linking ? Object.hashAllUnordered(files.keys) : 0,
-              links != null,
-            ))
-          : null,
+      key: c.linking || c.chips ? ValueKey(c) : null,
       data: data,
-      softLineBreak: w.lineBreaks,
-      blockSyntaxes: [
-        const _HtmlAsText(),
-        if (mark != null) ...const [_MarkedHeader(), _MarkedSetextHeader()],
-      ],
-      inlineSyntaxes: [
-        _HtmlImageSyntax(),
-        if (linking) _FilePathSyntax(files.keys),
-        if (streaming) ...streamSyntaxes,
-      ],
+      softLineBreak: c.lineBreaks,
+      blockSyntaxes: c.blockSyntaxes,
+      inlineSyntaxes: c.inlineSyntaxes,
       builders: {
         'pre': _CodeBlockBuilder(s, w.codeBlock),
         _HtmlImageSyntax.tag: _HtmlImageBuilder(
@@ -313,13 +313,14 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
                 style: body.copyWith(color: s.muted),
               ),
         ),
-        if (streaming) ...streamBuilders(w.caret),
-        if (linking) ...{
-          'code': _FileLinkBuilder(files, w.onTapFile!),
-          _FilePathSyntax.tag: _FileLinkBuilder(files, w.onTapFile!),
+        if (c.streaming) ...streamBuilders(w.caret),
+        if (c.linking) ...{
+          'code': _FileLinkBuilder(w.files!, w.onTapFile!),
+          _FilePathSyntax.tag: _FileLinkBuilder(w.files!, w.onTapFile!),
         },
-        if (mark != null) _HeadingMark.markTag: _HeadingMarkBuilder(mark),
-        if (links != null) 'a': _LinkBuilder(links, onTapLink),
+        if (c.headingMarks)
+          _HeadingMark.markTag: _HeadingMarkBuilder(w.headingMark!),
+        if (c.chips) 'a': _LinkBuilder(w.linkBuilder!, onTapLink),
       },
       // A task list's box ("- [x]"), as text so it lines up with the item.
       checkboxBuilder: (checked) => Padding(
