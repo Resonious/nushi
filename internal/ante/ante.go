@@ -217,12 +217,12 @@ func stored(bin string) ([]string, error) {
 // ForkAt says how to fork a session at a message, if the agent is the
 // bridge: its own meta, which cuts after the turn that has the message
 // (Ante forks at an input).
-func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) map[string]any {
+func (Harness) ForkAt(init *acp.InitializeResponse) func(messageID string) meta {
 	if init.AgentInfo == nil || init.AgentInfo.Name != AgentName {
 		return nil
 	}
-	return func(messageID string) map[string]any {
-		return map[string]any{"ante": map[string]any{"afterMessage": messageID}}
+	return func(messageID string) meta {
+		return anteMeta(forkMeta{AfterMessage: messageID})
 	}
 }
 
@@ -240,7 +240,7 @@ func (Harness) Context(ctx context.Context, call func(ctx context.Context, metho
 		Limit        *int64 `json:"limit_tokens"`
 		Buffer       int64  `json:"compact_buffer_tokens"`
 	}
-	if err := call(ctx, ContextMethod, map[string]string{"sessionId": sessionID}, &r); err != nil {
+	if err := call(ctx, ContextMethod, contextParams{acp.SessionID(sessionID)}, &r); err != nil {
 		return model.ContextUsage{}, err
 	}
 	cats := []model.ContextCategory{{Name: "System prompt", Tokens: r.SystemPrompt}, {Name: "System tools", Tokens: r.SystemTools},

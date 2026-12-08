@@ -17,17 +17,13 @@ import (
 	"github.com/afrase/nushi/internal/realpath"
 )
 
-func resume(id acp.SessionID) map[string]any {
-	return map[string]any{"ResumeSession": map[string]any{"session_id": id, "unattended": false}}
-}
-
 // openTimeout bounds a host's start, and a resume's replay.
 var openTimeout = time.Minute
 
 // open starts a host in cwd and opens a session on it with op
 // (StartSession or ResumeSession); a resumed one's saved conversation goes
 // to the client first, with replay.
-func (b *bridge) open(ctx context.Context, cwd string, op any, replay bool) (*acp.NewSessionResponse, error) {
+func (b *bridge) open(ctx context.Context, cwd string, o op, replay bool) (*acp.NewSessionResponse, error) {
 	// A provider added or signed in to since shows in its options. First,
 	// so a change goes to the sessions open already, not to this one before
 	// the answer that names it.
@@ -36,7 +32,7 @@ func (b *bridge) open(ctx context.Context, cwd string, op any, replay bool) (*ac
 	if err != nil {
 		return nil, fmt.Errorf("couldn't start ante: %w", err)
 	}
-	s, err := b.start(ctx, h, op, replay)
+	s, err := b.start(ctx, h, o, replay)
 	if err != nil {
 		h.abandon()
 		return nil, err
@@ -56,12 +52,12 @@ func (b *bridge) open(ctx context.Context, cwd string, op any, replay bool) (*ac
 // replay, which Ante ends with no marker: a ContextReport sent right after
 // op marks it, since the host answers ops in order. The replayed events
 // go to the client when replay, else only their turns are noted.
-func (b *bridge) start(ctx context.Context, h *host, op any, replay bool) (*session, error) {
+func (b *bridge) start(ctx context.Context, h *host, o op, replay bool) (*session, error) {
 	opid, fence := opID(), opID()
-	if err := h.write(opid, op); err != nil {
+	if err := h.write(opid, o); err != nil {
 		return nil, err
 	}
-	if err := h.write(fence, "ContextReport"); err != nil {
+	if err := h.write(fence, opContextReport); err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, openTimeout)
@@ -185,7 +181,7 @@ func (b *bridge) fork(ctx context.Context, from acp.SessionID, cwd, after string
 		defer func() { src.h.stop(stopGrace); <-src.ended }()
 	}
 	src.mu.Lock()
-	op := map[string]any{}
+	var at forkAt
 	if t := turnOf(after); t != "" {
 		i := slices.Index(src.turns, t)
 		if i < 0 {
@@ -193,11 +189,11 @@ func (b *bridge) fork(ctx context.Context, from acp.SessionID, cwd, after string
 			return nil, fmt.Errorf("no message %q in the session", after)
 		}
 		if i+1 < len(src.turns) {
-			op["at"] = src.turns[i+1]
+			at.At = src.turns[i+1]
 		}
 	}
 	src.mu.Unlock()
-	ev, err := src.await(ctx, map[string]any{"ForkSession": op}, "SessionForked")
+	ev, err := src.await(ctx, forkSession{at}, "SessionForked")
 	if err != nil {
 		return nil, fmt.Errorf("Ante couldn't fork the session: %w", err)
 	}
@@ -233,7 +229,7 @@ func (b *bridge) list(cwd string) acp.ListSessionsResponse {
 		}
 		info := acp.SessionInfo{SessionID: acp.SessionID(m.ID), Cwd: m.Dir, Title: cmp.Or(m.Title, firstLine(skillRun(m.First))), UpdatedAt: m.Active}
 		if m.Messages > 0 {
-			info.Meta = map[string]any{"messageCount": m.Messages}
+			info.Meta = listMeta(m.Messages)
 		}
 		out.Sessions = append(out.Sessions, info)
 	}

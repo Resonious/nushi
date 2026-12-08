@@ -60,7 +60,7 @@ func (s *session) toolCall(t toolUse, status string, olds map[string]toolcall.Ol
 	call := acp.ToolCall{ToolCallID: acp.ToolCallID(t.ID), Title: t.Name, Kind: kindOf(t.Name), Status: acp.ToolCallStatus(status), RawInput: t.Args}
 	path := s.path(a.FilePath)
 	if t.Name == agentTool || t.parent != "" {
-		call.Meta = map[string]any{"ante": map[string]any{"toolName": t.Name, "parentToolUseId": t.parent}}
+		call.Meta = anteMeta(toolMeta{ParentToolUseID: t.parent, ToolName: t.Name})
 	}
 	switch {
 	case t.Name == agentTool && a.Description != "": // the subagent's task, as its row reads

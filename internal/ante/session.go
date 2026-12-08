@@ -121,7 +121,7 @@ func (s *session) pump() {
 
 // await sends op and returns the first event answering it that want
 // accepts, or an Error answering it.
-func (s *session) await(ctx context.Context, op any, want ...string) (event, error) {
+func (s *session) await(ctx context.Context, o op, want ...string) (event, error) {
 	id, ch := opID(), make(chan event, 64)
 	s.mu.Lock()
 	s.waiters[id] = ch
@@ -131,7 +131,7 @@ func (s *session) await(ctx context.Context, op any, want ...string) (event, err
 		delete(s.waiters, id)
 		s.mu.Unlock()
 	}()
-	if err := s.h.write(id, op); err != nil {
+	if err := s.h.write(id, o); err != nil {
 		return event{}, err
 	}
 	for {
@@ -333,7 +333,7 @@ func (s *session) usageLocked(ev event) []acp.SessionUpdate {
 // the Usage page counts by the model's id alone.
 func usageUpdate(used, size int64, model string) acp.SessionUpdate {
 	return acp.SessionUpdate{SessionUpdate: "usage_update", UsageUpdate: &acp.UsageUpdate{Used: uint64(max(used, 0)), Size: uint64(max(size, 0)),
-		Meta: map[string]any{"ante": map[string]any{"model": model}}}}
+		Meta: anteMeta(usageMeta{Model: model})}}
 }
 
 // turnEndLocked answers the turn's prompt. ACP has no stop reason for a
@@ -374,7 +374,7 @@ func (s *session) prompt(ctx context.Context, text string) (*acp.PromptResponse,
 	if name, arg, ok := slash(text); ok && (name == "model" || name == "effort") {
 		return s.setting(ctx, name, arg)
 	}
-	op := s.opOf(text)
+	o := s.opOf(text)
 	name, _, ok := slash(text)
 	t, err := s.next(ctx, ok && name == "compact")
 	if errors.Is(err, errCancelled) {
@@ -383,7 +383,7 @@ func (s *session) prompt(ctx context.Context, text string) (*acp.PromptResponse,
 	if err != nil {
 		return nil, err
 	}
-	err = s.h.write(t.id, op)
+	err = s.h.write(t.id, o)
 	t.wrote()
 	if err != nil {
 		s.mu.Lock()
@@ -453,7 +453,7 @@ func (s *session) cancel(seq uint64) {
 	running := s.turn == t
 	s.mu.Unlock()
 	if running { // the send stays outside the lock, which event reading takes
-		_ = s.h.send("Interrupt") // a dead host has no turn to stop
+		_ = s.h.send(opInterrupt) // a dead host has no turn to stop
 	}
 }
 
@@ -467,7 +467,7 @@ func (s *session) steer(text string) (bool, error) {
 	if !running {
 		return false, nil
 	}
-	err := s.h.send(map[string]string{"Steer": text})
+	err := s.h.send(steer{text})
 	return err == nil, err
 }
 

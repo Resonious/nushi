@@ -46,10 +46,6 @@ func (s *session) pauseLocked(ev event, olds map[string]toolcall.Old) []acp.Sess
 // approve asks permission for each call and answers the host for all at
 // once. A call the client cancelled (the turn was stopped) is denied.
 func (s *session) approve(turnID string, tools []toolUse, olds map[string]toolcall.Old) {
-	type decision struct {
-		ToolUseID string `json:"tool_use_id"`
-		Decision  string `json:"decision"`
-	}
 	decisions := make([]decision, len(tools))
 	var wg sync.WaitGroup
 	for i, t := range tools {
@@ -71,7 +67,7 @@ func (s *session) approve(turnID string, tools []toolUse, olds map[string]toolca
 		})
 	}
 	wg.Wait()
-	_ = s.h.send(map[string]any{"ApprovalResponse": map[string]any{"turn_id": turnID, "responses": decisions}}) // a dead host ends the turn, which the client hears
+	_ = s.h.send(approvalResponse{approval{Responses: decisions, TurnID: turnID}}) // a dead host ends the turn, which the client hears
 }
 
 // The choices for an approval. "Always" is for the session: Ante's
@@ -102,17 +98,17 @@ type questions struct {
 // "qN_other", "Other", which Ante leaves to the client. Without a client
 // that shows forms, or when it declines, the questions are dismissed.
 func (s *session) ask(turnID string, q questions) {
-	reply := any("Dismissed")
+	var r reply = replyDismissed
 	if s.b.elicits.Load() {
 		resp, err := s.b.client.CreateElicitation(s.b.ctx, &acp.CreateElicitationRequest{Message: message(q), Form: &acp.ElicitationFormMode{
 			SessionID: acp.SessionID(s.id), ToolCallID: acp.ToolCallID(q.ToolUseID),
 			RequestedSchema: acp.ElicitationSchema{Type: acp.ElicitationSchemaTypeObject, Properties: form(q)},
 		}})
 		if err == nil && resp.Accept != nil {
-			reply = map[string]any{"Answered": answers(q, resp.Accept.Content)}
+			r = answered{answers(q, resp.Accept.Content)}
 		}
 	}
-	_ = s.h.send(map[string]any{"QuestionResponse": map[string]any{"turn_id": turnID, "tool_use_id": q.ToolUseID, "reply": reply}}) // as above
+	_ = s.h.send(questionResponse{questionReply{Reply: r, ToolUseID: q.ToolUseID, TurnID: turnID}}) // as above
 }
 
 func message(q questions) string {
@@ -143,8 +139,8 @@ func form(q questions) acp.ElicitationProperties {
 
 // answers reads the form's content back, a QuestionAnswer per question:
 // the labels picked, and the "Other" text as its note.
-func answers(q questions, content map[string]acp.ElicitationContentValue) []map[string]any {
-	out := []map[string]any{}
+func answers(q questions, content map[string]acp.ElicitationContentValue) []answer {
+	out := []answer{}
 	for i := range q.Questions {
 		selected := []string{}
 		v := content[fmt.Sprintf("q%d", i)]
@@ -154,9 +150,9 @@ func answers(q questions, content map[string]acp.ElicitationContentValue) []map[
 		case v.StringArray != nil:
 			selected = v.StringArray
 		}
-		a := map[string]any{"selected": selected}
+		a := answer{Selected: selected}
 		if note := content[fmt.Sprintf("q%d_other", i)].String; note != nil && strings.TrimSpace(*note) != "" {
-			a["note"] = *note
+			a.Note = *note
 		}
 		out = append(out, a)
 	}

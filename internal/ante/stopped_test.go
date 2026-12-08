@@ -17,7 +17,7 @@ func TestStoppedSaysWhy(t *testing.T) {
 	h, err := startHost(Server(bin, nil, nil), t.TempDir())
 	testcheck.NoErr(t, err)
 	<-h.exited
-	if err := h.send("Interrupt"); err == nil || !strings.HasSuffix(err.Error(), ": Error: settings.json is broken") {
+	if err := h.send(opInterrupt); err == nil || !strings.HasSuffix(err.Error(), ": Error: settings.json is broken") {
 		t.Errorf("got %v", err)
 	}
 	h.kill()

@@ -47,7 +47,7 @@ func (c *client) calls(sid acp.SessionID) []string {
 		case u.ToolCall != nil:
 			it := find(string(u.ToolCall.ToolCallID))
 			it.title, it.status, it.text = u.ToolCall.Title, string(u.ToolCall.Status), text(u.ToolCall.Content)
-			it.parent, it.tool = Harness{}.Parent(u.ToolCall.Meta), bridgeMeta(u.ToolCall.Meta, "toolName")
+			it.parent, it.tool = Harness{}.Parent(u.ToolCall.Meta), readMeta(u.ToolCall.Meta).ToolName
 		case u.ToolCallUpdate != nil:
 			it := find(string(u.ToolCallUpdate.ToolCallID))
 			if s := u.ToolCallUpdate.Status; s != "" {

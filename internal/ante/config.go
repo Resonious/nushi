@@ -201,7 +201,7 @@ func (b *bridge) configUpdates(in info) []acp.SessionUpdate {
 // writes Ante's settings.
 func (s *session) setOption(ctx context.Context, id, value string) ([]acp.SessionConfigOption, error) {
 	s.mu.Lock()
-	model := map[string]any{"id": s.info.Model.ID}
+	model := modelChoice{ID: s.info.Model.ID}
 	s.mu.Unlock()
 	var err error
 	switch id {
@@ -210,10 +210,10 @@ func (s *session) setOption(ctx context.Context, id, value string) ([]acp.Sessio
 		if !other {
 			provider, of = "", value
 		}
-		model["id"] = of
+		model.ID = of
 		_, err = s.updateModel(ctx, model, provider)
 	case "effort":
-		model["effort"] = value
+		model.Effort = &value
 		_, err = s.updateModel(ctx, model, "")
 	case "mode":
 		err = s.setMode(ctx, value)
@@ -234,16 +234,12 @@ func (s *session) setOption(ctx context.Context, id, value string) ([]acp.Sessio
 // session's provider, whatever its id), then asks Ante how full the
 // context is again (ContextReport, which handle keeps): another model has
 // another limit, and an image's room goes by it (imageRoom).
-func (s *session) updateModel(ctx context.Context, model map[string]any, provider string) (event, error) {
-	update := map[string]any{"model": model}
-	if provider != "" {
-		update["provider"] = provider
-	}
-	ev, err := s.await(ctx, map[string]any{"UpdateSession": update}, "SessionUpdated")
+func (s *session) updateModel(ctx context.Context, model modelChoice, provider string) (event, error) {
+	ev, err := s.await(ctx, updateSession{sessionChange{Model: &model, Provider: provider}}, "SessionUpdated")
 	if err != nil {
 		return ev, err
 	}
-	_, _ = s.await(ctx, "ContextReport", "ContextReport") // the change is made; without an answer the old limit stays
+	_, _ = s.await(ctx, opContextReport, "ContextReport") // the change is made; without an answer the old limit stays
 	return ev, nil
 }
 
@@ -252,6 +248,6 @@ func (s *session) setMode(ctx context.Context, mode string) error {
 	if !slices.ContainsFunc(modeNames, func(m permissionMode) bool { return m.id == mode }) {
 		return fmt.Errorf("no mode %q", mode)
 	}
-	_, err := s.await(ctx, map[string]any{"UpdateSession": map[string]any{"permission_mode": mode}}, "SessionUpdated")
+	_, err := s.await(ctx, updateSession{sessionChange{PermissionMode: mode}}, "SessionUpdated")
 	return err
 }

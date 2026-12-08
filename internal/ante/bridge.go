@@ -151,7 +151,7 @@ func (b *bridge) Initialize(_ context.Context, req *acp.InitializeRequest) (*acp
 }
 
 func (b *bridge) NewSession(ctx context.Context, req *acp.NewSessionRequest) (*acp.NewSessionResponse, error) {
-	return b.open(ctx, req.Cwd, map[string]any{"StartSession": map[string]any{"cwd": req.Cwd}}, false)
+	return b.open(ctx, req.Cwd, startSession{sessionIn{Cwd: req.Cwd}}, false)
 }
 
 func (b *bridge) LoadSession(ctx context.Context, req *acp.LoadSessionRequest) (*acp.LoadSessionResponse, error) {
@@ -169,9 +169,7 @@ func (b *bridge) LoadSession(ctx context.Context, req *acp.LoadSessionRequest) (
 }
 
 func (b *bridge) ForkSession(ctx context.Context, req *acp.ForkSessionRequest) (*acp.ForkSessionResponse, error) {
-	ante, _ := req.Meta["ante"].(map[string]any)
-	after, _ := ante["afterMessage"].(string)
-	return b.fork(ctx, req.SessionID, req.Cwd, after)
+	return b.fork(ctx, req.SessionID, req.Cwd, readMeta(req.Meta).AfterMessage)
 }
 
 func (b *bridge) ListSessions(_ context.Context, req *acp.ListSessionsRequest) (*acp.ListSessionsResponse, error) {
@@ -277,9 +275,7 @@ func (b *bridge) ExtMethod(ctx context.Context, method string, params json.RawMe
 		}
 		return steering.Response{Outcome: outcome}, nil
 	case ContextMethod:
-		var req struct {
-			SessionID acp.SessionID `json:"sessionId"`
-		}
+		var req contextParams
 		if err := json.Unmarshal(params, &req); err != nil {
 			return nil, &acp.Error{Code: acp.ErrorCodeInvalidParams, Message: err.Error()}
 		}
@@ -287,7 +283,7 @@ func (b *bridge) ExtMethod(ctx context.Context, method string, params json.RawMe
 		if err != nil {
 			return nil, err
 		}
-		ev, err := s.await(ctx, "ContextReport", "ContextReport")
+		ev, err := s.await(ctx, opContextReport, "ContextReport")
 		return ev.Payload, err
 	}
 	return b.UnimplementedAgent.ExtMethod(ctx, method, params)
@@ -296,6 +292,11 @@ func (b *bridge) ExtMethod(ctx context.Context, method string, params json.RawMe
 // ContextMethod is the bridge's extension that says what fills a session's
 // context: Ante's ContextReport, as Ante sends it.
 const ContextMethod = "_ante/context"
+
+// contextParams are ContextMethod's: the session asked about.
+type contextParams struct {
+	SessionID acp.SessionID `json:"sessionId"`
+}
 
 // AgentName is the bridge's name in its initialize answer.
 const AgentName = "nushi-ante"
