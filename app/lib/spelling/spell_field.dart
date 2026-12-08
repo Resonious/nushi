@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:nushi/chats/chat.dart';
+import 'package:nushi/composer/held_marks.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys/composing.dart';
 import 'package:nushi/spelling/spell_check.dart';
@@ -121,8 +122,10 @@ class _SpellFieldState extends State<SpellField> {
         child: ComposingKeys(
           child: ListenableBuilder(
             listenable: spell, // marks that came without typing
-            builder: (context, _) =>
-                widget.builder(context, _focus, spell.menu),
+            builder: (context, _) => HeldMarks(
+              widget.text,
+              child: widget.builder(context, _focus, spell.menu),
+            ),
           ),
         ),
       ),

@@ -8,9 +8,10 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'spell_harness.dart';
 
-// Code in the composer's text shows in the code font (codeRuns, markPaints),
-// inline code in its ink with its backticks hidden while the caret is
-// away from it, and the field stays as plain text's: its text, height and caret.
+// Code in the composer's text shows in the code font (codeRuns,
+// markPaints), inline code in its ink with its backticks hidden while the
+// caret is away from it, and the field stays as plain text's: its text,
+// height and caret.
 
 List<String> _code(String text) => [
   for (final c in codeRuns(text)) text.substring(c.start, c.end),

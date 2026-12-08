@@ -90,6 +90,28 @@ class ComposerText extends TextEditingController {
   @visibleForTesting
   bool drawsMarkdown = true;
 
+  bool _held = false;
+  bool _stale = false; // drawn for [_drawnFor] while the selection moved on
+  TextSelection _drawnFor = const TextSelection.collapsed(offset: -1);
+  String? _drawnText;
+
+  /// While true, the markers stay drawn for the selection they were last
+  /// drawn for, not the one there is now: while a pointer presses, drags
+  /// or clicks again on the box (`HeldMarks`), so the line doesn't shift
+  /// under it. Set false, they're drawn for the selection there is.
+  bool get holdMarks => _held;
+  set holdMarks(bool on) {
+    if (_held == on) return;
+    _held = on;
+    if (!on && _stale) {
+      _stale = false;
+      notifyListeners(); // the box draws them again
+    }
+  }
+
+  /// Stops [holdMarks] without drawing again: for a box going away.
+  void releaseMarks() => _held = _stale = false;
+
   void _read() {
     if (_markdownText == text) return;
     _markdownText = text;
@@ -125,12 +147,17 @@ class ComposerText extends TextEditingController {
     final composing = withComposing && value.isComposingRangeValid
         ? value.composing
         : null;
+    final held = _held && _drawnText == text;
+    final shownFor = held ? _drawnFor : selection;
+    _stale = held && shownFor != selection;
+    _drawnFor = shownFor;
+    _drawnText = text;
     return paintedSpan(text, style, [
       _paints.of(
         markdown,
         base,
         theme,
-        selection,
+        shownFor,
         value.isComposingRangeValid ? value.composing : TextRange.empty,
       ),
       [

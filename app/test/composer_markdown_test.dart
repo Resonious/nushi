@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nushi/changes/review_cards.dart';
@@ -7,7 +8,6 @@ import 'package:nushi/theme/theme.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
-import 'renders.dart';
 import 'spell_harness.dart';
 
 // The composer's Markdown (ADR 0160): bold, italic, strike, links and line
@@ -230,6 +230,83 @@ void main() {
       }
       expect(_shown(tester, 7), isTrue);
       expect(chat.draft.text.text, text);
+    });
+  });
+
+  group('a pointer', () {
+    // "xx **bold** yy": bold from 3 to 11, its text from 5 to 9.
+    const text = 'xx **bold** yy';
+
+    /// Where character [offset] is drawn, [dx] in from its left edge.
+    Offset char(WidgetTester tester, int offset, double dx) {
+      final e = editable(tester);
+      final box = e
+          .getBoxesForSelection(
+            TextSelection(baseOffset: offset, extentOffset: offset + 1),
+          )
+          .single;
+      return e.localToGlobal(Offset(box.left + dx, box.toRect().center.dy));
+    }
+
+    Future<TestGesture> click(WidgetTester tester, Offset at) async {
+      final g = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+      await g.up();
+      await tester.pump(const Duration(milliseconds: 50));
+      return g;
+    }
+
+    for (final (name, dx) in [('its left edge', 1.0), ('its middle', 3.0)]) {
+      spellTest('double clicking a bold word at $name selects the word, '
+          'its markers showing only once the clicks are done', (tester) async {
+        final (_, chat) = await spellBox(tester, FakeSpeller({}), text: text);
+        await _select(tester, const TextSelection.collapsed(offset: 14));
+        final at = char(tester, dx == 1 ? 5 : 6, dx);
+        final g = await click(tester, at);
+        expect(_shown(tester, 3), isFalse, reason: 'between the clicks');
+        await g.down(at);
+        await g.up();
+        await tester.pump();
+        expect(
+          chat.draft.text.selection,
+          const TextSelection(baseOffset: 5, extentOffset: 9),
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(_shown(tester, 3), isTrue);
+        expect(chat.draft.text.text, text);
+      });
+    }
+
+    spellTest('dragging across a bold word selects what was under the '
+        'pointer', (tester) async {
+      final (_, chat) = await spellBox(tester, FakeSpeller({}), text: text);
+      await _select(tester, const TextSelection.collapsed(offset: 14));
+      final g = await tester.startGesture(
+        char(tester, 5, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      for (final c in [6, 7, 8]) {
+        await g.moveTo(char(tester, c, 3));
+        await tester.pump();
+      }
+      final d = editable(tester)
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 8, extentOffset: 9),
+          )
+          .single;
+      await g.moveTo(
+        editable(tester)
+            .localToGlobal(Offset(d.right - 1, d.toRect().center.dy)),
+      );
+      await tester.pump();
+      await g.up();
+      await tester.pump();
+      expect(
+        chat.draft.text.selection,
+        const TextSelection(baseOffset: 5, extentOffset: 9),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(_shown(tester, 3), isTrue);
     });
   });
 

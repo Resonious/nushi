@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:nushi/composer/draft.dart';
+import 'package:nushi/composer/held_marks.dart';
 import 'package:nushi/composer/type_to_box.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/flutter_ui.dart';
@@ -288,20 +289,23 @@ class _QuestionCardState extends State<QuestionCard> {
     final picked = _form.picks(q);
     final many = _choices(q);
     final answer = _form.answer;
-    Widget field(Field f, String hint) => TextField(
-      controller: _text[f.id],
-      focusNode: f == _boxField ? _box : null,
-      style: theme.ui(_form.dropped(f) ? t.textMuted : t.text),
-      onSubmitted: (_) {
-        _submit();
-        _focus.requestFocus();
-      },
-      decoration: InputDecoration(
-        hintText: hint,
-        prefixText: _form.dropped(f) ? 'Not sent: ' : null,
-        prefixStyle: theme.ui(t.textMuted),
-        filled: true,
-        fillColor: t.base,
+    Widget field(Field f, String hint) => HeldMarks(
+      _text[f.id],
+      child: TextField(
+        controller: _text[f.id],
+        focusNode: f == _boxField ? _box : null,
+        style: theme.ui(_form.dropped(f) ? t.textMuted : t.text),
+        onSubmitted: (_) {
+          _submit();
+          _focus.requestFocus();
+        },
+        decoration: InputDecoration(
+          hintText: hint,
+          prefixText: _form.dropped(f) ? 'Not sent: ' : null,
+          prefixStyle: theme.ui(t.textMuted),
+          filled: true,
+          fillColor: t.base,
+        ),
       ),
     );
     final about = f.description.isEmpty ? f.title : f.description;
