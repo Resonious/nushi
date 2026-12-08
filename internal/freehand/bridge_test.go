@@ -11,6 +11,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	acp "github.com/afrase/acp-go/unstable"
 )
@@ -33,6 +34,15 @@ type fakeFreehand struct {
 	// answer kept in answer.
 	ask    *acp.CreateElicitationRequest
 	answer *acp.CreateElicitationResponse
+	// cancelled gets each session a session/cancel names, when set.
+	cancelled chan acp.SessionID
+}
+
+func (f *fakeFreehand) Cancel(_ context.Context, n *acp.CancelNotification) error {
+	if f.cancelled != nil {
+		f.cancelled <- n.SessionID
+	}
+	return nil
 }
 
 func newFakeFreehand(home string) *fakeFreehand {
@@ -186,6 +196,14 @@ func (r *recordingClient) count() int {
 
 func startBridgeTest(t *testing.T, home string, fake *fakeFreehand, list func(context.Context) ([]modelEntry, error)) (*acp.AgentConn, *recordingClient) {
 	t.Helper()
+	conn, rec, _ := startBridge(t, home, fake, list)
+	return conn, rec
+}
+
+// startBridge is startBridgeTest that also gives what is closed once
+// Serve has returned.
+func startBridge(t *testing.T, home string, fake *fakeFreehand, list func(context.Context) ([]modelEntry, error)) (*acp.AgentConn, *recordingClient, <-chan struct{}) {
+	t.Helper()
 	cToBReader, cToBWriter := io.Pipe()
 	bToCReader, bToCWriter := io.Pipe()
 	done := make(chan struct{})
@@ -220,7 +238,7 @@ func startBridgeTest(t *testing.T, home string, fake *fakeFreehand, list func(co
 		_ = bToCWriter.Close()
 		<-done
 	})
-	return conn, rec
+	return conn, rec, done
 }
 
 func TestBridgeOffersAndSwitchesModelAndEffort(t *testing.T) {
@@ -418,4 +436,65 @@ func TestBridgePassesFormsThrough(t *testing.T) {
 	if answer == nil || answer.Accept == nil || *answer.Accept.Content["color"].String != "teal" {
 		t.Errorf("Freehand got %+v", answer)
 	}
+}
+
+// within fails the test unless ch is closed, or sends, within 10 s: a
+// bound on a hang, not a wait the test leans on.
+func within[T any](t *testing.T, ch <-chan T, what string) T {
+	t.Helper()
+	select {
+	case v := <-ch:
+		return v
+	case <-time.After(10 * time.Second):
+		t.Fatalf("no %s", what)
+		var zero T
+		return zero
+	}
+}
+
+// startedBridge is a bridge on a fake Freehand, initialized, so the
+// fake runs and fake.client is its connection to the bridge.
+func startedBridge(t *testing.T, fake *fakeFreehand) (*acp.AgentConn, <-chan struct{}) {
+	t.Helper()
+	conn, _, served := startBridge(t, t.TempDir(), fake, nil)
+	if _, err := conn.Initialize(t.Context(), &acp.InitializeRequest{ProtocolVersion: 1}); err != nil {
+		t.Fatal(err)
+	}
+	return conn, served
+}
+
+// A session/cancel from Nushi reaches Freehand, naming the session.
+func TestBridgePassesCancelThrough(t *testing.T) {
+	fake := newFakeFreehand(t.TempDir())
+	fake.cancelled = make(chan acp.SessionID, 1)
+	conn, _ := startedBridge(t, fake)
+	if err := conn.Cancel(t.Context(), &acp.CancelNotification{SessionID: "20261208-000001-a1b2c1"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := within(t, fake.cancelled, "cancel at Freehand"); got != "20261208-000001-a1b2c1" {
+		t.Errorf("Freehand cancelled %q", got)
+	}
+}
+
+// Freehand gone (its connection ended, as when `freehand acp` exits),
+// the bridge closes Nushi's connection and Serve returns, so the chat
+// sees its agent end rather than wait on a bridge with nothing behind
+// it.
+func TestBridgeEndsWhenFreehandExits(t *testing.T) {
+	fake := newFakeFreehand(t.TempDir())
+	conn, served := startedBridge(t, fake)
+	_ = fake.client.Close()
+	within(t, conn.Done(), "end of Nushi's connection")
+	within(t, served, "return from Serve")
+}
+
+// Nushi gone (the bridge's input ended), Serve shuts Freehand down,
+// ending its connection (its input closed, as Freehand takes for the
+// end), and returns.
+func TestBridgeShutsFreehandDownWhenNushiGoes(t *testing.T) {
+	fake := newFakeFreehand(t.TempDir())
+	conn, served := startedBridge(t, fake)
+	_ = conn.Close()
+	within(t, served, "return from Serve")
+	within(t, fake.client.Done(), "end of Freehand's connection")
 }
