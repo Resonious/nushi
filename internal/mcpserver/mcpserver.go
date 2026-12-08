@@ -66,9 +66,62 @@ type message struct {
 	Params  json.RawMessage `json:"params,omitempty"`
 }
 
+// response is the answer to a request: its result, or its error. The
+// fields are in the order the answers have always had on the wire.
+type response struct {
+	Error   *rpcError       `json:"error,omitempty"`
+	ID      json.RawMessage `json:"id"` // null when the request couldn't be read
+	JSONRPC string          `json:"jsonrpc"`
+	Result  any             `json:"result,omitempty"`
+}
+
 type rpcError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
+}
+
+// initializeResult is initialize's answer: the version agreed, the tools
+// capability, who Nushi is, and the chat's instructions when there are any.
+type initializeResult struct {
+	Capabilities    capabilities `json:"capabilities"`
+	Instructions    string       `json:"instructions,omitempty"`
+	ProtocolVersion string       `json:"protocolVersion"`
+	ServerInfo      serverInfo   `json:"serverInfo"`
+}
+
+// capabilities says the server has tools, with none of their options.
+type capabilities struct {
+	Tools struct{} `json:"tools"`
+}
+
+// serverInfo is who the server is, as initialize tells it.
+type serverInfo struct {
+	Name    string `json:"name"`
+	Title   string `json:"title"`
+	Version string `json:"version"`
+}
+
+// listResult is tools/list's answer: the tools as the daemon lists them.
+type listResult struct {
+	Tools json.RawMessage `json:"tools"`
+}
+
+// callResult is tools/call's answer: the tool's text, and whether it failed.
+type callResult struct {
+	Content []textContent `json:"content"`
+	IsError bool          `json:"isError"`
+}
+
+// textContent is a piece of a call's answer that is text.
+type textContent struct {
+	Text string `json:"text"`
+	Type string `json:"type"`
+}
+
+// callRequest is the body of a call posted to the daemon.
+type callRequest struct {
+	Arguments json.RawMessage `json:"arguments"`
+	Name      string          `json:"name"`
 }
 
 // Serve answers MCP requests from in on out, a JSON-RPC message a line,
@@ -96,7 +149,7 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, tools Tools) error 
 		}
 		var m message
 		if err := json.Unmarshal(line, &m); err != nil {
-			send(map[string]any{"jsonrpc": "2.0", "id": nil, "error": rpcError{-32700, "parse error"}})
+			send(response{JSONRPC: "2.0", Error: &rpcError{-32700, "parse error"}})
 			continue
 		}
 		if len(m.ID) == 0 { // a notification (initialized, cancelled): nothing to answer
@@ -109,10 +162,10 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, tools Tools) error 
 				if !errors.As(err, &re) {
 					re = &rpcError{-32603, err.Error()}
 				}
-				send(map[string]any{"jsonrpc": "2.0", "id": m.ID, "error": re})
+				send(response{JSONRPC: "2.0", ID: m.ID, Error: re})
 				return
 			}
-			send(map[string]any{"jsonrpc": "2.0", "id": m.ID, "result": result})
+			send(response{JSONRPC: "2.0", ID: m.ID, Result: result})
 		})
 	}
 	return sc.Err()
@@ -131,24 +184,20 @@ func handle(ctx context.Context, m message, tools Tools) (any, error) {
 		if slices.Contains(versions, p.ProtocolVersion) {
 			v = p.ProtocolVersion
 		}
-		result := map[string]any{
-			"protocolVersion": v,
-			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "nushi", "title": "Nushi", "version": "1"},
-		}
+		result := initializeResult{ProtocolVersion: v, ServerInfo: serverInfo{Name: "nushi", Title: "Nushi", Version: "1"}}
 		// Without the daemon now, the tools still say it when listed.
-		if _, text, err := tools.List(ctx); err == nil && text != "" {
-			result["instructions"] = text
+		if _, text, err := tools.List(ctx); err == nil {
+			result.Instructions = text
 		}
 		return result, nil
 	case "ping":
-		return map[string]any{}, nil
+		return struct{}{}, nil
 	case "tools/list":
 		list, _, err := tools.List(ctx)
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"tools": list}, nil
+		return listResult{Tools: list}, nil
 	case "tools/call":
 		var p struct {
 			Name      string          `json:"name"`
@@ -161,7 +210,7 @@ func handle(ctx context.Context, m message, tools Tools) (any, error) {
 		if err != nil {
 			text, failed = err.Error(), true // the agent sees the tool fail, and why
 		}
-		return map[string]any{"content": []map[string]string{{"type": "text", "text": text}}, "isError": failed}, nil
+		return callResult{Content: []textContent{{Text: text, Type: "text"}}, IsError: failed}, nil
 	}
 	return nil, &rpcError{-32601, "no method " + m.Method}
 }
@@ -227,6 +276,6 @@ func (d *Daemon) Call(ctx context.Context, name string, args json.RawMessage) (s
 		Text    string `json:"text"`
 		IsError bool   `json:"isError"`
 	}
-	err := d.post(ctx, "/tools/call", map[string]any{"name": name, "arguments": args}, &r)
+	err := d.post(ctx, "/tools/call", callRequest{Arguments: args, Name: name}, &r)
 	return r.Text, r.IsError, err
 }
