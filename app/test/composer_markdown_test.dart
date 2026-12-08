@@ -44,6 +44,11 @@ TextStyle? _styleAt(WidgetTester tester, int offset) {
 bool _shown(WidgetTester tester, int offset) =>
     _styleAt(tester, offset)?.fontSize != 0;
 
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pump();
+}
+
 Future<void> _select(WidgetTester tester, TextSelection s) async {
   final text = tester.state<EditableTextState>(find.byType(EditableText));
   text.userUpdateTextEditingValue(
@@ -113,17 +118,18 @@ void main() {
     // "a **bc** d": bold from 2 to 8, its markers 2 to 4 and 6 to 8.
     const text = 'a **bc** d';
 
-    spellTest('hide with the caret outside, show muted with it inside', (
-      tester,
-    ) async {
+    spellTest('hide with the caret away, show muted with it in or next to '
+        'the construct', (tester) async {
       await spellBox(tester, FakeSpeller({}), text: text);
       for (final (caret, shown) in [
         (0, false),
-        (2, false),
+        (1, false),
+        (2, true), // right before the opening marker
         (3, true),
         (5, true),
         (7, true),
-        (8, false),
+        (8, true), // right after the closing one
+        (9, false),
         (10, false),
       ]) {
         await _select(tester, TextSelection.collapsed(offset: caret));
@@ -178,6 +184,35 @@ void main() {
       }
       expect(_styleAt(tester, 3)!.fontWeight, FontWeight.w600);
       expect(_styleAt(tester, 3)!.fontSize, isNot(0));
+    });
+
+    spellTest('backspace right after a construct deletes a marker that '
+        'shows, never a hidden one', (tester) async {
+      final (_, chat) = await spellBox(tester, FakeSpeller({}));
+      await typed(tester, 'a **bc** d');
+      await _select(tester, const TextSelection.collapsed(offset: 8));
+      expect(_shown(tester, 7), isTrue);
+      await _key(tester, LogicalKeyboardKey.backspace);
+      expect(chat.draft.text.text, 'a **bc* d');
+      await _select(tester, const TextSelection.collapsed(offset: 9));
+      await typed(tester, 'a [docs](https://example.com) b');
+      await _select(tester, const TextSelection.collapsed(offset: 29));
+      expect(_shown(tester, 28), isTrue, reason: "the link's )");
+      expect(_shown(tester, 8), isTrue, reason: 'its URL');
+    });
+
+    spellTest('a marker being composed shows, wherever the caret is', (
+      tester,
+    ) async {
+      final (_, chat) = await spellBox(tester, FakeSpeller({}));
+      chat.draft.text.value = const TextEditingValue(
+        text: 'a `cd`x',
+        selection: TextSelection.collapsed(offset: 7),
+        composing: TextRange(start: 5, end: 7),
+      );
+      await tester.pump();
+      expect(_shown(tester, 5), isTrue);
+      expect(_shown(tester, 2), isTrue);
     });
 
     spellTest('the caret steps over a hidden marker one character at a '

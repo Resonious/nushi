@@ -126,7 +126,13 @@ class ComposerText extends TextEditingController {
         ? value.composing
         : null;
     return paintedSpan(text, style, [
-      _paints.of(markdown, base, theme, selection),
+      _paints.of(
+        markdown,
+        base,
+        theme,
+        selection,
+        value.isComposingRangeValid ? value.composing : TextRange.empty,
+      ),
       [
         for (final m in marks)
           if (composing == null ||

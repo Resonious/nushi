@@ -18,14 +18,21 @@ List<MarkSpan> codeOf(List<MarkSpan> marks) => [
 /// One style over part of a text, merged over what's under it.
 typedef SpanPaint = (int start, int end, TextStyle style);
 
-/// Whether [m]'s markers show for [selection]: the caret, or either end of
-/// a selection, strictly inside it. Elsewhere an inline construct's are
-/// hidden, as Obsidian's live preview hides them, so closing it hides both
-/// and arrowing back in shows them (ADR 0160).
-bool showsMarks(MarkSpan m, TextSelection selection) {
-  bool inside(int at) => m.start < at && at < m.end;
+/// Whether [m]'s markers show for [selection] and what an input method is
+/// [composing]: the caret, either end of a selection, or either end of
+/// what's being composed, in the construct or right next to it. Elsewhere
+/// an inline construct's are hidden, as Obsidian's live preview hides
+/// them, so a caret beside a marker always sees it, and one Backspace or
+/// Delete never takes a character that isn't drawn (ADR 0160).
+bool showsMarks(
+  MarkSpan m,
+  TextSelection selection, [
+  TextRange composing = TextRange.empty,
+]) {
+  bool at(int offset) => m.start <= offset && offset <= m.end;
   return selection.isValid &&
-      (inside(selection.baseOffset) || inside(selection.extentOffset));
+          (at(selection.baseOffset) || at(selection.extentOffset)) ||
+      composing.isValid && (at(composing.start) || at(composing.end));
 }
 
 /// [marks] painted in [base]'s place, as one layer for [paintedSpan]:
@@ -36,8 +43,9 @@ bool showsMarks(MarkSpan m, TextSelection selection) {
 /// - bold, italic and strike as the transcript draws them, a link's text
 ///   in the link color, a heading's line in the heading weight, a quote's
 ///   in the quote's muted ink;
-/// - an inline construct's markers muted while [selection] is in it
-///   ([showsMarks]) and hidden otherwise; a line's prefix (a heading's
+/// - an inline construct's markers muted while [selection] or
+///   [composing] is in it or next to it ([showsMarks]) and hidden
+///   otherwise; a line's prefix (a heading's
 ///   `#`s, a quote's `>`, a list's marker) and a fence's lines always
 ///   shown, muted.
 ///
@@ -54,6 +62,7 @@ List<SpanPaint> markPaints(
   TextStyle base,
   NushiTheme theme, {
   TextSelection selection = const TextSelection.collapsed(offset: -1),
+  TextRange composing = TextRange.empty,
 }) {
   if (marks.isEmpty) return const [];
   final t = theme.t;
@@ -107,7 +116,7 @@ List<SpanPaint> markPaints(
       MarkKind.fence => fence,
       _ => muted,
     };
-    final marker = !m.kind.hides || showsMarks(m, selection)
+    final marker = !m.kind.hides || showsMarks(m, selection, composing)
         ? shown
         : m.kind == MarkKind.code
         ? tick.merge(gone)
@@ -130,17 +139,19 @@ class KeptPaints {
   List<int> _shown = const [];
   List<SpanPaint> _paints = const [];
 
-  /// [markPaints] of [marks] for [selection], painted again only when
-  /// they'd differ.
+  /// [markPaints] of [marks] for [selection] and [composing], painted
+  /// again only when they'd differ.
   List<SpanPaint> of(
     List<MarkSpan> marks,
     TextStyle base,
     NushiTheme theme,
-    TextSelection selection,
-  ) {
+    TextSelection selection, [
+    TextRange composing = TextRange.empty,
+  ]) {
     final shown = [
       for (var i = 0; i < marks.length; i++)
-        if (marks[i].kind.hides && showsMarks(marks[i], selection)) i,
+        if (marks[i].kind.hides && showsMarks(marks[i], selection, composing))
+          i,
     ];
     if (identical(marks, _marks) &&
         base == _base &&
@@ -152,7 +163,13 @@ class KeptPaints {
     _base = base;
     _theme = theme;
     _shown = shown;
-    return _paints = markPaints(marks, base, theme, selection: selection);
+    return _paints = markPaints(
+      marks,
+      base,
+      theme,
+      selection: selection,
+      composing: composing,
+    );
   }
 
   static bool _same(List<int> a, List<int> b) {
