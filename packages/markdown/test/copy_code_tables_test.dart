@@ -133,6 +133,18 @@ void main() {
       'tus | week',
     ),
     row(
+      'Cells of one row: a pipe in a cell escaped',
+      _table,
+      'weekly\n[[a | b]]\nmoss',
+      'a | b',
+    ),
+    row(
+      'Cells of one row: a pipe in a cell escaped when joined',
+      _table,
+      'cactus\n[[weekly\na | b]]\nmoss',
+      r'weekly | a \| b',
+    ),
+    row(
       'Across rows: header, alignment, the touched rows whole',
       _table,
       'shade\ncac[[tus\nweekly\na | b\nmoss\nmi]]sty',

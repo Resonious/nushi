@@ -50,7 +50,9 @@ extension on _Writer {
     if (touched.length == 1 && !touched.single.$2) {
       return [
         for (final cell in cells(touched.single.$1))
-          if (touches(body.extentOf(cell))) inline(cell.children ?? const []),
+          // A cell's own pipe told apart from the join's.
+          if (touches(body.extentOf(cell)))
+            inline(cell.children ?? const []).replaceAll('|', r'\|'),
       ].join(' | ');
     }
     String line(md.Element tr) {
