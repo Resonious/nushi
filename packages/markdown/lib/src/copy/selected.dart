@@ -14,8 +14,8 @@ import 'package:markdown_view/src/stream_marks.dart';
 // What a selection holds of one drawn Markdown body, as Markdown. A body
 // between the selection's two ends is copied as the text it was built
 // from, never parsed (but a typed one whose newlines show as breaks,
-// written so they stay breaks); a body that holds an end is parsed again with what
-// it was built with, its laid-out paragraphs matched to that parse
+// written so they stay breaks); a body that holds an end is parsed again
+// with what it was built with, its laid-out paragraphs matched to that parse
 // (matchSlots), the selection's ends read off them, and the part between
 // written back (markdownOf). One that doesn't match is copied as shown by
 // the caller, and a line is logged.

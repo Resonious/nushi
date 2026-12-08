@@ -180,7 +180,7 @@ void main() {
       'breaks', (tester) async {
     await _pump(tester, [
       _finished('First *body* here.'),
-      StreamingMarkdown(
+      const StreamingMarkdown(
         'one typed line\n**two** typed\n\n```\nkept\ncode\n```',
         style: _style,
         streaming: false,

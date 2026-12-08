@@ -13,8 +13,8 @@ const paragraphGap = 9.0;
 /// where a gap says it's a new paragraph (a list's items have the same gap,
 /// and take none), and what's beside goes after a tab (a table's cell) or a
 /// space (a list's marker), or right after it when either is an image
-/// shown as its words within the line. What's selected is left to the selection: this
-/// only reads it, on a copy or a reply.
+/// shown as its words within the line. What's selected is left to the
+/// selection: this only reads it, on a copy or a reply.
 String selectionLines(RenderObject root) =>
     paragraphLines(paragraphsUnder(root));
 
@@ -65,7 +65,7 @@ String paragraphLines(Iterable<RenderParagraph> paragraphs) {
 /// Whether [o] draws a Markdown image (as its words, within a line): run
 /// on with its line's text, as it was before the image was marked.
 bool _inAtom(RenderObject o) {
-  for (RenderObject? p = o.parent; p != null; p = p.parent) {
+  for (var p = o.parent; p != null; p = p.parent) {
     if (p is RenderMarkdownAtom) return p.image;
   }
   return false;

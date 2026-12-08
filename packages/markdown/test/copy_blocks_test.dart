@@ -136,7 +136,8 @@ void main() {
     ),
     row(
       'Nested numbers three deep: each clamped level its own delimiter',
-      '1. Top\n   1. Mid\n      1. Low one\n      2. Low two\n   2. Mid two\n2. Top two\n',
+      '1. Top\n   1. Mid\n      1. Low one\n      2. Low two\n'
+          '   2. Mid two\n2. Top two\n',
       'Low [[two\n2. Mid two\n2. Top]] two',
       '2. two\n2) Mid two\n2. Top',
     ),

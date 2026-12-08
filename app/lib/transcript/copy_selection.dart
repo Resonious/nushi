@@ -51,7 +51,7 @@ String selectionText(
   @visibleForTesting BodyMarkdown body = selectedMarkdown,
 }) {
   if (form == CopyForm.shown) return selectionLines(root);
-  final CopyLog logs = log ?? appLog.warn;
+  final logs = log ?? _appLog;
   try {
     final parts = <_Part>[];
     _walk(root, parts);
@@ -70,6 +70,9 @@ String selectionText(
     return selectionLines(root);
   }
 }
+
+void _appLog(String message, Map<String, String> attrs) =>
+    appLog.warn(message, attrs);
 
 /// Logs that a copy as Markdown failed: the error's type and where, never
 /// the text (ADR 0038).
