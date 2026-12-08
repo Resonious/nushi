@@ -135,6 +135,8 @@ Typing Japanese, Chinese or Korean, **⏎** first confirms what the input method
 
 Misspelled words get a dotted underline once you move on from them. Click one for suggestions, or press **⌘;** for the next one; **⏎** takes the first suggestion. The same goes for the boxes where you write to people: comments, replies, reviews and a pull request's description. Turn it off with **Check spelling while typing** in **Settings › General**.
 
+The box shows Markdown as you write it: `**bold**`, `*italic*`, `~~struck~~`, `` `code` ``, `[links](https://example.com)`, headings, quotes and lists. The stars, backticks and brackets fade away once a pair is closed and come back, dimmed, when the cursor is inside it, so you can still edit them. A heading's `#`, a quote's `>` and a list's `-` always show, dimmed. What's sent is exactly what you typed, markers and all. Reviews, replies, comments and a subagent's box do the same.
+
 You don't have to click the box first. Start typing anywhere in the chat and the letters go into the box. (A menu, a dialog or another text field keeps what you type.)
 
 - **Attach files or images**: click the **+** in the box and pick **Add files or photos** (**⌘U**), drop files on the chat, or paste a picture. If the agent can't take pictures, Nushi says so and leaves the picture out.

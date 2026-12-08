@@ -8,9 +8,10 @@ import 'fake_daemon.dart';
 import 'harness.dart';
 import 'spell_harness.dart';
 
-// Code in the composer's text shows in the code font (codeRuns, codePaints),
-// inline code in its ink with its backticks hidden while the caret is
-// elsewhere, and the field stays as plain text's: its text, height and caret.
+// Code in the composer's text shows in the code font (codeRuns,
+// markPaints), inline code in its ink with its backticks hidden while the
+// caret is away from it, and the field stays as plain text's: its text,
+// height and caret.
 
 List<String> _code(String text) => [
   for (final c in codeRuns(text)) text.substring(c.start, c.end),
@@ -82,14 +83,17 @@ void main() {
   setUpAll(loadFonts);
 
   group('code is', () {
-    test('a closed pair of single backticks on one line', () {
+    test('a run of backticks and the next run as long, on one line', () {
       expect(_code('run `make check` and `go vet`'), [
         '`make check`',
         '`go vet`',
       ]);
       expect(_code('an open `one'), isEmpty);
       expect(_code('across `two\nlines`'), isEmpty);
-      expect(_code('empty `` and ``double`` and ```triple```'), isEmpty);
+      expect(_code('empty `` and ``double`` and ```triple```'), [
+        '`` and ``',
+        '```triple```',
+      ]);
     });
 
     test('a fenced block from fence line to fence line, inline code in it '
@@ -218,15 +222,19 @@ void main() {
     // "a `bc` d": the code is 2 to 6, its backticks at 2 and 5.
     const text = 'a `bc` d';
 
-    spellTest('show only with the caret strictly between them', (tester) async {
+    spellTest('show with the caret between them or next to one', (
+      tester,
+    ) async {
       await spellBox(tester, FakeSpeller({}), text: text);
       for (final (caret, shown) in [
         (0, false),
-        (2, false), // before the opening one
+        (1, false),
+        (2, true), // before the opening one
         (3, true),
         (4, true),
         (5, true), // before the closing one
-        (6, false), // after it
+        (6, true), // after it
+        (7, false),
         (8, false),
       ]) {
         await _select(tester, TextSelection.collapsed(offset: caret));
@@ -236,12 +244,13 @@ void main() {
       }
     });
 
-    spellTest('show with either end of a selection in the code, not with '
-        'one across it', (tester) async {
+    spellTest('show with either end of a selection in or next to the code, '
+        'not with one across it', (tester) async {
       await spellBox(tester, FakeSpeller({}), text: text);
       for (final (base, extent, shown) in [
         (0, 8, false),
-        (2, 6, false),
+        (1, 7, false),
+        (2, 6, true),
         (0, 4, true),
         (4, 8, true),
         (8, 3, true),
@@ -281,8 +290,9 @@ void main() {
       expect(_caretX(tester, 3), greaterThan(_caretX(tester, 2) + 4));
     });
 
-    spellTest('typing the closing backtick hides both; arrowing back in '
-        'shows them, and each arrow moves the caret', (tester) async {
+    spellTest('typing the closing backtick shows both muted; typing on '
+        'hides them, arrowing back shows them, and each arrow moves the '
+        'caret', (tester) async {
       final (_, chat) = await spellBox(tester, FakeSpeller({}), width: 900);
       await typed(tester, 'run `make');
       expect(chat.draft.text.code, isEmpty);
@@ -291,51 +301,66 @@ void main() {
         isNot(NushiTheme.codeFont),
         reason: 'not code yet',
       );
-      tester.testTextInput.updateEditingValue(
-        const TextEditingValue(
-          text: 'run `make`',
-          selection: TextSelection.collapsed(offset: 10),
-        ),
-      );
-      await tester.pump();
+      Future<void> input(String text) async {
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+          ),
+        );
+        await tester.pump();
+      }
+
+      await input('run `make`');
+      expect(_shown(tester, 4), isTrue, reason: 'the caret is next to it');
+      expect(_shown(tester, 9), isTrue);
+      expect(_styleAt(tester, 9)!.color, Tokens.dark.textMuted);
+      await input('run `make` ');
       expect(_shown(tester, 4), isFalse);
       expect(_shown(tester, 9), isFalse);
-      expect(chat.draft.text.text, 'run `make`');
+      expect(chat.draft.text.text, 'run `make` ');
 
-      final end = _caretX(tester, 10);
+      final end = _caretX(tester, 11);
       await _key(tester, LogicalKeyboardKey.arrowLeft);
-      expect(chat.draft.text.selection.baseOffset, 9);
+      expect(chat.draft.text.selection.baseOffset, 10);
       expect(_shown(tester, 4), isTrue);
-      // The caret is before the closing backtick, drawn again; the opening
+      // The caret is after the closing backtick, drawn again; the opening
       // one's width moves it right of where the code ended.
       final closing = editable(tester).getBoxesForSelection(
         const TextSelection(baseOffset: 9, extentOffset: 10),
       );
       expect(closing.single.right - closing.single.left, greaterThan(4));
       expect(
-        _caretX(tester, 9),
-        moreOrLessEquals(closing.single.left, epsilon: 2.5),
+        _caretX(tester, 10),
+        moreOrLessEquals(closing.single.right, epsilon: 2.5),
       );
-      expect(_caretX(tester, 9), isNot(end));
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(chat.draft.text.selection.baseOffset, 9);
       await _key(tester, LogicalKeyboardKey.arrowRight);
-      expect(chat.draft.text.selection.baseOffset, 10);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(chat.draft.text.selection.baseOffset, 11);
       expect(_shown(tester, 9), isFalse);
-      expect(_caretX(tester, 10), end);
+      expect(_caretX(tester, 11), end);
 
-      await _select(tester, const TextSelection.collapsed(offset: 4));
+      await _select(tester, const TextSelection.collapsed(offset: 1));
+      expect(_shown(tester, 4), isFalse);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(chat.draft.text.selection.baseOffset, 4);
+      expect(_shown(tester, 4), isTrue, reason: 'the caret is before it');
       final before = _caretX(tester, 4);
       await _key(tester, LogicalKeyboardKey.arrowRight);
       expect(chat.draft.text.selection.baseOffset, 5);
-      expect(_shown(tester, 4), isTrue);
       expect(_caretX(tester, 5), greaterThan(before));
     });
 
-    spellTest('backspace after a hidden closing backtick deletes it, and '
+    spellTest('backspace after a closing backtick deletes it, drawn, and '
         'the open one shows as typed', (tester) async {
       final (_, chat) = await spellBox(tester, FakeSpeller({}));
       await typed(tester, 'run `make` now');
       await _select(tester, const TextSelection.collapsed(offset: 10));
-      expect(_shown(tester, 9), isFalse);
+      expect(_shown(tester, 9), isTrue, reason: 'the caret is next to it');
       await tester.pump(const Duration(seconds: 1)); // undo's pause
       await _key(tester, LogicalKeyboardKey.backspace);
       await tester.pump(const Duration(seconds: 1));
@@ -347,10 +372,11 @@ void main() {
       expect(chat.draft.text.code, isEmpty);
       expect(_styleAt(tester, 4)?.fontFamily, isNot(NushiTheme.codeFont));
       expect(_styleAt(tester, 4)?.fontSize, isNot(0));
-      // Undone, it's back, and hidden again.
+      // Undone, it's back, drawn by where the caret is.
       await press(tester, LogicalKeyboardKey.keyZ, cmd: true, settle: false);
       expect(chat.draft.text.text, 'run `make` now');
-      expect(_shown(tester, 9), isFalse, reason: 'the caret is after it');
+      final caret = chat.draft.text.selection.baseOffset;
+      expect(_shown(tester, 9), caret >= 4 && caret <= 10, reason: '$caret');
     });
 
     spellTest('what is sent keeps its backticks', (tester) async {
