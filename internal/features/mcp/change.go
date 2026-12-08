@@ -18,7 +18,9 @@ import (
 // agent's file holds it: JSON with any key the agent takes (Claude's,
 // Ante's, PiG's, each its own), all of which must reach the agent as they
 // came. So it stays an open object rather than a struct of the few keys
-// Nushi masks, read through object and text.
+// Nushi masks. Masking is a walk over those keys by name (masked,
+// unmasked): object and text read a nested object or a string as JSON
+// decodes it, and a masked value is written back under its key.
 type serverConfig map[string]any
 
 // object is the object under key: the same map, so a change to it is a
