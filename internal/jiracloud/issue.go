@@ -222,11 +222,16 @@ func (c *Client) comments(ctx context.Context, key string) ([]rawComment, error)
 // AddComment posts markdown as a comment on an issue.
 func (c *Client) AddComment(ctx context.Context, key, markdown string) (model.JiraComment, error) {
 	var r rawComment
-	body := map[string]any{"body": adf.FromMarkdown(markdown)}
+	body := commentBody{Body: adf.FromMarkdown(markdown)}
 	if err := c.do(ctx, http.MethodPost, "/rest/api/3/issue/{}/comment", []string{key}, nil, body, &r); err != nil {
 		return model.JiraComment{}, err
 	}
 	return r.comment(nil), nil
+}
+
+// commentBody is a new comment's request: its text as ADF.
+type commentBody struct {
+	Body adf.Node `json:"body"`
 }
 
 func (c *Client) remoteLinks(ctx context.Context, key string) ([]model.JiraRemoteLink, error) {

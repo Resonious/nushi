@@ -25,6 +25,15 @@ func (c *Client) Myself(ctx context.Context) (model.JiraUser, error) {
 // status, priority and assignee), nothing more.
 var listFields = []string{"summary", "status", "priority", "assignee"}
 
+// searchBody is a search's request: a page of up to MaxResults, after
+// the first the token the last one gave.
+type searchBody struct {
+	Fields        []string `json:"fields"`
+	JQL           string   `json:"jql"`
+	MaxResults    int      `json:"maxResults"`
+	NextPageToken string   `json:"nextPageToken,omitempty"`
+}
+
 // Search returns up to limit issues jql finds (a bounded query: Jira
 // refuses one without a restriction), following nextPageToken.
 func (c *Client) Search(ctx context.Context, jql string, limit int) ([]model.JiraIssue, error) {
@@ -32,10 +41,7 @@ func (c *Client) Search(ctx context.Context, jql string, limit int) ([]model.Jir
 	seen := map[string]bool{}
 	token := ""
 	for len(out) < limit {
-		req := map[string]any{"jql": jql, "fields": listFields, "maxResults": limit - len(out)}
-		if token != "" {
-			req["nextPageToken"] = token
-		}
+		req := searchBody{Fields: listFields, JQL: jql, MaxResults: limit - len(out), NextPageToken: token}
 		var page struct {
 			Issues        []rawIssue `json:"issues"`
 			NextPageToken string     `json:"nextPageToken"`
