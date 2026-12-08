@@ -170,6 +170,31 @@ void main() {
     await closeView(tester, d);
   }, variant: onMac);
 
+  testWidgets('a body whose copy as Markdown fails is copied as shown, '
+      'logged with none of its text', (tester) async {
+    final d = await _app(tester, [
+      agentSays('a', '- Begin **the linter** with `FAST=1` set.'),
+      agentSays('c', 'Because *speed* matters.'),
+    ]);
+    await _select(tester, 'Begin', 'matters.');
+    final logs = <Map<String, String>>[];
+    final text = selectionText(
+      tester.renderObject(find.byType(MaterialApp)),
+      CopyForm.markdown,
+      log: (message, attrs) => logs.add({'message': message, ...attrs}),
+      body: (source, {required before, required after, log}) =>
+          throw StateError('a writer bug'),
+    );
+    expect(text, 'Begin the linter with FAST=1 set.\n\nBecause speed matters.');
+    expect(logs, hasLength(2));
+    expect(logs.first, containsPair('error', 'StateError'));
+    for (final l in logs) {
+      expect(l.values.join(' '), isNot(contains('linter')));
+      expect(l.values.join(' '), isNot(contains('speed')));
+    }
+    await closeView(tester, d);
+  }, variant: onMac);
+
   testWidgets('the menu has Copy and Copy as shown; a linked file keeps '
       'its code span', (tester) async {
     final copied = clipboardCopies(tester);

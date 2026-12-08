@@ -30,24 +30,55 @@ enum CopyForm {
       this == markdown ? 'Copy as Markdown' : 'Copy as shown';
 }
 
+/// Writes what a selection holds of one body as Markdown, as
+/// [selectedMarkdown] does.
+typedef BodyMarkdown = String? Function(
+  RenderMarkdownSource source, {
+  required bool before,
+  required bool after,
+  CopyLog? log,
+});
+
 /// What is selected under [root], in [form]. A body of Markdown that
 /// didn't match its parse is copied as shown, and [log] (the app's log
-/// when null) gets a line saying so.
-String selectionText(RenderObject root, CopyForm form, {CopyLog? log}) {
+/// when null) gets a line saying so. A copy as Markdown that fails is
+/// copied as shown too, that part or the whole, and logged with no text:
+/// it is never lost, only plainer. [body] writes a body (a test's fails).
+String selectionText(
+  RenderObject root,
+  CopyForm form, {
+  CopyLog? log,
+  @visibleForTesting BodyMarkdown body = selectedMarkdown,
+}) {
   if (form == CopyForm.shown) return selectionLines(root);
-  final parts = <_Part>[];
-  _walk(root, parts);
-  final leaves = <_Part>[];
-  void flatten(_Part p) =>
-      p is _Quote ? p.parts.forEach(flatten) : leaves.add(p);
-  parts.forEach(flatten);
-  final holds = [for (final l in leaves) l.holds];
-  final first = holds.indexOf(true);
-  final last = holds.lastIndexOf(true);
-  if (first < 0) return '';
-  final w = _Writer(leaves, first, last, log ?? appLog.warn);
-  return joinMarkdown([for (final p in parts) w.write(p)]);
+  final CopyLog logs = log ?? appLog.warn;
+  try {
+    final parts = <_Part>[];
+    _walk(root, parts);
+    final leaves = <_Part>[];
+    void flatten(_Part p) =>
+        p is _Quote ? p.parts.forEach(flatten) : leaves.add(p);
+    parts.forEach(flatten);
+    final holds = [for (final l in leaves) l.holds];
+    final first = holds.indexOf(true);
+    final last = holds.lastIndexOf(true);
+    if (first < 0) return '';
+    final w = _Writer(leaves, first, last, logs, body);
+    return joinMarkdown([for (final p in parts) w.write(p)]);
+  } on Object catch (e) {
+    _failed(logs, e, 'selection');
+    return selectionLines(root);
+  }
 }
+
+/// Logs that a copy as Markdown failed: the error's type and where, never
+/// the text (ADR 0038).
+void _failed(CopyLog log, Object e, String where, [int? chars]) =>
+    log('copy as Markdown failed, copied as shown', {
+      'error': e.runtimeType.toString(),
+      'where': where,
+      if (chars != null) 'chars': '$chars',
+    });
 
 /// Marks [child], a reply card's quote, so a copy as Markdown writes it
 /// quoted (`> ` before each line) when the selection reaches out of it.
@@ -188,7 +219,7 @@ void _walk(RenderObject o, List<_Part> into) {
 /// One copy as Markdown: [leaves] the parts in order (a quote's opened),
 /// the selection from [first] to [last] of them.
 class _Writer {
-  new(this.leaves, this.first, this.last, this.log) {
+  new(this.leaves, this.first, this.last, this.log, this.bodyMarkdown) {
     for (final (i, p) in leaves.indexed) {
       _index[p] = i;
     }
@@ -199,10 +230,11 @@ class _Writer {
   final int first;
   final int last;
   final CopyLog log;
+  final BodyMarkdown bodyMarkdown;
 
   String write(_Part p) => switch (p) {
     _Body(:final source) => _body(p, source),
-    _Shown(:final paragraphs) when p.holds => markdownOfShown(
+    _Shown(:final paragraphs) when p.holds => _escaped(
       paragraphLines(paragraphs),
     ),
     _Shown() => '',
@@ -211,13 +243,29 @@ class _Writer {
 
   String _body(_Part p, RenderMarkdownSource source) {
     final i = _index[p]!;
-    return selectedMarkdown(
-          source,
-          before: first < i,
-          after: last > i,
-          log: log,
-        ) ??
-        markdownOfShown(selectionLines(source));
+    String? written;
+    try {
+      written = bodyMarkdown(
+        source,
+        before: first < i,
+        after: last > i,
+        log: log,
+      );
+    } on Object catch (e) {
+      _failed(log, e, source.kind.name, source.data.length);
+    }
+    return written ?? _escaped(selectionLines(source));
+  }
+
+  /// [shown] escaped to show as it is (markdownOfShown), or as it is
+  /// should that fail.
+  String _escaped(String shown) {
+    try {
+      return markdownOfShown(shown);
+    } on Object catch (e) {
+      _failed(log, e, 'shown', shown.length);
+      return shown;
+    }
   }
 
   /// Its parts' Markdown, quoted unless the selection is wholly inside.
