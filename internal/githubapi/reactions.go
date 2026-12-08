@@ -62,7 +62,7 @@ func (c *Client) React(ctx context.Context, subject, kind string, on bool) error
 	if !on {
 		doc = removeReactionMutation
 	}
-	vars := map[string]any{"subject": subject, "content": strings.ToUpper(kind)}
+	vars := reactionVars{Content: strings.ToUpper(kind), Subject: subject}
 	_, err := c.graphql(ctx, doc, vars, new(any))
 	return err
 }

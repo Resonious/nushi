@@ -132,7 +132,7 @@ func (c *Client) MergeText(ctx context.Context, repo string, number int) (MergeT
 			} `json:"pullRequest"`
 		} `json:"repository"`
 	}
-	if _, err := c.graphql(ctx, mergeTextQuery, map[string]any{"owner": owner, "name": name, "number": number}, &data); err != nil {
+	if _, err := c.graphql(ctx, mergeTextQuery, numberVars{Name: name, Number: number, Owner: owner}, &data); err != nil {
 		return MergeText{}, err
 	}
 	if data.Repository == nil || data.Repository.PullRequest == nil {
@@ -152,14 +152,15 @@ type MergeInput struct {
 	Queue                              bool
 }
 
-func (m MergeInput) vars() map[string]any {
-	v := map[string]any{"pull": m.Pull, "head": m.HeadOID}
+func (m MergeInput) vars() mergeVars {
+	v := mergeVars{Head: m.HeadOID, Pull: m.Pull}
 	if m.Queue {
 		return v
 	}
-	v["method"] = strings.ToUpper(m.Method)
+	method := strings.ToUpper(m.Method)
+	v.Method = &method
 	if m.Method != "rebase" {
-		v["title"], v["body"] = m.Title, m.Body
+		v.Title, v.Body = &m.Title, &m.Body
 	}
 	return v
 }
@@ -199,19 +200,19 @@ func (c *Client) EnableAutoMerge(ctx context.Context, m MergeInput) error {
 
 // DisableAutoMerge turns a pull request's auto-merge off.
 func (c *Client) DisableAutoMerge(ctx context.Context, pull string) error {
-	_, err := c.graphql(ctx, noAutoMutation, map[string]any{"pull": pull}, new(any))
+	_, err := c.graphql(ctx, noAutoMutation, pullVars{Pull: pull}, new(any))
 	return err
 }
 
 // Enqueue adds a pull request to its base's merge queue, at its end (never
 // GitHub's jump to the front), only at head.
 func (c *Client) Enqueue(ctx context.Context, pull, head string) error {
-	_, err := c.graphql(ctx, enqueueMutation, map[string]any{"pull": pull, "head": head}, new(any))
+	_, err := c.graphql(ctx, enqueueMutation, enqueueVars{Head: head, Pull: pull}, new(any))
 	return err
 }
 
 // Dequeue takes a pull request out of its base's merge queue.
 func (c *Client) Dequeue(ctx context.Context, pull string) error {
-	_, err := c.graphql(ctx, dequeueMutation, map[string]any{"pull": pull}, new(any))
+	_, err := c.graphql(ctx, dequeueMutation, pullVars{Pull: pull}, new(any))
 	return err
 }

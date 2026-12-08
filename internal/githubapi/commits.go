@@ -89,7 +89,7 @@ func (c *Client) Commits(ctx context.Context, repo string, number int) (model.Gi
 			} `json:"pullRequest"`
 		} `json:"repository"`
 	}
-	vars := map[string]any{"owner": owner, "name": name, "number": number}
+	vars := numberVars{Name: name, Number: number, Owner: owner}
 	ask := func(counts bool) string {
 		if counts {
 			return strings.ReplaceAll(commitsQuery, "COUNTS", countsField)

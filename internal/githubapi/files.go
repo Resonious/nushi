@@ -89,7 +89,7 @@ func (c *Client) Blobs(ctx context.Context, repo string, at []BlobAt) (map[BlobA
 				IsTruncated bool    `json:"isTruncated"`
 			} `json:"repository"`
 		}
-		if _, err := c.graphql(ctx, q.String(), map[string]any{"owner": owner, "name": name}, &data); err != nil {
+		if _, err := c.graphql(ctx, q.String(), repoVars{Name: name, Owner: owner}, &data); err != nil {
 			return nil, err
 		}
 		for i, b := range batch {

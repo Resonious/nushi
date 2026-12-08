@@ -16,7 +16,7 @@ const replyMutation = `mutation Reply($thread: ID!, $body: String!) {
 
 // Reply adds a reply to a review thread.
 func (c *Client) Reply(ctx context.Context, thread, body string) error {
-	_, err := c.graphql(ctx, replyMutation, map[string]any{"thread": thread, "body": body}, new(any))
+	_, err := c.graphql(ctx, replyMutation, replyVars{Body: body, Thread: thread}, new(any))
 	return err
 }
 
@@ -34,7 +34,7 @@ func (c *Client) Resolve(ctx context.Context, thread string, resolve bool) error
 	if !resolve {
 		doc = unresolveMutation
 	}
-	_, err := c.graphql(ctx, doc, map[string]any{"thread": thread}, new(any))
+	_, err := c.graphql(ctx, doc, threadVars{Thread: thread}, new(any))
 	return err
 }
 
@@ -45,7 +45,7 @@ const commentMutation = `mutation Comment($subject: ID!, $body: String!) {
 // Comment adds a comment to a pull request's or an issue's conversation
 // (subject is its node id).
 func (c *Client) Comment(ctx context.Context, subject, body string) error {
-	_, err := c.graphql(ctx, commentMutation, map[string]any{"subject": subject, "body": body}, new(any))
+	_, err := c.graphql(ctx, commentMutation, commentVars{Body: body, Subject: subject}, new(any))
 	return err
 }
 
@@ -56,17 +56,11 @@ const editPullMutation = `mutation EditPull($input: UpdatePullRequestInput!) {
 // EditPull sets a pull request's title or description (pull is its node
 // id); a nil one isn't sent, so GitHub leaves it.
 func (c *Client) EditPull(ctx context.Context, pull string, title, body *string) error {
-	in := map[string]any{"pullRequestId": pull}
-	if title != nil {
-		in["title"] = *title
-	}
-	if body != nil {
-		in["body"] = *body
-	}
-	if len(in) == 1 {
+	if title == nil && body == nil {
 		return errors.New("an edit of nothing")
 	}
-	_, err := c.graphql(ctx, editPullMutation, map[string]any{"input": in}, new(any))
+	in := editPullInput{Body: body, PullRequestID: pull, Title: title}
+	_, err := c.graphql(ctx, editPullMutation, editPullVars{Input: in}, new(any))
 	return err
 }
 
@@ -116,26 +110,29 @@ func (c *Client) SubmitReview(ctx context.Context, r Review) error {
 	if event != "APPROVE" && strings.TrimSpace(r.Body) == "" && len(r.Drafts) == 0 && r.Pending == "" {
 		return errors.New("an empty review")
 	}
-	var body any
+	var body *string // null when there's none
 	if r.Body != "" {
-		body = r.Body
+		body = &r.Body
 	}
 	if r.Pending == "" {
-		threads := make([]map[string]any, 0, len(r.Drafts))
+		threads := make([]reviewThread, 0, len(r.Drafts))
 		for _, d := range r.Drafts {
-			threads = append(threads, d.vars())
+			threads = append(threads, d.thread())
 		}
-		_, err := c.graphql(ctx, reviewMutation, map[string]any{"pull": r.Pull, "commit": r.HeadOID, "event": event, "body": body, "threads": threads}, new(any))
+		v := reviewVars{Body: body, Commit: r.HeadOID, Event: event, Pull: r.Pull, Threads: threads}
+		_, err := c.graphql(ctx, reviewMutation, v, new(any))
 		return err
 	}
 	return c.joinPending(ctx, r, event, body)
 }
 
-func (d Draft) vars() map[string]any {
+// thread is d as a review's thread: a span's start only when it starts
+// above its line.
+func (d Draft) thread() reviewThread {
 	side := strings.ToUpper(cmp.Or(d.Side, "right"))
-	v := map[string]any{"path": d.Path, "line": d.Line, "side": side, "body": d.Body}
+	t := reviewThread{Body: d.Body, Line: d.Line, Path: d.Path, Side: side}
 	if d.StartLine > 0 && d.StartLine < d.Line {
-		v["startLine"], v["startSide"] = d.StartLine, side
+		t.StartLine, t.StartSide = d.StartLine, side
 	}
-	return v
+	return t
 }

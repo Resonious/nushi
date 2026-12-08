@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -381,18 +380,18 @@ func TestInboxSearches(t *testing.T) {
 	s := inboxSearches(InboxFilter{Days: 90, Wide: []string{"mine"}, Hide: []string{"lakeside-kits/swan-moodboards", "spammy"},
 		Owners: []string{"afrase", "my-org"}}, today)
 	const opts = "is:open archived:false sort:updated-desc user:afrase user:my-org -repo:lakeside-kits/swan-moodboards -user:spammy"
-	want := map[string]any{
-		"review":      "is:pr " + opts + " user-review-requested:@me updated:>=2026-07-28",
-		"reviewAll":   "is:pr " + opts + " user-review-requested:@me",
-		"mine":        "is:pr " + opts + " author:@me",
-		"mineAll":     "is:pr " + opts + " author:@me",
-		"assigned":    "is:issue " + opts + " assignee:@me updated:>=2026-07-28",
-		"assignedAll": "is:issue " + opts + " assignee:@me",
+	want := inboxVars{
+		Review:      "is:pr " + opts + " user-review-requested:@me updated:>=2026-07-28",
+		ReviewAll:   "is:pr " + opts + " user-review-requested:@me",
+		Mine:        "is:pr " + opts + " author:@me",
+		MineAll:     "is:pr " + opts + " author:@me",
+		Assigned:    "is:issue " + opts + " assignee:@me updated:>=2026-07-28",
+		AssignedAll: "is:issue " + opts + " assignee:@me",
 	}
-	if !maps.Equal(s, want) {
+	if s != want {
 		t.Fatalf("%v", s)
 	}
-	if s := inboxSearches(InboxFilter{}, today); len(s) != 3 || strings.Contains(s["review"].(string), "updated:") {
+	if s := inboxSearches(InboxFilter{}, today); s.ReviewAll != "" || s.MineAll != "" || s.AssignedAll != "" || strings.Contains(s.Review, "updated:") {
 		t.Fatalf("any time: %v", s)
 	}
 	var many []string
@@ -400,7 +399,7 @@ func TestInboxSearches(t *testing.T) {
 		many = append(many, fmt.Sprintf("o/r%d", i))
 	}
 	f := InboxFilter{Hide: many}
-	if n := strings.Count(inboxSearches(f, today)["mine"].(string), "-repo:"); n != hideQualifiers {
+	if n := strings.Count(inboxSearches(f, today).Mine, "-repo:"); n != hideQualifiers {
 		t.Fatalf("%d left out by the search", n)
 	}
 	if f.shows("o/r54") || f.shows("o/r0") || !f.shows("o/x") || (InboxFilter{Hide: []string{"o"}}).shows("o/x") ||

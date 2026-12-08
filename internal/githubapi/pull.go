@@ -306,7 +306,7 @@ func (c *Client) Pull(ctx context.Context, repo string, number int) (model.GitHu
 			} `json:"pullRequest"`
 		} `json:"repository"`
 	}
-	if _, err := c.graphql(ctx, pullQuery, map[string]any{"owner": owner, "name": name, "number": number}, &data); err != nil {
+	if _, err := c.graphql(ctx, pullQuery, numberVars{Name: name, Number: number, Owner: owner}, &data); err != nil {
 		return model.GitHubPull{}, err
 	}
 	if data.Repository == nil || data.Repository.PullRequest == nil {
@@ -352,7 +352,7 @@ func (c *Client) Pull(ctx context.Context, repo string, number int) (model.GitHu
 				Threads threadPage `json:"threads"`
 			} `json:"node"`
 		}
-		if _, err := c.graphql(ctx, threadsQuery, map[string]any{"id": p.ID, "after": page.PageInfo.EndCursor}, &more); err != nil {
+		if _, err := c.graphql(ctx, threadsQuery, threadsVars{After: page.PageInfo.EndCursor, ID: p.ID}, &more); err != nil {
 			return out, err
 		}
 		page = more.Node.Threads
@@ -405,7 +405,7 @@ func (c *Client) Issue(ctx context.Context, repo string, number int) (model.GitH
 			} `json:"issue"`
 		} `json:"repository"`
 	}
-	if _, err := c.graphql(ctx, issueQuery, map[string]any{"owner": owner, "name": name, "number": number}, &data); err != nil {
+	if _, err := c.graphql(ctx, issueQuery, numberVars{Name: name, Number: number, Owner: owner}, &data); err != nil {
 		return model.GitHubIssue{}, err
 	}
 	if data.Repository == nil || data.Repository.Issue == nil {
