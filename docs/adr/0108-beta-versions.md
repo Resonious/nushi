@@ -4,6 +4,8 @@ Status: accepted, 2026-11-11.
 
 Amended by [0109](0109-update-runs-homebrew.md): the toast's Update upgrades the cask the app came from; Copy is its fallback.
 
+Amended 2026-12-08: betas are tagged on `main`. A change merges into `main` and is tried from there; accepted, the release is tagged on `main`; dropped, it is reverted there. While `main` is ahead of the latest release, a fix for that release is made on a branch from its tag and released from that branch. A pull request held open for a whole beta gathered a week of stacked changes, confused what was merged, and left an outside pull request with an old `main` to rebase on; the cost named under Alternatives (a revert, and a fix needing a branch) is the smaller one. The decision below, "A beta is cut from its change's branch", no longer holds.
+
 ## Context
 The need is to try a larger or uncertain change (a redesign, projects that stay in the sidebar) on a Mac in daily use before it's released, and to drop one that doesn't work out (2026-11-11). Until now a change was tried only once it was on `main` and released. `release.yml` already builds a tag like `v1.2.3-beta.1`, and a GitHub pre-release is seen by neither the update check (GitHub's latest release, ADR 0061) nor the cask (the latest release only, ADR 0055). A first cut added a Settings switch that had the check tell of pre-releases, each downloaded by hand from its page; a notice of an update with no easy way to take it was turned down.
 
