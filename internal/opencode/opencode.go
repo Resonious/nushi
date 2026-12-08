@@ -45,12 +45,21 @@ type Harness struct{}
 func (Harness) Info() model.HarnessInfo {
 	return model.HarnessInfo{
 		Name: "opencode", Title: "OpenCode", Resume: "opencode --session",
-		InitMeta:     map[string]any{"opencode/child-session-updates": true},
+		InitMeta:     meta{childUpdatesKey: true},
 		OtherSuffix:  "_custom",           // "Type your own answer" after a question
 		OtherNotes:   model.ReplacesOnOne, // its text drops a one-choice question's pick (docs/facts/opencode.md)
 		OwnTurnQuiet: OwnTurnQuiet,
 	}
 }
+
+// meta is an ACP _meta object: acp-go's Meta fields, and the harness's
+// InitMeta that goes in one, are map[string]any, the library's own type,
+// open by the protocol.
+type meta = map[string]any
+
+// childUpdatesKey is initialize's _meta key that asks opencode for a
+// subagent's updates apart from its parent's (Info).
+const childUpdatesKey = "opencode/child-session-updates"
 
 // OwnTurnQuiet is how long opencode's own turn goes with no update before
 // Nushi takes it as over (Info): long enough for a model's next step to

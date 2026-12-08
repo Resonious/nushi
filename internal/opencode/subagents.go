@@ -19,7 +19,7 @@ const subagentTool = "subagent"
 // as they were. opencode can't reach a subagent from the client (nothing
 // over ACP stops one or passes it a message: docs/facts/opencode.md), so
 // the call has no AgentID.
-func (Harness) ToolCall(it *model.Item, _ map[string]any, input json.RawMessage) (ownText bool) {
+func (Harness) ToolCall(it *model.Item, _ meta, input json.RawMessage) (ownText bool) {
 	named := it.Title == subagentTool || strings.HasSuffix(it.Title, ": "+subagentTool)
 	if it.ToolKind != "think" || !named && it.Agent == "" {
 		return false
