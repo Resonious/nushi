@@ -151,6 +151,18 @@ void main() {
       find.descendant(of: _toolbar, matching: find.text('Quote')),
     );
     await tester.pumpAndSettle();
+    // The box shows the file's text as written, not as Markdown.
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byType(QuoteBlock),
+              matching: find.byType(Text),
+            ),
+          )
+          .data,
+      'drain(jobs):\n    for job in range jobs:\n        job.r',
+    );
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(

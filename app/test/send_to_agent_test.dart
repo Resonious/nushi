@@ -184,8 +184,8 @@ void main() {
     expect(
       check,
       endsWith(
-        'Its log:\ngo test ./...\n##[error]FAIL is here\n'
-        'exit code 1',
+        'Its log:\n```\ngo test ./...\n##[error]FAIL is here\n'
+        'exit code 1\n```',
       ),
     );
     expect(

@@ -8,6 +8,7 @@ import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/main.dart';
 import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/copy_selection.dart';
 
 import 'fake_daemon.dart';
 import 'harness.dart';
@@ -144,6 +145,8 @@ void main() {
   }, variant: onMac);
 
   testWidgets('a selection keeps its lines', (tester) async {
+    // Copied as shown: the form that has lines to keep.
+    copySelectionAs.value = CopyForm.shown;
     final copied = clipboardCopies(tester);
     final d = await _app(tester, {
       'a': [
@@ -159,13 +162,15 @@ void main() {
       _ends(tester, 'Para one').$1,
       _ends(tester, 'Last words').$2,
     );
-    final quote = await _quoted(tester);
-    expect(quote, startsWith('Para one.\n\nPara two.\n\n'));
-    expect(quote, contains('• item one\n• item two'));
-    expect(quote, contains('left\tright'));
-    expect(quote, endsWith('\n\nLast words'));
+    // Reply quotes it as Markdown, whatever the setting: the agent reads
+    // a quote as Markdown.
+    expect(
+      await _quoted(tester),
+      'Para one.\n\nPara two.\n\n- item one\n- item two\n\n'
+      '| Head | Other |\n| --- | --- |\n| left | right |\n\nLast words',
+    );
 
-    // ⌘C copies the same.
+    // ⌘C copies with its lines.
     await _drag(
       tester,
       _ends(tester, 'Para one').$1,
@@ -173,6 +178,28 @@ void main() {
     );
     await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
     expect(copied.lastOrNull, 'Para one.\n\nPara two');
+
+    // So does the right-click menu's Copy, its menu closing after it.
+    await _drag(
+      tester,
+      _ends(tester, 'Para two').$1,
+      _ends(tester, 'right').$2,
+    );
+    await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
+    final keyed = copied.last;
+    expect(keyed, startsWith('Para two.\n\n'));
+    expect(keyed, endsWith('left\tright'));
+    await tester.tapAt(
+      _ends(tester, 'item two').$1,
+      buttons: kSecondaryMouseButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    expect(copied, hasLength(3));
+    expect(copied.last, keyed);
+    expect(find.text('Copy'), findsNothing);
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -248,24 +275,29 @@ void main() {
       tester.getTopLeft(pieces.first).dy,
       lessThan(tester.getTopLeft(pieces.last).dy),
     );
+    // Quoted as Markdown: each name keeps its code span.
     for (final (text, from, to) in lines) {
-      final plain = text.replaceAll('`', '');
       await _drag(tester, _ends(tester, from).$1, _ends(tester, to).$2);
+      final end = text.indexOf(to) + to.length;
       expect(
         await _quoted(tester),
-        plain.substring(0, plain.indexOf(to) + to.length),
+        text.substring(
+          0,
+          text.startsWith('`$to', end - to.length - 1) ? end + 1 : end,
+        ),
         reason: text,
       );
     }
 
-    // ⌘C copies the same.
+    // ⌘C copies it in its place too, as Markdown at first: the file's
+    // code span kept.
     await _drag(
       tester,
       _ends(tester, 'pin it').$1,
       _ends(tester, 'golangci').$2,
     );
     await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
-    expect(copied.lastOrNull, 'pin it in mise.toml like golangci');
+    expect(copied.lastOrNull, 'pin it in `mise.toml` like golangci');
     await closeView(tester, d);
   }, variant: onMac);
 
@@ -311,6 +343,6 @@ void main() {
     );
     await render(tester, find.byType(NushiApp), 'sent-reply-file-link');
     await closeView(tester, sent);
-    expect(quote, 'pin it in mise.toml like golangci-lint.');
+    expect(quote, line);
   }, variant: onMac);
 }

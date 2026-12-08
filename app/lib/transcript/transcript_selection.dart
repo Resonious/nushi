@@ -8,7 +8,8 @@ import 'package:nushi/composer/type_to_box.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys/vim_chat_keys.dart';
 import 'package:nushi/motion/paced.dart';
-import 'package:nushi/transcript/selection_lines.dart';
+import 'package:nushi/settings/settings.dart';
+import 'package:nushi/transcript/copy_selection.dart';
 import 'package:nushi/transcript/typed.dart';
 import 'package:nushi/transcript/vim/transcript_vim.dart';
 
@@ -22,7 +23,8 @@ const _scrollbarEdge = 16.0;
 /// it offers: a toolbar above selected text to ask a side chat about it
 /// ([onSide]) or to reply to it ([onReply]), and the reply box; selected
 /// by touch, the selection's own menu has those beside Copy. ⌘C copies it
-/// with its lines; R opens the reply box, as Reply does. With [vim], the
+/// in the setting's form ([copySelectionAs]), ⇧⌘C in the other; R opens
+/// the reply box, as Reply does. With [vim], the
 /// Vim keys' mode takes its keys first and its focus, and its `y`, `r`
 /// and `s` act on the selection here (VimSelection). Pacing holds while
 /// a pointer is down, text is selected or the mode is on. It spans the
@@ -152,38 +154,43 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   /// keys' `r`), on that, placed at the selection as it is now.
   void _openReply([String? quote]) => setState(() {
     _at = quote == null ? _at ?? _anchors() : _anchors();
-    _replyTo = quote ?? _selectedText();
+    _replyTo = quote ?? _quoted();
     _anchor = ReplyAnchor();
   });
 
-  /// The selection's menu: as the platform's on a mouse; on touch, one menu
-  /// of Copy, Side chat and Reply where the platform draws its own, so
+  /// The selection's menu: as the platform's on a mouse, its Copy made
+  /// two (selectionMenuItems); on touch, one menu of Copy, Side chat,
+  /// Reply and the other form's Copy where the platform draws its own, so
   /// nothing of Nushi's sits under it (iOS's Copy | Select All hid the
-  /// toolbar on the phone). Reply is decided as the menu is built: a touch
-  /// that closes a box shows its menu before the transcript rebuilds.
+  /// toolbar on the phone). Reply is decided as the menu is built: a
+  /// touch that closes a box shows its menu before the transcript
+  /// rebuilds.
   Widget _menu(SelectableRegionState region, {required VoidCallback? onSide}) {
     final onReply = widget.onReply == null || _replyTo != null
         ? null
         : _openReply;
     if (!_touch || (widget.onSide == null && widget.onReply == null)) {
-      return AdaptiveTextSelectionToolbar.selectableRegion(
-        selectableRegionState: region,
+      return AdaptiveTextSelectionToolbar.buttonItems(
+        anchors: region.contextMenuAnchors,
+        buttonItems: selectionMenuItems(region, form: _form, text: _text),
       );
     }
     VoidCallback then(VoidCallback run) => () {
       region.hideToolbar();
       run();
     };
+    // The other form's Copy last: a phone's narrow menu pages what
+    // doesn't fit, and Reply mustn't be the one paged away.
+    final [copy, other] = copyMenuItems(region, form: _form, text: _text);
     return AdaptiveTextSelectionToolbar.buttonItems(
       anchors: region.contextMenuAnchors,
       buttonItems: [
-        ...region.contextMenuButtonItems.where(
-          (b) => b.type == ContextMenuButtonType.copy,
-        ),
+        copy,
         if (onSide != null)
           ContextMenuButtonItem(label: 'Side chat', onPressed: then(onSide)),
         if (onReply != null)
           ContextMenuButtonItem(label: 'Reply', onPressed: then(onReply)),
+        other,
       ],
     );
   }
@@ -206,11 +213,19 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     }
   }
 
-  /// The selection's text with its lines (selectionLines).
-  String _selectedText() {
+  /// The form ⌘C and the menu's Copy copy in, the setting's
+  /// ([copySelectionAs]); ⇧⌘C and the second Copy give the other.
+  CopyForm get _form => copyForm();
+
+  /// The selection as Markdown, whatever the setting: what Reply quotes
+  /// and a side chat gets, since the agent reads a quote as Markdown.
+  String _quoted() => _text(CopyForm.markdown);
+
+  /// The selection's text in [form] (selectionText).
+  String _text(CopyForm form) {
     final box = _area.currentContext?.findRenderObject();
-    final lines = box == null ? '' : selectionLines(box);
-    return lines.isEmpty ? _selected : lines;
+    final text = box == null ? '' : selectionText(box, form);
+    return text.isEmpty ? _selected : text;
   }
 
   /// The selection's keys: the Vim keys' first, then R replies to it
@@ -242,20 +257,16 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     return true;
   }
 
-  /// ⌘C: the selection with its lines, not the run-together text the
-  /// selection area itself copies. Control and C too, but on the Mac
-  /// with the Vim keys on, where it stops the turn (controlCopies).
-  KeyEventResult _copy(FocusNode _, KeyEvent e) {
-    final keys = HardwareKeyboard.instance;
-    if (e is KeyUpEvent ||
-        e.logicalKey != LogicalKeyboardKey.keyC ||
-        !(keys.isMetaPressed || keys.isControlPressed && controlCopies) ||
-        _selected.isEmpty) {
-      return KeyEventResult.ignored;
-    }
-    unawaited(Clipboard.setData(ClipboardData(text: _selectedText())));
-    return KeyEventResult.handled;
-  }
+  /// ⌘C: the selection in the setting's form, not the run-together text
+  /// the selection area itself copies; ⇧⌘C in the other (copyKeys).
+  /// Control and C too, but on the Mac with the Vim keys on, where it
+  /// stops the turn (controlCopies).
+  KeyEventResult _copy(FocusNode _, KeyEvent e) => copyKeys(
+    e,
+    form: _form,
+    text: (form) => _selected.isEmpty ? '' : _text(form),
+    control: controlCopies,
+  );
 
   void _clearSelection() =>
       _area.currentState?.selectableRegion.clearSelection();
@@ -276,7 +287,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     final side = onSide == null
         ? null
         : () {
-            final selected = _selectedText();
+            final selected = _quoted();
             if (_replyTo == null) _closeToolbar();
             onSide(selected);
           };

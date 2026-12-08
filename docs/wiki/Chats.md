@@ -171,6 +171,15 @@ With **Enter starts a new line** on, **⌘⏎** queues and **⇧⌘⏎** stops a
 
 Press **Esc**, or click the round red **Stop** button at the end of the box's row. Queued messages wait until you send again. With Vim mode on, press **⌃C** instead (Ctrl+C on Linux and Windows).
 
+## Copy text from a chat
+
+Text you select in a chat copies as Markdown, so code keeps its backticks and a list its markers when you paste it into a prompt, a pull request or a note.
+
+1. Select the text with the mouse (or with Vim mode's keys).
+2. Press **⌘C** (Ctrl+C on Linux), or right-click it and click **Copy**.
+
+To copy it as it shows instead, press **⇧⌘C** (Ctrl+Shift+C on Linux) or click **Copy as shown**. A word you select inside bold text or a code span copies bare, with no markers. To make as shown the default, set **Copy selected text as** to **As shown** in **Settings › General**; then ⇧⌘C and **Copy as Markdown** give the Markdown. A Markdown preview, a GitHub issue or pull request and a Jira issue copy the same way. **Reply** and **Side chat** always quote the Markdown, which is what the agent reads.
+
 ## Select text from the keyboard
 
 With Vim mode on, you can move a cursor through the transcript and select text as in Vim, then copy it, reply to it or ask a side chat about it.
@@ -180,7 +189,7 @@ With Vim mode on, you can move a cursor through the transcript and select text a
 3. Move with `h` `j` `k` `l`, `w` `b` `e`, `0` `$`, `{` `}`, `gg` `G`, or ⌃D and ⌃U, and `f` with a character to jump to it on the line. A number first repeats a move (`3j`). Press `/` to search: type, then press Enter to put the cursor on the match, and `n` or `N` for the next or previous one.
 4. On a folded thing, such as a **Thought** or a tool call's row, press `zo` to open it, `zc` to close it, or `za` or Enter to do either. Inside what's open, `zc` closes it and the cursor goes back to its header.
 5. Press `v` to select characters or `V` to select whole lines, and move to grow the selection. The pill then shows the keys to reply and to ask a side chat.
-6. Press `y` to copy it, `r` to reply to it, or `s` to ask a side chat about it. In Normal mode, `yy` copies the cursor's line.
+6. Press `y` to copy it, `r` to reply to it, or `s` to ask a side chat about it. In Normal mode, `yy` copies the cursor's line. `y` copies as Markdown unless you chose **As shown**; **⇧⌘C** copies the other form.
 7. Press `i` (or click the box) to go back to writing.
 
 With Vim mode on, Esc never stops the agent: ⌃C does. Settings › Keyboard shortcuts lists every Vim key while the setting is on, and you can change any of them there, Esc and ⌃C included: click a row and type the new key, or two keys in turn. A key that clashes with another is refused, with the reason.

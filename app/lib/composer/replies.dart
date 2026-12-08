@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:markdown_view/markdown_view.dart' show markdownWords;
 import 'package:nushi/composer/composer_parts.dart';
 import 'package:nushi/composer/run_text.dart';
 import 'package:nushi/composer/sent_commands.dart';
@@ -9,6 +10,7 @@ import 'package:nushi/settings/settings.dart';
 import 'package:nushi/spelling/spell_check.dart';
 import 'package:nushi/spelling/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/copy_selection.dart';
 
 /// A reply to a part of the transcript: the quoted text, and what the user
 /// says about it (either may be empty, not both); `from` says whose the
@@ -118,7 +120,12 @@ String withReplies(List<Reply> replies, String text) => [
 }
 
 /// Quoted text, dimmed, on the quotes' soft fill, no bar down its side
-/// (ADR 0111); in a user message's band's colors when [band].
+/// (ADR 0111); in a user message's band's colors when [band]. It is
+/// Markdown, as a selection quotes it and the agent reads it, so it shows
+/// as Markdown. With [maxLines] (a card's, the Reply box's), it is cut
+/// short: the words it shows, run on, on as many lines and an ellipsis,
+/// as a cut through Markdown's blocks would slice a line or show only a
+/// code block's bar.
 class QuoteBlock extends StatelessWidget {
   const new(
     this.text, {
@@ -126,6 +133,7 @@ class QuoteBlock extends StatelessWidget {
     this.maxLines,
     this.size = 12,
     this.band = false,
+    this.markdown = true,
   });
 
   final String text;
@@ -133,22 +141,29 @@ class QuoteBlock extends StatelessWidget {
   final double size;
   final bool band;
 
+  /// Whether [text] is Markdown; else it shows as written (a file's).
+  final bool markdown;
+
   @override
   Widget build(BuildContext context) {
     final theme = NushiTheme.of(context);
     final t = theme.t;
+    final quote = maxLines == null && markdown
+        ? AgentMarkdown(text, typed: band, quoted: true, size: size)
+        : Text(
+            markdown ? markdownWords(text, lineBreaks: true) : text,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+            style: theme.ui(band ? t.userBandMuted : t.textMuted, size: size),
+          );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: t.quote,
         borderRadius: BorderRadius.circular(NushiTheme.control),
       ),
-      child: Text(
-        text,
-        maxLines: maxLines,
-        overflow: maxLines == null ? null : TextOverflow.ellipsis,
-        style: theme.ui(band ? t.userBandMuted : t.textMuted, size: size),
-      ),
+      // A copy as Markdown writes it quoted.
+      child: QuoteMark(child: quote),
     );
   }
 }
@@ -351,10 +366,15 @@ class ReplyBox extends StatefulWidget {
     super.key,
     this.onCancel,
     this.onTyped,
+    this.quoteIsMarkdown = true,
   });
 
   final String quote;
   final void Function(Reply) onReply;
+
+  /// Whether [quote] is Markdown (a transcript's selection) or text shown
+  /// as written (a file's, which the source view quotes).
+  final bool quoteIsMarkdown;
 
   /// Whether the reply holds text (spaces aside), each time that changes,
   /// and false when a box with text goes: on touch the transcript keeps a
@@ -431,7 +451,16 @@ class _ReplyBoxState extends State<ReplyBox> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              QuoteBlock(widget.quote.trim(), maxLines: 2),
+              QuoteBlock(
+                widget.quoteIsMarkdown
+                    ? widget.quote.trim()
+                    // A file's first line keeps its indent.
+                    : widget.quote
+                          .replaceFirst(RegExp(r'^(?:[ \t]*\n)+'), '')
+                          .trimRight(),
+                maxLines: 2,
+                markdown: widget.quoteIsMarkdown,
+              ),
               // In a short window the field gives way, and scrolls.
               Flexible(
                 child: Row(

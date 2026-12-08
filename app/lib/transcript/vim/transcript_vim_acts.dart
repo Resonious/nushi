@@ -1,11 +1,12 @@
 part of 'transcript_vim.dart';
 
 /// What the transcript's selection does for the mode's `y`, `r` and `s`
-/// (`TranscriptSelection`): what is selected, with its lines; the Reply
+/// (`TranscriptSelection`): what is selected, in either form; the Reply
 /// box opened on it; a side chat asked about it.
 abstract interface class VimSelection {
-  /// The selection's text with its lines (`selectionLines`).
-  String get text;
+  /// The selection's text in [form] (`selectionText`): what `y` copies
+  /// in the setting's form, and `r` and `s` take as Markdown.
+  String copyText(CopyForm form);
 
   /// Whether the chat takes replies: not archived, its session there.
   bool get canReply;
@@ -30,11 +31,12 @@ abstract interface class VimSelection {
 /// Normal's `yy` with the cursor's line, each showing its effect: a
 /// toast, the Reply box, the side chat.
 extension _Acts on TranscriptVim {
-  /// `y` and ⌘C: the selection with its lines to the clipboard, the
+  /// `y` and ⌘C: the selection to the clipboard in the setting's form
+  /// ([copyForm]), or with [other] (⇧⌘C) in the other, the
   /// "Copied" toast, then Normal with the cursor at the selection's
   /// start.
-  void _yank() {
-    final text = _selection?.text ?? '';
+  void _yank({bool other = false}) {
+    final text = _selection?.copyText(copyForm(other: other)) ?? '';
     if (text.isEmpty) return _flash(VimHint.nothing);
     _copy(text);
     final w = _walk();
@@ -48,7 +50,7 @@ extension _Acts on TranscriptVim {
   }
 
   /// `yy` and `Y`: the cursor's logical line, and the [count] less one
-  /// after it, copied with their lines as `V` `y` would, the "Copied"
+  /// after it, copied as `V` `y` would, the "Copied"
   /// toast; the mode and the cursor stay. The lines are selected for the
   /// copy and let go at once, their first edge on screen.
   void _yankLines(int count) {
@@ -58,7 +60,7 @@ extension _Acts on TranscriptVim {
     if (w == null || at == null || root == null) return;
     final (from, to) = lineEnds(w, at, linesDown(w, at, count - 1));
     selectSpots(root, w, anchor: from, cursor: to, anchorFirst: true);
-    final text = _selection?.text ?? '';
+    final text = _selection?.copyText(copyForm()) ?? '';
     clearSpots(root);
     if (text.isEmpty) return _flash(VimHint.nothing);
     _copy(text);
@@ -77,7 +79,7 @@ extension _Acts on TranscriptVim {
   void _reply() {
     final s = _selection;
     if (s == null || !s.canReply) return _say('No replies in this chat');
-    final text = s.text;
+    final text = s.copyText(CopyForm.markdown);
     _acted('reply', text);
     s.reply(text);
   }
@@ -87,7 +89,7 @@ extension _Acts on TranscriptVim {
   void _side() {
     final s = _selection;
     if (s == null || !s.canSide) return _say('No side chat for this chat');
-    final text = s.text;
+    final text = s.copyText(CopyForm.markdown);
     _acted('side', text);
     leave();
     s.side(text);

@@ -128,6 +128,7 @@ void main() {
       ('A view down, up', '⇟ ⇞'),
       ('Count a motion', '1–9'),
       ('Copy the selection', '⌘C'),
+      ('Copy in the other form', '⇧⌘C'),
       ('Object: word, big word, block', 'w W p'),
       ('Object: quoted text', '" \' `'),
       ('Object: bracketed text', '( ) [ ] { } < >'),
