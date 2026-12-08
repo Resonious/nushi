@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/composer/replies.dart';
@@ -9,7 +8,7 @@ import 'package:nushi/composer/type_to_box.dart';
 import 'package:nushi/flutter_ui.dart';
 import 'package:nushi/keys/vim_chat_keys.dart';
 import 'package:nushi/motion/paced.dart';
-import 'package:nushi/transcript/selection_lines.dart';
+import 'package:nushi/transcript/copy_selection.dart';
 import 'package:nushi/transcript/typed.dart';
 import 'package:nushi/transcript/vim/transcript_vim.dart';
 
@@ -157,66 +156,42 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     _anchor = ReplyAnchor();
   });
 
-  /// The selection's menu: as the platform's on a mouse; on touch, one menu
-  /// of Copy, Side chat and Reply where the platform draws its own, so
+  /// The selection's menu: as the platform's on a mouse, its Copy made
+  /// two (selectionMenuItems); on touch, one menu of Copy, Side chat,
+  /// Reply and the other form's Copy where the platform draws its own, so
   /// nothing of Nushi's sits under it (iOS's Copy | Select All hid the
-  /// toolbar on the phone). Reply is decided as the menu is built: a touch
-  /// that closes a box shows its menu before the transcript rebuilds.
-  /// Copy is the transcript's own, as ⌘C's (_menuItems).
+  /// toolbar on the phone). Reply is decided as the menu is built: a
+  /// touch that closes a box shows its menu before the transcript
+  /// rebuilds.
   Widget _menu(SelectableRegionState region, {required VoidCallback? onSide}) {
     final onReply = widget.onReply == null || _replyTo != null
         ? null
         : _openReply;
-    final items = _menuItems(region);
     if (!_touch || (widget.onSide == null && widget.onReply == null)) {
       return AdaptiveTextSelectionToolbar.buttonItems(
         anchors: region.contextMenuAnchors,
-        buttonItems: items,
+        buttonItems: selectionMenuItems(region, form: _form, text: _text),
       );
     }
     VoidCallback then(VoidCallback run) => () {
       region.hideToolbar();
       run();
     };
+    // The other form's Copy last: a phone's narrow menu pages what
+    // doesn't fit, and Reply mustn't be the one paged away.
+    final [copy, other] = copyMenuItems(region, form: _form, text: _text);
     return AdaptiveTextSelectionToolbar.buttonItems(
       anchors: region.contextMenuAnchors,
       buttonItems: [
-        ...items.where((b) => b.type == ContextMenuButtonType.copy),
+        copy,
         if (onSide != null)
           ContextMenuButtonItem(label: 'Side chat', onPressed: then(onSide)),
         if (onReply != null)
           ContextMenuButtonItem(label: 'Reply', onPressed: then(onReply)),
+        other,
       ],
     );
   }
-
-  /// The region's own menu items with its Copy made the transcript's:
-  /// Flutter's copies the selection with its paragraphs run together, so
-  /// the menu and ⌘C gave different text. The menu closes after it, as
-  /// Flutter's does, and on Android the selection goes too.
-  List<ContextMenuButtonItem> _menuItems(SelectableRegionState region) => [
-    for (final item in region.contextMenuButtonItems)
-      if (item.type == ContextMenuButtonType.copy)
-        item.copyWith(
-          onPressed: () {
-            // The menu closes at once, as the platform's Copy does.
-            // design: a menu item's press takes no Future
-            unawaited(Clipboard.setData(ClipboardData(text: _selectedText())));
-            switch (defaultTargetPlatform) {
-              case TargetPlatform.android || TargetPlatform.fuchsia:
-                region.clearSelection();
-              case TargetPlatform.iOS:
-                region.hideToolbar(false);
-              case TargetPlatform.linux ||
-                  TargetPlatform.macOS ||
-                  TargetPlatform.windows:
-                region.hideToolbar();
-            }
-          },
-        )
-      else
-        item,
-  ];
 
   void _closeToolbar() => setState(() {
     _at = _replyTo = null;
@@ -236,11 +211,19 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     }
   }
 
-  /// The selection's text with its lines (selectionLines).
-  String _selectedText() {
+  /// The form ⌘C and the menu's Copy copy in; ⇧⌘C and the second Copy
+  /// give the other.
+  static const CopyForm _form = CopyForm.shown;
+
+  /// The selection's text with its lines, as shown (selectionLines): what
+  /// Reply quotes and a side chat gets.
+  String _selectedText() => _text(CopyForm.shown);
+
+  /// The selection's text in [form] (selectionText).
+  String _text(CopyForm form) {
     final box = _area.currentContext?.findRenderObject();
-    final lines = box == null ? '' : selectionLines(box);
-    return lines.isEmpty ? _selected : lines;
+    final text = box == null ? '' : selectionText(box, form);
+    return text.isEmpty ? _selected : text;
   }
 
   /// The selection's keys: the Vim keys' first, then R replies to it
@@ -273,19 +256,15 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   }
 
   /// ⌘C: the selection with its lines, not the run-together text the
-  /// selection area itself copies. Control and C too, but on the Mac
-  /// with the Vim keys on, where it stops the turn (controlCopies).
-  KeyEventResult _copy(FocusNode _, KeyEvent e) {
-    final keys = HardwareKeyboard.instance;
-    if (e is KeyUpEvent ||
-        e.logicalKey != LogicalKeyboardKey.keyC ||
-        !(keys.isMetaPressed || keys.isControlPressed && controlCopies) ||
-        _selected.isEmpty) {
-      return KeyEventResult.ignored;
-    }
-    unawaited(Clipboard.setData(ClipboardData(text: _selectedText())));
-    return KeyEventResult.handled;
-  }
+  /// selection area itself copies; ⇧⌘C in the other form (copyKeys).
+  /// Control and C too, but on the Mac with the Vim keys on, where it
+  /// stops the turn (controlCopies).
+  KeyEventResult _copy(FocusNode _, KeyEvent e) => copyKeys(
+    e,
+    form: _form,
+    text: (form) => _selected.isEmpty ? '' : _text(form),
+    control: controlCopies,
+  );
 
   void _clearSelection() =>
       _area.currentState?.selectableRegion.clearSelection();

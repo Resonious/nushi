@@ -13,18 +13,35 @@ const paragraphGap = 9.0;
 /// and take none), and what's beside goes after a tab (a table's cell) or a
 /// space (a list's marker). What's selected is left to the selection: this
 /// only reads it, on a copy or a reply.
-String selectionLines(RenderObject root) {
+String selectionLines(RenderObject root) =>
+    paragraphLines(paragraphsUnder(root));
+
+/// The paragraphs under [root], in order; a widget span's in a line are
+/// its line's.
+List<RenderParagraph> paragraphsUnder(RenderObject root) {
+  final found = <RenderParagraph>[];
+  void visit(RenderObject object) {
+    if (object is RenderParagraph) return found.add(object);
+    object.visitChildren(visit);
+  }
+
+  visit(root);
+  return found;
+}
+
+/// What's selected of [paragraphs], with its lines, as [selectionLines]
+/// gives it.
+String paragraphLines(Iterable<RenderParagraph> paragraphs) {
   final text = StringBuffer();
   Rect? last;
   var inList = false; // the line starts with a list's marker
   var afterMarker = false; // the last text was one
-  void visit(RenderObject object) {
-    if (object is! RenderParagraph) return object.visitChildren(visit);
-    final part = _selectedIn(object);
-    if (part.isEmpty) return;
+  for (final object in paragraphs) {
+    final part = selectedIn(object);
+    if (part.isEmpty) continue;
     final rect = object.localToGlobal(Offset.zero) & object.size;
     final marker = _marker.hasMatch(part);
-    final gap = last == null ? 0.0 : rect.top - last!.bottom;
+    final gap = last == null ? 0.0 : rect.top - last.bottom;
     if (last == null) {
       inList = marker;
     } else if (gap > -rect.height / 2) {
@@ -38,8 +55,6 @@ String selectionLines(RenderObject root) {
     last = rect;
     afterMarker = marker;
   }
-
-  visit(root);
   return text.toString();
 }
 
@@ -47,7 +62,7 @@ String selectionLines(RenderObject root) {
 /// its place. Flutter cuts a paragraph's selection at its widget spans, and
 /// a span's text (a file's link) is a paragraph of its own under this one:
 /// read one by one, a link's name went after its line.
-String _selectedIn(RenderParagraph paragraph) {
+String selectedIn(RenderParagraph paragraph) {
   final all = paragraph.text.toPlainText(includeSemanticsLabels: false);
   // The only way to a paragraph's selection from outside it.
   // ignore: invalid_use_of_visible_for_testing_member
@@ -72,7 +87,7 @@ String _selectedIn(RenderParagraph paragraph) {
 /// The selected text of the paragraphs under [object], run together: a
 /// widget span's, which sits within a line.
 String _selectedUnder(RenderObject object) {
-  if (object is RenderParagraph) return _selectedIn(object);
+  if (object is RenderParagraph) return selectedIn(object);
   final out = StringBuffer();
   object.visitChildren((child) => out.write(_selectedUnder(child)));
   return out.toString();

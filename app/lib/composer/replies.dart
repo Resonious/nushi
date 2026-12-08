@@ -9,6 +9,7 @@ import 'package:nushi/settings/settings.dart';
 import 'package:nushi/spelling/spell_check.dart';
 import 'package:nushi/spelling/spell_field.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/copy_selection.dart';
 
 /// A reply to a part of the transcript: the quoted text, and what the user
 /// says about it (either may be empty, not both); `from` says whose the
@@ -143,11 +144,14 @@ class QuoteBlock extends StatelessWidget {
         color: t.quote,
         borderRadius: BorderRadius.circular(NushiTheme.control),
       ),
-      child: Text(
-        text,
-        maxLines: maxLines,
-        overflow: maxLines == null ? null : TextOverflow.ellipsis,
-        style: theme.ui(band ? t.userBandMuted : t.textMuted, size: size),
+      // A copy as Markdown writes it quoted.
+      child: QuoteMark(
+        child: Text(
+          text,
+          maxLines: maxLines,
+          overflow: maxLines == null ? null : TextOverflow.ellipsis,
+          style: theme.ui(band ? t.userBandMuted : t.textMuted, size: size),
+        ),
       ),
     );
   }
