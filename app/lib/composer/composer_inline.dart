@@ -36,40 +36,85 @@ class _Line {
     _emphasis(content, to, _merged(code, links));
   }
 
-  /// Inline code from [at]: a single backtick, its text, a single backtick,
-  /// as `codeRuns` always read it. A backslash makes an opening one text;
-  /// in code a backslash is text, so it can't keep a closing one open.
+  /// Inline code from [at], as CommonMark reads it on one line: a run of
+  /// backticks opens, the next run just as long closes, and one space
+  /// inside each end, when both have one and there's more than spaces,
+  /// goes with the markers. A backslash before a run makes it text, as the
+  /// transcript's parser reads it; in code a backslash is text, so it
+  /// can't keep a closing run open. Each length's runs are looked through
+  /// once, so a line of runs that never close stays linear.
   List<_Region> _code(int at) {
-    final found = <_Region>[];
+    final starts = <int>[];
+    final lengths = <int>[];
+    final escaped = <bool>[];
     var i = at;
     while (i < to) {
       final c = t.codeUnitAt(i);
-      if (c == _backslash) {
-        i += i + 1 < to && _isPunct(t.codeUnitAt(i + 1)) ? 2 : 1;
+      final escapes =
+          c == _backslash && i + 1 < to && _isPunct(t.codeUnitAt(i + 1));
+      if (escapes && t.codeUnitAt(i + 1) != _tick) {
+        i += 2;
         continue;
       }
-      if (c != _tick) {
+      final from = escapes ? i + 1 : i;
+      if (t.codeUnitAt(from) != _tick) {
         i++;
         continue;
       }
-      final run = _runEnd(i, _tick);
-      if (run - i != 1) {
-        i = run;
-        continue;
-      }
-      var k = run;
-      while (k < to && t.codeUnitAt(k) != _tick) {
+      final run = _runEnd(from, _tick);
+      starts.add(from);
+      lengths.add(run - from);
+      escaped.add(escapes);
+      i = run;
+    }
+    final found = <_Region>[];
+    if (starts.length < 2) return found;
+    final ofLength = <int, List<int>>{};
+    for (var r = 0; r < starts.length; r++) {
+      (ofLength[lengths[r]] ??= []).add(r);
+    }
+    final looked = <int, int>{}; // each length's next run to look at
+    var r = 0;
+    while (r < starts.length) {
+      final n = lengths[r];
+      final same = ofLength[n]!;
+      var k = looked[n] ?? 0;
+      while (k < same.length && same[k] <= r) {
         k++;
       }
-      if (k >= to) break; // no backtick left on the line
-      final closing = _runEnd(k, _tick);
-      if (closing - k == 1) {
-        out.add((kind: MarkKind.code, start: i, end: k + 1, open: 1, close: 1));
-        found.add((start: i, end: k + 1));
+      looked[n] = k;
+      if (escaped[r] || k >= same.length) {
+        r++;
+        continue;
       }
-      i = closing;
+      final close = same[k];
+      final (start, end) = (starts[r], starts[close] + n);
+      final pad = _padded(start + n, end - n) ? 1 : 0;
+      out.add((
+        kind: MarkKind.code,
+        start: start,
+        end: end,
+        open: n + pad,
+        close: n + pad,
+      ));
+      found.add((start: start, end: end));
+      r = close + 1;
     }
     return found;
+  }
+
+  /// Whether code's text from [from] to [to] has a space at each end and
+  /// something other than spaces: CommonMark strips one space each side.
+  bool _padded(int from, int to) {
+    if (to - from < 2 ||
+        t.codeUnitAt(from) != _space ||
+        t.codeUnitAt(to - 1) != _space) {
+      return false;
+    }
+    for (var i = from; i < to; i++) {
+      if (t.codeUnitAt(i) != _space) return true;
+    }
+    return false;
   }
 
   /// `[text](url)` links from [at], outside [code]: no bracket inside the

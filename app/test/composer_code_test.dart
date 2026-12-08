@@ -83,14 +83,17 @@ void main() {
   setUpAll(loadFonts);
 
   group('code is', () {
-    test('a closed pair of single backticks on one line', () {
+    test('a run of backticks and the next run as long, on one line', () {
       expect(_code('run `make check` and `go vet`'), [
         '`make check`',
         '`go vet`',
       ]);
       expect(_code('an open `one'), isEmpty);
       expect(_code('across `two\nlines`'), isEmpty);
-      expect(_code('empty `` and ``double`` and ```triple```'), isEmpty);
+      expect(_code('empty `` and ``double`` and ```triple```'), [
+        '`` and ``',
+        '```triple```',
+      ]);
     });
 
     test('a fenced block from fence line to fence line, inline code in it '

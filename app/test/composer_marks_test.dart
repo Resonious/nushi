@@ -27,6 +27,29 @@ void main() {
     ('strike', 'was ~~old~~ new', ['strike ~~|old|~~']),
     ('one tilde is text', 'about ~5 or ~6~', []),
     ('inline code', 'run `make` now', ['code `|make|`']),
+    ('double backticks hold markers', '``**x**`` y', ['code ``|**x**|``']),
+    (
+      'a backtick in double ones, a space each side',
+      'a `` `b` `` c',
+      ['code `` |`b`| ``'],
+    ),
+    ('a lone backtick in double ones', '``a ` b``', ['code ``|a ` b|``']),
+    (
+      'a run closes only on one as long',
+      'x ```a`` b``` y',
+      ['code ```|a`` b|```'],
+    ),
+    (
+      'one space is kept, not stripped',
+      '`  ` and ` a`',
+      ['code `|  |`', 'code `| a|`'],
+    ),
+    ('an escaped run opens nothing', r'\``x` y', []),
+    (
+      'a backslash in code is text',
+      r'`a\` *b*',
+      [r'code `|a\|`', 'italic *|b|*'],
+    ),
     (
       'link',
       'see [the guide](https://example.com/a_b_c) first',
@@ -125,7 +148,9 @@ void main() {
     final watch = Stopwatch()..start();
     expect(markRuns(open), isEmpty);
     expect(markRuns('[a](b ' * 50000), isEmpty);
-    expect(markRuns('`a ``' * 50000), isEmpty);
+    // Runs of backticks each of its own length: none closes.
+    final ticks = [for (var n = 1; n <= 600; n++) '`' * n].join('a');
+    expect(markRuns(ticks), isEmpty);
     expect(watch.elapsedMilliseconds, lessThan(2000));
   });
 }

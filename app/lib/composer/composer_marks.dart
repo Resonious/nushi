@@ -4,7 +4,8 @@ import 'package:nushi/composer/composer_inline.dart';
 
 /// What a stretch of the composer's text is, as Markdown reads it.
 enum MarkKind {
-  /// Inline code: a closed pair of single backticks on one line.
+  /// Inline code: a run of backticks and the next run as long, on one
+  /// line.
   code,
 
   /// A fenced block, from its opening fence's line to its closing one.
