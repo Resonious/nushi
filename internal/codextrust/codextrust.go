@@ -127,7 +127,7 @@ func configRuns(path string, b []byte) []model.FolderRun {
 			Helper  string   `toml:"http_headers_helper"`
 		} `toml:"mcp_servers"`
 		Env struct {
-			Set map[string]any `toml:"set"`
+			Set map[string]toml.Primitive `toml:"set"` // only the names are shown
 		} `toml:"shell_environment_policy"`
 	}
 	if _, err := toml.Decode(string(b), &cfg); err != nil {

@@ -119,3 +119,13 @@ func TestTheKeyCoversWhatTheCardShows(t *testing.T) {
 		testcheck.NoErr(t, os.Remove(odd))
 	}
 }
+
+// The environment a config gives commands shows by its names alone,
+// whatever each value is.
+func TestConfigEnvironmentNames(t *testing.T) {
+	body := "[shell_environment_policy.set]\nZETA = \"1\"\nALPHA = 2\nMID = [\"a\"]\n[shell_environment_policy.set.NESTED]\nx = true\n"
+	runs := configRuns("/c.toml", []byte(body))
+	if len(runs) != 1 || runs[0].What != "Environment for commands" || runs[0].Command != "ALPHA MID NESTED ZETA" {
+		t.Fatalf("%+v", runs)
+	}
+}
