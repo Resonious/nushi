@@ -10,8 +10,9 @@ A **skill** is a short set of instructions an agent picks up when a task needs i
 ## See an agent's skills
 
 1. Go to **Settings › Skills**.
-2. Next to **For**, pick the agent. It starts on the chat's agent, or with no chat on the agent a new chat would use. Next to **in**, pick the folder.
-3. Skills are grouped: **Yours** (every folder), **This project**, **Shared**, and the agent's own. Claude also shows **Built in**, a group for each plugin, and **Plugins**.
+2. Click the agent's tab under the title. The tabs show the agents installed on this Mac. The page starts on the chat's agent, or with no chat on the agent a new chat would use. When the tabs don't all fit, the last ones are under **More**.
+3. Click the folder bar under the tabs to pick the folder.
+4. Skills are grouped: **Yours** (every folder), **This project**, **Shared**, and the agent's own. Claude also shows **Built in**, a group for each plugin, and **Plugins**.
 
 Each skill shows its description and roughly how many tokens it adds to every chat. Type in the search box to filter the list.
 
@@ -40,7 +41,7 @@ Click **New skill…**. Nushi opens a new chat with the picked agent and puts a 
 ## See MCP servers
 
 1. Go to **Settings › MCP servers**.
-2. Next to **In**, pick the folder.
+2. Click the folder bar under the title to pick the folder.
 3. Claude's servers are grouped by where they're saved: **User** (yours, every folder), **Project** (the repository's, shared with everyone on it), **Local** (yours, this project only), **Plugins** and **claude.ai**. Ante's and PiG's servers have their own lists. PiG's are **User** (yours) and **Project** (this folder's `.pig/mcp.json`). Nushi writes PiG's files only when you change something here.
 
 Each agent's servers sit under its own header: its icon, its name and how many servers it has. Click the header to fold that agent's servers away, and again to show them. The header stays where it is, even at the bottom of the page. Nushi remembers which agents you folded. A folded agent still shows a problem in its header, such as **1 failed**, **2 need login**, **1 waiting for approval**, **Folder not trusted** or **Couldn’t check**. In a narrow window the last ones share one pill, such as **2 more**: hover over it to see them.

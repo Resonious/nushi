@@ -6,7 +6,7 @@ import 'package:nushi/agents/mcp/mcp_actions.dart';
 import 'package:nushi/agents/mcp/mcp_agent.dart';
 import 'package:nushi/agents/mcp/mcp_form.dart';
 import 'package:nushi/agents/mcp/mcp_servers.dart';
-import 'package:nushi/agents/scope_line.dart';
+import 'package:nushi/agents/scope_bar.dart';
 import 'package:nushi/controls/menu.dart';
 import 'package:nushi/controls/widgets.dart';
 import 'package:nushi/daemon/daemon.dart';
@@ -15,12 +15,12 @@ import 'package:nushi/gen/nushi/v1/nushi.pb.dart';
 import 'package:nushi/settings/settings_rows.dart';
 import 'package:nushi/theme/theme.dart';
 
-/// Settings › MCP servers: a folder picker, then the servers of each agent
-/// the daemon says Nushi reads them for (Agent.mcp), in the groups its
-/// McpShape offers (Claude's user, project and local; Ante's yours only;
-/// PiG's yours and the folder's own), each with its state, transport and
-/// command or URL (secrets masked). "Reading…" until the daemon has
-/// listed its agents.
+/// Settings › MCP servers: the folder's path bar, then the servers of
+/// each agent the daemon says Nushi reads them for (Agent.mcp), in the
+/// groups its McpShape offers (Claude's user, project and local; Ante's
+/// yours only; PiG's yours and the folder's own), each with its state,
+/// transport and command or URL (secrets masked). "Reading…" until the
+/// daemon has listed its agents.
 class McpView extends StatelessWidget {
   const new({required this.daemon, required this.folder, super.key});
 
@@ -109,8 +109,8 @@ class _Lists extends StatelessWidget {
               ),
           ],
           children: [
-            ScopeLine(daemon: daemon, folder: folder, onFolder: daemon.showMcp),
-            const SizedBox(height: 12),
+            ScopeBar(daemon: daemon, folder: folder, onFolder: daemon.showMcp),
+            const SizedBox(height: 8),
             // Each agent's part, even one alone: whose servers these
             // are. One alone doesn't fold: it's all the page holds.
             for (final (i, list) in lists.indexed)
