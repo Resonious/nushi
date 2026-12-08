@@ -81,6 +81,7 @@ void main() {
                 maxLines: 2,
               ),
               QuoteBlock('```sh\nmake lint\n```\n\nThen more.', maxLines: 1),
+              QuoteBlock(_image, maxLines: 1),
             ],
           ),
         ),
@@ -98,6 +99,7 @@ void main() {
     final code = tester.widget<Text>(find.textContaining('make lint'));
     expect(code.data, 'make lint Then more.');
     expect(code.maxLines, 1);
+    expect(find.text('See [image: a dot] here'), findsOne);
   });
 
   for (final size in const [Size(1700, 1000), Size(720, 900)]) {

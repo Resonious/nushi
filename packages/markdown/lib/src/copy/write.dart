@@ -102,11 +102,29 @@ bool _showsLinesAs(String written, String shown) {
 }
 
 /// The words [markdown] shows, on one line: a bullet as `•`, a code
-/// block as its code, an image or other widget as nothing; for a preview
-/// cut to a few lines.
-String markdownWords(String markdown, {bool lineBreaks = false}) => _squeezed(
-  SlotText.of(markdown, MarkdownConfig(lineBreaks: lineBreaks)).text,
-);
+/// block as its code, an image as `[image: its alt]`, another widget as
+/// nothing; for a preview cut to a few lines.
+String markdownWords(String markdown, {bool lineBreaks = false}) {
+  final body = SlotText.of(markdown, MarkdownConfig(lineBreaks: lineBreaks));
+  final images = <(Extent, String)>[];
+  void visit(md.Node n) {
+    if (n is! md.Element) return;
+    final x = body.extentOf(n);
+    if ((n.tag == 'img' || n.tag == htmlImageTag) && x != null) {
+      final alt = n.attributes['alt'] ?? '';
+      final src = n.attributes['src'] ?? '';
+      images.add((x, '[image: ${alt.isEmpty ? src : alt}]'));
+    }
+    n.children?.forEach(visit);
+  }
+
+  body.nodes.forEach(visit);
+  var text = body.text;
+  for (final (x, words) in images.reversed) {
+    text = text.replaceRange(x.start, x.end, ' $words ');
+  }
+  return _squeezed(text);
+}
 
 bool _isSpace(int c) => c == 0x20 || c == 0x09 || c == 0x0A;
 
