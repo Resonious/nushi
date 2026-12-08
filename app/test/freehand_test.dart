@@ -38,7 +38,7 @@ void main() {
       }
     }
     expect(agentWords('freehand').command, 'freehand');
-    expect(agentWords('freehand').mcpCommand, '/mcp');
+    expect(agentWords('freehand').mcpCommand, isNull); // none recorded
   });
 
   testWidgets('AgentMark draws Freehand’s bundled mark, not a monogram', (

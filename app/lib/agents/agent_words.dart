@@ -31,7 +31,7 @@ AgentWords agentWords(String agent) => switch (agent) {
     command: 'pig',
   ),
   'freehand' => (
-    mcpCommand: '/mcp',
+    mcpCommand: null,
     pluginCommand: null,
     builtInSetting: null,
     mcpProjectFile: null,
