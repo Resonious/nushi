@@ -64,9 +64,9 @@ type opened struct {
 	agent  Agent
 	sid    string
 	config []model.ConfigOption
-	images bool                                  // the agent takes images in prompts
-	load   bool                                  // and reopens sessions
-	forkAt func(messageID string) map[string]any // and forks sessions at a message
+	images bool                        // the agent takes images in prompts
+	load   bool                        // and reopens sessions
+	forkAt func(messageID string) Meta // and forks sessions at a message
 }
 
 // openSession launches an agent and opens a session in folder: a new one,
@@ -107,7 +107,7 @@ func (c *chat) openSession(ctx context.Context, sid, folder string, fork bool, a
 	case fork && at != "" && o.forkAt == nil:
 		err = errors.New("the agent can't fork at a message")
 	case fork:
-		var meta map[string]any
+		var meta Meta
 		if at != "" {
 			meta = o.forkAt(at)
 		}
@@ -149,7 +149,7 @@ func (c *chat) newSession(ctx context.Context, agent Agent, folder string) (stri
 // a copy of the whole conversation, or as meta asks (see Forker).
 // It goes on when ctx ends (the app went): a fork the agent made would be
 // a copy of the conversation nobody knows of.
-func (c *chat) forkSession(ctx context.Context, agent Agent, sid, folder string, meta map[string]any) (string, []model.ConfigOption, error) {
+func (c *chat) forkSession(ctx context.Context, agent Agent, sid, folder string, meta Meta) (string, []model.ConfigOption, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
 	resp, err := agent.ForkSession(ctx, &acp.ForkSessionRequest{SessionID: acp.SessionID(sid), Cwd: folder, Meta: c.sessionMeta(meta), MCPServers: c.mcpServers()})
@@ -162,7 +162,7 @@ func (c *chat) forkSession(ctx context.Context, agent Agent, sid, folder string,
 // sessionMeta is a session request's _meta: the harness's (SessionMeta,
 // and UltracodeMeta merged in when the chat has Ultracode on), with also's
 // keys.
-func (c *chat) sessionMeta(also map[string]any) map[string]any {
+func (c *chat) sessionMeta(also Meta) Meta {
 	meta := c.kind.SessionMeta
 	if c.ultracode.Load() {
 		meta = merged(meta, c.kind.UltracodeMeta)
@@ -175,16 +175,17 @@ func (c *chat) sessionMeta(also map[string]any) map[string]any {
 	return meta
 }
 
-// merged is a and b in a new map, maps in both merged key by key, b's
+// merged is a and b in a new map, objects in both (as Meta, which a
+// harness's SessionMeta and UltracodeMeta nest) merged key by key, b's
 // values winning otherwise.
-func merged(a, b map[string]any) map[string]any {
+func merged(a, b Meta) Meta {
 	out := maps.Clone(a)
 	if out == nil {
-		out = map[string]any{}
+		out = Meta{}
 	}
 	for k, v := range b {
-		am, aok := out[k].(map[string]any)
-		bm, bok := v.(map[string]any)
+		am, aok := out[k].(Meta)
+		bm, bok := v.(Meta)
 		if aok && bok {
 			out[k] = merged(am, bm)
 		} else {

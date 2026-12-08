@@ -18,7 +18,7 @@ type Meter interface {
 
 // usageMetaLocked takes what a usage report's _meta says: the model, and
 // the account's limits, which go to the meter at once.
-func (c *chat) usageMetaLocked(meta map[string]any) {
+func (c *chat) usageMetaLocked(meta Meta) {
 	r := c.kind.usageReader
 	if r == nil || len(meta) == 0 {
 		return

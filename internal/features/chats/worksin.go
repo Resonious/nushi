@@ -18,7 +18,7 @@ import (
 // The item only offers Move chat here, which the user presses and which
 // takes the path as any folder the user picks (ADR 0150,
 // docs/security/git.md).
-func (c *chat) worksInLocked(it *model.Item, meta map[string]any) {
+func (c *chat) worksInLocked(it *model.Item, meta Meta) {
 	if c.kind.workReader == nil || it.Parent != "" {
 		return
 	}

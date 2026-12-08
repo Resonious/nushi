@@ -39,7 +39,7 @@ func isServerTool(it model.Item) bool {
 // saved before Nushi kept them (API 140), from its title and tool alone.
 // Only those, and a call's kind with them, are taken: the rest of what the
 // reader does belongs to a call's updates, not to this.
-func (c *chat) mcpLocked(it *model.Item, meta map[string]any, input json.RawMessage) {
+func (c *chat) mcpLocked(it *model.Item, meta Meta, input json.RawMessage) {
 	if c.kind.toolReader == nil || it.MCPServer != "" {
 		return
 	}

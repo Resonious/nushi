@@ -355,7 +355,7 @@ func (c *chat) agentNoticeLocked(n model.AgentNotice) {
 // toolCallLocked adds what the agent tells of a tool call beyond ACP (see
 // ToolReader), and where the main agent works once it completes (see
 // worksInLocked).
-func (c *chat) toolCallLocked(it *model.Item, meta map[string]any, input json.RawMessage) (ownText bool) {
+func (c *chat) toolCallLocked(it *model.Item, meta Meta, input json.RawMessage) (ownText bool) {
 	own := c.kind.toolReader != nil && c.kind.toolReader.ToolCall(it, meta, input)
 	c.worksInLocked(it, meta)
 	return own

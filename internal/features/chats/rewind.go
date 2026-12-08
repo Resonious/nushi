@@ -53,7 +53,7 @@ func (s *Service) Rewind(ctx context.Context, chatID, itemID string) (model.Mess
 	var msg model.Message
 	var agent Agent
 	var sid, folder, at string
-	var forkAt func(string) map[string]any
+	var forkAt func(string) Meta
 	err = func() error {
 		c.mu.Lock()
 		defer c.mu.Unlock()

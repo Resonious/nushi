@@ -26,7 +26,7 @@ type Harness interface {
 // messages (its ACP messageId), the message included; nil when the agent
 // can't.
 type Forker interface {
-	ForkAt(init *acp.InitializeResponse) func(messageID string) map[string]any
+	ForkAt(init *acp.InitializeResponse) func(messageID string) Meta
 }
 
 // ToolReader reads more of a tool call than ACP says: ToolCall adds what its
@@ -34,7 +34,7 @@ type Forker interface {
 // whether it is a subagent's report, its command's output); ownText says it
 // set the call's text, so the call's content isn't its output.
 type ToolReader interface {
-	ToolCall(it *model.Item, meta map[string]any, input json.RawMessage) (ownText bool)
+	ToolCall(it *model.Item, meta Meta, input json.RawMessage) (ownText bool)
 }
 
 // DefaultReader says a config value is the agent's "use the default" choice.
@@ -52,7 +52,7 @@ type Transcript interface {
 	// Notice reads a message chunk that is a notice of the agent's own,
 	// not its model's words (Claude Code's, which it sends as agent text):
 	// it shows as a notice line, not in a message.
-	Notice(meta map[string]any, text string) (model.AgentNotice, bool)
+	Notice(meta Meta, text string) (model.AgentNotice, bool)
 	// Interrupted says a replayed user message's text is the agent's mark
 	// of a turn the user stopped, not the user's words: it's left out, as
 	// the chat's own notice says the turn stopped.
@@ -71,18 +71,18 @@ type Transcript interface {
 type UsageReader interface {
 	// UsageModel is the model a usage report's _meta names; "" when it
 	// names none.
-	UsageModel(meta map[string]any) string
+	UsageModel(meta Meta) string
 	// Limits are the account limits a usage report's _meta carries, as the
 	// agent reported them (Agent and Seen left to the chat); none when it
 	// carries none.
-	Limits(meta map[string]any) []model.Limit
+	Limits(meta Meta) []model.Limit
 }
 
 // Subagents tells of the agent's subagents.
 type Subagents interface {
 	// Parent reads the subagent tool call an update comes from, from its
 	// _meta.
-	Parent(meta map[string]any) string
+	Parent(meta Meta) string
 }
 
 // SubagentOutput reads what a subagent call's output tells of its
@@ -156,7 +156,7 @@ type BackgroundTasks interface {
 	// says nothing of a task. Once heard, it is the source of truth for
 	// whether the command or the run goes on (ADR 0130, ADR 0127), and an
 	// update that carries only it is no step of the agent's work.
-	Task(meta map[string]any) (t model.TaskUpdate, ok bool)
+	Task(meta Meta) (t model.TaskUpdate, ok bool)
 	// RunsBackgroundCommand says a process the agent runs (its command
 	// line) is the shell running the command of call, a tool call that left
 	// it running in the background: the follower then knows the command
@@ -191,7 +191,7 @@ type WorkReader interface {
 	// WorksIn reads it from an update of a tool call (its _meta): the
 	// worktree, or a zero one for the session's folder; ok is false for an
 	// update that says nothing of it, and for a call that failed.
-	WorksIn(meta map[string]any) (to model.AgentWorktree, ok bool)
+	WorksIn(meta Meta) (to model.AgentWorktree, ok bool)
 }
 
 // ReadOnly is an agent with a mode that can't change anything. Its name is
@@ -327,5 +327,5 @@ type MessageDater interface {
 // begins with thinking tells it on its thought), for restoreLocked
 // (ADR 0076).
 type SentReader interface {
-	Sent(meta map[string]any) time.Time
+	Sent(meta Meta) time.Time
 }
