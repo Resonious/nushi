@@ -179,6 +179,19 @@ func change(edit func(map[string]json.RawMessage) error) error {
 	})
 }
 
+// serverConfig is a server's config as normalize reads and writes it:
+// JSON with any key Ante takes, all of which must reach Ante's file as
+// they came, and as encoding/json has always written them from a decoded
+// object (keys sorted, numbers and text written anew), so it stays an
+// open object. Its keys are only tested, dropped and read as text (text).
+type serverConfig map[string]any
+
+// text is the string under key, "" when key holds none.
+func (c serverConfig) text(key string) string {
+	s, _ := c[key].(string)
+	return s
+}
+
 // normalize is a server's config as Ante takes it: "type" (Nushi's and
 // Claude's word) dropped with "transport", so Ante infers it from the
 // command or URL; exactly one of them. A type that is the config's own
@@ -188,7 +201,7 @@ func change(edit func(map[string]json.RawMessage) error) error {
 // is refused. A null key is left out, as unset:
 // Ante writes null for every key it knows that a server hasn't.
 func normalize(config string) (json.RawMessage, error) {
-	var cfg map[string]any
+	var cfg serverConfig
 	if err := json.Unmarshal([]byte(config), &cfg); err != nil || cfg == nil {
 		return nil, errors.New("the config isn't a JSON object")
 	}
@@ -199,7 +212,7 @@ func normalize(config string) (json.RawMessage, error) {
 	}
 	if t, ok := cfg["type"]; ok {
 		delete(cfg, "type")
-		own, _ := cfg["transport"].(string)
+		own := cfg.text("transport")
 		switch {
 		case own != "" && t == own: // Ante's own transport, which shown kept as the type
 		case t == "sse":
@@ -265,7 +278,7 @@ func jsonEmpty(v json.RawMessage) bool {
 	if json.Unmarshal(v, &a) == nil && len(a) == 0 {
 		return true
 	}
-	var m map[string]any
+	var m map[string]json.RawMessage
 	return json.Unmarshal(v, &m) == nil && len(m) == 0
 }
 
