@@ -27,6 +27,10 @@ const _nestedNumbers = '''
 3. Gamma step
 ''';
 
+const _footnoteApart =
+    'Ferns like shade.[^shade]\n\nMore words after.\n\n'
+    '[^shade]: Mostly in spring.\n';
+
 void main() {
   testRows([
     // The reported case, its bullet taken too.
@@ -200,6 +204,18 @@ void main() {
       '[[Ferns like shade.1\n1. Mostly in spring.]]',
       'Ferns like shade.[^shade]\n\n[^shade]: Mostly in spring.',
       roundTrip: false,
+    ),
+    row(
+      'A footnote definition without its reference: as it showed, numbered',
+      _footnoteApart,
+      'More [[words after.\n1. Mostly]] in spring',
+      'words after.\n\n1. Mostly',
+    ),
+    row(
+      'A footnote definition alone, its number taken',
+      _footnoteApart,
+      '[[1. Mostly in spring.]]',
+      '1. Mostly in spring.',
     ),
     row(
       'Inside a footnote definition',

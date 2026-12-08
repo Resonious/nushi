@@ -155,9 +155,15 @@ extension on _Writer {
         : null;
     final String marker;
     final int indent;
-    if (body.parentOf(list)?.tag == 'section') {
-      final id = li.attributes['id'] ?? '';
-      marker = '[^${Uri.decodeComponent(id.replaceFirst('fn-', ''))}]: ';
+    final label = body.parentOf(list)?.tag == 'section'
+        ? Uri.decodeComponent(
+            (li.attributes['id'] ?? '').replaceFirst('fn-', ''),
+          )
+        : null;
+    // A footnote's definition shows only beside its reference: without
+    // one in the copy it is written as it showed, a numbered item.
+    if (label != null && _referenced(label)) {
+      marker = '[^$label]: ';
       indent = 4;
     } else if (list.tag == 'ol') {
       final glyph = body.glyphOf(li)!;
@@ -168,6 +174,25 @@ extension on _Writer {
       indent = 2;
     }
     return _prefixed(content, marker, ' ' * indent).trimRight();
+  }
+
+  /// Whether the selection takes a reference to footnote [label].
+  bool _referenced(String label) {
+    var found = false;
+    void visit(md.Node n) {
+      if (found || n is! md.Element) return;
+      if (n.tag == 'sup' &&
+          n.attributes['class'] == 'footnote-ref' &&
+          _footnoteLabel(n) == label &&
+          touches(body.extentOf(n))) {
+        found = true;
+        return;
+      }
+      n.children?.forEach(visit);
+    }
+
+    body.nodes.forEach(visit);
+    return found;
   }
 
   /// The items whose markers are written: every touched one once the
