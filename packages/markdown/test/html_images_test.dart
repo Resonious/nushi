@@ -44,6 +44,31 @@ Future<List<(String, String?)>> _show(
 }
 
 void main() {
+  testWidgets("an image its builder shows as words takes the body's muted "
+      'style, as one the package shows itself', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StreamingMarkdown(
+            'See ![diagram](docs/plan.png) for details.',
+            style: _style,
+            streaming: false,
+            imageBuilder: (uri, alt) => Text('[image: $alt]'),
+          ),
+        ),
+      ),
+    );
+    final words = tester.widget<RichText>(
+      find.descendant(
+        of: find.byType(MarkdownAtom),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(words.text.toPlainText(), '[image: diagram]');
+    expect(words.text.style?.fontSize, 13.5);
+    expect(words.text.style?.color, Colors.grey);
+  });
+
   testWidgets('an <img> in a line and in a heading is an image', (
     tester,
   ) async {

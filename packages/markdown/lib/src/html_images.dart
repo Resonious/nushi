@@ -100,7 +100,11 @@ class _HtmlImageBuilder extends MarkdownElementBuilder {
       element,
       child: uri == null
           ? Text('[image: $alt]', style: style)
-          : image(uri, alt.isEmpty ? null : alt),
+          // Words the builder shows it as take the line's style.
+          : DefaultTextStyle.merge(
+              style: style,
+              child: image(uri, alt.isEmpty ? null : alt),
+            ),
     );
     final w = _length(a['width']);
     final h = _length(a['height']);

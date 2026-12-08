@@ -350,15 +350,14 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
         if (href != null) onTapLink?.call(href, text);
       },
       // Its own run in the line, not merged into the line's text: what
-      // shows of an image is never matched as prose.
+      // shows of an image is never matched as prose. Words a builder
+      // shows it as take the body's muted style, as the line's text did.
       imageBuilder: (uri, title, alt) => MarkdownAtom(
         imageAtom(uri, title, alt),
-        child:
-            imageBuilder?.call(uri, alt) ??
-            Text(
-              '[image: ${alt ?? uri}]',
-              style: body.copyWith(color: s.muted),
-            ),
+        child: DefaultTextStyle.merge(
+          style: body.copyWith(color: s.muted),
+          child: imageBuilder?.call(uri, alt) ?? Text('[image: ${alt ?? uri}]'),
+        ),
       ),
       styleSheet: MarkdownStyleSheet(
         p: body,
