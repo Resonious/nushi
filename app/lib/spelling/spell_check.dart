@@ -33,8 +33,9 @@ String _checked(String text) {
 /// flagged words with a dotted underline. Flagged words come from the
 /// [SpellCheck] on it; a controller because they depend on the caret too,
 /// which `TextField`'s own spell check doesn't look at (ADR 0083). It draws
-/// its code in the code font too ([codePaints]). With neither it builds
-/// what any controller does.
+/// its Markdown too ([markPaints]): code in the code font, bold, italic,
+/// strike, links and line prefixes, their markers hidden or muted (ADR
+/// 0160). With neither it builds what any controller does.
 class ComposerText extends TextEditingController {
   /// The spell check of the box showing this, if one does.
   SpellCheck? spell;
@@ -65,16 +66,35 @@ class ComposerText extends TextEditingController {
     return true;
   }
 
-  List<CodeSpan> _code = const [];
-  String? _codeText;
+  List<MarkSpan> _markdown = const [];
+  List<MarkSpan> _code = const [];
+  String? _markdownText;
 
-  /// The code in the text ([codeRuns]), found again only when it changes.
-  List<CodeSpan> get code {
-    if (_codeText != text) {
-      _codeText = text;
-      _code = codeRuns(text);
-    }
+  /// The Markdown in the text ([markRuns]), read again only when it
+  /// changes: once a change, however often the caret moves.
+  List<MarkSpan> get markdown {
+    _read();
+    return _markdown;
+  }
+
+  /// The code in the text ([codeRuns]), as [markdown] finds it.
+  List<MarkSpan> get code {
+    _read();
     return _code;
+  }
+
+  final _paints = KeptPaints();
+
+  /// Whether the text's Markdown is drawn: off only to set a render of the
+  /// same text drawn plain beside it.
+  @visibleForTesting
+  bool drawsMarkdown = true;
+
+  void _read() {
+    if (_markdownText == text) return;
+    _markdownText = text;
+    _markdown = markRuns(text);
+    _code = codeOf(_markdown);
   }
 
   @override
@@ -84,7 +104,8 @@ class ComposerText extends TextEditingController {
     TextStyle? style,
   }) {
     if (commandMode) return commandSpan(context, text, style);
-    if (marks.isEmpty && code.isEmpty) {
+    final markdown = drawsMarkdown ? this.markdown : const <MarkSpan>[];
+    if (marks.isEmpty && markdown.isEmpty) {
       return super.buildTextSpan(
         context: context,
         style: style,
@@ -105,7 +126,7 @@ class ComposerText extends TextEditingController {
         ? value.composing
         : null;
     return paintedSpan(text, style, [
-      codePaints(code, base, theme, selection: selection),
+      _paints.of(markdown, base, theme, selection),
       [
         for (final m in marks)
           if (composing == null ||
