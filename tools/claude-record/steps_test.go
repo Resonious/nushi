@@ -249,7 +249,7 @@ func TestGitStepAndCwd(t *testing.T) {
 	}
 	p.ids = map[string]string{"s1": "sid-1"}
 	s := step{Load: "s1", Cwd: ".worktrees/side"}
-	_, params, err := p.build(&s)
+	_, params, err := p.build(t.Context(), &s)
 	if err != nil {
 		t.Fatal(err)
 	}

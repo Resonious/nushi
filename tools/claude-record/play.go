@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/afrase/acp-go/steering"
 	acp "github.com/afrase/acp-go/unstable"
 
 	"github.com/afrase/nushi/internal/claude"
@@ -149,7 +150,7 @@ func (p *player) step(ctx context.Context, s *step) error {
 		}
 		return p.c.notify(s.Notify, params)
 	}
-	method, params, err := p.build(s)
+	method, params, err := p.build(ctx, s)
 	if err != nil {
 		return err
 	}
@@ -228,7 +229,7 @@ func (p *player) name(s *step, m msg) error {
 
 // build is a request step's method and params: Nushi's, as
 // internal/features/chats sends them, for the named verbs.
-func (p *player) build(s *step) (string, any, error) {
+func (p *player) build(ctx context.Context, s *step) (string, any, error) {
 	meta, err := p.meta(s.Meta)
 	if err != nil {
 		return "", nil, err
@@ -285,33 +286,31 @@ func (p *player) build(s *step) (string, any, error) {
 	case "prompt":
 		return "session/prompt", acp.PromptRequest{SessionID: id, Prompt: text(s.Prompt)}, nil
 	case "steer":
-		// As acp-go's steering.Steer asks, which Nushi uses.
-		return "_session/steering", steerRequest{Meta: steerMeta{Steering: idleBehavior{"promptRequired"}}, Prompt: text(s.Steer), SessionID: id}, nil
+		return steering.Method, steerRequest(ctx, id, text(s.Steer)), nil
 	default: // request
 		params, err := p.params(s.Params)
 		return s.Request, params, err
 	}
 }
 
-// steerRequest is _session/steering's params, as acp-go's steering.Steer
-// sends them, which Nushi uses; fields in their keys' sorted order, the
-// order the recorder has always sent them in.
-type steerRequest struct {
-	Meta      steerMeta          `json:"_meta"`
-	Prompt    []acp.ContentBlock `json:"prompt"`
-	SessionID acp.SessionID      `json:"sessionId"`
+// steerRequest is _session/steering's params exactly as acp-go's
+// steering.Steer, which Nushi uses, sends them: Steer itself is run on a
+// caller that keeps its params rather than sending them, so the recorder
+// sends what Nushi would, from one place.
+func steerRequest(ctx context.Context, id acp.SessionID, prompt []acp.ContentBlock) any {
+	var c paramsOf
+	_, _ = steering.Steer(ctx, &c, string(id), prompt) // paramsOf's Call never fails
+	return c.params
 }
 
-// steerMeta asks the agent to leave a message for no running turn to the
-// client.
-type steerMeta struct {
-	Steering idleBehavior `json:"steering"`
-}
+// paramsOf is a steering.Caller that keeps a call's params and sends
+// nothing.
+type paramsOf struct{ params any }
 
-// idleBehavior is what the agent does with a message for no running
-// turn: "promptRequired" leaves it to the client.
-type idleBehavior struct {
-	IdleBehavior string `json:"idleBehavior"`
+// Call keeps params.
+func (c *paramsOf) Call(_ context.Context, _ string, params, _ any) error {
+	c.params = params
+	return nil
 }
 
 // object is a JSON object of any shape, as encoding/json decodes one: a
