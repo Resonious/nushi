@@ -28,8 +28,16 @@ List<SlotMatch>? matchSlots(RenderMarkdownSource source, List<Slot> slots) {
   final out = <SlotMatch>[];
   var next = 0;
   var ok = true;
+  // A rule lays out nothing selectable.
+  void skipRules() {
+    while (next < slots.length && slots[next] is RuleSlot) {
+      next++;
+    }
+  }
+
   void visit(RenderObject o) {
     if (!ok) return;
+    skipRules();
     final slot = next < slots.length ? slots[next] : null;
     if (o is RenderMarkdownAtom) {
       ok = slot is AtomSlot && sameAtom(o.element, slot.element);
@@ -50,6 +58,7 @@ List<SlotMatch>? matchSlots(RenderMarkdownSource source, List<Slot> slots) {
   }
 
   source.visitChildren(visit);
+  skipRules();
   return ok && next == slots.length ? out : null;
 }
 

@@ -1,0 +1,89 @@
+import 'package:markdown/markdown.dart' as md;
+import 'package:markdown_view/src/copy/escape.dart';
+import 'package:markdown_view/src/copy/slot_text.dart';
+import 'package:markdown_view/src/copy/slots.dart';
+import 'package:markdown_view/src/streaming_markdown.dart';
+import 'package:markdown_view/src/tags.dart';
+
+part 'write_blocks.dart';
+part 'write_inline.dart';
+
+// A selection in one body written back as Markdown, from the parse the
+// body was drawn from. One rule decides every construct's markers: after
+// the selection's whitespace is set aside, a construct is written with
+// its markers only when the selection reaches outside its text or takes
+// its glyph (a bullet, a number, a box); a selection wholly inside one
+// copies just its characters.
+
+/// The Markdown of [body]'s [SlotText.text] from [start] to [end].
+///
+/// Whitespace of the text at either end is set aside before the rule is
+/// applied and put back outside what is written. A widget that stands
+/// for one thing (a file link's pieces, a chip, a footnote's number) is
+/// taken whole when any of it is. [chip] says which links were drawn as
+/// chips: one selected alone copies its address.
+String markdownOf(
+  SlotText body,
+  int start,
+  int end, {
+  bool Function(md.Element link)? chip,
+}) {
+  final text = body.text;
+  var s = start;
+  var e = end;
+  bool trims(int i) {
+    if (!_isSpace(text.codeUnitAt(i))) return false;
+    final at = body.slotAt(i);
+    return at != null && body.slots[at.$1] is RunSlot;
+  }
+
+  while (s < e && trims(s)) {
+    s++;
+  }
+  while (e > s && trims(e - 1)) {
+    e--;
+  }
+  final lead = text.substring(start, s);
+  final trail = text.substring(e, end);
+  if (s >= e) return '$lead$trail';
+  final isChip = chip ?? (_) => false;
+  for (final (element, segment) in body.atomSegments) {
+    final whole = segment is! ChipSegment || isChip(element);
+    final x = body.extentOf(element);
+    if (!whole || x == null) continue;
+    if (x.start < s && s < x.end) s = x.start;
+    if (x.start < e && e < x.end) e = x.end;
+  }
+  final w = _Writer(body, s, e, isChip);
+  return '$lead${w.flow(body.nodes)}$trail';
+}
+
+bool _isSpace(int c) => c == 0x20 || c == 0x09 || c == 0x0A;
+
+/// One selection's writing.
+class _Writer {
+  new(this.body, this.start, this.end, this.isChip);
+
+  final SlotText body;
+
+  /// The selection, trimmed and taking widgets whole.
+  final int start;
+  final int end;
+
+  final bool Function(md.Element link) isChip;
+
+  /// Whether the selection takes any of [x].
+  bool touches(Extent? x) => x != null && _within(x, (start, end));
+
+  /// Whether the selection is wholly inside [x].
+  bool inside(Extent? x) => x != null && start >= x.start && end <= x.end;
+}
+
+/// Whether [range] takes any of [x]; an empty [x] when the range crosses
+/// it.
+bool _within(Extent x, (int, int) range) {
+  final (a, b) = range;
+  return x.start == x.end
+      ? a <= x.start && x.end <= b && a < b
+      : a < x.end && b > x.start;
+}

@@ -9,7 +9,12 @@ List<String> _shown(
   MarkdownConfig config = const MarkdownConfig(),
 ]) => [
   for (final s in slotsOf(data, config))
-    if (s is AtomSlot) '[${s.element.tag}]' else s.shown,
+    if (s is AtomSlot)
+      '[${s.element.tag}]'
+    else if (s is RuleSlot)
+      '[hr]'
+    else
+      s.shown,
 ];
 
 void main() {
@@ -67,6 +72,7 @@ void main() {
     expect(_shown('# Title\n\nWords.\n\n---\n\n```\ncode\n```\n\n> Quoted\n'), [
       'Title',
       'Words.',
+      '[hr]',
       '[pre]',
       'Quoted',
     ]);

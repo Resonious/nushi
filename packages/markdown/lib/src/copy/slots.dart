@@ -82,6 +82,19 @@ final class AtomSlot extends Slot {
   String get shown => '';
 }
 
+/// A rule (`hr`): nothing laid out that can be selected, but a place a
+/// selection crosses.
+final class RuleSlot extends Slot {
+  /// The rule [element].
+  new(this.element);
+
+  /// The `hr` of the parse.
+  final md.Element element;
+
+  @override
+  String get shown => '';
+}
+
 /// A part of a [RunSlot].
 sealed class Segment {
   /// What it shows in the run.
@@ -140,7 +153,11 @@ final class ChipSegment extends Segment {
 
 /// [data] parsed with [config], as its body lays it out.
 List<Slot> slotsOf(String data, MarkdownConfig config) =>
-    _Slots(config).build(config.parse(data));
+    slotsIn(config.parse(data), config);
+
+/// [nodes], [config]'s parse of a body, as the body lays it out.
+List<Slot> slotsIn(List<md.Node> nodes, MarkdownConfig config) =>
+    _Slots(config).build(nodes);
 
 /// Whether [drawn], an atom's element, is [parsed] of another parse of
 /// the same text: the same tag, attributes and text; an image as its

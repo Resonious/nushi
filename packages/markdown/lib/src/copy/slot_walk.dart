@@ -128,7 +128,11 @@ class _Slots implements md.NodeVisitor {
     if (_blockTags.contains(tag)) {
       _flush();
       final current = _blocks.removeLast();
-      var slots = tag == 'pre' ? <Slot>[AtomSlot(element)] : current.slots;
+      var slots = switch (tag) {
+        'pre' => <Slot>[AtomSlot(element)],
+        'hr' => <Slot>[RuleSlot(element)],
+        _ => current.slots,
+      };
       if (tag == 'ul' || tag == 'ol') {
         _lists.removeLast();
       } else if (tag == 'li' && _lists.isNotEmpty) {
