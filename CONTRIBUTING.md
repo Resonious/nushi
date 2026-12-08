@@ -53,7 +53,7 @@ CI (`.github/workflows/ci.yml`) runs the same parts as parallel jobs on macOS, L
 - **Invented sample data only.** Tests, fixtures, goldens and docs never copy a real name, path, title or ticket key, yours included: the repository is public.
 - **No real credentials or tokens in tests.** Use the fakes ([docs/agents/testing.md](docs/agents/testing.md)); a test that needs a real login can't run in CI and would leak it.
 - **A made-up vendor-shaped key is written as two joined parts** (`"sk_" + "live_…"`), never one literal: GitHub's push protection refuses a push that holds one whole, made up or not.
-- **A security-sensitive change adds its entry to [docs/security.md](docs/security.md) in the same commit**: anything that reads, writes, runs or sends on the user's behalf. That page is how users and reviewers know what Nushi does.
+- **A security-sensitive change adds its entry to the right page of the [security notes](docs/security.md) in the same commit**: anything that reads, writes, runs or sends on the user's behalf. That page is how users and reviewers know what Nushi does.
 - **UI changes follow [docs/design.md](docs/design.md) and come with renders** (`make renders TEST=…`), at full width and narrow. The shared controls and tokens keep the app consistent, and renders are how a reviewer sees the change.
 - **Generated code is regenerated, never edited.** Change `proto/` and run `make gen`; CI checks the output is current.
 

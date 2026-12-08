@@ -12,4 +12,4 @@
 
 ## Security notes
 
-<!-- If it reads, writes, runs or sends something on the user's behalf: the entry added to docs/security.md. Delete this section otherwise. -->
+<!-- If it reads, writes, runs or sends something on the user's behalf: the entry added under docs/security/. Delete this section otherwise. -->
