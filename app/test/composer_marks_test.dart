@@ -92,6 +92,34 @@ void main() {
       ['code `|https://a.example/_x_|`', 'italic _|y|_'],
     ),
     ('a URL takes brackets after it', '[see https://example.com/_a_](u)', []),
+    ('a space in a URL is no link', '[a](b c) x', []),
+    (
+      'a URL in angle brackets may hold one',
+      '[a](<b c>) x',
+      ['link [|a|](<b c>)'],
+    ),
+    ('a link with a title', '[a](u "the t") x', ['link [|a|](u "the t")']),
+    ('an unclosed title is no link', '[a](u "t) x', []),
+    (
+      'a URL holds balanced parentheses',
+      '[a](b(c)) tail',
+      ['link [|a|](b(c))'],
+    ),
+    ('an escaped parenthesis', r'[a](u\)) y', [r'link [|a|](u\))']),
+    (
+      'a link text holds balanced brackets',
+      '[a [b] c](u)',
+      ['link [|a [b] c|](u)'],
+    ),
+    ('an empty URL', '[a]() x', ['link [|a|]()']),
+    ('no link in a link', '[a [b](c) d](e)', ['link [|b|](c)']),
+    ('an image is not drawn', '![**alt**](u.png) *x*', ['italic *|x|*']),
+    (
+      'an image in a link',
+      '[![i](p) *go*](u)',
+      ['link [|![i](p) *go*|](u)', 'italic *|go|*'],
+    ),
+    ('a space before the ( is no link', '[a] (u) x', []),
     ('heading', '## Plan\nbody', ['heading ## |Plan|']),
     ('heading of six', '###### deep', ['heading ###### |deep|']),
     ('seven # is text', '####### deep', []),
@@ -180,6 +208,9 @@ void main() {
     final watch = Stopwatch()..start();
     expect(markRuns(open), isEmpty);
     expect(markRuns('[a](b ' * 50000), isEmpty);
+    expect(markRuns('[a](b(' * 50000), isEmpty);
+    expect(markRuns('[a](b "' * 50000), isEmpty);
+    expect(markRuns('[' * 100000 + ']' * 100000), isEmpty);
     // Runs of backticks each of its own length: none closes.
     final ticks = [for (var n = 1; n <= 600; n++) '`' * n].join('a');
     expect(markRuns(ticks), isEmpty);

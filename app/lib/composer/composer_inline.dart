@@ -32,24 +32,33 @@ class _Line {
     final skip = _merged([
       for (final c in code) (start: c.start, end: c.end),
     ], urls);
-    final links = _links(content, skip, code);
-    // A link's text is a scope of its own: emphasis doesn't cross into or
-    // out of it.
+    final links = <_Link>[];
+    final images = _links(content, skip, code, links);
+    // What emphasis steps over: code, URLs and images (outermost), and in
+    // a line's text links too. A link's text is a scope of its own:
+    // emphasis doesn't cross into or out of it.
+    final inner = _merged(skip, images);
     var k = 0;
     for (final l in links) {
-      while (k < skip.length && skip[k].start < l.text) {
+      while (k < inner.length && inner[k].start < l.text) {
         k++;
       }
       final inside = <_Region>[];
-      for (var j = k; j < skip.length && skip[j].start < l.textEnd; j++) {
-        inside.add(skip[j]);
+      for (var j = k; j < inner.length && inner[j].start < l.textEnd; j++) {
+        inside.add(inner[j]);
       }
       _emphasis(l.text, l.textEnd, inside);
     }
     _emphasis(
       content,
       to,
-      _merged(skip, [for (final l in links) (start: l.start, end: l.end)]),
+      _merged(
+        skip,
+        _outermost([
+          ...images,
+          for (final l in links) (start: l.start, end: l.end),
+        ]),
+      ),
     );
   }
 
@@ -278,20 +287,28 @@ class _Line {
     return true;
   }
 
-  /// `[text](url)` links from [at], outside [code] (code and URLs): no
-  /// bracket inside the text, the URL up to the first `)`, and no code
-  /// starting in the URL.
-  List<_Link> _links(int at, List<_Region> skip, List<_Code> code) {
-    final found = <_Link>[];
+  /// `[text](url)` links from [at], into [found], as CommonMark reads
+  /// them on one line: brackets outside [skip] (code and URLs), balanced
+  /// ones in the text, no link in a link, and a destination and title
+  /// ([_destination]) in which no [code] starts. Gives the images
+  /// (`![alt](src)`) it found, outermost, in order: none is drawn, and
+  /// nothing in one is read.
+  List<_Region> _links(
+    int at,
+    List<_Region> skip,
+    List<_Code> code,
+    List<_Link> found,
+  ) {
+    final images = <_Region>[];
+    final openers = <int>[]; // a `[`'s place; `![`'s is -1 - it
+    var linkable = 0; // openers below this can't make a link any more
+    var looked = at; // a destination that failed looked up to here
     var k = 0;
     var kc = 0; // the next code at or after where the scan is
-    var open = -1;
-    var paren = -2; // the next `)` at or after where it was last looked for
     var i = at;
     while (i < to) {
       if (k < skip.length && i >= skip[k].start) {
-        i = skip[k].end;
-        k++;
+        i = skip[k++].end;
         continue;
       }
       final c = t.codeUnitAt(i);
@@ -300,42 +317,106 @@ class _Line {
         continue;
       }
       if (c == _openBracket) {
-        open = i;
-      } else if (c == _closeBracket && open >= 0) {
-        if (i + 1 < to && t.codeUnitAt(i + 1) == _openParen) {
-          if (paren != -1 && paren < i + 2) {
-            paren = i + 2;
-            while (paren < to && t.codeUnitAt(paren) != _closeParen) {
-              paren++;
-            }
-            if (paren >= to) paren = -1;
-          }
+        openers.add(i > at && t.codeUnitAt(i - 1) == _bang ? -1 - i : i);
+      } else if (c == _closeBracket && openers.isNotEmpty) {
+        final o = openers.removeLast();
+        final image = o < 0;
+        final usable = image || openers.length >= linkable;
+        if (openers.length < linkable) linkable = openers.length;
+        var end = -1;
+        if (usable &&
+            i + 1 < to &&
+            t.codeUnitAt(i + 1) == _openParen &&
+            i + 2 >= looked) {
+          end = _destination(i + 2);
+          if (end < 0) looked = -end - 1;
           while (kc < code.length && code[kc].start < i) {
             kc++;
           }
-          if (paren > i + 2 && (kc >= code.length || code[kc].start > paren)) {
-            final l = (start: open, text: open + 1, textEnd: i, end: paren + 1);
-            found.add(l);
+          if (end >= 0 && kc < code.length && code[kc].start < end) end = -1;
+        }
+        if (end >= 0) {
+          if (image) {
+            images.add((start: -o - 2, end: end));
+          } else {
+            found.add((start: o, text: o + 1, textEnd: i, end: end));
             out.add((
               kind: MarkKind.link,
-              start: l.start,
-              end: l.end,
+              start: o,
+              end: end,
               open: 1,
-              close: l.end - i,
+              close: end - i,
             ));
-            i = l.end;
-            while (k < skip.length && skip[k].start < i) {
-              k++; // a URL in its destination is its destination
-            }
-            open = -1;
-            continue;
+            linkable = openers.length; // none open now makes a link
           }
+          i = end;
+          while (k < skip.length && skip[k].start < i) {
+            k++; // a URL in its destination is its destination
+          }
+          continue;
         }
-        open = -1;
       }
       i++;
     }
-    return found;
+    return _outermost(images);
+  }
+
+  /// A link's destination and title from [p], just after its `(`: a URL
+  /// in `<>`, or one with no space and balanced parentheses; then, after a
+  /// space, a title in quotes or parentheses; then `)`. Gives where the
+  /// `)` ends, or, failed, `-1 - ` where it stopped looking.
+  int _destination(int p) {
+    var i = _blanks(p);
+    if (i < to && t.codeUnitAt(i) == _lt) {
+      for (i++; i < to; i++) {
+        final c = t.codeUnitAt(i);
+        if (c == _gt) break;
+        if (c == _lt) return -1 - i;
+        if (c == _backslash && i + 1 < to) i++;
+      }
+      if (i >= to) return -1 - i;
+      i++;
+    } else {
+      var depth = 0;
+      for (; i < to; i++) {
+        final c = t.codeUnitAt(i);
+        if (c <= _space) break;
+        if (c == _openParen) {
+          depth++;
+        } else if (c == _closeParen) {
+          if (depth == 0) break;
+          depth--;
+        } else if (c == _backslash && i + 1 < to) {
+          i++;
+        }
+      }
+      if (depth > 0) return -1 - i;
+    }
+    final spaced = i;
+    i = _blanks(i);
+    if (i > spaced && i < to) {
+      final q = t.codeUnitAt(i);
+      final close = q == _openParen ? _closeParen : q;
+      if (q == 0x22 || q == 0x27 || q == _openParen) {
+        for (i++; i < to; i++) {
+          final c = t.codeUnitAt(i);
+          if (c == close) break;
+          if (q == _openParen && c == _openParen) return -1 - i;
+          if (c == _backslash && i + 1 < to) i++;
+        }
+        if (i >= to) return -1 - i;
+        i = _blanks(i + 1);
+      }
+    }
+    return i < to && t.codeUnitAt(i) == _closeParen ? i + 1 : -1 - i;
+  }
+
+  int _blanks(int from) {
+    var i = from;
+    while (i < to && (t.codeUnitAt(i) == _space || t.codeUnitAt(i) == 0x09)) {
+      i++;
+    }
+    return i;
   }
 
   /// Emphasis and strike from [at] to [end], stepping over [skip] (in
@@ -434,6 +515,16 @@ class _Line {
 /// A link's place: all of it, and its text between the brackets.
 typedef _Link = ({int start, int text, int textEnd, int end});
 
+/// [regions] (in order of start) without those inside another.
+List<_Region> _outermost(List<_Region> regions) {
+  regions.sort((a, b) => a.start - b.start);
+  final out = <_Region>[];
+  for (final r in regions) {
+    if (out.isEmpty || r.start >= out.last.end) out.add(r);
+  }
+  return out;
+}
+
 /// Inline code from `start` to `end`, its markers `open` long each side.
 typedef _Code = ({int start, int end, int open});
 
@@ -460,6 +551,7 @@ List<_Region> _merged(List<_Region> code, List<_Region> links) {
 
 const _newline = 0x0A;
 const _space = 0x20;
+const _bang = 0x21;
 const _openParen = 0x28;
 const _closeParen = 0x29;
 const _star = 0x2A;
