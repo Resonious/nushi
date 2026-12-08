@@ -17,6 +17,7 @@ import 'package:nushi/github/send_to_agent.dart';
 import 'package:nushi/markdown/markdown.dart';
 import 'package:nushi/text/clock.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/copy_selection_area.dart';
 
 /// The Comments heading's filter: everything, only review threads not
 /// resolved, or only what the user wrote or answered.
@@ -207,7 +208,7 @@ class PullComments extends StatelessWidget {
               CommentFilter.mine => 'Nothing of yours',
             }, style: theme.ui(t.textMuted, size: 12)),
           ),
-        SelectionArea(
+        CopySelectionArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,

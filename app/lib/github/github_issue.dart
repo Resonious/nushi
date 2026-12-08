@@ -15,6 +15,7 @@ import 'package:nushi/github/pulls/pull_polls.dart';
 import 'package:nushi/github/pulls/pull_reactions.dart';
 import 'package:nushi/keys/keys.dart';
 import 'package:nushi/theme/theme.dart';
+import 'package:nushi/transcript/copy_selection_area.dart';
 
 /// An issue's details: its state, title, author (marked when outside the
 /// repository), labels and assignees, Start work and its chats, its text
@@ -81,7 +82,7 @@ class _GitHubIssuePaneState extends State<GitHubIssuePane> {
       return Center(child: LoadingText('Loading…', error: _error));
     }
     final it = i.item;
-    return SelectionArea(
+    return CopySelectionArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         children: [
