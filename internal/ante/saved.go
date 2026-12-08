@@ -14,6 +14,7 @@ import (
 
 	acp "github.com/afrase/acp-go/unstable"
 
+	"github.com/afrase/nushi/internal/model"
 	"github.com/afrase/nushi/internal/realpath"
 )
 
@@ -229,7 +230,7 @@ func (b *bridge) list(cwd string) acp.ListSessionsResponse {
 		}
 		info := acp.SessionInfo{SessionID: acp.SessionID(m.ID), Cwd: m.Dir, Title: cmp.Or(m.Title, firstLine(skillRun(m.First))), UpdatedAt: m.Active}
 		if m.Messages > 0 {
-			info.Meta = listMeta(m.Messages)
+			info.Meta = model.ListedMeta(m.Messages)
 		}
 		out.Sessions = append(out.Sessions, info)
 	}

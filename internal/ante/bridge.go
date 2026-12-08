@@ -169,7 +169,7 @@ func (b *bridge) LoadSession(ctx context.Context, req *acp.LoadSessionRequest) (
 }
 
 func (b *bridge) ForkSession(ctx context.Context, req *acp.ForkSessionRequest) (*acp.ForkSessionResponse, error) {
-	return b.fork(ctx, req.SessionID, req.Cwd, readMeta(req.Meta).AfterMessage)
+	return b.fork(ctx, req.SessionID, req.Cwd, readMeta[forkMeta](req.Meta).AfterMessage)
 }
 
 func (b *bridge) ListSessions(_ context.Context, req *acp.ListSessionsRequest) (*acp.ListSessionsResponse, error) {

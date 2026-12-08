@@ -245,7 +245,7 @@ func subagentFailed(log []event) bool {
 }
 
 // UsageModel is the model a usage_update names (usageUpdate).
-func (Harness) UsageModel(m meta) string { return readMeta(m).Model }
+func (Harness) UsageModel(m meta) string { return readMeta[usageMeta](m).Model }
 
 // Limits are none: Ante reports no account limits.
 func (Harness) Limits(meta) []model.Limit { return nil }
@@ -253,13 +253,13 @@ func (Harness) Limits(meta) []model.Limit { return nil }
 // Parent reads the Agent call a step comes from. There's no SubagentOutput:
 // an Agent call lasts as long as its subagent, its output is the report,
 // and Ante can't reach a subagent (no id, message box or Stop for one).
-func (Harness) Parent(m meta) string { return readMeta(m).ParentToolUseID }
+func (Harness) Parent(m meta) string { return readMeta[toolMeta](m).ParentToolUseID }
 
 // ToolCall adds what the bridge tells of a call: the Agent call it is a step
 // of, its tool's name, and for an Agent call the subagent's type, task and
 // asked-for model.
 func (Harness) ToolCall(it *model.Item, m meta, input json.RawMessage) (ownText bool) {
-	b := readMeta(m)
+	b := readMeta[toolMeta](m)
 	it.Parent, it.Tool = cmp.Or(it.Parent, b.ParentToolUseID), cmp.Or(b.ToolName, it.Tool)
 	if it.Tool == agentTool {
 		var in struct {
