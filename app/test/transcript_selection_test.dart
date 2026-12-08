@@ -173,6 +173,28 @@ void main() {
     );
     await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
     expect(copied.lastOrNull, 'Para one.\n\nPara two');
+
+    // So does the right-click menu's Copy, its menu closing after it.
+    await _drag(
+      tester,
+      _ends(tester, 'Para two').$1,
+      _ends(tester, 'right').$2,
+    );
+    await press(tester, LogicalKeyboardKey.keyC, cmd: true, settle: false);
+    final keyed = copied.last;
+    expect(keyed, startsWith('Para two.\n\n'));
+    expect(keyed, endsWith('left\tright'));
+    await tester.tapAt(
+      _ends(tester, 'item two').$1,
+      buttons: kSecondaryMouseButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    expect(copied, hasLength(3));
+    expect(copied.last, keyed);
+    expect(find.text('Copy'), findsNothing);
     await closeView(tester, d);
   }, variant: onMac);
 

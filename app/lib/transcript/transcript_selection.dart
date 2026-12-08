@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:nushi/composer/replies.dart';
@@ -161,13 +162,16 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
   /// nothing of Nushi's sits under it (iOS's Copy | Select All hid the
   /// toolbar on the phone). Reply is decided as the menu is built: a touch
   /// that closes a box shows its menu before the transcript rebuilds.
+  /// Copy is the transcript's own, as ⌘C's (_menuItems).
   Widget _menu(SelectableRegionState region, {required VoidCallback? onSide}) {
     final onReply = widget.onReply == null || _replyTo != null
         ? null
         : _openReply;
+    final items = _menuItems(region);
     if (!_touch || (widget.onSide == null && widget.onReply == null)) {
-      return AdaptiveTextSelectionToolbar.selectableRegion(
-        selectableRegionState: region,
+      return AdaptiveTextSelectionToolbar.buttonItems(
+        anchors: region.contextMenuAnchors,
+        buttonItems: items,
       );
     }
     VoidCallback then(VoidCallback run) => () {
@@ -177,9 +181,7 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
     return AdaptiveTextSelectionToolbar.buttonItems(
       anchors: region.contextMenuAnchors,
       buttonItems: [
-        ...region.contextMenuButtonItems.where(
-          (b) => b.type == ContextMenuButtonType.copy,
-        ),
+        ...items.where((b) => b.type == ContextMenuButtonType.copy),
         if (onSide != null)
           ContextMenuButtonItem(label: 'Side chat', onPressed: then(onSide)),
         if (onReply != null)
@@ -187,6 +189,34 @@ class _TranscriptSelectionState extends State<TranscriptSelection> {
       ],
     );
   }
+
+  /// The region's own menu items with its Copy made the transcript's:
+  /// Flutter's copies the selection with its paragraphs run together, so
+  /// the menu and ⌘C gave different text. The menu closes after it, as
+  /// Flutter's does, and on Android the selection goes too.
+  List<ContextMenuButtonItem> _menuItems(SelectableRegionState region) => [
+    for (final item in region.contextMenuButtonItems)
+      if (item.type == ContextMenuButtonType.copy)
+        item.copyWith(
+          onPressed: () {
+            // The menu closes at once, as the platform's Copy does.
+            // design: a menu item's press takes no Future
+            unawaited(Clipboard.setData(ClipboardData(text: _selectedText())));
+            switch (defaultTargetPlatform) {
+              case TargetPlatform.android || TargetPlatform.fuchsia:
+                region.clearSelection();
+              case TargetPlatform.iOS:
+                region.hideToolbar(false);
+              case TargetPlatform.linux ||
+                  TargetPlatform.macOS ||
+                  TargetPlatform.windows:
+                region.hideToolbar();
+            }
+          },
+        )
+      else
+        item,
+  ];
 
   void _closeToolbar() => setState(() {
     _at = _replyTo = null;
