@@ -205,9 +205,11 @@ func appendEntry(text, file string, on bool) string {
 // table is a TOML table as the decoder gives it: the whole config.toml,
 // or one of its tables. The file is Codex's, of any keys and shapes, and
 // an edit is checked by comparing all of it before and after (only), so
-// it stays an open map; its skills list is read through the functions
-// below (list, stringKey, boolKey), never indexed in place. An alias, as
-// the decoder makes an array of tables a []map[string]any.
+// it stays an open map. Its skills list is read through list and each
+// entry's keys through stringKey and boolKey, which read a key of another
+// type as unset where a struct would fail the whole read; only compares
+// what else the file holds by walking its keys. An alias, as the decoder
+// makes an array of tables a []map[string]any.
 type table = map[string]any
 
 // decode reads TOML into plain values.
