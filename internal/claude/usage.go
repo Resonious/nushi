@@ -12,8 +12,7 @@ import (
 // UsageModel is the model a usage_update names: claude-acp-go sends it
 // under _claude/model with each one.
 func (Harness) UsageModel(m meta) string {
-	model, _ := m["_claude/model"].(string)
-	return model
+	return usageModel(m)
 }
 
 // Limits reads the account's rate limit a usage_update carries:
@@ -23,14 +22,8 @@ func (Harness) UsageModel(m meta) string {
 // claude adds to it: a field of another type or missing is left out, the
 // rest kept; with no status it's none.
 func (Harness) Limits(m meta) []model.Limit {
-	v, ok := m["_claude/rateLimit"]
+	b, ok := rateLimit(m)
 	if !ok {
-		return nil
-	}
-	// A map off the wire, or json.RawMessage when the agent runs in the
-	// same process.
-	b, err := json.Marshal(v)
-	if err != nil {
 		return nil
 	}
 	var info rateLimitInfo

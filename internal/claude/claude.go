@@ -157,7 +157,7 @@ func (Harness) OwnTurnEnded(u *acp.UsageUpdate) bool { return u.Cost != nil }
 // starts only that agent, so init isn't asked. Drop it when ACP has a
 // standard way.
 func (Harness) ForkAt(*acp.InitializeResponse) func(messageID string) meta {
-	return forkAtMeta
+	return model.ForkAfterMeta
 }
 
 // Parent reads the subagent tool call an update comes from (the subagent's
