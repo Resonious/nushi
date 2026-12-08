@@ -35,26 +35,27 @@ func TestDaemonArgs(t *testing.T) {
 
 // Every subcommand a harness hands a child process it starts as this
 // executable (agentproc.SelfCommand, and the tools' MCP server the daemon
-// names in session/new) is in the table, and nothing else is: a name
-// missing would start the daemon in the agent's place.
+// names in session/new) is in the table, with -version, and nothing else
+// is: a name missing would start the daemon in the agent's place.
 func TestSubcommands(t *testing.T) {
-	handed := []string{
+	names := []string{
 		ante.Command,
 		pi.Pi.Command(),
 		pi.PiG.Command(),
 		claude.AgentCommand,
 		codex.AgentCommand,
 		mcpserver.Command,
+		"-version",
 	}
-	for _, name := range handed {
+	for _, name := range names {
 		if _, ok := subcommand([]string{name}); !ok {
 			t.Errorf("%q isn't a subcommand", name)
 		}
 	}
-	if len(subcommands) != len(handed) {
-		t.Errorf("subcommands has %d names, the harnesses hand %d: %q", len(subcommands), len(handed), handed)
+	if len(subcommands) != len(names) {
+		t.Errorf("subcommands has %d names, want %d: %q", len(subcommands), len(names), names)
 	}
-	for _, args := range [][]string{nil, {"-version"}, {loginFlag}, {"ante-acpx"}} {
+	for _, args := range [][]string{nil, {loginFlag}, {"ante-acpx"}} {
 		if _, ok := subcommand(args); ok {
 			t.Errorf("subcommand(%q) is one", args)
 		}

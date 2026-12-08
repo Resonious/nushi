@@ -40,10 +40,6 @@ func main() {
 		}
 		return
 	}
-	if len(args) > 0 && args[0] == "-version" {
-		fmt.Println("nushid", version()) //nolint:forbidigo // -version's answer
-		return
-	}
 	login, err := daemonArgs(args)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -68,8 +64,8 @@ func main() {
 	}
 }
 
-// daemonArgs reads the daemon's arguments, once the subcommands' are
-// ruled out: none, or -login (loginFlag). Anything else (a -h, a typo) is
+// daemonArgs reads the daemon's arguments, once the subcommands' (-version
+// among them) are ruled out: none, or -login (loginFlag). Anything else (a -h, a typo) is
 // an error saying how it runs, never a daemon started on the default data
 // folder. Launch Services' `-psn_…` (a process serial number, which macOS
 // has given an app it opens) is passed over.
