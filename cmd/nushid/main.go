@@ -22,53 +22,29 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/afrase/nushi/internal/ante"
 	"github.com/afrase/nushi/internal/api"
-	"github.com/afrase/nushi/internal/claude"
-	"github.com/afrase/nushi/internal/codex"
 	"github.com/afrase/nushi/internal/daemon"
 	"github.com/afrase/nushi/internal/features/terminals"
 	"github.com/afrase/nushi/internal/filelock"
 	"github.com/afrase/nushi/internal/logs"
-	"github.com/afrase/nushi/internal/mcpserver"
-	"github.com/afrase/nushi/internal/pi"
 	"github.com/afrase/nushi/internal/shellenv"
 	"github.com/afrase/nushi/internal/terminal"
 )
 
 func main() {
 	noCurrentDirPrograms()
-	if len(os.Args) > 1 && os.Args[1] == ante.Command { // the bridge Nushi runs Ante through
-		ante.Main()
-		return
-	}
-	for _, f := range []pi.Flavor{pi.Pi, pi.PiG} { // and Pi and PiG
-		if len(os.Args) > 1 && os.Args[1] == f.Command() {
-			f.Main()
-			return
-		}
-	}
-	if len(os.Args) > 1 && os.Args[1] == claude.AgentCommand { // and Claude, through its Go agent (ADR 0066)
-		if runClaudeAgent() != nil {
-			os.Exit(1) // Main logged why
+	args := os.Args[1:]
+	if run, ok := subcommand(args); ok {
+		if code := run(); code != 0 {
+			os.Exit(code)
 		}
 		return
 	}
-	if len(os.Args) > 1 && os.Args[1] == codex.AgentCommand { // and Codex, through its Go agent (ADR 0142)
-		if runCodexAgent() != nil {
-			os.Exit(1) // Main logged why
-		}
-		return
-	}
-	if len(os.Args) > 1 && os.Args[1] == mcpserver.Command { // a chat's agent's MCP server of Nushi's tools
-		mcpserver.Main()
-		return
-	}
-	if len(os.Args) > 1 && os.Args[1] == "-version" {
+	if len(args) > 0 && args[0] == "-version" {
 		fmt.Println("nushid", version()) //nolint:forbidigo // -version's answer
 		return
 	}
-	login, err := daemonArgs(os.Args[1:])
+	login, err := daemonArgs(args)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
