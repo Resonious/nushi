@@ -148,7 +148,8 @@ class AgentMarkdown extends StatelessWidget {
   });
 
   /// It's quoted text (a reply's quote, `QuoteBlock`): in the muted ink of
-  /// what it's on (the band's when [typed]), its line breaks as typed.
+  /// what it's on (the band's when [typed]), its line breaks as typed, an
+  /// image as its words and a diagram as its code: a quote draws neither.
   final bool quoted;
 
   /// Its text's size, in place of the transcript's or the usual.
@@ -255,7 +256,7 @@ class AgentMarkdown extends StatelessWidget {
             : SoftCaret(opacity: shown.caret),
         lineBreaks: typed || quoted,
         onTapLink: (href, text) => unawaited(_open(context, href, text)),
-        imageBuilder: images,
+        imageBuilder: quoted ? _imageWords : images,
         style: style,
         files: files,
         onTapFile: onTapFile,
@@ -270,7 +271,8 @@ class AgentMarkdown extends StatelessWidget {
                 onOpen: () => unawaited(_open(context, href, text)),
               )
             : null,
-        codeBlock: (language, code, {required open}) => language == 'mermaid'
+        codeBlock: (language, code, {required open}) =>
+            language == 'mermaid' && !quoted
             ? MermaidBlock(code, style: style, open: open)
             : open
             ? null
@@ -279,3 +281,6 @@ class AgentMarkdown extends StatelessWidget {
     );
   }
 }
+
+/// An image as its words, as [markdownImage] shows one it can't draw.
+Widget _imageWords(Uri uri, String? alt) => Text('[image: ${alt ?? uri}]');
