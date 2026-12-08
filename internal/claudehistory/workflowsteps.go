@@ -116,10 +116,11 @@ func (s *steps) add(it model.Item) {
 // toolTitle is a call's title as a row shows it: the tool and what it
 // works on, when its input says.
 func toolTitle(name string, input json.RawMessage) string {
-	var in map[string]any
+	var in map[string]json.RawMessage // any tool's input, an MCP tool's included: its keys as written
 	_ = json.Unmarshal(input, &in)
 	for _, k := range []string{"description", "command", "file_path", "path", "pattern", "url", "query", "prompt"} {
-		if s, ok := in[k].(string); ok && strings.TrimSpace(s) != "" {
+		var s string
+		if json.Unmarshal(in[k], &s) == nil && strings.TrimSpace(s) != "" {
 			first, _, _ := strings.Cut(strings.TrimSpace(s), "\n")
 			return name + " " + label(secrets.MaskText(first), "")
 		}

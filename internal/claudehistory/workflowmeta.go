@@ -3,6 +3,7 @@ package claudehistory
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -47,28 +48,51 @@ func readMeta(script string) (scriptMeta, error) {
 	if err != nil {
 		return scriptMeta{}, err
 	}
-	obj, ok := v.(map[string]any)
+	obj, ok := v.(object)
 	if !ok {
 		return scriptMeta{}, errNoMeta
 	}
 	var m scriptMeta
-	m.Name, _ = obj["name"].(string)
-	m.Description, _ = obj["description"].(string)
-	phases, _ := obj["phases"].([]any)
+	m.Name, _ = obj.get("name").(string)
+	m.Description, _ = obj.get("description").(string)
+	phases, _ := obj.get("phases").([]any)
 	for _, ph := range phases {
-		o, _ := ph.(map[string]any)
-		title, _ := o["title"].(string)
+		o, _ := ph.(object)
+		title, _ := o.get("title").(string)
 		if strings.TrimSpace(title) == "" {
 			continue
 		}
-		detail, _ := o["detail"].(string)
+		detail, _ := o.get("detail").(string)
 		m.Phases = append(m.Phases, metaPhase{Title: title, Detail: detail})
 	}
 	return m, nil
 }
 
+// A value of the literal is one of JavaScript's, as Go holds it: a string,
+// a float64, a bool, null, an []any (an array) or an object.
+
 // null is JavaScript's null or undefined, read as a value.
 type null struct{}
+
+// object is an object literal: its members as written, in order.
+type object []member
+
+// member is one key of an object literal and its value.
+type member struct {
+	key   string
+	value any
+}
+
+// get is the value of key, the last one written when the literal repeats
+// it (as JavaScript takes it), nil when it has none.
+func (o object) get(key string) any {
+	for _, m := range slices.Backward(o) {
+		if m.key == key {
+			return m.value
+		}
+	}
+	return nil
+}
 
 // literal reads a JavaScript literal from s, from its start.
 type literal struct {
@@ -137,9 +161,9 @@ func (p *literal) value(depth int) (any, error) {
 	}
 }
 
-func (p *literal) object(depth int) (map[string]any, error) {
+func (p *literal) object(depth int) (object, error) {
 	p.i++ // {
-	obj := map[string]any{}
+	obj := object{}
 	for {
 		var key string
 		switch p.peek() {
@@ -165,7 +189,7 @@ func (p *literal) object(depth int) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		obj[key] = v
+		obj = append(obj, member{key, v})
 		switch p.peek() {
 		case ',':
 			p.i++
