@@ -10,7 +10,7 @@ import (
 // What claude-acp-go puts under "claudeCode" is read here as one struct
 // (readClaudeCode), its usage keys through usageModel and rateLimit, and
 // what Nushi sends it is written from structs (hostOptionsMeta,
-// model.ForkAfterMeta), never indexed in place.
+// model.ForkAfterMeta), never indexed at the call site.
 type meta = model.Meta
 
 // The _meta keys claude-acp-go writes that Nushi reads.
@@ -24,21 +24,17 @@ const (
 // puts on an update (docs/facts/claude.md). A key that is missing or of
 // another type is left empty.
 type claudeCodeMeta struct {
-	Kind            string        `json:"kind"`            // a notice's: "informational" (Notice)
-	Level           string        `json:"level"`           // and its level
-	ParentToolUseID string        `json:"parentToolUseId"` // the subagent call an update comes from (Parent)
-	Timestamp       string        `json:"timestamp"`       // when a replayed message was sent (Sent)
-	ToolName        string        `json:"toolName"`        // the call's tool
-	Task            taskMeta      `json:"task"`
-	ToolResponse    *toolResponse `json:"-"` // nil when the update has none (readClaudeCode)
+	Kind, Level     string // a notice's: "informational", and its level (Notice)
+	ParentToolUseID string // the subagent call an update comes from (Parent)
+	Timestamp       string // when a replayed message was sent (Sent)
+	ToolName        string // the call's tool
+	Task            taskMeta
+	ToolResponse    *toolResponse // nil when the update has none
 }
 
 // taskMeta is a task's word on itself: _meta.claudeCode.task (Task).
 type taskMeta struct {
-	ID      string `json:"id"`
-	Type    string `json:"type"`
-	Status  string `json:"status"`
-	Summary string `json:"summary"`
+	ID, Type, Status, Summary string
 }
 
 // toolResponse is what Nushi reads of a call's toolResponse, its
@@ -47,53 +43,54 @@ type taskMeta struct {
 // task), a Workflow call (the run it launched) and EnterWorktree (where
 // Claude works now). Its numbers come as JSON's, float64.
 type toolResponse struct {
-	AgentID          string   `json:"agentId"`
-	BackgroundTaskID string   `json:"backgroundTaskId"`
-	ResolvedModel    string   `json:"resolvedModel"`
-	RunID            string   `json:"runId"`
-	Summary          string   `json:"summary"`
-	TaskID           string   `json:"taskId"`
-	TaskType         string   `json:"taskType"`
-	TotalDurationMs  *float64 `json:"-"` // read raw (toolResponseWire)
-	TotalTokens      *float64 `json:"-"`
-	WorkflowName     string   `json:"workflowName"`
-	WorktreePath     string   `json:"worktreePath"`
+	AgentID          string
+	BackgroundTaskID string
+	ResolvedModel    string
+	RunID            string
+	Summary          string
+	TaskID           string
+	TaskType         string
+	TotalDurationMs  *float64
+	TotalTokens      *float64
+	WorkflowName     string
+	WorktreePath     string
 }
 
-// claudeCodeWire is claudeCode as decoded, its toolResponse kept raw so
-// one that is no object reads as none rather than as an empty one.
-type claudeCodeWire struct {
-	claudeCodeMeta
-	ToolResponse json.RawMessage `json:"toolResponse"`
-}
-
-// readClaudeCode reads m's claudeCode key: a map as it comes off the
-// wire.
+// readClaudeCode reads m's claudeCode key as it comes off the wire:
+// objects as encoding/json decodes them, the same type as meta. It reads
+// key by key, not by encoding the object and decoding it into tagged
+// structs as ante's and pi's readers do: that round trip would turn a
+// string's invalid UTF-8 into U+FFFD, and chats refuses a worktree path
+// of invalid UTF-8 (worksInLocked) but not one of U+FFFD.
 func readClaudeCode(m meta) claudeCodeMeta {
-	cc := model.ReadKeyed[claudeCodeWire](m, claudeCodeKey)
-	out := cc.claudeCodeMeta
-	if len(cc.ToolResponse) > 0 && cc.ToolResponse[0] == '{' {
-		var resp toolResponseWire
-		_ = json.Unmarshal(cc.ToolResponse, &resp) // a field of another type is left empty, the rest read
-		out.ToolResponse = &resp.toolResponse
-		out.ToolResponse.TotalDurationMs = numberOrNil(resp.TotalDurationMs)
-		out.ToolResponse.TotalTokens = numberOrNil(resp.TotalTokens)
+	cc, _ := m[claudeCodeKey].(meta)
+	task, _ := cc["task"].(meta)
+	out := claudeCodeMeta{
+		Kind: metaText(cc, "kind"), Level: metaText(cc, "level"), ParentToolUseID: metaText(cc, "parentToolUseId"),
+		Timestamp: metaText(cc, "timestamp"), ToolName: metaText(cc, "toolName"),
+		Task: taskMeta{ID: metaText(task, "id"), Type: metaText(task, "type"), Status: metaText(task, "status"), Summary: metaText(task, "summary")},
+	}
+	if resp, _ := cc["toolResponse"].(meta); resp != nil {
+		out.ToolResponse = &toolResponse{
+			AgentID: metaText(resp, "agentId"), BackgroundTaskID: metaText(resp, "backgroundTaskId"), ResolvedModel: metaText(resp, "resolvedModel"),
+			RunID: metaText(resp, "runId"), Summary: metaText(resp, "summary"), TaskID: metaText(resp, "taskId"), TaskType: metaText(resp, "taskType"),
+			TotalDurationMs: metaNumber(resp, "totalDurationMs"), TotalTokens: metaNumber(resp, "totalTokens"),
+			WorkflowName: metaText(resp, "workflowName"), WorktreePath: metaText(resp, "worktreePath"),
+		}
 	}
 	return out
 }
 
-// toolResponseWire is toolResponse as decoded, its numbers kept raw:
-// decoded into a *float64, a value of another type would leave a zero
-// behind where there is none.
-type toolResponseWire struct {
-	toolResponse
-	TotalDurationMs json.RawMessage `json:"totalDurationMs"`
-	TotalTokens     json.RawMessage `json:"totalTokens"`
+// metaText is the string under key in a decoded object, "" when there is none.
+func metaText(o meta, key string) string {
+	s, _ := o[key].(string)
+	return s
 }
 
-// numberOrNil is raw as a number, nil when it is none (jsonNumber).
-func numberOrNil(raw json.RawMessage) *float64 {
-	if f, ok := jsonNumber(raw); ok {
+// metaNumber is the number under key in a decoded object, nil when there is
+// none.
+func metaNumber(o meta, key string) *float64 {
+	if f, ok := o[key].(float64); ok {
 		return &f
 	}
 	return nil

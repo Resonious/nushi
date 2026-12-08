@@ -69,6 +69,14 @@ func TestReadClaudeCode(t *testing.T) {
 		}
 	}
 
+	// A string's bytes are kept as they came, invalid UTF-8 included:
+	// chats refuses such a worktree path (worksInLocked), which a JSON
+	// round trip would have turned into a valid one of U+FFFD.
+	bad := meta{"claudeCode": meta{"toolName": "EnterWorktree", "toolResponse": meta{"worktreePath": "/wt\xff"}}}
+	if got := readClaudeCode(bad); got.ToolResponse == nil || got.ToolResponse.WorktreePath != "/wt\xff" {
+		t.Errorf("invalid UTF-8 read as %+v", got.ToolResponse)
+	}
+
 	if got := (Harness{}).UsageModel(read(`{"_claude/model":"opus"}`)); got != "opus" {
 		t.Errorf("usage model %q", got)
 	}
