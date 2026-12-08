@@ -157,7 +157,7 @@ func (d Dirs) list(cwd, cursor string) acp.ListSessionsResponse {
 	for _, s := range page {
 		title, messages := summary(s.file)
 		resp.Sessions = append(resp.Sessions, acp.SessionInfo{SessionID: acp.SessionID(s.ID), Cwd: s.Cwd, Title: title,
-			UpdatedAt: s.updated.UTC().Format(time.RFC3339), Meta: listMeta(messages)})
+			UpdatedAt: s.updated.UTC().Format(time.RFC3339), Meta: model.ListedMeta(messages)})
 	}
 	if next := from + len(page); next < len(found) {
 		resp.NextCursor = strconv.Itoa(next)
@@ -245,9 +245,9 @@ func branch(ctx context.Context, p *proc) ([]entry, error) {
 	return out, nil
 }
 
-// sentMeta is a replayed message's _meta: when pi saved it (model.SentMeta).
+// sentMeta is a replayed message's _meta: when pi saved it.
 func sentMeta(m *message) meta {
-	return meta{model.SentMeta: time.UnixMilli(m.Timestamp).UTC().Format(time.RFC3339Nano)}
+	return model.SentAtMeta(time.UnixMilli(m.Timestamp))
 }
 
 // replay sends the client the conversation of the session pi opened:

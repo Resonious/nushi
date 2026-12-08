@@ -1,15 +1,16 @@
 package pi
 
 import (
-	"encoding/json"
-
 	"github.com/afrase/nushi/internal/model"
 )
 
 // meta is an ACP _meta object (model.Meta says why it is an open map).
-// The bridge's own keys sit under "pi", written as forkMeta (piMeta) and
+// The bridge's own key is metaKey, written from forkMeta (piMeta) and
 // read back as one (readMeta), never indexed in place.
 type meta = model.Meta
+
+// metaKey is the bridge's key of a _meta.
+const metaKey = "pi"
 
 // forkMeta is the client's _meta of a ForkSession (Harness.ForkAt): the
 // message whose turn the fork ends after.
@@ -19,25 +20,10 @@ type forkMeta struct {
 
 // piMeta is a _meta holding v under the bridge's key.
 func piMeta(v forkMeta) meta {
-	return meta{"pi": v}
+	return model.Keyed(metaKey, v)
 }
 
-// readMeta reads the bridge's key of a _meta: a map as it comes off the
-// wire, or a forkMeta when it was written in this process.
+// readMeta reads the bridge's key of a _meta as a forkMeta.
 func readMeta(m meta) forkMeta {
-	var f forkMeta
-	v, ok := m["pi"]
-	if !ok {
-		return f
-	}
-	if raw, err := json.Marshal(v); err == nil {
-		_ = json.Unmarshal(raw, &f) // a key of another shape is left empty
-	}
-	return f
-}
-
-// listMeta is a listed session's _meta: how many messages it has
-// (chats' found.go reads messageCount).
-func listMeta(messages int) meta {
-	return meta{"messageCount": messages}
+	return model.ReadKeyed[forkMeta](m, metaKey)
 }
