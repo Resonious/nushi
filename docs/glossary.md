@@ -6,7 +6,7 @@ Nushi's words, defined once. The UI, the code and the docs use them; a new user-
 
 | Term | Meaning | Code | ADR |
 |---|---|---|---|
-| **Agent** | A coding agent Nushi runs: Claude, Codex, Ante, Pi, PiG, oh-my-pi or OpenCode, each your own CLI with its own login, settings and history. | `features/agents`, proto `Agent` | 0037 |
+| **Agent** | A coding agent Nushi runs: Claude, Codex, Ante, Pi, PiG, oh-my-pi, OpenCode or Freehand, each your own CLI with its own login, settings and history. | `features/agents`, proto `Agent` | 0037 |
 | **Harness** | The agent's own program and rules (Claude Code, Codex…). Not in the UI, which says agent. It owns permissions and history. | `chats.Harness`, `claude.Harness`… | 0007, 0008, 0077 |
 | **Adapter** | An npm ACP program Nushi once set up for an agent (Claude's until 2026-11-04, Codex's codex-acp until 2026-12-07); none is left, the Go agents took their place. Settings › Agents had Set up, Update and Remove for them. | proto `Agent.adapter` (reserved) | 0037, 0066, 0142 |
 | **Bridge** | Nushi's own ACP translator for an agent without ACP: `nushid ante-acp`, `nushid pi-acp`, `nushid pig-acp`. | `internal/ante`, `internal/pi` | 0030, 0039, 0078 |
@@ -248,6 +248,7 @@ One line each; the word after the arrow wins.
 - Open in the browser, for a GitHub item → **Open on GitHub**.
 - omp → **oh-my-pi** in the UI; `omp` is its command.
 - opencode → **OpenCode** in the UI; `opencode` is its command.
+- FreeHand (its repository's spelling) → **Freehand** in the UI; `freehand` is its command.
 - Nushi Next → **Nushi** (ADR 0018).
 - group, for tool rows → **run**.
 - To do (the Pull request tab's list), status lights, Your move → the **merge status card** and its **segments** (ADR 0137).

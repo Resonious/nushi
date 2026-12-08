@@ -114,4 +114,4 @@ New chat also opens a session started elsewhere, such as `claude` or `codex` in 
 
 - Press → (or "Sessions →" on the highlighted agent's row) to list the agent's sessions in the folder; from No folder, every folder's. Enter opens one as a chat.
 - The agent replays it, and Nushi keeps its own copy of what shows from then on, as for every chat. It goes on in the same history the terminal resumes.
-- A session still open elsewhere is marked. Claude and Ante let both write (Nushi asks first); Codex and oh-my-pi only one. Pi and PiG leave no mark, and both write. OpenCode leaves none either: it locks nothing.
+- A session still open elsewhere is marked. Claude and Ante let both write (Nushi asks first); Codex and oh-my-pi only one. Pi and PiG leave no mark, and both write. OpenCode leaves none either: it locks nothing. Freehand lists no sessions here, and lets only one process write: a chat whose session is open in another Freehand process can't load it while that one runs (Freehand answers "Session is running in another Freehand process.").
