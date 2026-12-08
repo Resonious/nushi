@@ -134,7 +134,14 @@ void main() {
       find.textContaining('the other agents that read that folder get it'),
       findsOneWidget,
     );
-    expect(find.textContaining('oh-my-pi'), findsNothing);
+    // In the dialog: the page behind it has oh-my-pi's tab.
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining('oh-my-pi'),
+      ),
+      findsNothing,
+    );
     await tester.tap(find.text('In .agents/skills'));
     await tester.pumpAndSettle();
     expect(_box(tester), isNot(contains('oh-my-pi')));

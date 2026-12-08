@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nushi/agents/agent_tabs.dart';
 import 'package:nushi/agents/skills/skills.dart';
 import 'package:nushi/agents/skills/skills_list.dart';
 import 'package:nushi/controls/controls.dart' show Toggle;
@@ -97,7 +98,7 @@ Future<(FakeDaemon, Daemon)> _view(
   String folder, {
   String agent = 'claude',
   Tokens tokens = Tokens.dark,
-  Size size = const Size(1000, 700),
+  Size size = const Size(1000, 760),
 }) async {
   final fake = FakeDaemon([])
     ..answer = (input) => switch (input) {
@@ -145,24 +146,22 @@ void main() {
     d.dispose();
   });
 
-  testWidgets('the agent picker lists the agents and reads the one picked; '
+  testWidgets('the agent tabs list the agents and read the one picked; '
       'Claude is the default', (tester) async {
     final (fake, d) = await _view(tester, '$_home/pick');
     expect(fake.calls.whereType<ListSkillsRequest>().single.agent, 'claude');
-    await tester.tap(find.byTooltip('Whose skills'));
-    await tester.pumpAndSettle();
+    Finder tab(String title) =>
+        find.descendant(of: find.byType(AgentTabs), matching: find.text(title));
     for (final title in ['Codex', 'Ante', 'oh-my-pi', 'PiG']) {
-      expect(find.text(title), findsWidgets);
+      expect(tab(title), findsOneWidget);
     }
-    await tester.tap(find.text('Codex').first); // the menu's, over the view
+    await tester.tap(tab('Codex'));
     await tester.pumpAndSettle();
     expect(fake.calls.whereType<ListSkillsRequest>().last.agent, 'codex');
     expect(d.skillsAgent, 'codex');
     expect(find.text('Codex’s own'), findsOneWidget);
     expect(find.text('Built in'), findsNothing); // Claude's only
-    await tester.tap(find.byTooltip('Whose skills'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ante').last);
+    await tester.tap(tab('Ante'));
     await tester.pumpAndSettle();
     expect(find.text('Nushi doesn’t know where it is.'), findsOneWidget);
     await closeView(tester, d);
@@ -432,7 +431,7 @@ void main() {
         '$_home/$name',
         agent: 'codex',
         tokens: tokens,
-        size: const Size(1000, 640),
+        size: const Size(1000, 720),
       );
       await expectLater(
         find.byType(SkillsView),
