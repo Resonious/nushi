@@ -51,11 +51,14 @@ class _FileLinkBuilder extends MarkdownElementBuilder {
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
               baseline: TextBaseline.alphabetic,
-              child: FileLink(
-                piece,
-                style: style,
-                hover: hover,
-                onTap: () => onTap(path),
+              child: MarkdownAtom(
+                element,
+                child: FileLink(
+                  piece,
+                  style: style,
+                  hover: hover,
+                  onTap: () => onTap(path),
+                ),
               ),
             ),
         ],

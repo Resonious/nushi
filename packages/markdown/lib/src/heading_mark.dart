@@ -94,7 +94,10 @@ class _HeadingMarkBuilder extends MarkdownElementBuilder {
         children: [
           WidgetSpan(
             alignment: PlaceholderAlignment.top,
-            child: build(element.level, element.text),
+            child: MarkdownAtom(
+              element,
+              child: build(element.level, element.text),
+            ),
           ),
         ],
       ),

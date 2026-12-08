@@ -96,9 +96,12 @@ class _HtmlImageBuilder extends MarkdownElementBuilder {
     final uri = Uri.tryParse(a['src'] ?? '');
     final alt = a['alt'] ?? '';
     final style = (parentStyle ?? const TextStyle()).merge(preferredStyle);
-    final built = uri == null
-        ? Text('[image: $alt]', style: style)
-        : image(uri, alt.isEmpty ? null : alt);
+    final built = MarkdownAtom(
+      element,
+      child: uri == null
+          ? Text('[image: $alt]', style: style)
+          : image(uri, alt.isEmpty ? null : alt),
+    );
     final w = _length(a['width']);
     final h = _length(a['height']);
     // A widget of its own in the line's run, as `![]()`'s is: a span in

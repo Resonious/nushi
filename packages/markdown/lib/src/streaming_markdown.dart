@@ -7,6 +7,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:markdown_view/flutter_ui.dart';
 import 'package:markdown_view/src/blocks.dart';
+import 'package:markdown_view/src/copy/markers.dart';
 import 'package:markdown_view/src/heal.dart';
 import 'package:markdown_view/src/nested_fences.dart';
 import 'package:markdown_view/src/stream_marks.dart';
@@ -227,10 +228,10 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
     if (!w.streaming) {
       _pieces.clear();
       _head = '';
-      return _body(text, streaming: false);
+      return _body(text, MarkdownSourceKind.whole);
     }
     _cut(text);
-    if (_pieces.isEmpty) return _body(_last(text, 0));
+    if (_pieces.isEmpty) return _body(_last(text, 0), MarkdownSourceKind.tail);
     final gap = SizedBox(height: (w.style.body.fontSize ?? 14) * 0.75);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -238,12 +239,18 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
       children: [
         for (final (i, piece) in _pieces.indexed) ...[
           if (i > 0) gap,
-          KeyedSubtree(key: ValueKey(i), child: _body(piece)),
+          KeyedSubtree(
+            key: ValueKey(i),
+            child: _body(piece, MarkdownSourceKind.piece),
+          ),
         ],
         gap,
         KeyedSubtree(
           key: const ValueKey('last'),
-          child: _body(_last(text.substring(_head.length), _head.length)),
+          child: _body(
+            _last(text.substring(_head.length), _head.length),
+            MarkdownSourceKind.tail,
+          ),
         ),
       ],
     );
@@ -283,13 +290,24 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
     );
   }
 
-  /// [data] as one Markdown body: parsed again only when it, or the style
-  /// sheet, changes.
-  Widget _body(String data, {bool streaming = true}) {
+  /// [data] as one Markdown body, [kind] of the message: parsed again only
+  /// when it, or the style sheet, changes. Marked with what it was built
+  /// from ([MarkdownSource]).
+  Widget _body(String data, MarkdownSourceKind kind) {
+    final c = _config(streaming: kind != MarkdownSourceKind.whole);
+    return MarkdownSource(
+      data: data,
+      config: c,
+      kind: kind,
+      child: _markdownBody(data, c),
+    );
+  }
+
+  /// The body of [data], built as [c] says.
+  Widget _markdownBody(String data, MarkdownConfig c) {
     final w = widget;
     final s = w.style;
     final body = s.body;
-    final c = _config(streaming: streaming);
     final heading = body.copyWith(fontWeight: FontWeight.w600);
     final size = body.fontSize ?? 14;
     final onTapLink = w.onTapLink;
@@ -330,9 +348,17 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
       onTapLink: (text, href, _) {
         if (href != null) onTapLink?.call(href, text);
       },
-      imageBuilder: (uri, title, alt) =>
-          imageBuilder?.call(uri, alt) ??
-          Text('[image: ${alt ?? uri}]', style: body.copyWith(color: s.muted)),
+      // Its own run in the line, not merged into the line's text: what
+      // shows of an image is never matched as prose.
+      imageBuilder: (uri, title, alt) => MarkdownAtom(
+        imageAtom(uri, title, alt),
+        child:
+            imageBuilder?.call(uri, alt) ??
+            Text(
+              '[image: ${alt ?? uri}]',
+              style: body.copyWith(color: s.muted),
+            ),
+      ),
       styleSheet: MarkdownStyleSheet(
         p: body,
         a: body.copyWith(color: s.link, decoration: TextDecoration.underline),
@@ -417,7 +443,10 @@ class _LinkBuilder extends MarkdownElementBuilder {
       return Text.rich(
         TextSpan(
           children: [
-            WidgetSpan(alignment: PlaceholderAlignment.middle, child: built),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: MarkdownAtom(element, child: built),
+            ),
           ],
         ),
       );

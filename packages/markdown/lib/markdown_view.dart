@@ -2,6 +2,7 @@
 library;
 
 export 'src/blocks.dart' show CodeLines;
+export 'src/copy/markers.dart';
 export 'src/fence.dart'
     show closesFence, fenceFor, longestFenceRun, openingFence;
 export 'src/heal.dart' show heal, openMark;
