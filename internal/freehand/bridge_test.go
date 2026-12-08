@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 
@@ -28,6 +29,10 @@ type fakeFreehand struct {
 	native   bool
 	blockCh  chan struct{}
 	inPrompt chan struct{}
+	// ask, when set, is asked of the client during a prompt, and its
+	// answer kept in answer.
+	ask    *acp.CreateElicitationRequest
+	answer *acp.CreateElicitationResponse
 }
 
 func newFakeFreehand(home string) *fakeFreehand {
@@ -129,7 +134,16 @@ func (f *fakeFreehand) SetSessionConfigOption(_ context.Context, req *acp.SetSes
 	}, nil
 }
 
-func (f *fakeFreehand) Prompt(_ context.Context, _ *acp.PromptRequest) (*acp.PromptResponse, error) {
+func (f *fakeFreehand) Prompt(ctx context.Context, _ *acp.PromptRequest) (*acp.PromptResponse, error) {
+	if f.ask != nil {
+		answer, err := f.client.CreateElicitation(ctx, f.ask)
+		if err != nil {
+			return nil, err
+		}
+		f.mu.Lock()
+		f.answer = answer
+		f.mu.Unlock()
+	}
 	if f.inPrompt != nil {
 		close(f.inPrompt)
 	}
@@ -143,6 +157,18 @@ type recordingClient struct {
 	acp.UnimplementedClient
 	mu      sync.Mutex
 	updates []acp.SessionUpdate
+	asked   []string // the messages of the forms asked
+}
+
+// CreateElicitation answers every form as Nushi's question card would,
+// accepted with one field.
+func (r *recordingClient) CreateElicitation(_ context.Context, req *acp.CreateElicitationRequest) (*acp.CreateElicitationResponse, error) {
+	r.mu.Lock()
+	r.asked = append(r.asked, req.Message)
+	r.mu.Unlock()
+	return &acp.CreateElicitationResponse{Accept: &acp.ElicitationAcceptAction{
+		Content: map[string]acp.ElicitationContentValue{"color": {String: new("teal")}},
+	}}, nil
 }
 
 func (r *recordingClient) SessionUpdate(_ context.Context, n *acp.SessionNotification) error {
@@ -349,5 +375,47 @@ func TestBridgePassesThroughNativeConfigOptions(t *testing.T) {
 	}
 	if resp.ConfigOptions[0].Select.CurrentValue != "native-2" {
 		t.Errorf("native passthrough got %q, want native-2", resp.ConfigOptions[0].Select.CurrentValue)
+	}
+}
+
+// Nushi's initialize says it answers forms, and the bridge passes that
+// on to Freehand unchanged, so a form Freehand asks for reaches Nushi
+// and its answer comes back, not a method-not-found.
+func TestBridgePassesFormsThrough(t *testing.T) {
+	home := t.TempDir()
+	fake := newFakeFreehand(home)
+	fake.ask = &acp.CreateElicitationRequest{
+		Message: "Which color?",
+		Form:    &acp.ElicitationFormMode{SessionID: "20261208-000001-a1b2c1"},
+	}
+	conn, rec := startBridgeTest(t, home, fake, nil)
+	ctx := t.Context()
+	if _, err := conn.Initialize(ctx, &acp.InitializeRequest{
+		ProtocolVersion:    1,
+		ClientCapabilities: &acp.ClientCapabilities{Elicitation: &acp.ElicitationCapabilities{Form: &acp.ElicitationFormCapabilities{}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	ns, err := conn.NewSession(ctx, &acp.NewSessionRequest{Cwd: t.TempDir(), MCPServers: []acp.MCPServer{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Prompt(ctx, &acp.PromptRequest{
+		SessionID: ns.SessionID,
+		Prompt:    []acp.ContentBlock{{Type: "text", Text: &acp.TextContent{Text: "pick one"}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rec.mu.Lock()
+	asked := slices.Clone(rec.asked)
+	rec.mu.Unlock()
+	fake.mu.Lock()
+	answer := fake.answer
+	fake.mu.Unlock()
+	if !slices.Equal(asked, []string{"Which color?"}) {
+		t.Errorf("Nushi was asked %q", asked)
+	}
+	if answer == nil || answer.Accept == nil || *answer.Accept.Content["color"].String != "teal" {
+		t.Errorf("Freehand got %+v", answer)
 	}
 }

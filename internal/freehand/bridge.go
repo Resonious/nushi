@@ -394,3 +394,12 @@ func (c *childClient) RequestPermission(ctx context.Context, req *acp.RequestPer
 	}
 	return c.b.client.RequestPermission(ctx, req)
 }
+
+// CreateElicitation passes a form Freehand asks for on to Nushi, which
+// said in initialize (passed on unchanged) that it answers forms.
+func (c *childClient) CreateElicitation(ctx context.Context, req *acp.CreateElicitationRequest) (*acp.CreateElicitationResponse, error) {
+	if c.b.client == nil {
+		return nil, errors.New("client disconnected")
+	}
+	return c.b.client.CreateElicitation(ctx, req)
+}
